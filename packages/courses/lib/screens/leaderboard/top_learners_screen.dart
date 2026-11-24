@@ -49,10 +49,13 @@ class TopLearnersScreen extends ConsumerWidget {
     final l10n = L10n.of(context);
     final settings = ref.watch(instituteSettingsProvider);
     final leaderboardLabel = settings?.leaderboardLabel?.trim();
-    final displayTitle =
-        (leaderboardLabel != null && leaderboardLabel.isNotEmpty)
+    final customTitle = AppConfig.topLearnersSectionTitle.isNotEmpty
+        ? AppConfig.topLearnersSectionTitle
+        : null;
+    final displayTitle = customTitle ??
+        ((leaderboardLabel != null && leaderboardLabel.isNotEmpty)
             ? leaderboardLabel
-            : l10n.leaderboardTitle;
+            : l10n.leaderboardTitle);
 
     return Container(
       color: design.colors.surface,

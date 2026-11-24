@@ -13,7 +13,13 @@ const doubtFilterOptions = [
 
 class DoubtsListScreen extends ConsumerStatefulWidget {
   final DoubtQueryType? initialFilter;
-  const DoubtsListScreen({super.key, this.initialFilter});
+  final bool? showBackButton;
+
+  const DoubtsListScreen({
+    super.key,
+    this.initialFilter,
+    this.showBackButton = true,
+  });
 
   @override
   ConsumerState<DoubtsListScreen> createState() => _DoubtsListScreenState();
@@ -75,7 +81,9 @@ class _DoubtsListScreenState extends ConsumerState<DoubtsListScreen> {
                     AppHeader(
                       title: l10n.drawerDoubts,
                       showDivider: false,
-                      leading: AppBackButton(onTap: () => context.pop()),
+                      leading: (widget.showBackButton ?? true)
+                          ? AppBackButton(onTap: () => context.pop())
+                          : null,
                     ),
                     Padding(
                       padding: EdgeInsets.symmetric(
@@ -179,7 +187,9 @@ class _DoubtsListScreenState extends ConsumerState<DoubtsListScreen> {
             ],
           ),
           Positioned(
-            bottom: design.spacing.md,
+            bottom: (widget.showBackButton ?? true)
+                ? design.spacing.xl + MediaQuery.paddingOf(context).bottom
+                : design.spacing.md,
             right: design.spacing.md,
             child: _AskDoubtFab(
               onTap: () {

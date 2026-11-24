@@ -124,7 +124,8 @@ class _HomeLayoutState extends ConsumerState<_HomeLayout> {
                   children: [
                     const GreetingSectionWidget(),
                     const TopCarouselSectionWidget(),
-                    const DashboardLiveSectionCard(),
+                    if (dto.AppConfig.showContextualHero)
+                      const DashboardLiveSectionCard(),
                     if (dto.AppConfig.showTodaySchedule)
                       const TodayScheduleSectionWidget(),
                     const LessonCardsSectionWrapper(),

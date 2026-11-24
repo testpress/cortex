@@ -1,0 +1,10 @@
+{
+  "BOTTOM_NAV_TABS": "home,store,study,doubt,profile",
+  "STUDY_TAB_LABEL": "My Course",
+  "WHATS_NEW_TITLE": "Posts",
+  "POSTS_SECTION_TITLE": "Current Affairs",
+  "SHOW_LIVE_CLASSES_CALENDAR": false,
+  "SHOW_CONTEXTUAL_HERO": false,
+  "SHOW_OFFLINE_EXAMS": false,
+  "TOP_LEARNERS_TITLE": "Our Achievers"
+}

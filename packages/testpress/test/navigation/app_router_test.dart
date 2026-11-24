@@ -442,6 +442,20 @@ void main() {
         expect(NavTab.active(settings).contains(NavTab.ai), isFalse);
       },
     );
+
+    test('NavTab.doubt is configured with /doubt path', () {
+      expect(NavTab.doubt.id, '/doubt');
+      expect(NavTab.doubt.label, 'Doubt');
+    });
+
+    test('NavTab.study toTabItem respects coursesLabel from settings', () {
+      final settings = InstituteSettings.fromJson({
+        'domain_url': 'https://test.com',
+        'courses_label': 'My Course',
+      });
+      final item = NavTab.study.toTabItem(settings);
+      expect(item.label, 'My Course');
+    });
   });
 
   group('Shell back navigation', () {

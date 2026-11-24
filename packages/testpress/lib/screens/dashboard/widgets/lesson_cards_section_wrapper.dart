@@ -53,7 +53,9 @@ class LessonCardsSectionWrapper extends ConsumerWidget {
       onWhatsNewViewAll: () => _openLessonsList(
         context,
         sectionType: DashboardSectionType.whatsNew,
-        title: l10n.dashboardWhatsNewTitle,
+        title: AppConfig.whatsNewTitle.isNotEmpty
+            ? AppConfig.whatsNewTitle
+            : l10n.dashboardWhatsNewTitle,
         initialLessons: whatsNewLessons,
       ),
       onRecentlyCompletedViewAll: () => _openLessonsList(

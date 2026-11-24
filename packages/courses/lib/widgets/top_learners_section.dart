@@ -28,11 +28,13 @@ class TopLearnersSection extends StatelessWidget {
     required this.topLearners,
     required this.otherLearners,
     this.isLoading = false,
+    this.title,
   });
 
   final List<LearnerDto> topLearners;
   final List<LearnerDto> otherLearners;
   final bool isLoading;
+  final String? title;
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +51,7 @@ class TopLearnersSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const _SectionHeader(),
+            _SectionHeader(title: title),
             const SizedBox(height: 12),
             _LearnersCarousel(
               learners:
@@ -74,19 +76,26 @@ class TopLearnersSection extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader();
+  const _SectionHeader({this.title});
+
+  final String? title;
 
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
     final l10n = L10n.of(context);
+    final displayTitle = (title != null && title!.isNotEmpty)
+        ? title!
+        : (AppConfig.topLearnersSectionTitle.isNotEmpty
+            ? AppConfig.topLearnersSectionTitle
+            : l10n.topLearnersTitle);
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: design.spacing.md),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          AppText.title(l10n.topLearnersTitle),
+          AppText.title(displayTitle),
           AppSemantics.button(
             label: l10n.viewAllAction,
             child: GestureDetector(

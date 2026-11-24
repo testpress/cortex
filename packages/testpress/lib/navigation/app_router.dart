@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:discussions/discussions.dart';
 import 'routes.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
@@ -50,6 +51,13 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             NavTab.store => GlobalRoutes.storeRoutes(_rootNavigatorKey),
             NavTab.info => GlobalRoutes.infoRoutes(_rootNavigatorKey),
             NavTab.profile => ProfileRoutes.routes(_rootNavigatorKey),
+            NavTab.doubt => [
+              GoRoute(
+                path: '/doubt',
+                builder: (context, state) =>
+                    const DoubtsListScreen(showBackButton: false),
+              ),
+            ],
           };
           return StatefulShellBranch(routes: routes);
         }).toList(),
@@ -72,7 +80,8 @@ enum NavTab {
   ai('/ai', 'AI', LucideIcons.bot),
   store('/store', 'Store', LucideIcons.store),
   info('/info', 'Info', LucideIcons.squarePlay),
-  profile('/profile', 'Profile', LucideIcons.user);
+  profile('/profile', 'Profile', LucideIcons.user),
+  doubt('/doubt', 'Doubt', LucideIcons.messageCircleQuestion);
 
   final String id;
   final String label;
@@ -82,6 +91,13 @@ enum NavTab {
 
   AppTabItem toTabItem([InstituteSettings? settings]) {
     String currentLabel = label;
+    if (this == NavTab.study && AppConfig.studyTabLabel.isNotEmpty) {
+      currentLabel = AppConfig.studyTabLabel;
+    } else if (this == NavTab.study &&
+        settings != null &&
+        settings.coursesLabel.isNotEmpty) {
+      currentLabel = settings.coursesLabel;
+    }
     if (this == NavTab.store &&
         settings != null &&
         settings.storeLabel.isNotEmpty) {
@@ -91,6 +107,28 @@ enum NavTab {
   }
 
   static List<NavTab> active([InstituteSettings? settings]) {
+    if (AppConfig.bottomNavTabsOrder.isNotEmpty) {
+      final tabNames = AppConfig.bottomNavTabsOrder
+          .split(',')
+          .map((s) => s.trim().toLowerCase());
+      final List<NavTab> ordered = [];
+      for (final name in tabNames) {
+        final match = values
+            .where(
+              (t) =>
+                  t.name.toLowerCase() == name ||
+                  t.id.replaceAll('/', '').toLowerCase() == name,
+            )
+            .firstOrNull;
+        if (match != null && !ordered.contains(match)) {
+          ordered.add(match);
+        }
+      }
+      if (ordered.isNotEmpty) {
+        return ordered;
+      }
+    }
+
     return values.where((tab) {
       return switch (tab) {
         NavTab.exams => AppConfig.showExamTab,
@@ -98,6 +136,7 @@ enum NavTab {
         NavTab.store => settings?.storeEnabled ?? false,
         NavTab.profile => AppConfig.showProfileTab,
         NavTab.ai => settings?.enableAiChatbot ?? false,
+        NavTab.doubt => false,
         _ => true,
       };
     }).toList();

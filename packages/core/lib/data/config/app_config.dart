@@ -133,6 +133,46 @@ class AppConfig {
     defaultValue: false,
   );
 
+  static const bool showLiveClassesCalendar = bool.fromEnvironment(
+    'SHOW_LIVE_CLASSES_CALENDAR',
+    defaultValue: true,
+  );
+
+  static const bool showContextualHero = bool.fromEnvironment(
+    'SHOW_CONTEXTUAL_HERO',
+    defaultValue: true,
+  );
+
+  static const bool showOfflineExams = bool.fromEnvironment(
+    'SHOW_OFFLINE_EXAMS',
+    defaultValue: true,
+  );
+
+  static const String whatsNewTitle = String.fromEnvironment(
+    'WHATS_NEW_TITLE',
+    defaultValue: '',
+  );
+
+  static const String studyTabLabel = String.fromEnvironment(
+    'STUDY_TAB_LABEL',
+    defaultValue: '',
+  );
+
+  static const String bottomNavTabsOrder = String.fromEnvironment(
+    'BOTTOM_NAV_TABS',
+    defaultValue: '',
+  );
+
+  static const String postsSectionTitle = String.fromEnvironment(
+    'POSTS_SECTION_TITLE',
+    defaultValue: '',
+  );
+
+  static const String topLearnersSectionTitle = String.fromEnvironment(
+    'TOP_LEARNERS_TITLE',
+    defaultValue: '',
+  );
+
   static const bool _enableAiDoubtFromEnv = bool.fromEnvironment(
     'ENABLE_AI_DOUBT',
     defaultValue: true,
