@@ -88,11 +88,11 @@ class QuestionDto {
 
   static String normalizeType(String? rawType) {
     return switch (rawType) {
-      'R' => 'singleSelect',
-      'C' => 'multipleSelect',
-      'S' => 'shortAnswer',
-      'N' => 'numerical',
-      'E' => 'essay',
+      'R' || 'singleSelect' => 'singleSelect',
+      'C' || 'multipleSelect' => 'multipleSelect',
+      'S' || 'shortAnswer' => 'shortAnswer',
+      'N' || 'numerical' => 'numerical',
+      'E' || 'essay' => 'essay',
       final String t when t.contains('Numerical') || t.contains('NAT') =>
         'numerical',
       final String t when t.contains('Multiple Choice') || t.contains('MCQ') =>

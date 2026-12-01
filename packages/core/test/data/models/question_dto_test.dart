@@ -43,6 +43,57 @@ void main() {
       });
       expect(msqQuestion.type, 'multipleSelect');
     });
+
+    test(
+      'preserves normalized question types across toJson/fromJson round-trip',
+      () {
+        const rawTypes = <String, String>{
+          'R': 'singleSelect',
+          'C': 'multipleSelect',
+          'S': 'shortAnswer',
+          'N': 'numerical',
+          'E': 'essay',
+          'NAT, Numerical Answer Type': 'numerical',
+        };
+
+        for (final entry in rawTypes.entries) {
+          final original = QuestionDto.fromJson({
+            'id': 'q-${entry.key}',
+            'type': entry.key,
+            'options': [
+              {'id': '1', 'text': '42', 'is_correct': true},
+            ],
+          });
+          expect(original.type, entry.value);
+
+          final roundTripped = QuestionDto.fromJson(original.toJson());
+          expect(
+            roundTripped.type,
+            entry.value,
+            reason: 'Failed round-trip for raw type ${entry.key}',
+          );
+        }
+      },
+    );
+
+    test('preserves already-normalized question types in fromJson', () {
+      const normalizedTypes = <String>[
+        'singleSelect',
+        'multipleSelect',
+        'shortAnswer',
+        'numerical',
+        'essay',
+      ];
+
+      for (final type in normalizedTypes) {
+        final question = QuestionDto.fromJson({'id': 'q-$type', 'type': type});
+        expect(
+          question.type,
+          type,
+          reason: 'Failed direct fromJson for normalized type $type',
+        );
+      }
+    });
   });
 
   group('AnswerDto', () {
