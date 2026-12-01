@@ -43,6 +43,38 @@ void main() {
       });
       expect(msqQuestion.type, 'multipleSelect');
     });
+
+    test(
+      'preserves normalized question types across toJson/fromJson round-trip',
+      () {
+        const rawTypes = <String, String>{
+          'R': 'singleSelect',
+          'C': 'multipleSelect',
+          'S': 'shortAnswer',
+          'N': 'numerical',
+          'E': 'essay',
+          'NAT, Numerical Answer Type': 'numerical',
+        };
+
+        for (final entry in rawTypes.entries) {
+          final original = QuestionDto.fromJson({
+            'id': 'q-${entry.key}',
+            'type': entry.key,
+            'options': [
+              {'id': '1', 'text': '42', 'is_correct': true},
+            ],
+          });
+          expect(original.type, entry.value);
+
+          final roundTripped = QuestionDto.fromJson(original.toJson());
+          expect(
+            roundTripped.type,
+            entry.value,
+            reason: 'Failed round-trip for raw type ${entry.key}',
+          );
+        }
+      },
+    );
   });
 
   group('AnswerDto', () {
