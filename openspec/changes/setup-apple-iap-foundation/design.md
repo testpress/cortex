@@ -43,5 +43,5 @@ This design covers the foundational setup: integrating the `in_app_purchase` Flu
 
 - **Static Analysis**: `cd packages/core && flutter analyze` passed with 0 issues.
 - **CocoaPods Integration**: `pod install` completed with 0 errors, successfully linking `in_app_purchase_storekit (0.0.1)`.
-- **iOS Build Validation**: `cd app && flutter build ios --config-only` completed with exit code 0.
+- **iOS Build Validation**: `cd app && flutter build ios --no-codesign` compiled and linked cleanly (`✓ Built build/ios/iphoneos/Runner.app (94.8MB)`) alongside Razorpay and PayU pods.
 - **Live Simulator Execution**: Compiled and launched on iPhone 16 iOS Simulator, live-querying StoreKit with `InAppPurchase.instance.isAvailable() == true`.
