@@ -195,6 +195,7 @@ class ReviewItemDto {
   final int? bookmarkId;
   final int? correctPercentage;
   final String? shortText;
+  final String? essayText;
   final ReviewQuestionDto question;
 
   const ReviewItemDto({
@@ -207,6 +208,7 @@ class ReviewItemDto {
     this.bookmarkId,
     this.correctPercentage,
     this.shortText,
+    this.essayText,
     required this.question,
   });
 
@@ -224,6 +226,7 @@ class ReviewItemDto {
       bookmarkId: (json['bookmark_id'] as num?)?.toInt(),
       correctPercentage: (json['correct_percentage'] as num?)?.toInt(),
       shortText: json['short_text']?.toString(),
+      essayText: json['essay_text']?.toString(),
       question: ReviewQuestionDto.fromJson(
         json['question'] as Map<String, dynamic>? ?? {},
       ),
@@ -240,7 +243,8 @@ class ReviewItemDto {
       'duration': duration,
       'bookmark_id': bookmarkId,
       'correct_percentage': correctPercentage,
-      'short_text': shortText,
+      if (shortText != null) 'short_text': shortText,
+      if (essayText != null) 'essay_text': essayText,
       'question': question.toJson(),
     };
   }
@@ -250,7 +254,7 @@ class ReviewItemDto {
       id: question.id.toString(),
       text: question.questionHtml,
       directionHtml: question.direction,
-      type: question.type == 'C' ? 'multipleSelect' : 'singleSelect',
+      type: QuestionDto.normalizeType(question.type),
       explanation: question.explanationHtml,
       options: question.answers
           .map(
@@ -267,6 +271,8 @@ class ReviewItemDto {
       order: index,
       bookmarkId: bookmarkId?.toString(),
       userSelectedAnswerId: id,
+      shortText: shortText,
+      essayText: essayText,
     );
   }
 
@@ -275,6 +281,8 @@ class ReviewItemDto {
       questionId: question.id.toString(),
       selectedOptions: selectedAnswers,
       result: result,
+      shortText: shortText,
+      essayText: essayText,
     );
   }
 }

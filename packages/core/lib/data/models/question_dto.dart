@@ -86,6 +86,23 @@ class QuestionDto {
     );
   }
 
+  static String normalizeType(String? rawType) {
+    return switch (rawType) {
+      'R' => 'singleSelect',
+      'C' => 'multipleSelect',
+      'S' => 'shortAnswer',
+      'N' => 'numerical',
+      'E' => 'essay',
+      final String t when t.contains('Numerical') || t.contains('NAT') =>
+        'numerical',
+      final String t when t.contains('Multiple Choice') || t.contains('MCQ') =>
+        'singleSelect',
+      final String t when t.contains('Multiple Select') || t.contains('MSQ') =>
+        'multipleSelect',
+      _ => 'singleSelect',
+    };
+  }
+
   factory QuestionDto.fromJson(Map<String, dynamic> json) {
     // Handle nested question object in some API versions
     final Map<String, dynamic> data =
@@ -127,22 +144,7 @@ class QuestionDto {
                   json['text_html'])
               as String? ??
           '',
-      type: switch ((data['type'] ?? json['type']) as String?) {
-        'R' => 'singleSelect',
-        'C' => 'multipleSelect',
-        'S' => 'shortAnswer',
-        'N' => 'numerical',
-        'E' => 'essay',
-        final String t when t.contains('Numerical') || t.contains('NAT') =>
-          'numerical',
-        final String t
-            when t.contains('Multiple Choice') || t.contains('MCQ') =>
-          'singleSelect',
-        final String t
-            when t.contains('Multiple Select') || t.contains('MSQ') =>
-          'multipleSelect',
-        _ => 'singleSelect',
-      },
+      type: normalizeType((data['type'] ?? json['type']) as String?),
       subject:
           (data['subject'] ?? data['subject_name'] ?? json['subject_name'])
               as String? ??
