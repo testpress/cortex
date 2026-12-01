@@ -6,7 +6,7 @@
 ## 2. Configure iOS Native Capabilities & CocoaPods
 
 - [x] 2.1 Update CocoaPods in `app/ios` (`pod install`) to link `in_app_purchase_storekit`
-- [x] 2.2 Configure In-App Purchase capability and entitlements in `app/ios/Runner.xcodeproj` and `Runner.entitlements`
+- [x] 2.2 Configure In-App Purchase capability in `app/ios/Runner.xcodeproj`
 
 ## 3. Verification
 

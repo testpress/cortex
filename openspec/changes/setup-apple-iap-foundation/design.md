@@ -9,7 +9,7 @@ This design covers the foundational setup: integrating the `in_app_purchase` Flu
 **Goals:**
 - Add `in_app_purchase` dependency to `packages/core/pubspec.yaml`.
 - Link native StoreKit frameworks via CocoaPods in `app/ios`.
-- Enable the In-App Purchase capability in `app/ios/Runner.xcodeproj` and `app/ios/Runner/Runner.entitlements`.
+- Enable the In-App Purchase capability in `app/ios/Runner.xcodeproj`.
 - Verify clean compilation on iOS without warnings or conflicts.
 
 **Non-Goals:**
@@ -25,8 +25,12 @@ This design covers the foundational setup: integrating the `in_app_purchase` Flu
 - **Alternatives Considered**: Adding directly to `app/pubspec.yaml` was rejected to adhere to the SDK-first monorepo pattern.
 
 ### 2. Configure In-App Purchase Capability in Git
-- **Decision**: Update `Runner.xcodeproj/project.pbxproj` and `Runner.entitlements` to explicitly include the `com.apple.InAppPurchase` entitlement.
-- **Rationale**: Apple App Store Connect inspects binary entitlements upon upload. Without this entitlement, App Store Connect will not recognize the app as IAP-capable. Committing this ensures CI/CD builds produce compliant binaries.
+- **Decision**: Update `Runner.xcodeproj/project.pbxproj` to explicitly include the `com.apple.InAppPurchase` SystemCapability on the Runner target.
+- **Rationale**: In-App Purchase does not use a key in `.entitlements`; it is configured via target capabilities in `project.pbxproj` and provisioned automatically for the App ID in the Apple Developer portal. Committing this in Git ensures Xcode recognizes the capability consistently across environments.
+
+### 3. Intentionally Unconsumed in Dart Layer for Foundation Phase
+- **Decision**: Declare `in_app_purchase` in `packages/core/pubspec.yaml` without active Dart imports in this change.
+- **Rationale**: Flutter's build tool only injects native plugins (`in_app_purchase_storekit`) into CocoaPods if the package is declared in the pubspec dependency graph. Declaring it now allows the iOS binary to link StoreKit and be recognized by App Store Connect. The active Dart consumer (`AppleIapHandler`) will be wired in the subsequent checkout implementation change.
 
 ## Risks / Trade-offs
 
@@ -34,3 +38,10 @@ This design covers the foundational setup: integrating the `in_app_purchase` Flu
   - *Mitigation*: Run `pod install` and perform a dry-run build (`flutter build ios --no-codesign`) to verify dependency compatibility.
 - **[Risk] Incomplete IAP submission to public App Store Review**
   - *Mitigation*: This foundation is intended for TestFlight / sandbox setup to unblock backend product configuration; public submission occurs only after end-to-end checkout wiring.
+
+## Verification Evidence
+
+- **Static Analysis**: `cd packages/core && flutter analyze` passed with 0 issues.
+- **CocoaPods Integration**: `pod install` completed with 0 errors, successfully linking `in_app_purchase_storekit (0.0.1)`.
+- **iOS Build Validation**: `cd app && flutter build ios --config-only` completed with exit code 0.
+- **Live Simulator Execution**: Compiled and launched on iPhone 16 iOS Simulator, live-querying StoreKit with `InAppPurchase.instance.isAvailable() == true`.

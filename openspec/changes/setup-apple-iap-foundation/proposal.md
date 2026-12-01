@@ -8,7 +8,7 @@ This change establishes the initial baseline foundation by adding the Flutter `i
 
 - Add `in_app_purchase` to `packages/core/pubspec.yaml`.
 - Update CocoaPods dependencies (`Podfile.lock`) in `app/ios` to link the native StoreKit plugin.
-- Configure the In-App Purchase entitlement and capability in `app/ios/Runner.xcodeproj` and `app/ios/Runner/Runner.entitlements`.
+- Configure the In-App Purchase capability in `app/ios/Runner.xcodeproj`.
 - Validate that the iOS target builds cleanly with the new native capability.
 
 ## Capabilities
@@ -21,6 +21,6 @@ This change establishes the initial baseline foundation by adding the Flutter `i
 
 ## Impact
 
-- **Affected Code**: `packages/core/pubspec.yaml`, `app/ios/Podfile.lock`, `app/ios/Runner.xcodeproj/project.pbxproj`, `app/ios/Runner/Runner.entitlements`.
+- **Affected Code**: `packages/core/pubspec.yaml`, `app/ios/Podfile.lock`, `app/ios/Runner.xcodeproj/project.pbxproj`.
 - **APIs & Dependencies**: Added `in_app_purchase` package.
-- **Platforms**: iOS build configuration updated to include the StoreKit entitlement.
+- **Platforms**: iOS build configuration updated to include the StoreKit capability.
