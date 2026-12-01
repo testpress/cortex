@@ -75,6 +75,25 @@ void main() {
         }
       },
     );
+
+    test('preserves already-normalized question types in fromJson', () {
+      const normalizedTypes = <String>[
+        'singleSelect',
+        'multipleSelect',
+        'shortAnswer',
+        'numerical',
+        'essay',
+      ];
+
+      for (final type in normalizedTypes) {
+        final question = QuestionDto.fromJson({'id': 'q-$type', 'type': type});
+        expect(
+          question.type,
+          type,
+          reason: 'Failed direct fromJson for normalized type $type',
+        );
+      }
+    });
   });
 
   group('AnswerDto', () {
