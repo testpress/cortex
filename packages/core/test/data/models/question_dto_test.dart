@@ -125,4 +125,109 @@ void main() {
       },
     );
   });
+
+  group('ReviewItemDto', () {
+    test('fromJson parses short_text, essay_text, and question types', () {
+      final item = ReviewItemDto.fromJson({
+        'id': '101',
+        'order': 2,
+        'selected_answers': [],
+        'result': 'Correct',
+        'short_text': '15',
+        'essay_text': 'Detailed explanation',
+        'question': {
+          'id': 501,
+          'question_html': '<p>Calculate value</p>',
+          'type': 'N',
+          'answers': [
+            {'id': 901, 'text_html': '15', 'is_correct': true},
+          ],
+        },
+      });
+
+      expect(item.id, '101');
+      expect(item.index, 2);
+      expect(item.shortText, '15');
+      expect(item.essayText, 'Detailed explanation');
+      expect(item.question.type, 'N');
+    });
+
+    test(
+      'toQuestionDto and toAnswerDto map S, N, E, NAT, and MSQ types and text fields',
+      () {
+        final cases = <String, String>{
+          'S': 'shortAnswer',
+          'N': 'numerical',
+          'NAT, Numerical Answer Type': 'numerical',
+          'E': 'essay',
+          'MSQ, Multiple Select Type': 'multipleSelect',
+          'Multiple Select': 'multipleSelect',
+        };
+
+        for (final entry in cases.entries) {
+          final item = ReviewItemDto(
+            id: '101',
+            index: 1,
+            selectedAnswers: const [],
+            shortText: '42',
+            essayText: 'Essay body',
+            question: ReviewQuestionDto(
+              id: 501,
+              questionHtml: '<p>Question</p>',
+              answers: const [],
+              type: entry.key,
+            ),
+          );
+
+          final questionDto = item.toQuestionDto();
+          expect(
+            questionDto.type,
+            entry.value,
+            reason: 'raw type: ${entry.key}',
+          );
+          expect(questionDto.shortText, '42');
+          expect(questionDto.essayText, 'Essay body');
+
+          final answerDto = item.toAnswerDto();
+          expect(answerDto.shortText, '42');
+          expect(answerDto.essayText, 'Essay body');
+          expect(answerDto.selectedOptions, isEmpty);
+        }
+      },
+    );
+
+    test('toJson omits null short_text and essay_text consistently', () {
+      final withoutText = ReviewItemDto(
+        id: '101',
+        index: 1,
+        selectedAnswers: const [],
+        question: const ReviewQuestionDto(
+          id: 501,
+          questionHtml: '<p>Q</p>',
+          answers: [],
+          type: 'N',
+        ),
+      );
+      final jsonWithoutText = withoutText.toJson();
+      expect(jsonWithoutText.containsKey('short_text'), isFalse);
+      expect(jsonWithoutText.containsKey('essay_text'), isFalse);
+
+      final withText = ReviewItemDto(
+        id: '101',
+        index: 1,
+        selectedAnswers: const [],
+        shortText: '15',
+        essayText: 'Essay',
+        question: const ReviewQuestionDto(
+          id: 501,
+          questionHtml: '<p>Q</p>',
+          answers: [],
+          type: 'E',
+        ),
+      );
+      final jsonWithText = withText.toJson();
+      expect(jsonWithText['short_text'], '15');
+      expect(jsonWithText['essay_text'], 'Essay');
+    });
+  });
 }
