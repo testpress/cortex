@@ -1066,6 +1066,14 @@ class HttpDataSource implements DataSource {
   }
 
   @override
+  Future<void> triggerAttemptPdf(String attemptId) async {
+    await performNetworkRequest(
+      _dio.post(ApiEndpoints.attemptPdf(attemptId)),
+      fromJson: (_) => null,
+    );
+  }
+
+  @override
   Future<void> submitOfflineExamAnswers(
     String examId,
     Map<String, dynamic> payload,
