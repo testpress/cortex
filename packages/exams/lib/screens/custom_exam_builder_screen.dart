@@ -212,6 +212,14 @@ class _CustomExamBuilderScreenState
                 ),
               ),
             ),
+            AppIconButton(
+              accessibilityLabel: l10n.customExamHistoryButtonSemantic,
+              onTap: () =>
+                  context.push('/exams/custom-exam-history/${widget.courseId}'),
+              icon: LucideIcons.history,
+              color: design.colors.textPrimary,
+              size: design.iconSize.lg,
+            ),
           ],
         ),
       ),
@@ -446,10 +454,23 @@ class _CustomExamBuilderScreenState
 
   Widget _cardRow(DesignConfig design, IconData icon, String label) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: design.iconSize.sm, color: design.colors.textTertiary),
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(
+            icon,
+            size: design.iconSize.sm,
+            color: design.colors.textTertiary,
+          ),
+        ),
         SizedBox(width: design.spacing.sm),
-        AppText.cardSubtitle(label, color: design.colors.textSecondary),
+        Expanded(
+          child: AppText.cardSubtitle(
+            label,
+            color: design.colors.textSecondary,
+          ),
+        ),
       ],
     );
   }

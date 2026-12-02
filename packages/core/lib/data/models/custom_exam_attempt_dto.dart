@@ -1,0 +1,173 @@
+/// DTO representing a questionnaire block in custom exam attempt history.
+class CustomExamQuestionnaireDto {
+  final int noOfQuestions;
+  final List<String> difficultyLevel;
+  final List<String> questionTypes;
+
+  const CustomExamQuestionnaireDto({
+    this.noOfQuestions = 0,
+    this.difficultyLevel = const [],
+    this.questionTypes = const [],
+  });
+
+  static const Map<String, String> _difficultyMap = {
+    'VE': 'Very Easy',
+    'E': 'Easy',
+    'M': 'Medium',
+    'H': 'Hard',
+    'VH': 'Very Hard',
+  };
+
+  factory CustomExamQuestionnaireDto.fromJson(Map<String, dynamic> json) {
+    final rawDifficulties =
+        (json['difficulty_levels'] ?? json['difficulty_level'])
+            as List<dynamic>?;
+    final mappedDifficulties =
+        rawDifficulties?.map((e) {
+          final str = e.toString();
+          return _difficultyMap[str] ?? str;
+        }).toList() ??
+        const [];
+
+    final rawTypes =
+        (json['question_types'] ?? json['question_type']) as List<dynamic>?;
+
+    return CustomExamQuestionnaireDto(
+      noOfQuestions: (json['no_of_questions'] as num?)?.toInt() ?? 0,
+      difficultyLevel: mappedDifficulties,
+      questionTypes: rawTypes?.map((e) => e.toString()).toList() ?? const [],
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'no_of_questions': noOfQuestions,
+    'difficulty_level': difficultyLevel,
+    'question_types': questionTypes,
+  };
+}
+
+/// DTO representing an attempt item returned by `GET /api/v3/courses/<course_id>/custom-test/`
+class CustomExamAttemptDto {
+  final int id;
+  final String title;
+  final String state;
+  final String? remainingTime;
+  final String? score;
+  final int? correctCount;
+  final int? incorrectCount;
+  final int? totalQuestions;
+  final String? date;
+  final String? group;
+  final List<CustomExamQuestionnaireDto> questionnaires;
+  final int? userExamId;
+  final int? examId;
+
+  const CustomExamAttemptDto({
+    required this.id,
+    required this.title,
+    required this.state,
+    this.remainingTime,
+    this.score,
+    this.correctCount,
+    this.incorrectCount,
+    this.totalQuestions,
+    this.date,
+    this.group,
+    this.questionnaires = const [],
+    this.userExamId,
+    this.examId,
+  });
+
+  bool get isRunning => state.toLowerCase() == 'running';
+  bool get isCompleted => state.toLowerCase() == 'completed';
+
+  int get calculatedTotalQuestions {
+    if (totalQuestions != null && totalQuestions! > 0) return totalQuestions!;
+    return questionnaires.fold<int>(0, (sum, q) => sum + q.noOfQuestions);
+  }
+
+  String get accuracy {
+    final correct = correctCount ?? 0;
+    final incorrect = incorrectCount ?? 0;
+    final attempted = correct + incorrect;
+    if (attempted == 0) return '–';
+    final pct = (correct / attempted * 100).round();
+    return '$pct%';
+  }
+
+  CustomExamAttemptDto copyWith({
+    int? id,
+    String? title,
+    String? state,
+    String? remainingTime,
+    String? score,
+    int? correctCount,
+    int? incorrectCount,
+    int? totalQuestions,
+    String? date,
+    String? group,
+    List<CustomExamQuestionnaireDto>? questionnaires,
+    int? userExamId,
+    int? examId,
+  }) {
+    return CustomExamAttemptDto(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      state: state ?? this.state,
+      remainingTime: remainingTime ?? this.remainingTime,
+      score: score ?? this.score,
+      correctCount: correctCount ?? this.correctCount,
+      incorrectCount: incorrectCount ?? this.incorrectCount,
+      totalQuestions: totalQuestions ?? this.totalQuestions,
+      date: date ?? this.date,
+      group: group ?? this.group,
+      questionnaires: questionnaires ?? this.questionnaires,
+      userExamId: userExamId ?? this.userExamId,
+      examId: examId ?? this.examId,
+    );
+  }
+
+  factory CustomExamAttemptDto.fromJson(Map<String, dynamic> json) {
+    final questionnairesList =
+        (json['questionnaires'] as List<dynamic>?)
+            ?.map(
+              (e) => CustomExamQuestionnaireDto.fromJson(
+                e as Map<String, dynamic>,
+              ),
+            )
+            .toList() ??
+        const [];
+
+    return CustomExamAttemptDto(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      title: (json['title'] as String?) ?? '',
+      state: (json['state'] as String?) ?? 'Completed',
+      remainingTime: json['remaining_time'] as String?,
+      score: json['score']?.toString(),
+      correctCount: (json['correct_count'] as num?)?.toInt(),
+      incorrectCount: (json['incorrect_count'] as num?)?.toInt(),
+      totalQuestions: (json['total_questions'] as num?)?.toInt(),
+      date: json['date'] as String?,
+      group: json['group'] as String?,
+      questionnaires: questionnairesList,
+      userExamId: (json['user_exam_id'] as num?)?.toInt(),
+      examId: (json['exam_id'] as num?)?.toInt(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'state': state,
+    if (remainingTime != null) 'remaining_time': remainingTime,
+    if (score != null) 'score': score,
+    if (correctCount != null) 'correct_count': correctCount,
+    if (incorrectCount != null) 'incorrect_count': incorrectCount,
+    if (totalQuestions != null) 'total_questions': totalQuestions,
+    if (date != null) 'date': date,
+    if (group != null) 'group': group,
+    'questionnaires': questionnaires.map((q) => q.toJson()).toList(),
+    if (userExamId != null) 'user_exam_id': userExamId,
+    if (examId != null) 'exam_id': examId,
+  };
+}
