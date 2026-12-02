@@ -7,7 +7,7 @@
 
 ## 2. Exam Repository Integration
 
-- [x] 2.1 Update `OnlineExamRepository.endExam()` in `packages/exams/lib/repositories/exam_repository.dart` to call `await _dataSource.triggerAttemptPdf(attemptId)` after `endExam()` succeeds, wrapped in a `try/catch` that logs warnings to Sentry without blocking `ExamAttemptStatus.completed`
+- [x] 2.1 Update `OnlineExamRepository.endExam()` in `packages/exams/lib/repositories/exam_repository.dart` to call `unawaited(_dataSource.triggerAttemptPdf(attemptId).catchError(...))` after `endExam()` succeeds, logging warnings to Sentry without blocking `ExamAttemptStatus.completed`
 
 ## 3. Tests & Verification
 

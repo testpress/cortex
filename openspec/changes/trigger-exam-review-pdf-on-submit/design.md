@@ -16,10 +16,10 @@ When a student completes an online exam in Cortex (`OnlineExamRepository.endExam
 
 ## Decisions
 
-1. **Await vs. Fire-and-Forget inside `try/catch` in `OnlineExamRepository.endExam()`**
-   - **Decision:** Call `await _dataSource.triggerAttemptPdf(attemptId)` inside a dedicated `try/catch` block right after `_dataSource.endExam(...)` succeeds and before emitting `ExamAttemptStatus.completed`, capturing any exception to Sentry with `AppErrorLevel.warning`.
-   - **Rationale:** Awaiting inside a non-fatal `try/catch` guarantees the request is dispatched before the screen/provider resets or navigates away, while ensuring a `/pdf/` failure (such as 400/403 when `allow_pdf` is off) never breaks exam completion.
-   - **Alternative considered:** Unawaited fire-and-forget future. Rejected because the request could be dropped or race with provider disposal.
+1. **Fire-and-Forget via `unawaited(...)` with `.catchError(...)` in `OnlineExamRepository.endExam()`**
+   - **Decision:** Call `unawaited(_dataSource.triggerAttemptPdf(attemptId).catchError(...))` right after `_dataSource.endExam(...)` succeeds and before emitting `ExamAttemptStatus.completed`, capturing any exception to Sentry with `AppErrorLevel.warning`.
+   - **Rationale:** `endExam()` is user-facing—a slow `/pdf/` endpoint must not delay transitioning to `ExamAttemptStatus.completed` and the result screen. Because `_dataSource` (`Dio`) and `_sentryService` are app-level singletons, the HTTP request completes independently of screen/provider disposal, and `.catchError` guarantees errors (such as 400/403 when `allow_pdf` is off) are logged without blocking completion.
+   - **Alternative considered:** `await _dataSource.triggerAttemptPdf(attemptId)` inside `try/catch` or with a short timeout. Rejected because awaiting adds latency to the user-facing submit flow.
 
 2. **Use `attempt.activeId` (`attemptId`) for `/pdf/`**
    - **Decision:** Always pass `attemptId` (`_currentState.attempt!.activeId!.toString()`), which resolves to `userExamId ?? id`, rather than `contentAttemptId`.

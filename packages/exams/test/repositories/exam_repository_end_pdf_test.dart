@@ -6,6 +6,7 @@ import 'package:exams/repositories/exam_repository.dart';
 class _FakeDataSource extends Fake implements DataSource {
   final AttemptDto createdAttempt;
   final AttemptDto endedAttempt;
+  final bool throwOnEndExam;
   final bool throwOnTriggerPdf;
 
   String? endedId;
@@ -15,6 +16,7 @@ class _FakeDataSource extends Fake implements DataSource {
   _FakeDataSource({
     required this.createdAttempt,
     required this.endedAttempt,
+    this.throwOnEndExam = false,
     this.throwOnTriggerPdf = false,
   });
 
@@ -43,6 +45,9 @@ class _FakeDataSource extends Fake implements DataSource {
   }) async {
     endedId = attemptId;
     endedIsContentExam = isContentExam;
+    if (throwOnEndExam) {
+      throw Exception('End exam failed');
+    }
     return endedAttempt;
   }
 
@@ -160,11 +165,81 @@ void main() {
       final exam = buildExam();
       await repo.startCourseLinkedExam(exam, exam.attemptsUrl);
       await repo.endExam();
+      await Future<void>.delayed(Duration.zero);
 
       expect(dataSource.triggeredPdfAttemptId, '777');
       expect(repo.state.status, ExamAttemptStatus.completed);
       expect(fakeSentry.captured, hasLength(1));
       expect(fakeSentry.captured.first.level, AppErrorLevel.warning);
+    },
+  );
+
+  test(
+    'endExam does not trigger attempt PDF when endExam itself fails',
+    () async {
+      const attempt = AttemptDto(
+        id: 555,
+        contentAttemptId: 888,
+        state: 'Running',
+        remainingTime: '00:30:00',
+      );
+      const completedAttempt = AttemptDto(
+        id: 555,
+        contentAttemptId: 888,
+        state: 'Completed',
+      );
+      final dataSource = _FakeDataSource(
+        createdAttempt: attempt,
+        endedAttempt: completedAttempt,
+        throwOnEndExam: true,
+      );
+
+      final repo = OnlineExamRepository(
+        dataSource: dataSource,
+        dbFuture: Future.value(db),
+        sentryService: fakeSentry,
+      );
+      addTearDown(repo.dispose);
+
+      final exam = buildExam();
+      await repo.startCourseLinkedExam(exam, exam.attemptsUrl);
+      await repo.endExam();
+
+      expect(dataSource.triggeredPdfAttemptId, isNull);
+      expect(repo.state.status, ExamAttemptStatus.error);
+      expect(fakeSentry.captured, hasLength(1));
+    },
+  );
+
+  test(
+    'endExam triggers attempt PDF with attemptId for non-content exam',
+    () async {
+      const attempt = AttemptDto(
+        id: 321,
+        state: 'Running',
+        remainingTime: '00:30:00',
+      );
+      const completedAttempt = AttemptDto(id: 321, state: 'Completed');
+      final dataSource = _FakeDataSource(
+        createdAttempt: attempt,
+        endedAttempt: completedAttempt,
+      );
+
+      final repo = OnlineExamRepository(
+        dataSource: dataSource,
+        dbFuture: Future.value(db),
+        sentryService: fakeSentry,
+      );
+      addTearDown(repo.dispose);
+
+      await repo.startCustomExam(attempt);
+      await repo.endExam();
+
+      expect(dataSource.endedId, '321');
+      expect(dataSource.endedIsContentExam, isFalse);
+      expect(dataSource.triggeredPdfAttemptId, '321');
+      expect(repo.state.status, ExamAttemptStatus.completed);
+      expect(fakeSentry.captured, isEmpty);
     },
   );
 }
