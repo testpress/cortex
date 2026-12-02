@@ -1205,18 +1205,17 @@ class OnlineExamRepository implements ExamRepository {
       stopHeartbeat();
       stopCountdown();
 
-      unawaited(
-        _dataSource.triggerAttemptPdf(attemptId).catchError((
-          Object e,
-          StackTrace st,
-        ) {
+      unawaited(() async {
+        try {
+          await _dataSource.triggerAttemptPdf(attemptId);
+        } catch (e, st) {
           _sentryService.captureException(
             e,
             stackTrace: st,
             level: AppErrorLevel.warning,
           );
-        }),
-      );
+        }
+      }());
 
       try {
         final db = await _dbFuture;
