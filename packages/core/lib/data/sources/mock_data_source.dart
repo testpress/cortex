@@ -1754,6 +1754,9 @@ class MockDataSource implements DataSource {
   }
 
   @override
+  Future<void> triggerAttemptPdf(String attemptId) async {}
+
+  @override
   Future<List<ReviewItemDto>> getReviewItems(String reviewUrl) async {
     await Future.delayed(const Duration(milliseconds: 300));
     return [

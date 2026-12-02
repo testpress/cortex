@@ -100,6 +100,8 @@ class ApiEndpoints {
       '/api/v2.3/attempts/$attemptId/start/';
   static String endAttempt(String attemptId) =>
       '/api/v2.2/attempts/$attemptId/end/';
+  static String attemptPdf(String attemptId) =>
+      '/api/v2.5/attempts/$attemptId/pdf/';
   static String reviewAttempt(String attemptId) =>
       '/api/v2.5/attempts/$attemptId/review/';
   static String startSection(String attemptId, String sectionOrder) =>
