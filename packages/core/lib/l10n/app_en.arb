@@ -2106,5 +2106,142 @@
         "type": "int"
       }
     }
+  },
+  "customExamHistoryTitle": "Custom exam history",
+  "@customExamHistoryTitle": {
+    "description": "Title for the custom exam history screen and header"
+  },
+  "customExamHistoryAllExamsLoaded": "That's all your custom exams",
+  "@customExamHistoryAllExamsLoaded": {
+    "description": "Footer message shown at the end of custom exam history list"
+  },
+  "customExamHistoryNoExamsYet": "No custom exams yet",
+  "@customExamHistoryNoExamsYet": {
+    "description": "Title shown when there are no custom exam attempts"
+  },
+  "customExamHistoryEmptyDesc": "Custom exams you take in this course will show up here.",
+  "@customExamHistoryEmptyDesc": {
+    "description": "Description shown when there are no custom exam attempts"
+  },
+  "customExamHistoryCreateButton": "Create custom exam",
+  "@customExamHistoryCreateButton": {
+    "description": "Button label to create a new custom exam"
+  },
+  "customExamHistoryErrorTitle": "Couldn't load your attempts",
+  "@customExamHistoryErrorTitle": {
+    "description": "Title shown when attempts fail to load"
+  },
+  "customExamHistoryErrorDesc": "Check your internet connection and try again.",
+  "@customExamHistoryErrorDesc": {
+    "description": "Description shown when attempts fail to load"
+  },
+  "customExamHistoryRetakeDialogTitle": "Retake this exam?",
+  "@customExamHistoryRetakeDialogTitle": {
+    "description": "Title for confirmation dialog when retaking an exam"
+  },
+  "customExamHistoryRetakeDialogDesc": "This starts a new attempt of “{title}”.",
+  "@customExamHistoryRetakeDialogDesc": {
+    "description": "Description for retake confirmation dialog",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "customExamHistoryRetakeStarting": "Starting retake",
+  "@customExamHistoryRetakeStarting": {
+    "description": "Toast message when starting retake"
+  },
+  "customExamHistoryRetakeFailed": "Failed to start retake. Please try again.",
+  "@customExamHistoryRetakeFailed": {
+    "description": "Toast error message when retake fails"
+  },
+  "customExamHistoryRenameDialogTitle": "Rename exam",
+  "@customExamHistoryRenameDialogTitle": {
+    "description": "Title for rename exam dialog"
+  },
+  "customExamHistoryRenameHint": "e.g. Physics revision",
+  "@customExamHistoryRenameHint": {
+    "description": "Placeholder hint for exam rename input field"
+  },
+  "customExamHistoryRenamedSuccess": "Exam renamed",
+  "@customExamHistoryRenamedSuccess": {
+    "description": "Toast message confirming exam was renamed"
+  },
+  "customExamHistoryActionResume": "Resume",
+  "@customExamHistoryActionResume": {
+    "description": "Action label to resume an in-progress exam attempt"
+  },
+  "customExamHistoryActionReview": "Review",
+  "@customExamHistoryActionReview": {
+    "description": "Action label to review a completed exam attempt"
+  },
+  "customExamHistoryActionRetake": "Retake",
+  "@customExamHistoryActionRetake": {
+    "description": "Action label to retake an exam attempt"
+  },
+  "customExamHistoryActionRename": "Rename",
+  "@customExamHistoryActionRename": {
+    "description": "Action label to rename an exam attempt"
+  },
+  "customExamHistoryAccuracy": "Accuracy",
+  "@customExamHistoryAccuracy": {
+    "description": "Label for accuracy metric"
+  },
+  "customExamHistoryCorrect": "Correct",
+  "@customExamHistoryCorrect": {
+    "description": "Label for correct answers count"
+  },
+  "customExamHistoryTimeLeft": "{time} left",
+  "@customExamHistoryTimeLeft": {
+    "description": "Remaining time label for in-progress attempt",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "customExamHistoryStarted": "Started {date}",
+  "@customExamHistoryStarted": {
+    "description": "Start date label for attempt",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "customExamHistoryMoreOptions": "More options",
+  "@customExamHistoryMoreOptions": {
+    "description": "Accessibility label for more options button"
+  },
+  "customExamHistoryButtonSemantic": "Custom exam history",
+  "@customExamHistoryButtonSemantic": {
+    "description": "Accessibility label for custom exam history icon button"
+  },
+  "customExamHistoryGroupInProgress": "In progress",
+  "@customExamHistoryGroupInProgress": {
+    "description": "Section header for in-progress custom exam attempts"
+  },
+  "customExamHistoryGroupThisWeek": "This week",
+  "@customExamHistoryGroupThisWeek": {
+    "description": "Fallback section header for completed custom exam attempts"
+  },
+  "customExamHistoryTodayTime": "today, {time}",
+  "@customExamHistoryTodayTime": {
+    "description": "Relative date format for an attempt started today",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "customExamHistoryYesterdayTime": "yesterday, {time}",
+  "@customExamHistoryYesterdayTime": {
+    "description": "Relative date format for an attempt started yesterday",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
   }
 }
