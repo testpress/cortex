@@ -126,6 +126,7 @@ void main() {
       final exam = buildExam();
       await repo.startCourseLinkedExam(exam, exam.attemptsUrl);
       await repo.endExam();
+      await Future<void>.delayed(Duration.zero);
 
       expect(dataSource.endedId, '888');
       expect(dataSource.endedIsContentExam, isTrue);
@@ -234,6 +235,7 @@ void main() {
 
       await repo.startCustomExam(attempt);
       await repo.endExam();
+      await Future<void>.delayed(Duration.zero);
 
       expect(dataSource.endedId, '321');
       expect(dataSource.endedIsContentExam, isFalse);
