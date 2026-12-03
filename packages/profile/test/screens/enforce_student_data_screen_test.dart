@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:profile/screens/enforce_student_data_screen.dart';
@@ -161,16 +162,37 @@ void main() {
     testWidgets(
       'tapping Logout button invokes authProvider.notifier.logout()',
       (tester) async {
-        await tester.pumpWidget(wrap(const EnforceStudentDataScreen()));
-        await tester.pump();
+        final semanticsHandle = tester.ensureSemantics();
+        try {
+          await tester.pumpWidget(wrap(const EnforceStudentDataScreen()));
+          await tester.pump();
 
-        final logoutFinder = find.text('Logout');
-        expect(logoutFinder, findsOneWidget);
+          final l10n = L10n.of(
+            tester.element(find.byType(EnforceStudentDataScreen)),
+          );
+          final logoutFinder = find.text(l10n.enforceStudentDataLogout);
+          expect(logoutFinder, findsOneWidget);
+          expect(
+            find.bySemanticsLabel(l10n.enforceStudentDataLogout),
+            findsAtLeastNWidgets(1),
+          );
 
-        await tester.tap(logoutFinder);
-        await tester.pump();
+          final semantics = tester.getSemantics(
+            find.bySemanticsLabel(l10n.enforceStudentDataLogout).first,
+          );
+          expect(semantics.flagsCollection.isButton, isTrue);
+          expect(
+            semantics.getSemanticsData().hasAction(SemanticsAction.tap),
+            isTrue,
+          );
 
-        expect(mockAuth.logoutCallCount, 1);
+          await tester.tap(logoutFinder);
+          await tester.pump();
+
+          expect(mockAuth.logoutCallCount, 1);
+        } finally {
+          semanticsHandle.dispose();
+        }
       },
     );
   });
