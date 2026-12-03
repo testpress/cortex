@@ -68,41 +68,7 @@ void main(List<String> args) async {
     await updateAndroidGoogleConfig(appDir.path, client.googleServicesJson);
     await updateAndroidDeepLinkConfig(appDir.path, client);
 
-    // Download keystore if available
-    if (client.keystoreUrl != null && client.keystoreUrl!.isNotEmpty) {
-      Logger.info('Downloading Android keystore...');
-      final keystoreFile = File('${appDir.path}/android/app/keystore.jks');
-      final downloaded = await _downloadFile(
-        client.keystoreUrl!,
-        keystoreFile.path,
-      );
-      if (downloaded != null) {
-        keystorePath = keystoreFile.absolute.path;
-        // Inject signing properties directly into gradle.properties
-        final gradleProps = File('${appDir.path}/android/gradle.properties');
-        final content = StringBuffer()
-          ..writeln('\n# Injected release signing properties')
-          ..writeln(
-            'android.injected.signing.store.file=${keystoreFile.absolute.path}',
-          )
-          ..writeln(
-            'android.injected.signing.store.password=${client.keystorePassword ?? ""}',
-          )
-          ..writeln(
-            'android.injected.signing.key.alias=${client.keyAlias ?? ""}',
-          )
-          ..writeln(
-            'android.injected.signing.key.password=${client.keyPassword ?? ""}',
-          );
-        await gradleProps.writeAsString(
-          content.toString(),
-          mode: FileMode.append,
-        );
-        Logger.success(
-          'Injected release signing properties into ${gradleProps.path}',
-        );
-      }
-    }
+    keystorePath = await configureAndroidReleaseSigning(client, appDir.path);
 
     // Download Play Console service account key if available
     if (client.playConsoleKeyUrl != null &&
