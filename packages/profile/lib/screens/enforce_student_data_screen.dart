@@ -132,6 +132,8 @@ class _EnforceStudentDataScreenState
     final settings = ref.watch(instituteSettingsProvider);
     final url = _resolveEnforceStudentDataUrl(settings?.domainUrl);
 
+    void onLogout() => ref.read(authProvider.notifier).logout();
+
     return AppShell(
       backgroundColor: design.colors.surface,
       child: Column(
@@ -141,28 +143,34 @@ class _EnforceStudentDataScreenState
             actions: [
               AppSemantics.button(
                 label: l10n.enforceStudentDataLogout,
-                onTap: () => ref.read(authProvider.notifier).logout(),
-                child: Container(
-                  constraints: const BoxConstraints(
-                    minHeight: 48,
-                    minWidth: 48,
-                  ),
-                  alignment: Alignment.center,
-                  padding: EdgeInsets.symmetric(horizontal: design.spacing.sm),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        LucideIcons.logOut,
-                        size: 18,
-                        color: design.colors.error,
-                      ),
-                      SizedBox(width: design.spacing.xs),
-                      AppText.bodySmall(
-                        l10n.enforceStudentDataLogout,
-                        color: design.colors.error,
-                      ),
-                    ],
+                onTap: onLogout,
+                child: AppFocusable(
+                  onTap: onLogout,
+                  borderRadius: design.radius.button,
+                  child: Container(
+                    constraints: const BoxConstraints(
+                      minHeight: 48,
+                      minWidth: 48,
+                    ),
+                    alignment: Alignment.center,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: design.spacing.sm,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          LucideIcons.logOut,
+                          size: 18,
+                          color: design.colors.error,
+                        ),
+                        SizedBox(width: design.spacing.xs),
+                        AppText.bodySmall(
+                          l10n.enforceStudentDataLogout,
+                          color: design.colors.error,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
