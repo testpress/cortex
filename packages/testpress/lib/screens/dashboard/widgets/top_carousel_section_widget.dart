@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
+import 'package:core/data/data.dart';
 import 'package:courses/courses.dart';
+import '../../../navigation/app_router.dart';
+import '../../../navigation/url_dispatcher.dart';
 
 class TopCarouselSectionWidget extends ConsumerWidget {
   const TopCarouselSectionWidget({super.key});
@@ -33,6 +38,16 @@ class TopCarouselSectionWidget extends ConsumerWidget {
                   )
                   .toList(),
         isLoading: showHeroSkeleton,
+        onBannerTap: (banner) {
+          unawaited(
+            dispatchAppUrl(
+              rawUrl: banner.link,
+              router: ref.read(goRouterProvider),
+              settings: ref.read(instituteSettingsProvider),
+              logSource: 'TopCarouselSectionWidget',
+            ),
+          );
+        },
       ),
     );
   }

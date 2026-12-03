@@ -15,6 +15,7 @@ import 'package:profile/providers/notification_preferences_provider.dart';
 import '../navigation/app_router.dart';
 import '../navigation/bootstrap_provider.dart';
 import '../navigation/deep_link_handler.dart';
+import '../navigation/url_dispatcher.dart';
 
 part 'push_notification_service.g.dart';
 
@@ -574,13 +575,7 @@ class PushNotificationService {
     return notificationUrlFromMessage(message);
   }
 
-  String? _getAppHost() {
-    final domainUrl = _ref.read(instituteSettingsProvider)?.domainUrl;
-    if (domainUrl != null && domainUrl.trim().isNotEmpty) {
-      return Uri.tryParse(domainUrl.trim())?.host;
-    }
-    return null;
-  }
+  String? _getAppHost() => extractAppHost(_ref.read(instituteSettingsProvider));
 
   void _handleDeepLink(String? url) {
     if (url == null || url.trim().isEmpty) return;
@@ -610,47 +605,12 @@ class PushNotificationService {
 
   Future<void> _dispatchRoute(String rawUrl) async {
     try {
-      final appHost = _getAppHost();
-      if (DeepLinkHandler.isExternalUrl(rawUrl, appHost: appHost)) {
-        final uri = Uri.tryParse(rawUrl.trim());
-        if (uri != null) {
-          try {
-            final launched = await launchUrl(
-              uri,
-              mode: LaunchMode.externalApplication,
-            );
-            if (launched) return;
-            dev.log(
-              'Could not launch external URL: $rawUrl',
-              name: 'PushNotificationService',
-            );
-          } catch (error, stackTrace) {
-            dev.log(
-              'Error launching external URL: $rawUrl',
-              name: 'PushNotificationService',
-              error: error,
-              stackTrace: stackTrace,
-            );
-          }
-        }
-      }
-
-      var targetPath = DeepLinkHandler.resolve(rawUrl, appHost: appHost);
-
-      // Validate against loaded settings and feature flags at dispatch time
-      final settings = _ref.read(instituteSettingsProvider);
-      targetPath = DeepLinkHandler.filterRouteByAvailability(
-        targetPath,
-        settings: settings,
+      await dispatchAppUrl(
+        rawUrl: rawUrl,
+        router: _ref.read(goRouterProvider),
+        settings: _ref.read(instituteSettingsProvider),
+        logSource: 'PushNotificationService',
       );
-
-      final router = _ref.read(goRouterProvider);
-      final isTabRoute = NavTab.values.any((tab) => tab.id == targetPath);
-      if (isTabRoute) {
-        router.go(targetPath);
-      } else {
-        router.push(targetPath);
-      }
     } catch (error, stackTrace) {
       dev.log(
         'Deep link dispatch failed for $rawUrl',
