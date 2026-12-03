@@ -452,6 +452,61 @@ Future<void> updateAndroidDeepLinkConfig(
   await gradleProps.writeAsString('${lines.join('\n')}\n');
 }
 
+/// Downloads the client's Android release keystore (if configured) and injects
+/// signing properties into `android/gradle.properties`.
+///
+/// Returns the absolute path to the downloaded keystore file, or `null` if
+/// no keystore URL is configured or the download failed.
+Future<String?> configureAndroidReleaseSigning(
+  ClientConfig client,
+  String appDirPath,
+) async {
+  final keystoreUrl = client.keystoreUrl;
+  if (keystoreUrl == null || keystoreUrl.isEmpty) {
+    return null;
+  }
+
+  Logger.info('Downloading Android keystore...');
+  final keystoreFile = File('$appDirPath/android/app/keystore.jks');
+  final downloaded = await _downloadFile(keystoreUrl, keystoreFile.path);
+  if (downloaded == null) {
+    return null;
+  }
+
+  final gradleProps = File('$appDirPath/android/gradle.properties');
+  if (!gradleProps.existsSync()) {
+    return keystoreFile.absolute.path;
+  }
+
+  var lines = await gradleProps.readAsLines();
+  lines = lines.where((line) {
+    final trimmed = line.trim();
+    return !trimmed.startsWith('android.injected.signing.store.file=') &&
+        !trimmed.startsWith('android.injected.signing.store.password=') &&
+        !trimmed.startsWith('android.injected.signing.key.alias=') &&
+        !trimmed.startsWith('android.injected.signing.key.password=') &&
+        trimmed != '# Injected release signing properties';
+  }).toList();
+  lines.add('');
+  lines.add('# Injected release signing properties');
+  lines.add(
+    'android.injected.signing.store.file=${keystoreFile.absolute.path}',
+  );
+  lines.add(
+    'android.injected.signing.store.password=${client.keystorePassword ?? ""}',
+  );
+  lines.add('android.injected.signing.key.alias=${client.keyAlias ?? ""}');
+  lines.add(
+    'android.injected.signing.key.password=${client.keyPassword ?? ""}',
+  );
+  await gradleProps.writeAsString('${lines.join('\n')}\n');
+  Logger.success(
+    'Injected release signing properties into ${gradleProps.path}',
+  );
+
+  return keystoreFile.absolute.path;
+}
+
 /// Updates Android Google Services configuration.
 Future<void> updateAndroidGoogleConfig(
   String appDirPath,
