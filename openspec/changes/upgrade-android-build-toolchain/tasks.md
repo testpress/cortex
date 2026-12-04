@@ -3,17 +3,17 @@
 ## 1. Toolchain version bumps
 
 - [x] 1.1 Set `distributionUrl` in `app/android/gradle/wrapper/gradle-wrapper.properties` to `gradle-9.3.1-all.zip`; verify `cd app/android && ./gradlew --version` reports Gradle 9.3.1.
-- [ ] 1.2 Bump `com.android.application` to `9.1.0` in the `plugins {}` block of `app/android/settings.gradle.kts`; verify `./gradlew help` resolves AGP 9.1.0 without error.
-- [ ] 1.3 Bump `org.jetbrains.kotlin.android` to `2.4.0` in the same `plugins {}` block; verify `./gradlew help` still succeeds and `flutter build apk --debug` prints no "support will soon be dropped" warning for Gradle, AGP or Kotlin.
+- [x] 1.2 Bump `com.android.application` to `9.1.0` in the `plugins {}` block of `app/android/settings.gradle.kts`; verify `./gradlew help` resolves AGP 9.1.0 without error.
+- [x] 1.3 Bump `org.jetbrains.kotlin.android` to `2.4.0` in the same `plugins {}` block; verify `./gradlew help` still succeeds and `flutter build apk --debug` prints no "support will soon be dropped" warning for Gradle, AGP or Kotlin.
 
 ## 2. Kotlin compiler options migration
 
-- [ ] 2.1 Replace `android { kotlinOptions { jvmTarget = ... } }` in `app/android/app/build.gradle.kts` with a top-level `kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }` block; verify the app module configures with no `kotlinOptions` deprecation error and keeps JVM target 17.
+- [x] 2.1 Replace `android { kotlinOptions { jvmTarget = ... } }` in `app/android/app/build.gradle.kts` with a top-level `kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }` block; verify the app module configures with no `kotlinOptions` deprecation error and keeps JVM target 17.
 - [x] 2.2 Add comments in `app/android/gradle.properties` explaining that `android.newDsl=false` and `android.builtInKotlin=false` are retained because the Flutter Gradle Plugin does not support the new AGP DSL and 14 Android plugins still apply the Kotlin Gradle Plugin; verify both flags are still `false` and the comments are present.
 
 ## 3. AGP 9 and Gradle 9 build verification
 
-- [ ] 3.1 Run `flutter build apk --debug` from `app` and fix any Gradle 9 or AGP 9 rejections in `app/android/build.gradle.kts`, `app/android/app/build.gradle.kts`, or plugin build scripts surfaced by the build; verify the debug APK is produced.
+- [x] 3.1 Run `flutter build apk --debug` from `app` and fix any Gradle 9 or AGP 9 rejections in `app/android/build.gradle.kts`, `app/android/app/build.gradle.kts`, or plugin build scripts surfaced by the build; verify the debug APK is produced.
 - [ ] 3.2 Review `app/android/app/proguard-rules.pro` for keep rules that rely on implicit default-constructor retention and either make them explicit or pin `android.r8.strictFullModeForKeepRules=false` in `app/android/gradle.properties` with a comment; verify `flutter build appbundle --release` succeeds.
 - [ ] 3.3 Audit the remaining AGP 9 default flips (`android.uniquePackageNames`, `android.enableAppCompileTimeRClass`, `android.defaults.buildfeatures.resvalues`, `android.sdk.defaultTargetSdkToCompileSdkIfUnset`) against the release build and pin any flag that regresses behavior, with a comment explaining why; verify the release build still succeeds.
 - [ ] 3.4 Install the release build on a device and smoke-test app start, Sentry initialization, sign-in and deep-link routing; verify there are no missing-class or missing-constructor failures.
@@ -31,8 +31,8 @@
 ## 6. Plugin compile SDK compatibility
 
 - [x] 6.1 Bump `image_cropper` to `^12.2.1` in `packages/core/pubspec.yaml` and regenerate `app/pubspec.lock`; verify `flutter pub get` resolves image_cropper 12.2.1 with `image_cropper_platform_interface` 8.x in both `app` and `packages/core`, and `flutter analyze` in `packages/core` passes.
-- [ ] 6.2 Raise `compileSdk` to 36 for the plugin modules that hardcode an older value, from `app/android/build.gradle.kts`; verify the CI debug APK build passes `:payu_checkoutpro_flutter:checkDebugAarMetadata` and `:tpstreams_player_sdk:checkDebugAarMetadata`.
-- [ ] 6.3 Confirm no other plugin module hardcodes a `compileSdk` below 34; verify by scanning the plugin build files listed in `app/.flutter-plugins-dependencies` and by a green CI debug APK build.
+- [x] 6.2 Raise `compileSdk` to 36 for the plugin modules that hardcode an older value, from `app/android/build.gradle.kts`; verify the CI debug APK build passes `:payu_checkoutpro_flutter:checkDebugAarMetadata` and `:tpstreams_player_sdk:checkDebugAarMetadata`.
+- [x] 6.3 Confirm no other plugin module hardcodes a `compileSdk` below 34; verify by scanning the plugin build files listed in `app/.flutter-plugins-dependencies` and by a green CI debug APK build.
 
 ## Notes
 
@@ -47,3 +47,6 @@
 - 2026-12-04 (fourth pass): CI on 61f84260 got past script compilation and past `:image_cropper:checkDebugAarMetadata` (so the 12.2.1 upgrade works) and past `:payu_checkoutpro_flutter:checkDebugAarMetadata` (so the `afterEvaluate` override is accepted by AGP 9.1.0). It then failed at `:tpstreams_player_sdk:checkDebugAarMetadata`: that module hardcodes `compileSdkVersion 34` while its `androidx.media3:*:1.8.1` dependencies require 35. The first scan used a `< 34` threshold and missed it, so the override now covers all twelve plugin modules that hardcode a `compileSdk` below the app's 36 (`jni` excluded on purpose, `image_cropper` fixed by its upgrade).
 - 2026-12-04 (fifth pass): CI on 707b2a81 passed every AAR metadata check (including `:tpstreams_player_sdk`) and failed at `:app:compileDebugJavaWithJavac` with `cannot find symbol: class FilePickerPlugin`. Cause: `file_picker` 11.x applies KGP only below AGP 9 and expects built-in Kotlin above it, while this app keeps `android.builtInKotlin=false`; Flutter's `detectApplyingKotlinGradlePlugin` skips it because its textual detection sees the plugin's conditional `apply plugin: 'org.jetbrains.kotlin.android'` line. Fix: apply `kotlin-android` to the `file_picker` subproject from the root build script and put KGP 2.4.0 on its buildscript classpath. It is the only plugin in the set with that combination.
 - 2026-12-04 (sixth pass): CI on 5aea7823 compiled file_picker's Kotlin for the first time (`:file_picker:compileDebugKotlin` now runs) and failed on `Inconsistent JVM-target compatibility detected for tasks 'compileDebugJavaWithJavac' (17) and 'compileDebugKotlin' (21)`. The plugin skips its `kotlinOptions { jvmTarget = 17 }` on AGP 9 as well, so Kotlin defaults to the Gradle JVM. The module's Java target is now raised to 21 in `afterEvaluate` to match. Rejected alternatives: `com.android.built-in-kotlin` (AGP 9.1.0 ships no such plugin id — verified in the jar's `META-INF/gradle-plugins/`), `LibraryExtension.enableKotlin` (unverifiable whether it overrides the global opt-out here), and setting Kotlin's `jvmTarget` from the root script (needs KGP types).
+- 2026-12-04 (green): CI run 47285410053 on cbbdb917 is green — format, analyze, test and build all pass, and the build produced `build/app/outputs/flutter-apk/app-debug.apk`. The build log contains no "support will soon be dropped" warning for Gradle, AGP or Kotlin, which closes 1.2, 1.3 and 2.1 as well as 3.1, 6.2 and 6.3. Flutter still prints the expected warning that eight plugins apply KGP, because this change keeps `android.builtInKotlin=false`.
+- 5.1 is only partly verifiable from a PR: `test.yaml` (format/analyze/test/build) passes on the pinned Flutter 3.44.4, but `android-release.yml` is `workflow_call` only — it is invoked by `deploy.yml` through `workflow_dispatch`, which also deploys to Google Play, so it cannot be exercised from this branch.
+- Still open and not verifiable here: 3.2 (release build plus R8 keep-rule review), 3.3 (AGP 9 default-flip audit) and 3.4 (device smoke test). A debug APK build does not exercise R8 or resource shrinking.
