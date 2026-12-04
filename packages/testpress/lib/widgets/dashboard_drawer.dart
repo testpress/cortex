@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
 import 'package:profile/profile.dart';
 import 'package:courses/courses.dart';
-import '../screens/announcements/announcements_list_screen.dart';
 import 'package:core/data/data.dart';
 
 class DashboardDrawer extends ConsumerWidget {
@@ -93,10 +92,7 @@ class DashboardDrawer extends ConsumerWidget {
                 label: displayPostsLabel,
                 action: () {
                   ref.read(isHomeDrawerOpenProvider.notifier).state = false;
-                  Navigator.of(
-                    context,
-                    rootNavigator: true,
-                  ).push(AppRoute(page: const AnnouncementsListScreen()));
+                  context.push('/home/posts');
                 },
               ),
 
@@ -219,15 +215,29 @@ class DashboardDrawer extends ConsumerWidget {
                 context.push('/profile/login-activity');
               },
             ),
-            AppDrawerItem(
-              icon: LucideIcons.logOut,
-              label: l10n.drawerLogout,
-              action: () {
-                ref.read(isHomeDrawerOpenProvider.notifier).state = false;
-                ref.read(isLogoutSheetOpenProvider.notifier).state = true;
-              },
-              isRed: true,
-            ),
+            if (ref.watch(isAuthenticatedProvider))
+              AppDrawerItem(
+                icon: LucideIcons.logOut,
+                label: l10n.drawerLogout,
+                action: () {
+                  ref.read(isHomeDrawerOpenProvider.notifier).state = false;
+                  ref.read(isLogoutSheetOpenProvider.notifier).state = true;
+                },
+                isRed: true,
+              )
+            else
+              AppDrawerItem(
+                icon: LucideIcons.logIn,
+                label: l10n.loginButton,
+                action: () {
+                  ref.read(isHomeDrawerOpenProvider.notifier).state = false;
+                  final currentLocation = GoRouterState.of(
+                    context,
+                  ).uri.toString();
+                  final encoded = Uri.encodeComponent(currentLocation);
+                  context.push('/login?redirect=$encoded');
+                },
+              ),
           ],
         ),
         AppDrawerSection(

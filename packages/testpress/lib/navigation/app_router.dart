@@ -15,12 +15,10 @@ final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 final goRouterProvider = Provider<GoRouter>((ref) {
   const allTabs = NavTab.values;
 
-  // Use the pre-boot token check (read in main() before runApp()) to set
-  // initialLocation on the first frame. For authenticated users this means
-  // the router starts directly at /home — OnboardingScreen is never mounted.
-  // authProvider still performs full async verification after launch.
-  final isLoggedIn = ref.read(cachedAuthFlagProvider);
-  final initialLocation = isLoggedIn ? '/home' : '/onboarding';
+  // Start on /home for both authenticated and guest users.
+  // authProvider performs async verification after launch; protected routes
+  // redirect unauthenticated users to /login?redirect=... via AuthRoutes.
+  const initialLocation = '/home';
 
   final router = GoRouter(
     navigatorKey: _rootNavigatorKey,
@@ -146,6 +144,7 @@ class _AppShellBuilder extends ConsumerWidget {
                   id,
                   allTabs: allTabs,
                   ref: ref,
+                  context: context,
                 ),
               ),
               navigationRail: AppNavigationRail(
@@ -156,6 +155,7 @@ class _AppShellBuilder extends ConsumerWidget {
                   id,
                   allTabs: allTabs,
                   ref: ref,
+                  context: context,
                 ),
               ),
               drawer: DashboardDrawer(isLandscape: isLandscape),
@@ -163,7 +163,12 @@ class _AppShellBuilder extends ConsumerWidget {
                 isOpen: isLogoutSheetOpen,
                 onClose: closeSheet,
                 child: LogoutConfirmationSheet(
-                  onConfirm: () => ref.read(authProvider.notifier).logout(),
+                  onConfirm: () async {
+                    await ref.read(authProvider.notifier).logout();
+                    if (context.mounted) {
+                      closeSheet();
+                    }
+                  },
                   onCancel: closeSheet,
                 ),
               ),
@@ -182,6 +187,7 @@ class _AppShellBuilder extends ConsumerWidget {
         isOnHomeTab: isOnHomeTab,
         onCloseSheet: closeSheet,
         ref: ref,
+        context: context,
       ),
       child: shell,
     );
@@ -193,6 +199,7 @@ class _AppShellBuilder extends ConsumerWidget {
     required bool isOnHomeTab,
     required VoidCallback onCloseSheet,
     required WidgetRef ref,
+    required BuildContext context,
   }) {
     if (didPop) return;
     if (isLogoutSheetOpen) {
@@ -205,6 +212,7 @@ class _AppShellBuilder extends ConsumerWidget {
         NavTab.home.id,
         allTabs: allTabs,
         ref: ref,
+        context: context,
       );
     }
   }
@@ -214,10 +222,18 @@ void _onTabItemTapped(
   StatefulNavigationShell navigationShell,
   String id, {
   required List<NavTab> allTabs,
-  WidgetRef? ref,
+  required WidgetRef ref,
+  required BuildContext context,
 }) {
+  final isAuthenticated = ref.read(isAuthenticatedProvider);
+  if (!isAuthenticated && !AuthRoutes.isGuestBrowsablePath(id)) {
+    final encoded = Uri.encodeComponent(id);
+    GoRouter.of(context).push('/login?redirect=$encoded');
+    return;
+  }
+
   final index = allTabs.indexWhere((tab) => tab.id == id);
-  if (index != -1 && allTabs[index] == NavTab.profile && ref != null) {
+  if (index != -1 && allTabs[index] == NavTab.profile) {
     ref
         .read(userRepositoryProvider.future)
         .then((repo) => repo.refreshProfile().ignore())

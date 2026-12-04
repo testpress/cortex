@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:profile/profile.dart';
 import 'package:testpress/navigation/app_router.dart';
+import 'package:testpress/navigation/routes/auth_routes.dart';
 import 'package:testpress/navigation/bootstrap_provider.dart';
 import 'package:testpress/providers/initialization_provider.dart';
 import 'package:testpress/screens/connection_error_screen.dart';
@@ -182,7 +183,7 @@ void main() {
       expect(router.routeInformationProvider.value.uri.path, '/home');
     });
 
-    test('is /onboarding when cachedAuthFlagProvider is false', () {
+    test('is /home when cachedAuthFlagProvider is false (guest mode)', () {
       final container = ProviderContainer(
         overrides: [
           cachedAuthFlagProvider.overrideWithValue(false),
@@ -196,7 +197,7 @@ void main() {
       addTearDown(container.dispose);
 
       final router = container.read(goRouterProvider);
-      expect(router.routeInformationProvider.value.uri.path, '/onboarding');
+      expect(router.routeInformationProvider.value.uri.path, '/home');
     });
   });
 
@@ -229,26 +230,23 @@ void main() {
       expect(router.routeInformationProvider.value.uri.path, '/home');
     });
 
-    test(
-      'still redirects unrecognised paths → /onboarding when bootstrapState=loading '
-      'and cachedAuthFlagProvider=false',
-      () {
-        final container = ProviderContainer(
-          overrides: [
-            cachedAuthFlagProvider.overrideWithValue(false),
-            authProvider.overrideWith(_AuthLoading.new),
-            instituteSettingsProvider.overrideWith((ref) => null),
-            settingsInitializationProvider.overrideWith(
-              (ref) => Completer<void>().future,
-            ),
-          ],
-        );
-        addTearDown(container.dispose);
+    test('keeps guest users on /home when bootstrapState=loading '
+        'and cachedAuthFlagProvider=false', () {
+      final container = ProviderContainer(
+        overrides: [
+          cachedAuthFlagProvider.overrideWithValue(false),
+          authProvider.overrideWith(_AuthLoading.new),
+          instituteSettingsProvider.overrideWith((ref) => null),
+          settingsInitializationProvider.overrideWith(
+            (ref) => Completer<void>().future,
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
 
-        final router = container.read(goRouterProvider);
-        expect(router.routeInformationProvider.value.uri.path, '/onboarding');
-      },
-    );
+      final router = container.read(goRouterProvider);
+      expect(router.routeInformationProvider.value.uri.path, '/home');
+    });
 
     testWidgets(
       'redirects to /connection-error and displays ConnectionErrorScreen when bootstrapState=error',
@@ -553,6 +551,38 @@ void main() {
 
       expect(app.container.read(isLogoutSheetOpenProvider), isFalse);
       expect(app.router.routeInformationProvider.value.uri.path, '/home');
+    });
+  });
+
+  group('Guest browsing routes', () {
+    test('allows guest-browsable paths and restricts protected paths', () {
+      expect(AuthRoutes.isGuestBrowsablePath('/home'), isTrue);
+      expect(AuthRoutes.isGuestBrowsablePath('/home/posts'), isTrue);
+      expect(
+        AuthRoutes.isGuestBrowsablePath('/home/posts/sample-announcement'),
+        isTrue,
+      );
+      expect(
+        AuthRoutes.isGuestBrowsablePath(
+          '/home/posts/sample-announcement/extra',
+        ),
+        isFalse,
+      );
+      expect(AuthRoutes.isGuestBrowsablePath('/store'), isTrue);
+      expect(
+        AuthRoutes.isGuestBrowsablePath('/store/product/sample-bundle'),
+        isTrue,
+      );
+      expect(AuthRoutes.isGuestBrowsablePath('/store/product/'), isFalse);
+      expect(
+        AuthRoutes.isGuestBrowsablePath('/store/product/x/child'),
+        isFalse,
+      );
+      expect(AuthRoutes.isGuestBrowsablePath('/info'), isTrue);
+      expect(AuthRoutes.isGuestBrowsablePath('/study'), isFalse);
+      expect(AuthRoutes.isGuestBrowsablePath('/exams'), isFalse);
+      expect(AuthRoutes.isGuestBrowsablePath('/profile'), isFalse);
+      expect(AuthRoutes.isGuestBrowsablePath('/bookmarks'), isFalse);
     });
   });
 }

@@ -398,6 +398,12 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     required List<PlanDetailDto> allPlanDetails,
     required OrderDto? discountOrder,
   }) async {
+    if (!ref.read(isAuthenticatedProvider)) {
+      final redirect = Uri.encodeComponent('/store/product/${product.slug}');
+      context.push('/login?redirect=$redirect');
+      return;
+    }
+
     if (allPlanDetails.isNotEmpty && !_hasChosenPlan) {
       setState(() {
         _isSubscriptionSheetOpen = true;

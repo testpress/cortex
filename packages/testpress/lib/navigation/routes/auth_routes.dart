@@ -23,8 +23,23 @@ class AuthRoutes {
     '/connection-error',
   };
 
+  static final _postDetailPathPattern = RegExp(r'^/home/posts/[^/]+$');
+  static final _productDetailPathPattern = RegExp(r'^/store/product/[^/]+$');
+
+  static bool isGuestBrowsablePath(String path) {
+    return path == '/home' ||
+        path == '/home/posts' ||
+        _postDetailPathPattern.hasMatch(path) ||
+        path == '/store' ||
+        _productDetailPathPattern.hasMatch(path) ||
+        path == '/info';
+  }
+
   static String? redirect(BuildContext context, GoRouterState state) {
     final rawPath = state.uri.path;
+    if (rawPath == '/') {
+      return '/home';
+    }
     if (rawPath.length > 1 && rawPath.endsWith('/')) {
       final stripped = rawPath.substring(0, rawPath.length - 1);
       final query = state.uri.hasQuery ? '?${state.uri.query}' : '';
@@ -50,15 +65,11 @@ class AuthRoutes {
         return null;
       }
 
-      // Allow unauthenticated users navigating to an auth route to proceed immediately
-      if (isAuthRoute) return null;
+      // Allow unauthenticated users navigating to an auth or guest-browsable route to proceed immediately
+      if (isAuthRoute || isGuestBrowsablePath(path)) return null;
 
-      if (path != '/home' && path != '/') {
-        final redirectUrl = Uri.encodeComponent(state.uri.toString());
-        return '/onboarding?redirect=$redirectUrl';
-      }
-
-      return '/onboarding';
+      final redirectUrl = Uri.encodeComponent(state.uri.toString());
+      return '/login?redirect=$redirectUrl';
     }
 
     if (bootstrapState == BootstrapState.enforceStudentData) {
@@ -91,10 +102,9 @@ class AuthRoutes {
     }
 
     // Unauthenticated
+    if (isGuestBrowsablePath(path)) return null;
     if (!isAuthRoute) {
-      if (path != '/onboarding' &&
-          path != '/connection-error' &&
-          path != '/enforce-student-data') {
+      if (path != '/enforce-student-data') {
         final redirectUrl = Uri.encodeComponent(state.uri.toString());
         return '/login?redirect=$redirectUrl';
       }

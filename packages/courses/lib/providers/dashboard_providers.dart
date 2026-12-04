@@ -10,6 +10,7 @@ part 'dashboard_providers.g.dart';
 
 @riverpod
 Future<void> dashboardBootstrap(Ref ref) async {
+  ref.watch(isAuthenticatedProvider);
   final repository = await ref.watch(dashboardRepositoryProvider.future);
   await repository.refreshDashboard();
 }
@@ -22,6 +23,7 @@ Future<void> dashboardBootstrap(Ref ref) async {
 /// Returns null when there is nothing to show.
 @riverpod
 Future<LiveClassDto?> dashboardLiveClass(Ref ref) async {
+  if (!ref.watch(isAuthenticatedProvider)) return null;
   final repository = await ref.watch(liveClassesRepositoryProvider.future);
   final classes = await repository.getTodayLiveClasses();
   if (classes.isEmpty) return null;

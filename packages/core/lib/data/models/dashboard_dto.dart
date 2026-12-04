@@ -226,37 +226,36 @@ class DashboardResponseDto {
         .toList();
   }
 
+  static Map<String, dynamic> _asMap(dynamic value) =>
+      value is Map<String, dynamic> ? value : const {};
+
   factory DashboardResponseDto.fromJson(Map<String, dynamic> json) {
     final bannerAdsList =
         (json['banner_ads'] as List?)
-            ?.map((e) => DashboardBannerDto.fromJson(e as Map<String, dynamic>))
+            ?.whereType<Map<String, dynamic>>()
+            .map(DashboardBannerDto.fromJson)
             .whereType<DashboardBannerDto>()
             .toList() ??
         [];
 
     final leaderboardList =
         (json['leaderboard'] as List?)
-            ?.asMap()
+            ?.whereType<Map<String, dynamic>>()
+            .toList()
+            .asMap()
             .entries
-            .map(
-              (entry) => LearnerDto.fromJson(
-                entry.value as Map<String, dynamic>,
-                entry.key + 1,
-              ),
-            )
+            .map((entry) => LearnerDto.fromJson(entry.value, entry.key + 1))
             .toList() ??
         [];
 
     return DashboardResponseDto(
       bannerAds: bannerAdsList,
       resumeLearning: ResumeLearningDto.fromJson(
-        json['resume_learning'] as Map<String, dynamic>? ?? {},
+        _asMap(json['resume_learning']),
       ),
-      whatsNew: WhatsNewDto.fromJson(
-        json['whats_new'] as Map<String, dynamic>? ?? {},
-      ),
+      whatsNew: WhatsNewDto.fromJson(_asMap(json['whats_new'])),
       completedLearning: CompletedLearningDto.fromJson(
-        json['completed_learning'] as Map<String, dynamic>? ?? {},
+        _asMap(json['completed_learning']),
       ),
       leaderboard: leaderboardList,
       popularProducts: _parseProductSection(json['popular_products']),
