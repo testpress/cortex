@@ -6,6 +6,7 @@ import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:profile/profile.dart';
 import 'package:testpress/navigation/app_router.dart';
 import 'package:testpress/navigation/bootstrap_provider.dart';
 import 'package:testpress/providers/initialization_provider.dart';
@@ -400,6 +401,7 @@ void main() {
         overrides: [
           cachedAuthFlagProvider.overrideWithValue(true),
           authProvider.overrideWith(_AuthLoading.new),
+          dataSourceProvider.overrideWithValue(MockDataSource()),
           settingsInitializationProvider.overrideWith(
             (ref) => Completer<void>().future,
           ),
@@ -442,5 +444,115 @@ void main() {
         expect(NavTab.active(settings).contains(NavTab.ai), isFalse);
       },
     );
+  });
+
+  group('Shell back navigation', () {
+    Future<({ProviderContainer container, GoRouter router})> pumpShellApp(
+      WidgetTester tester,
+    ) async {
+      final container = ProviderContainer(
+        overrides: [
+          cachedAuthFlagProvider.overrideWithValue(true),
+          authProvider.overrideWith(_AuthLoading.new),
+          dataSourceProvider.overrideWithValue(MockDataSource()),
+          settingsInitializationProvider.overrideWith(
+            (ref) => Completer<void>().future,
+          ),
+          instituteSettingsProvider.overrideWith(
+            (ref) => InstituteSettings.fromJson({
+              'domain_url': 'https://test.com',
+              'store_enabled': true,
+            }),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final router = container.read(goRouterProvider);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: DesignProvider(
+            config: DesignConfig.defaults(),
+            child: LocalizationProvider(
+              child: Builder(
+                builder: (context) => MaterialApp.router(
+                  locale: LocalizationProvider.of(context).locale,
+                  localizationsDelegates: LocalizationProvider.delegates,
+                  supportedLocales: LocalizationProvider.supportedLocales,
+                  routerConfig: router,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      return (container: container, router: router);
+    }
+
+    testWidgets('back on a non-home tab switches to Home', (tester) async {
+      final app = await pumpShellApp(tester);
+      app.router.go('/store');
+      await tester.pump();
+
+      expect(app.router.routeInformationProvider.value.uri.path, '/store');
+      final popScope = tester.widget<PopScope>(
+        find
+            .ancestor(
+              of: find.byType(AppShell),
+              matching: find.byWidgetPredicate((w) => w is PopScope),
+            )
+            .first,
+      );
+      expect(popScope.canPop, isFalse);
+
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+
+      expect(app.router.routeInformationProvider.value.uri.path, '/home');
+    });
+
+    testWidgets('back on Home allows system exit when logout sheet is closed', (
+      tester,
+    ) async {
+      final app = await pumpShellApp(tester);
+      expect(app.router.routeInformationProvider.value.uri.path, '/home');
+
+      final popScope = tester.widget<PopScope>(
+        find
+            .ancestor(
+              of: find.byType(AppShell),
+              matching: find.byWidgetPredicate((w) => w is PopScope),
+            )
+            .first,
+      );
+      expect(popScope.canPop, isTrue);
+    });
+
+    testWidgets('back with the logout sheet open closes the sheet', (
+      tester,
+    ) async {
+      final app = await pumpShellApp(tester);
+      app.container.read(isLogoutSheetOpenProvider.notifier).state = true;
+      await tester.pump();
+
+      final popScope = tester.widget<PopScope>(
+        find
+            .ancestor(
+              of: find.byType(AppShell),
+              matching: find.byWidgetPredicate((w) => w is PopScope),
+            )
+            .first,
+      );
+      expect(popScope.canPop, isFalse);
+
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+
+      expect(app.container.read(isLogoutSheetOpenProvider), isFalse);
+      expect(app.router.routeInformationProvider.value.uri.path, '/home');
+    });
   });
 }
