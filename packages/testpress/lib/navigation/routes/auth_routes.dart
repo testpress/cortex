@@ -104,9 +104,7 @@ class AuthRoutes {
     // Unauthenticated
     if (isGuestBrowsablePath(path)) return null;
     if (!isAuthRoute) {
-      if (path != '/onboarding' &&
-          path != '/connection-error' &&
-          path != '/enforce-student-data') {
+      if (path != '/enforce-student-data') {
         final redirectUrl = Uri.encodeComponent(state.uri.toString());
         return '/login?redirect=$redirectUrl';
       }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as dev;
 import 'package:flutter/widgets.dart';
 import 'package:core/core.dart';
 
@@ -26,6 +27,15 @@ class _LogoutConfirmationSheetState extends State<LogoutConfirmationSheet> {
     setState(() => _loading = true);
     try {
       await widget.onConfirm();
+    } catch (error, stackTrace) {
+      dev.log('Logout failed', error: error, stackTrace: stackTrace);
+      if (mounted) {
+        AppToast.show(
+          context,
+          message: L10n.of(context).errorGenericTitle,
+          isError: true,
+        );
+      }
     } finally {
       if (mounted) {
         setState(() => _loading = false);

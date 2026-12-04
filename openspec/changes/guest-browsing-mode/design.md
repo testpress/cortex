@@ -19,6 +19,7 @@
 1. **Guest-browsable route allowlist in `AuthRoutes.redirect`:**
    - Permit `/home`, `/store`, `/store/product/:slug`, and `/info` when `bootstrapState == BootstrapState.unauthenticated`.
    - Protected routes (`/study`, `/exams`, `/ai`, `/profile`, `/bookmarks`, `/downloads`, `/my-report`, etc.) continue redirecting to `/login?redirect=<encoded_target>`.
+   - Cold-start `/onboarding` is intentionally skipped in guest mode so unauthenticated users launch directly into `/home` (re-introducing first-run onboarding is deferred to a separate change if needed).
 2. **Suppress `SessionExpiredDialog` when unauthenticated (`AuthInterceptor` / `auth_provider.dart`):**
    - Only emit `sessionExpiredMessageProvider` when a user session/token actually existed (so a `401` for a guest never shows "Session Ended").
 3. **Auth gate on **Buy Now** & protected tabs:**
