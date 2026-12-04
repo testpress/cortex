@@ -1,0 +1,79 @@
+# Design
+
+## Context
+
+`app/android` uses the Kotlin DSL. Versions live in two places: `gradle/wrapper/gradle-wrapper.properties` (Gradle 8.14) and the `plugins {}` block of `settings.gradle.kts` (AGP 8.11.1, Kotlin 2.2.20). The app module applies `kotlin-android` and configures Kotlin through `android { kotlinOptions { jvmTarget } }`. `gradle.properties` carries `android.newDsl=false` and `android.builtInKotlin=false` (added by the Flutter migrator), performance settings, and a note that the configuration cache is disabled because of the Flutter Gradle Plugin.
+
+Toolchain floors, from the two Flutter versions in play:
+
+| | Gradle | AGP | Kotlin |
+|---|---|---|---|
+| Current app | 8.14 | 8.11.1 | 2.2.20 |
+| Flutter 3.47.5 error floor | 8.14.0 | 8.11.1 | 2.2.20 |
+| Flutter 3.47.5 warn floor | 9.1.0 | 9.0.1 | 2.3.20 |
+| Flutter 3.47.5 template | 9.3.1 | 9.1.0 | 2.4.0 |
+| Flutter 3.44.4 (CI pin) template | 9.1.0 | 9.0.1 | 2.3.20 |
+
+The app sits exactly on the 3.47.5 error floors. CI pins Flutter 3.44.4, whose floors are lower and which enforces no upper bound. AGP 9 requires JDK 17+; the repo already declares Java 21 (`.java-version`, launcher validation) and Flutter is configured to JBR 21, so the JDK is not part of this change.
+
+The app resolves 31 Android plugins. Fourteen of them reference the Kotlin Gradle Plugin in their Android build scripts and eight use `kotlinOptions`; all currently come from pub.dev. `packages/zoom` pins AGP 9.0.1 / Kotlin 2.3.20 in its own `buildscript` block but is not in `app/pubspec.lock`, so it does not participate in the app build.
+
+## Goals / Non-Goals
+
+**Goals:**
+- One coherent version set that clears the warn floors of Flutter 3.47.5 and stays inside JetBrains' fully-supported KGP matrix.
+- No Dart source changes and no plugin dependency upgrades.
+- Keep the legacy AGP DSL and Kotlin Gradle Plugin path working for unmigrated plugins.
+- Verified by a debug build, a release build, and a CI Android build.
+
+**Non-Goals:**
+- Enabling built-in Kotlin or the new AGP DSL.
+- Migrating or upgrading plugins that apply the Kotlin Gradle Plugin.
+- Changing the Flutter version pinned in CI workflows.
+- Enabling the Gradle configuration cache, or changing `minSdk` / `targetSdk` / `compileSdk`.
+
+## Decisions
+
+**1. Target Gradle 9.3.1 + AGP 9.1.0 + Kotlin 2.4.0.**
+This is the Flutter 3.47.5 template set, and KGP 2.4.x is fully supported against Gradle up to 9.5.0 and AGP up to 9.1.0, so the trio is inside the tested matrix. AGP 9.1 requires Gradle 9.3.1, which is why Gradle cannot stop at the 9.1.0 warn floor.
+*Alternative:* the warn-floor minimum (9.1.0 / 9.0.1 / 2.3.20). Smaller diff, but it lands one release behind the template immediately and pairs AGP 9.0.1 with its own minimum Gradle.
+
+**2. Keep `android.newDsl=false`, `android.builtInKotlin=false`, and `id("kotlin-android")` in the app module.**
+The Flutter Gradle Plugin does not support the new AGP DSL yet (flutter/flutter#180137), and 14 plugins still apply KGP. Flutter supports AGP 9 with these opt-outs, and the 3.47 template ships them.
+*Alternative:* enable built-in Kotlin. Requires every plugin migrated first; deferred to a separate change.
+
+**3. Migrate `android { kotlinOptions { jvmTarget } }` to a top-level `kotlin { compilerOptions { jvmTarget = JvmTarget.JVM_17 } }`.**
+`kotlinOptions` properties are deprecation-error level from Kotlin 2.2. Kotlin DSL accessors currently mask that as a warning, but Groovy plugin scripts hard-fail, so the app should not rely on the deprecated form. This matches the Flutter 3.47 template.
+
+**4. Bump the wrapper by editing `distributionUrl` only.**
+The existing wrapper jar bootstraps 9.3.1 without regeneration, which keeps the diff to one line. The CI wrapper cache key hashes this file, so the cache busts on its own; only the stale comment in `android-release.yml` needs updating.
+
+**5. Do not change the CI Flutter pin in this change; verify it instead.**
+If Flutter 3.44.4 cannot build AGP 9.1.0, the fallback order is: (a) align the CI Flutter pin in a follow-up change against `github-actions-ci` (whose spec still pins 3.41.1 and is already stale against the workflows' 3.44.4), or (b) drop the toolchain to the Flutter 3.44 template set (9.1.0 / 9.0.1 / 2.3.20), which still clears every 3.47.5 warn floor.
+
+**6. Handle R8 strict keep rules by making rules explicit, pinning the flag off only as a last resort.**
+AGP 9 defaults `android.r8.strictFullModeForKeepRules=true`, so `-keep class X` no longer retains the default constructor. Prefer expanding the rules in `app/android/app/proguard-rules.pro`; pin the property back in `gradle.properties` only if a release build regresses and the rule set cannot be fixed quickly.
+
+**7. Align `packages/zoom/android/build.gradle.kts` to the same versions.**
+It is outside the app build today, so this is consistency only and must not change app behavior.
+
+## Risks / Trade-offs
+
+- [CI's pinned Flutter 3.44.4 may not build AGP 9.1.0] → verify with a CI Android build before merge; apply fallback (a) or (b) from Decision 5.
+- [A plugin's Groovy build script may hard-fail on `kotlinOptions` under KGP 2.4.0] → surface it in the debug build; upgrade that plugin, since KGP cannot be lowered below the warn floor.
+- [AGP 9 default flips beyond Kotlin: `uniquePackageNames`, `enableAppCompileTimeRClass`, `defaults.buildfeatures.resvalues=false`, `sdk.defaultTargetSdkToCompileSdkIfUnset`] → verify debug and release builds; pin individual flags back in `gradle.properties` and document each if a regression appears.
+- [Release shrinking output changes] → smoke-test a release APK/AAB on a device (app start, Sentry, sign-in, deep links).
+- [Gradle 9 removals in `app/android/build.gradle.kts` (`subprojects`, `evaluationDependsOn`, `JavaCompile` source compatibility)] → verify with `./gradlew help` plus a full build; adjust only if Gradle rejects something.
+- [Two Flutter versions in play] → the trio satisfies both floors, but local verification only covers 3.47.5; CI is the check for 3.44.4.
+
+## Migration Plan
+
+1. One commit: three version bumps, the `kotlinOptions` → `kotlin.compilerOptions` migration, and comment fixes.
+2. Verify locally in order: `flutter build apk --debug`, then a release build, then install and start the app.
+3. Merge once the CI Android build passes.
+
+Rollback is a revert of that single commit; there is no dependency or generated state to unwind, and Gradle caches are keyed by version.
+
+## Open Questions
+
+- Whether the CI-pinned Flutter 3.44.4 builds AGP 9.1.0. The verification task answers it; if the answer is no, the follow-up is a separate change against `github-actions-ci`.

@@ -1,0 +1,36 @@
+# Tasks
+
+## 1. Toolchain version bumps
+
+- [x] 1.1 Set `distributionUrl` in `app/android/gradle/wrapper/gradle-wrapper.properties` to `gradle-9.3.1-all.zip`; verify `cd app/android && ./gradlew --version` reports Gradle 9.3.1.
+- [ ] 1.2 Bump `com.android.application` to `9.1.0` in the `plugins {}` block of `app/android/settings.gradle.kts`; verify `./gradlew help` resolves AGP 9.1.0 without error.
+- [ ] 1.3 Bump `org.jetbrains.kotlin.android` to `2.4.0` in the same `plugins {}` block; verify `./gradlew help` still succeeds and `flutter build apk --debug` prints no "support will soon be dropped" warning for Gradle, AGP or Kotlin.
+
+## 2. Kotlin compiler options migration
+
+- [ ] 2.1 Replace `android { kotlinOptions { jvmTarget = ... } }` in `app/android/app/build.gradle.kts` with a top-level `kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }` block; verify the app module configures with no `kotlinOptions` deprecation error and keeps JVM target 17.
+- [x] 2.2 Add comments in `app/android/gradle.properties` explaining that `android.newDsl=false` and `android.builtInKotlin=false` are retained because the Flutter Gradle Plugin does not support the new AGP DSL and 14 Android plugins still apply the Kotlin Gradle Plugin; verify both flags are still `false` and the comments are present.
+
+## 3. AGP 9 and Gradle 9 build verification
+
+- [ ] 3.1 Run `flutter build apk --debug` from `app` and fix any Gradle 9 or AGP 9 rejections in `app/android/build.gradle.kts`, `app/android/app/build.gradle.kts`, or plugin build scripts surfaced by the build; verify the debug APK is produced.
+- [ ] 3.2 Review `app/android/app/proguard-rules.pro` for keep rules that rely on implicit default-constructor retention and either make them explicit or pin `android.r8.strictFullModeForKeepRules=false` in `app/android/gradle.properties` with a comment; verify `flutter build appbundle --release` succeeds.
+- [ ] 3.3 Audit the remaining AGP 9 default flips (`android.uniquePackageNames`, `android.enableAppCompileTimeRClass`, `android.defaults.buildfeatures.resvalues`, `android.sdk.defaultTargetSdkToCompileSdkIfUnset`) against the release build and pin any flag that regresses behavior, with a comment explaining why; verify the release build still succeeds.
+- [ ] 3.4 Install the release build on a device and smoke-test app start, Sentry initialization, sign-in and deep-link routing; verify there are no missing-class or missing-constructor failures.
+
+## 4. Consistency and documentation
+
+- [x] 4.1 Align the `buildscript` versions in `packages/zoom/android/build.gradle.kts` to AGP 9.1.0 and Kotlin 2.4.0; verify the file matches the app versions and that `app/pubspec.lock` and the app build are unchanged.
+- [x] 4.2 Update the stale Gradle version comment in `.github/workflows/android-release.yml` and confirm the wrapper cache key still hashes `app/android/gradle/wrapper/gradle-wrapper.properties`; verify the workflow YAML is valid.
+
+## 5. CI integration check
+
+- [ ] 5.1 Run the Android CI jobs (`.github/workflows/test.yaml` build job and `.github/workflows/android-release.yml`) on the branch with the pinned Flutter 3.44.4; verify they pass, or if they fail, stop and apply the design's Decision 5 fallback (follow-up change against `github-actions-ci`, or lower the toolchain to Gradle 9.1.0 / AGP 9.0.1 / Kotlin 2.3.20) and record the outcome in this change.
+- [x] 5.2 Run `openspec validate "upgrade-android-build-toolchain" --strict`; verify it reports the change as valid.
+
+## Notes
+
+- Applied on 2026-12-04: 1.1, 1.2, 1.3, 2.1, 2.2, 4.1, 4.2 and 5.2 edits are in place. Only 1.1, 2.2, 4.1, 4.2 and 5.2 could be verified here.
+- 1.1 verified: `./gradlew --version` in `app/android` reports Gradle 9.3.1 on launcher JVM 21.
+- Blocked in the applying environment: the JVM has no outbound network (curl works, `java` connect times out), and AGP 9.1.0 / Kotlin 2.4.0 are not in the local Gradle cache, so `./gradlew help` and the Flutter builds cannot run. `./gradlew help --offline` fails while configuring Flutter's own `flutter_tools/gradle` composite build (`org.gradle.kotlin.kotlin-dsl:6.4.2` not cached) — unrelated to this change.
+- Remaining work needs a machine with network: verify 1.2, 1.3 and 2.1 with `./gradlew help` and `flutter build apk --debug`, then 3.1–3.4, then 5.1.
