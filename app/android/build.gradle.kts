@@ -30,12 +30,30 @@ tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
 
-// Plugin modules that hardcode an old compileSdk. AGP 9 enforces the
-// minCompileSdk declared in dependency AAR metadata, so these modules fail
-// checkDebugAarMetadata until their compileSdk is raised. Keep this list
-// minimal and drop an entry once upstream publishes a fixed version.
-// The value matches flutter.compileSdkVersion used by the app module.
-val pluginCompileSdkOverrides = mapOf("payu_checkoutpro_flutter" to 36)
+// Plugin modules that hardcode a compileSdk below the app's. AGP 9 enforces
+// the minCompileSdk declared in dependency AAR metadata, so a module whose
+// compileSdk is lower than its dependencies' minimum fails
+// checkDebugAarMetadata. Raise them to the app's compileSdk
+// (flutter.compileSdkVersion, 36 today) until upstream publishes fixed
+// versions, and drop an entry once it does.
+//
+// `image_cropper` is not listed: it was fixed by upgrading to 12.2.1.
+// `jni` is not listed on purpose: it pins 35 deliberately.
+val pluginCompileSdkOverrides =
+    mapOf(
+        "connectivity_plus" to 36,
+        "flutter_keyboard_visibility_temp_fork" to 36,
+        "flutter_local_notifications" to 36,
+        "flutter_secure_storage" to 36,
+        "open_filex" to 36,
+        "package_info_plus" to 36,
+        "payu_checkoutpro_flutter" to 36,
+        "permission_handler_android" to 36,
+        "quill_native_bridge_android" to 36,
+        "razorpay_flutter" to 36,
+        "sqlite3_flutter_libs" to 36,
+        "tpstreams_player_sdk" to 36,
+    )
 
 val raisePluginCompileSdk =
     object : org.gradle.api.Action<Project> {

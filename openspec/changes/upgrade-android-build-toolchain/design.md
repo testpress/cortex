@@ -63,9 +63,9 @@ It is outside the app build today, so this is consistency only and must not chan
 12.2.1 compiles its Android module against API 36, and its `image_cropper_platform_interface` 8.0.0 exposes the same fields as the resolved 7.2.0, so `AppImageCropper` needs no changes. 13.0.0 and 14.0.0 are AGP 9-native (property-style DSL, no `lintOptions`) but require Flutter `>=3.47.0` while CI pins 3.44.4, so adopting them would force the `github-actions-ci` change this change defers.
 *Alternative:* 13.0.0 plus a CI Flutter bump — better long-term, larger blast radius (14.0.0 also needs Dart `^3.11.0` and adds an iOS SPM dependency).
 
-**9. Raise `payu_checkoutpro_flutter`'s `compileSdk` from the app's root build script.**
-No published version of that plugin moves off `compileSdkVersion 31` — latest 1.5.0 still declares it, still applies `kotlin-android`, still uses `kotlinOptions` — and it depends on PayU SDK AARs that are likely to declare `minCompileSdk` 34 or higher. A named, minimal override in `app/android/build.gradle.kts` keeps `minCompileSdk` enforcement on for every other module.
-*Alternative:* `android.experimental.disableCompileSdkChecks=true` project-wide — one line, but it disables the check everywhere and is an experimental flag.
+**9. Raise the `compileSdk` of plugin modules that hardcode an old value, from the app's root build script.**
+AGP 9.1.0 accepts a `compileSdkVersion` call made in `afterEvaluate` (confirmed: configuration completes and the affected module's AAR metadata check passes), so a named map in `app/android/build.gradle.kts` is enough. Twelve plugin modules hardcode a `compileSdk` below the app's 36 and are raised to 36; `image_cropper` is not among them because upgrading to 12.2.1 fixed it, and `jni` is left alone because it pins 35 deliberately. Two of the twelve (`payu_checkoutpro_flutter`, `tpstreams_player_sdk`) were the ones that actually failed; the rest are raised to stop the same failure appearing one CI run at a time.
+*Alternatives:* upgrading each plugin until none hardcodes an old value (no published `payu_checkoutpro_flutter` version moves off 31, and `tpstreams_player_sdk` 2.2.43 still ships the same module), or `android.experimental.disableCompileSdkChecks=true` project-wide — one line, but it disables the check everywhere and is an experimental flag.
 
 ## Risks / Trade-offs
 
@@ -75,8 +75,9 @@ No published version of that plugin moves off `compileSdkVersion 31` — latest 
 - [Release shrinking output changes] → smoke-test a release APK/AAB on a device (app start, Sentry, sign-in, deep links).
 - [Gradle 9 removals in `app/android/build.gradle.kts` (`subprojects`, `evaluationDependsOn`, `JavaCompile` source compatibility)] → verify with `./gradlew help` plus a full build; adjust only if Gradle rejects something.
 - [Two Flutter versions in play] → the trio satisfies both floors, but local verification only covers 3.47.5; CI is the check for 3.44.4.
-- [AGP 9 may reject a `compileSdk` change applied in `afterEvaluate`] → if CI fails on the payu override, move it to `androidComponents.finalizeDsl`, or as a last resort set `android.experimental.disableCompileSdkChecks=true`.
-- [PayU's SDK AARs may later require a compile SDK above 36] → raise the override value together with the app's `compileSdk`.
+- [AGP 9 may reject a `compileSdk` change applied in `afterEvaluate`] → CI on `61f84260` reached task execution and `payu_checkoutpro_flutter` stopped failing, so the mechanism works at this AGP version; if a future AGP rejects it, move the override to `androidComponents.finalizeDsl`, or as a last resort set `android.experimental.disableCompileSdkChecks=true`.
+- [Raising `compileSdk` for modules that do not need it could surface a plugin source error against API 36] → the override only sets the compile SDK, not source or target compatibility; if a module fails to compile, drop its entry and upgrade that plugin instead.
+- [PayU's or tpstreams' SDK AARs may later require a compile SDK above 36] → raise the override value together with the app's `compileSdk`.
 - [`app/pubspec.lock` now carries incidental transitive bumps (`intl`, `matcher`, `meta`, `test_api`, `vector_math`)] → any `flutter pub get` on the current constraints produces them; review them as part of the lock diff rather than treating them as plugin upgrades.
 
 ## Migration Plan

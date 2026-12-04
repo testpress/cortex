@@ -31,7 +31,7 @@
 ## 6. Plugin compile SDK compatibility
 
 - [x] 6.1 Bump `image_cropper` to `^12.2.1` in `packages/core/pubspec.yaml` and regenerate `app/pubspec.lock`; verify `flutter pub get` resolves image_cropper 12.2.1 with `image_cropper_platform_interface` 8.x in both `app` and `packages/core`, and `flutter analyze` in `packages/core` passes.
-- [ ] 6.2 Add the targeted `compileSdk` override for `payu_checkoutpro_flutter` in `app/android/build.gradle.kts`; verify the CI debug APK build passes `:payu_checkoutpro_flutter:checkDebugAarMetadata`.
+- [ ] 6.2 Raise `compileSdk` to 36 for the plugin modules that hardcode an older value, from `app/android/build.gradle.kts`; verify the CI debug APK build passes `:payu_checkoutpro_flutter:checkDebugAarMetadata` and `:tpstreams_player_sdk:checkDebugAarMetadata`.
 - [ ] 6.3 Confirm no other plugin module hardcodes a `compileSdk` below 34; verify by scanning the plugin build files listed in `app/.flutter-plugins-dependencies` and by a green CI debug APK build.
 
 ## Notes
@@ -44,3 +44,4 @@
 - The lock was regenerated in a scratch worktree; the main working tree was on `main` with another session's uncommitted changes and was left untouched.
 - 2026-12-04 (third pass): the first version of the payu override did not compile. Gradle's Kotlin DSL compiles `Action<T> { … }` SAM-with-receiver, so the explicit `subproject ->` parameter made the lambda a `Function2` and `app/android/build.gradle.kts` failed script compilation (`Unresolved reference 'name' / 'afterEvaluate' / 'extensions'`). Replaced with an explicit `object : org.gradle.api.Action<Project>` whose `execute(subproject: Project)` parameter is typed, so no SAM-with-receiver inference is involved.
 - CI on 54765f40: format, analyze ("Analyzing cortex... No issues found") and test all passed; only `build` failed, at script compilation.
+- 2026-12-04 (fourth pass): CI on 61f84260 got past script compilation and past `:image_cropper:checkDebugAarMetadata` (so the 12.2.1 upgrade works) and past `:payu_checkoutpro_flutter:checkDebugAarMetadata` (so the `afterEvaluate` override is accepted by AGP 9.1.0). It then failed at `:tpstreams_player_sdk:checkDebugAarMetadata`: that module hardcodes `compileSdkVersion 34` while its `androidx.media3:*:1.8.1` dependencies require 35. The first scan used a `< 34` threshold and missed it, so the override now covers all twelve plugin modules that hardcode a `compileSdk` below the app's 36 (`jni` excluded on purpose, `image_cropper` fixed by its upgrade).

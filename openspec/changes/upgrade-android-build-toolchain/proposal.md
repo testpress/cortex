@@ -12,7 +12,7 @@ Flutter 3.47.5 warns that support for the app's Gradle 8.14, AGP 8.11.1 and Kotl
 - Keep `android.newDsl=false` and `android.builtInKotlin=false` in `app/android/gradle.properties` and document why: the Flutter Gradle Plugin does not support the new AGP DSL yet, and 14 of the app's 31 Android plugins still apply the Kotlin Gradle Plugin.
 - Review `app/android/app/proguard-rules.pro` against AGP 9's `android.r8.strictFullModeForKeepRules=true` default and pin the property back if release shrinking regresses.
 - Upgrade `image_cropper` in `packages/core` from `^9.0.0` to `^12.2.1` so its Android module compiles against API 36 instead of the hardcoded 33, and regenerate `app/pubspec.lock`.
-- Raise `compileSdk` for the `payu_checkoutpro_flutter` plugin module from `app/android/build.gradle.kts`, because no published version of that plugin moves off its hardcoded `compileSdkVersion 31`.
+- Raise `compileSdk` to the app's 36 for the plugin modules that hardcode an older value, from `app/android/build.gradle.kts`. `payu_checkoutpro_flutter` and `tpstreams_player_sdk` are the two that actually fail AGP 9's `minCompileSdk` check; the rest are raised so the same failure does not surface one build at a time.
 - Verify that the Flutter version pinned in CI (3.44.4) builds with the new toolchain; if it does not, record the fallback (align CI Flutter, or drop to the Flutter 3.44 template set of Gradle 9.1.0 / AGP 9.0.1 / Kotlin 2.3.20).
 
 Non-goals: enabling built-in Kotlin or the new AGP DSL, migrating plugins that apply KGP, upgrading plugins other than `image_cropper`, and changing the CI Flutter pin.
@@ -35,5 +35,5 @@ Non-goals: enabling built-in Kotlin or the new AGP DSL, migrating plugins that a
 - `.github/workflows/*.yaml` (verification only; no version changes in this change)
 - `packages/core/pubspec.yaml` (`image_cropper` `^9.0.0` → `^12.2.1`)
 - `app/pubspec.lock` (image_cropper 12.2.1 with `image_cropper_platform_interface` 8.x and `image_cropper_for_web` 7.x, plus the incidental transitive bumps any `flutter pub get` now produces)
-- `app/android/build.gradle.kts` (targeted `compileSdk` override for `payu_checkoutpro_flutter`)
+- `app/android/build.gradle.kts` (targeted `compileSdk` override for plugin modules that hardcode an older value)
 - No Dart source changes.
