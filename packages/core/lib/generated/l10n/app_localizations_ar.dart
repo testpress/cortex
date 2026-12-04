@@ -1920,6 +1920,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get dashboardResumeTitle => 'استئناف التعلم';
 
   @override
+  String get dashboardPopularCoursesTitle => 'الدورات الشائعة';
+
+  @override
+  String get dashboardRecentlyAddedTitle => 'المضافة حديثًا';
+
+  @override
   String get downloadsTitle => 'التنزيلات';
 
   @override

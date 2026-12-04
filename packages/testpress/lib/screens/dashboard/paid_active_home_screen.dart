@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
@@ -94,6 +95,16 @@ class _HomeLayout extends ConsumerWidget {
                     if (dto.AppConfig.showTodaySchedule)
                       const TodayScheduleSectionWidget(),
                     const LessonCardsSectionWrapper(),
+                    if (dto.AppConfig.showPopularCoursesSection)
+                      _DashboardProductsSection(
+                        title: L10n.of(context).dashboardPopularCoursesTitle,
+                        productsProvider: popularProductsProvider,
+                      ),
+                    if (dto.AppConfig.showRecentlyAddedSection)
+                      _DashboardProductsSection(
+                        title: L10n.of(context).dashboardRecentlyAddedTitle,
+                        productsProvider: recentlyAddedProductsProvider,
+                      ),
                     const AnnouncementsSectionWidget(),
                     //  Backend doesn't have the support for this and can be enabled once the backend provides the support
                     // const StudyMomentumSectionWidget(),
@@ -107,6 +118,114 @@ class _HomeLayout extends ConsumerWidget {
               ),
             ),
           ],
+        );
+      },
+    );
+  }
+}
+
+class _DashboardProductsSection extends ConsumerWidget {
+  const _DashboardProductsSection({
+    required this.title,
+    required this.productsProvider,
+  });
+
+  final String title;
+  final AutoDisposeStreamProvider<List<dto.ProductDto>> productsProvider;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final productsAsync = ref.watch(productsProvider);
+    final isInitialLoading = ref.watch(isDashboardInitialLoadingProvider);
+    final products = productsAsync.valueOrNull ?? const <dto.ProductDto>[];
+
+    if (products.isEmpty && !isInitialLoading) {
+      return const SizedBox.shrink();
+    }
+
+    final design = Design.of(context);
+    final l10n = L10n.of(context);
+    final storeEnabled =
+        ref.watch(dto.instituteSettingsProvider)?.storeEnabled ?? false;
+
+    final isSkeleton = products.isEmpty && isInitialLoading;
+    final displayItems = products.isNotEmpty
+        ? products
+        : List.generate(
+            3,
+            (i) => dto.ProductDto(
+              id: i,
+              title: 'Loading Course Title',
+              slug: '',
+              descriptionHtml: '',
+              shortDescription: '',
+              price: '999.00',
+              courses: const [],
+            ),
+          );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cardWidth = math.max(
+          0.0,
+          (constraints.maxWidth * 0.45) - design.spacing.md,
+        );
+        return Padding(
+          padding: EdgeInsets.only(bottom: design.spacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: design.spacing.lg),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    AppSemantics.header(
+                      label: title,
+                      child: AppText.title(title),
+                    ),
+                    if (storeEnabled && !isSkeleton)
+                      AppSemantics.button(
+                        label: l10n.viewAllAction,
+                        onTap: () => context.go('/store'),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => context.go('/store'),
+                          child: AppText.labelSmall(
+                            l10n.viewAllAction,
+                            color: design.colors.primary,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              SizedBox(height: design.spacing.sm),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                padding: EdgeInsets.symmetric(horizontal: design.spacing.md),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (int i = 0; i < displayItems.length; i++) ...[
+                      if (i > 0) SizedBox(width: design.spacing.md),
+                      SizedBox(
+                        width: cardWidth,
+                        child: ExcludeSemantics(
+                          excluding: isSkeleton,
+                          child: ProductCard(
+                            product: displayItems[i],
+                            isSkeleton: isSkeleton,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
         );
       },
     );

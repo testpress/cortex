@@ -108,16 +108,33 @@ Stream<List<DashboardContentDto>> recentlyCompletedFeed(Ref ref) async* {
 }
 
 @riverpod
+Stream<List<ProductDto>> popularProducts(Ref ref) async* {
+  final repository = await ref.watch(dashboardRepositoryProvider.future);
+  yield* repository.watchPopularProducts();
+}
+
+@riverpod
+Stream<List<ProductDto>> recentlyAddedProducts(Ref ref) async* {
+  final repository = await ref.watch(dashboardRepositoryProvider.future);
+  yield* repository.watchRecentlyAddedProducts();
+}
+
+@riverpod
 bool hasCachedDashboard(Ref ref) {
   final whatsNew = ref.watch(whatsNewFeedProvider).valueOrNull ?? [];
   final resume = ref.watch(resumeLearningFeedProvider).valueOrNull ?? [];
   final completed = ref.watch(recentlyCompletedFeedProvider).valueOrNull ?? [];
   final banners = ref.watch(heroBannersProvider).valueOrNull ?? [];
+  final popular = ref.watch(popularProductsProvider).valueOrNull ?? [];
+  final recentlyAdded =
+      ref.watch(recentlyAddedProductsProvider).valueOrNull ?? [];
 
   return whatsNew.isNotEmpty ||
       resume.isNotEmpty ||
       completed.isNotEmpty ||
-      banners.isNotEmpty;
+      banners.isNotEmpty ||
+      popular.isNotEmpty ||
+      recentlyAdded.isNotEmpty;
 }
 
 @riverpod

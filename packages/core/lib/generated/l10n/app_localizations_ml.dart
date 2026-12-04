@@ -1935,6 +1935,12 @@ class AppLocalizationsMl extends AppLocalizations {
   String get dashboardResumeTitle => 'പഠനം തുടരുക';
 
   @override
+  String get dashboardPopularCoursesTitle => 'ജനപ്രിയ കോഴ്സുകൾ';
+
+  @override
+  String get dashboardRecentlyAddedTitle => 'അടുത്തിടെ ചേർത്തവ';
+
+  @override
   String get downloadsTitle => 'ഡൗൺലോഡുകൾ';
 
   @override
