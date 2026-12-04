@@ -21,6 +21,7 @@ class StoreRepository {
   static const int _maxCacheSize = 20;
   static const int _maxCurriculumCacheSize = 200;
   final Map<String, PaginatedResponseDto<ProductDto>> _productCache = {};
+  final Map<String, ProductDto> _productDetailCache = {};
   final Map<String, List<ProductCategoryDto>> _categoryCache = {};
   final Map<String, List<ChapterDto>> _courseChaptersCache = {};
   final Map<String, List<LessonDto>> _chapterContentsCache = {};
@@ -81,11 +82,23 @@ class StoreRepository {
     }
   }
 
+  /// Returns cached product detail for [slug] if available, otherwise `null`.
+  ProductDto? getCachedProductDetail(String slug) => _productDetailCache[slug];
+
   Future<ProductDto> fetchProductDetail(String slug) async {
-    final response = await _source.getProduct(slug);
-    // Optionally update the cache with this detail.
-    // For now we just return it.
-    return response;
+    try {
+      final response = await _source.getProduct(slug);
+      _productDetailCache[slug] = response;
+      _evictCache(_productDetailCache);
+      return response;
+    } catch (e, st) {
+      _sentryService.captureException(e, stackTrace: st);
+      final cached = _productDetailCache[slug];
+      if (cached != null) {
+        return cached;
+      }
+      rethrow;
+    }
   }
 
   Future<OrderDto> createOrder(
@@ -231,6 +244,7 @@ class StoreRepository {
   /// Clears all cached products, categories, and curriculum data.
   void clearAll() {
     _productCache.clear();
+    _productDetailCache.clear();
     _categoryCache.clear();
     _courseChaptersCache.clear();
     _chapterContentsCache.clear();
