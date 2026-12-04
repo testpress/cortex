@@ -437,11 +437,20 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
             product.slug,
             planDetailId: _selectedPlanDetailId,
           );
-          final discounted =
-              await repo.applyCoupon(created.id, appliedCouponCode);
-          return discounted.status == 'Completed'
-              ? discounted
-              : await repo.confirmOrder(discounted.id, {});
+          try {
+            final discounted =
+                await repo.applyCoupon(created.id, appliedCouponCode);
+            return discounted.status == 'Completed'
+                ? discounted
+                : await repo.confirmOrder(discounted.id, {});
+          } catch (_) {
+            // Clear the stale guest quote so the UI stops showing the
+            // dropped discount while PaymentProcessingScreen surfaces the error.
+            if (mounted) {
+              ref.invalidate(productDiscountNotifierProvider(product.slug));
+            }
+            rethrow;
+          }
         }
         return await repo.createAndConfirmOrder(
           product.slug,

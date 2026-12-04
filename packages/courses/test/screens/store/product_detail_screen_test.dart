@@ -63,6 +63,7 @@ class FakeStoreRepository extends StoreRepository {
   int confirmOrderCalls = 0;
   String? lastAppliedCouponCode;
   final List<String> callOrder = [];
+  bool shouldThrowOnApplyCoupon = false;
 
   @override
   Future<OrderDto> createAndConfirmOrder(
@@ -103,6 +104,13 @@ class FakeStoreRepository extends StoreRepository {
   Future<OrderDto> applyCoupon(int orderId, String couponCode) async {
     applyCouponCalls++;
     callOrder.add('applyCoupon');
+    if (shouldThrowOnApplyCoupon) {
+      throw const ApiException(
+        'Coupon not valid for this user',
+        statusCode: 400,
+        data: {'detail': 'Coupon not valid for this user'},
+      );
+    }
     lastAppliedCouponCode = couponCode;
     return const OrderDto(
       id: 1,
@@ -914,6 +922,73 @@ void main() {
       expect(
           fakeRepo.callOrder, ['createOrder', 'applyCoupon', 'confirmOrder']);
       expect(fakeRepo.lastAppliedCouponCode, 'TEST50');
+    });
+
+    testWidgets(
+        'surfaces error and clears guest quote when applyCoupon throws after login',
+        (tester) async {
+      const sampleProduct = ProductDto(
+        id: 1,
+        title: 'Sample Course',
+        slug: 'sample-course',
+        descriptionHtml: '',
+        shortDescription: '',
+        price: '999.00',
+        courses: [],
+      );
+      final fakeRepo = FakeStoreRepository(
+        source: const MockDataSource(),
+        product: sampleProduct,
+      )..shouldThrowOnApplyCoupon = true;
+      final fakeCourseRepo = FakeCourseRepository();
+      final authStateProvider = StateProvider<bool>((ref) => false);
+
+      await tester.pumpWidget(
+        wrapRouter(
+          const ProductDetailScreen(product: sampleProduct),
+          overrides: [
+            isAuthenticatedProvider
+                .overrideWith((ref) => ref.watch(authStateProvider)),
+            storeRepositoryProvider.overrideWithValue(fakeRepo),
+            courseRepositoryProvider
+                .overrideWith((ref) async => fakeCourseRepo),
+            dataSourceProvider.overrideWithValue(const MockDataSource()),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ProductDetailScreen)),
+      );
+      await container
+          .read(productDiscountNotifierProvider(sampleProduct.slug).notifier)
+          .applyCoupon('TEST50');
+      await tester.pumpAndSettle();
+
+      // Simulate login while the screen/provider stays alive.
+      container.read(authStateProvider.notifier).state = true;
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Buy Now'));
+      await tester.pumpAndSettle();
+
+      expect(fakeRepo.createOrderCalls, 1);
+      expect(fakeRepo.applyCouponCalls, 1);
+      expect(fakeRepo.confirmOrderCalls, 0);
+      expect(fakeRepo.createAndConfirmOrderCalls, 0);
+      expect(
+        container
+            .read(productDiscountNotifierProvider(sampleProduct.slug))
+            .valueOrNull,
+        isNull,
+      );
+      expect(
+        container
+            .read(productDiscountNotifierProvider(sampleProduct.slug).notifier)
+            .appliedCouponCode,
+        isNull,
+      );
     });
   });
 }
