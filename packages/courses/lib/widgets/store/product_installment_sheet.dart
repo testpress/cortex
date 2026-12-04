@@ -332,31 +332,7 @@ class _ProductInstallmentSheetState
                 fullWidth: true,
                 backgroundColor: design.colors.accent2,
                 loading: false,
-                onPressed: () async {
-                  final dataSource = ref.read(dataSourceProvider);
-
-                  if (!context.mounted) return;
-                  final result = await PaymentProcessingScreen.start(
-                    context,
-                    () =>
-                        ref.read(storeRepositoryProvider).createAndConfirmOrder(
-                              widget.product.slug,
-                              installmentPlanId: plan.id,
-                            ),
-                    dataSource,
-                  );
-
-                  if (!context.mounted) return;
-                  if (result?.status == PaymentResultStatus.success) {
-                    refreshStoreAfterPurchase(ref,
-                        productSlug: widget.product.slug);
-
-                    final redirect = result?.redirectRoute;
-                    if (redirect != null && context.mounted) {
-                      context.go(redirect);
-                    }
-                  }
-                },
+                onPressed: () => _startInstallmentPayment(context, plan.id),
               ),
             ),
         ],
@@ -445,30 +421,47 @@ class _ProductInstallmentSheetState
             fullWidth: true,
             backgroundColor: design.colors.accent2,
             loading: false,
-            onPressed: () async {
-              final dataSource = ref.read(dataSourceProvider);
-              if (!context.mounted) return;
-              final result = await PaymentProcessingScreen.start(
-                context,
-                () => ref.read(storeRepositoryProvider).createAndConfirmOrder(
-                      widget.product.slug,
-                      installmentPlanId: active.installmentPlanId,
-                    ),
-                dataSource,
-              );
-              if (!context.mounted) return;
-              if (result?.status == PaymentResultStatus.success) {
-                refreshStoreAfterPurchase(ref,
-                    productSlug: widget.product.slug);
-                final redirect = result?.redirectRoute;
-                if (redirect != null && context.mounted) {
-                  context.go(redirect);
-                }
-              }
-            },
+            onPressed: () => _startInstallmentPayment(
+              context,
+              active.installmentPlanId,
+            ),
           ),
         ),
       ],
     );
+  }
+
+  Future<void> _startInstallmentPayment(
+    BuildContext context,
+    int installmentPlanId,
+  ) async {
+    if (!ref.read(isAuthenticatedProvider)) {
+      widget.onClose();
+      final redirect = Uri.encodeComponent(
+        '/store/product/${widget.product.slug}',
+      );
+      context.push('/login?redirect=$redirect');
+      return;
+    }
+
+    final dataSource = ref.read(dataSourceProvider);
+    if (!context.mounted) return;
+    final result = await PaymentProcessingScreen.start(
+      context,
+      () => ref.read(storeRepositoryProvider).createAndConfirmOrder(
+            widget.product.slug,
+            installmentPlanId: installmentPlanId,
+          ),
+      dataSource,
+    );
+
+    if (!context.mounted) return;
+    if (result?.status == PaymentResultStatus.success) {
+      refreshStoreAfterPurchase(ref, productSlug: widget.product.slug);
+      final redirect = result?.redirectRoute;
+      if (redirect != null && context.mounted) {
+        context.go(redirect);
+      }
+    }
   }
 }

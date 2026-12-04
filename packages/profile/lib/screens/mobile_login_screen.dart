@@ -3,6 +3,7 @@ import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../widgets/login_branding.dart';
+import 'auth_redirect_helper.dart';
 
 class MobileLoginScreen extends ConsumerStatefulWidget {
   const MobileLoginScreen({super.key});
@@ -178,7 +179,8 @@ class _MobileLoginScreenState extends ConsumerState<MobileLoginScreen> {
           .read(authProvider.notifier)
           .generateOtp(phoneNumber: phoneNumber, countryCode: countryCode);
       if (mounted) {
-        context.push(
+        pushWithRedirect(
+          context,
           '/otp',
           extra: {
             'phoneNumber': phoneNumber,
