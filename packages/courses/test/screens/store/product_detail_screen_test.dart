@@ -57,6 +57,11 @@ class FakeStoreRepository extends StoreRepository {
   }
 
   int? lastPlanDetailId;
+  int createAndConfirmOrderCalls = 0;
+  int createOrderCalls = 0;
+  int applyCouponCalls = 0;
+  int confirmOrderCalls = 0;
+  String? lastAppliedCouponCode;
 
   @override
   Future<OrderDto> createAndConfirmOrder(
@@ -64,6 +69,7 @@ class FakeStoreRepository extends StoreRepository {
     int? planDetailId,
     int? installmentPlanId,
   }) async {
+    createAndConfirmOrderCalls++;
     lastPlanDetailId = planDetailId;
     return const OrderDto(
       id: 101,
@@ -79,6 +85,7 @@ class FakeStoreRepository extends StoreRepository {
     int? planDetailId,
     int? installmentPlanId,
   }) async {
+    createOrderCalls++;
     return const OrderDto(
       id: 1,
       status: 'Draft',
@@ -91,11 +98,42 @@ class FakeStoreRepository extends StoreRepository {
 
   @override
   Future<OrderDto> applyCoupon(int orderId, String couponCode) async {
+    applyCouponCalls++;
+    lastAppliedCouponCode = couponCode;
     return const OrderDto(
       id: 1,
       status: 'Draft',
       total: '200.00',
       subtotal: '300.00',
+    );
+  }
+
+  @override
+  Future<OrderDto> confirmOrder(
+    int orderId, [
+    Map<String, dynamic> data = const {},
+  ]) async {
+    confirmOrderCalls++;
+    return const OrderDto(
+      id: 1,
+      status: 'Completed',
+      total: '150.00',
+      subtotal: '300.00',
+    );
+  }
+
+  @override
+  Future<DiscountQuoteDto> quoteDiscount({
+    required String productSlug,
+    required String code,
+    int? planDetailId,
+  }) async {
+    return const DiscountQuoteDto(
+      originalPrice: '999.00',
+      discountAmount: '499.50',
+      discountedPrice: '499.50',
+      processingFee: '0.00',
+      total: '499.50',
     );
   }
 
@@ -813,6 +851,62 @@ void main() {
         find.text('LOGIN:/store/product/sample-course'),
         findsOneWidget,
       );
+    });
+
+    testWidgets(
+        're-applies guest coupon via createOrder + applyCoupon when purchasing after login',
+        (tester) async {
+      const sampleProduct = ProductDto(
+        id: 1,
+        title: 'Sample Course',
+        slug: 'sample-course',
+        descriptionHtml: '',
+        shortDescription: '',
+        price: '999.00',
+        courses: [],
+      );
+      final fakeRepo = FakeStoreRepository(
+        source: const MockDataSource(),
+        product: sampleProduct,
+      );
+      final fakeCourseRepo = FakeCourseRepository();
+      final authStateProvider = StateProvider<bool>((ref) => false);
+
+      await tester.pumpWidget(
+        wrapRouter(
+          const ProductDetailScreen(product: sampleProduct),
+          overrides: [
+            isAuthenticatedProvider
+                .overrideWith((ref) => ref.watch(authStateProvider)),
+            storeRepositoryProvider.overrideWithValue(fakeRepo),
+            courseRepositoryProvider
+                .overrideWith((ref) async => fakeCourseRepo),
+            dataSourceProvider.overrideWithValue(const MockDataSource()),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ProductDetailScreen)),
+      );
+      await container
+          .read(productDiscountNotifierProvider(sampleProduct.slug).notifier)
+          .applyCoupon('TEST50');
+      await tester.pumpAndSettle();
+
+      // Simulate login while the screen/provider stays alive.
+      container.read(authStateProvider.notifier).state = true;
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Buy Now'));
+      await tester.pumpAndSettle();
+
+      expect(fakeRepo.createAndConfirmOrderCalls, 0);
+      expect(fakeRepo.createOrderCalls, 1);
+      expect(fakeRepo.applyCouponCalls, 1);
+      expect(fakeRepo.confirmOrderCalls, 1);
+      expect(fakeRepo.lastAppliedCouponCode, 'TEST50');
     });
   });
 }

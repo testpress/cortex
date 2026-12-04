@@ -98,8 +98,9 @@ void main() {
 
       final order = container.read(provider).valueOrNull;
       expect(order, isNotNull);
-      expect(order!.id, 0);
-      expect(order.status, 'Quote');
+      expect(order!.isQuote, isTrue);
+      expect(order.id, 0);
+      expect(order.status, OrderDto.quoteStatus);
       expect(order.total, '150.00');
       expect(order.subtotal, '300.00');
       expect(order.orderItems.single.price, '150.00');
@@ -145,6 +146,7 @@ void main() {
       expect(dataSource.createOrderCalls, 1);
       expect(dataSource.applyCouponCalls, 1);
       expect(notifier.orderId, isNotNull);
+      expect(container.read(provider).valueOrNull?.isQuote, isFalse);
       expect(container.read(provider).valueOrNull?.id, isPositive);
     });
   });

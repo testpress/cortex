@@ -611,6 +611,8 @@ class OrderItemDto {
 }
 
 class OrderDto {
+  static const String quoteStatus = 'Quote';
+
   final int id;
   final String status;
   final String total;
@@ -623,6 +625,8 @@ class OrderDto {
   final String? phone;
   final String? pgUrl;
   final List<OrderItemDto> orderItems;
+
+  bool get isQuote => id == 0 && status == quoteStatus;
 
   const OrderDto({
     required this.id,
@@ -638,6 +642,26 @@ class OrderDto {
     this.pgUrl,
     this.orderItems = const [],
   });
+
+  factory OrderDto.fromQuote({
+    required String productSlug,
+    required DiscountQuoteDto quote,
+  }) {
+    return OrderDto(
+      id: 0,
+      status: quoteStatus,
+      total: quote.total,
+      subtotal: quote.originalPrice,
+      orderItems: [
+        OrderItemDto(
+          id: 0,
+          product: productSlug,
+          price: quote.discountedPrice,
+          priceBeforeDiscounts: quote.originalPrice,
+        ),
+      ],
+    );
+  }
 
   factory OrderDto.fromJson(Map<String, dynamic> json) {
     final rawOrderItems = json['order_items'] as List<dynamic>? ?? [];

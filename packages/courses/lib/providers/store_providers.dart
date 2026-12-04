@@ -177,20 +177,7 @@ class ProductDiscountNotifier extends _$ProductDiscountNotifier {
         );
         _appliedCouponCode = code;
         state = AsyncValue.data(
-          OrderDto(
-            id: 0,
-            status: 'Quote',
-            total: quote.total,
-            subtotal: quote.originalPrice,
-            orderItems: [
-              OrderItemDto(
-                id: 0,
-                product: slug,
-                price: quote.discountedPrice,
-                priceBeforeDiscounts: quote.originalPrice,
-              ),
-            ],
-          ),
+          OrderDto.fromQuote(productSlug: slug, quote: quote),
         );
         return;
       }
