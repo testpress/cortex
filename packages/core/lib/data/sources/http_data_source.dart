@@ -645,6 +645,23 @@ class HttpDataSource implements DataSource {
   }
 
   @override
+  Future<DiscountQuoteDto> quoteDiscount({
+    required String productSlug,
+    required String code,
+    int? planDetailId,
+  }) async {
+    final data = <String, dynamic>{
+      'product': productSlug,
+      'code': code,
+      'plan_detail_id': ?planDetailId,
+    };
+    return performNetworkRequest(
+      _dio.post(ApiEndpoints.discountQuote, data: data),
+      fromJson: (json) => DiscountQuoteDto.fromJson(json),
+    );
+  }
+
+  @override
   Future<InstallmentPlansResponseDto> getInstallmentPlans(String slug) async {
     return performNetworkRequest(
       _dio.get(ApiEndpoints.installmentPlans(slug)),

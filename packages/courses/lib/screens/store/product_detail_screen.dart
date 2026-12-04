@@ -413,27 +413,50 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
 
     final dataSource = ref.read(dataSourceProvider);
 
-    final existingOrderId = ref
-        .read(productDiscountNotifierProvider(product.slug).notifier)
-        .orderId;
+    final discountNotifier =
+        ref.read(productDiscountNotifierProvider(product.slug).notifier);
+    final existingOrderId = discountNotifier.orderId;
+    final appliedCouponCode = discountNotifier.appliedCouponCode;
+    final hasRealOrder = discountOrder != null && !discountOrder.isQuote;
 
     if (!mounted) return;
     final result = await PaymentProcessingScreen.start(
       context,
-      () => discountOrder != null
-          ? (discountOrder.status == 'Completed'
-              ? Future.value(discountOrder)
-              : ref
-                  .read(storeRepositoryProvider)
-                  .confirmOrder(discountOrder.id, {}))
-          : (existingOrderId != null
-              ? ref
-                  .read(storeRepositoryProvider)
-                  .confirmOrder(existingOrderId, {})
-              : ref.read(storeRepositoryProvider).createAndConfirmOrder(
-                    product.slug,
-                    planDetailId: _selectedPlanDetailId,
-                  )),
+      () async {
+        final repo = ref.read(storeRepositoryProvider);
+        if (hasRealOrder) {
+          return discountOrder.status == 'Completed'
+              ? discountOrder
+              : await repo.confirmOrder(discountOrder.id, {});
+        }
+        if (existingOrderId != null) {
+          return await repo.confirmOrder(existingOrderId, {});
+        }
+        if (appliedCouponCode != null && appliedCouponCode.isNotEmpty) {
+          final created = await repo.createOrder(
+            product.slug,
+            planDetailId: _selectedPlanDetailId,
+          );
+          try {
+            final discounted =
+                await repo.applyCoupon(created.id, appliedCouponCode);
+            return discounted.status == 'Completed'
+                ? discounted
+                : await repo.confirmOrder(discounted.id, {});
+          } catch (_) {
+            // Clear the stale guest quote so the UI stops showing the
+            // dropped discount while PaymentProcessingScreen surfaces the error.
+            if (mounted) {
+              ref.invalidate(productDiscountNotifierProvider(product.slug));
+            }
+            rethrow;
+          }
+        }
+        return await repo.createAndConfirmOrder(
+          product.slug,
+          planDetailId: _selectedPlanDetailId,
+        );
+      },
       dataSource,
     );
 

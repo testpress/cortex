@@ -611,6 +611,8 @@ class OrderItemDto {
 }
 
 class OrderDto {
+  static const String quoteStatus = 'Quote';
+
   final int id;
   final String status;
   final String total;
@@ -623,6 +625,8 @@ class OrderDto {
   final String? phone;
   final String? pgUrl;
   final List<OrderItemDto> orderItems;
+
+  bool get isQuote => id == 0 && status == quoteStatus;
 
   const OrderDto({
     required this.id,
@@ -638,6 +642,26 @@ class OrderDto {
     this.pgUrl,
     this.orderItems = const [],
   });
+
+  factory OrderDto.fromQuote({
+    required String productSlug,
+    required DiscountQuoteDto quote,
+  }) {
+    return OrderDto(
+      id: 0,
+      status: quoteStatus,
+      total: quote.total,
+      subtotal: quote.originalPrice,
+      orderItems: [
+        OrderItemDto(
+          id: 0,
+          product: productSlug,
+          price: quote.discountedPrice,
+          priceBeforeDiscounts: quote.originalPrice,
+        ),
+      ],
+    );
+  }
 
   factory OrderDto.fromJson(Map<String, dynamic> json) {
     final rawOrderItems = json['order_items'] as List<dynamic>? ?? [];
@@ -675,6 +699,33 @@ class OrderDto {
       'pg_url': pgUrl,
       'order_items': orderItems.map((item) => item.toJson()).toList(),
     };
+  }
+}
+
+/// Public discount quote response from `/api/v3/orders/discount-quote/`.
+class DiscountQuoteDto {
+  final String originalPrice;
+  final String discountAmount;
+  final String discountedPrice;
+  final String processingFee;
+  final String total;
+
+  const DiscountQuoteDto({
+    required this.originalPrice,
+    required this.discountAmount,
+    required this.discountedPrice,
+    required this.processingFee,
+    required this.total,
+  });
+
+  factory DiscountQuoteDto.fromJson(Map<String, dynamic> json) {
+    return DiscountQuoteDto(
+      originalPrice: json['original_price']?.toString() ?? '0.00',
+      discountAmount: json['discount_amount']?.toString() ?? '0.00',
+      discountedPrice: json['discounted_price']?.toString() ?? '0.00',
+      processingFee: json['processing_fee']?.toString() ?? '0.00',
+      total: json['total']?.toString() ?? '0.00',
+    );
   }
 }
 

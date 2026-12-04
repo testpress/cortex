@@ -64,6 +64,28 @@ class FakeStoreRepository extends StoreRepository {
       subtotal: '100.00',
     );
   }
+
+  @override
+  Future<DiscountQuoteDto> quoteDiscount({
+    required String productSlug,
+    required String code,
+    int? planDetailId,
+  }) async {
+    if (code == 'SAVE74') {
+      return const DiscountQuoteDto(
+        originalPrice: '100.00',
+        discountAmount: '74.35',
+        discountedPrice: '25.65',
+        processingFee: '0.00',
+        total: '25.65',
+      );
+    }
+    throw const ApiException(
+      "['Invalid discount code']",
+      statusCode: 400,
+      data: {'detail': "['Invalid discount code']"},
+    );
+  }
 }
 
 void main() {
@@ -122,6 +144,7 @@ void main() {
           onClose: () {},
         ),
         overrides: [
+          isAuthenticatedProvider.overrideWithValue(true),
           storeRepositoryProvider.overrideWithValue(fakeRepo),
         ],
       ),
@@ -149,6 +172,7 @@ void main() {
           onClose: () => closed = true,
         ),
         overrides: [
+          isAuthenticatedProvider.overrideWithValue(true),
           storeRepositoryProvider.overrideWithValue(fakeRepo),
         ],
       ),
@@ -193,6 +217,7 @@ void main() {
           onClose: () {},
         ),
         overrides: [
+          isAuthenticatedProvider.overrideWithValue(true),
           storeRepositoryProvider.overrideWithValue(fakeRepo),
         ],
       ),
@@ -232,6 +257,7 @@ void main() {
           onClose: () {},
         ),
         overrides: [
+          isAuthenticatedProvider.overrideWithValue(true),
           storeRepositoryProvider.overrideWithValue(fakeRepo),
         ],
       ),
@@ -259,6 +285,7 @@ void main() {
           onClose: () {},
         ),
         overrides: [
+          isAuthenticatedProvider.overrideWithValue(true),
           storeRepositoryProvider.overrideWithValue(fakeRepo),
         ],
       ),
@@ -283,6 +310,7 @@ void main() {
           onClose: () {},
         ),
         overrides: [
+          isAuthenticatedProvider.overrideWithValue(true),
           storeRepositoryProvider.overrideWithValue(fakeRepo),
         ],
       ),
