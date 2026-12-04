@@ -63,12 +63,8 @@ class AuthRoutes {
       // Allow unauthenticated users navigating to an auth or guest-browsable route to proceed immediately
       if (isAuthRoute || isGuestBrowsablePath(path)) return null;
 
-      if (path != '/home' && path != '/') {
-        final redirectUrl = Uri.encodeComponent(state.uri.toString());
-        return '/onboarding?redirect=$redirectUrl';
-      }
-
-      return '/onboarding';
+      final redirectUrl = Uri.encodeComponent(state.uri.toString());
+      return '/login?redirect=$redirectUrl';
     }
 
     if (bootstrapState == BootstrapState.enforceStudentData) {

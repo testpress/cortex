@@ -80,6 +80,13 @@ final isLoggingOutProvider = StateProvider<bool>((ref) => false);
 /// Must be overridden in [ProviderScope] with the result of that pre-boot check.
 final cachedAuthFlagProvider = Provider<bool>((ref) => false);
 
+/// Returns whether the user is authenticated, falling back to
+/// [cachedAuthFlagProvider] while [authProvider] is still loading.
+final isAuthenticatedProvider = Provider<bool>((ref) {
+  final authState = ref.watch(authProvider);
+  return authState.valueOrNull ?? ref.watch(cachedAuthFlagProvider);
+});
+
 @Riverpod(keepAlive: true)
 class Auth extends _$Auth {
   AuthRepository get _repository => ref.read(authRepositoryProvider);

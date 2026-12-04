@@ -9,7 +9,7 @@ class AnnouncementsSectionWidget extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(authProvider).valueOrNull != true) {
+    if (!ref.watch(isAuthenticatedProvider)) {
       return const SizedBox.shrink();
     }
 

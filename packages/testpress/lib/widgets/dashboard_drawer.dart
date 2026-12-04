@@ -219,7 +219,7 @@ class DashboardDrawer extends ConsumerWidget {
                 context.push('/profile/login-activity');
               },
             ),
-            if (ref.watch(authProvider).valueOrNull == true)
+            if (ref.watch(isAuthenticatedProvider))
               AppDrawerItem(
                 icon: LucideIcons.logOut,
                 label: l10n.drawerLogout,
