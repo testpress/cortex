@@ -4,6 +4,7 @@ import 'package:core/data/data.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sign_in_button/sign_in_button.dart';
 import '../widgets/login_branding.dart';
+import 'auth_redirect_helper.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -105,10 +106,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               ),
                               AppSemantics.button(
                                 label: l10n.loginSignUp,
-                                onTap: () => context.push('/signup'),
+                                onTap: () =>
+                                    pushWithRedirect(context, '/signup'),
                                 child: GestureDetector(
                                   behavior: HitTestBehavior.opaque,
-                                  onTap: () => context.push('/signup'),
+                                  onTap: () =>
+                                      pushWithRedirect(context, '/signup'),
                                   child: AppText.cardTitle(
                                     l10n.loginSignUp,
                                     color: design.colors.primary,
@@ -263,7 +266,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   borderRadius: design.radius.button,
                                   side: BorderSide(color: design.colors.border),
                                 ),
-                                onPressed: () => context.push('/mobile-login'),
+                                onPressed: () =>
+                                    pushWithRedirect(context, '/mobile-login'),
                               ),
                             ),
                             SizedBox(height: design.spacing.md),
@@ -327,11 +331,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _errorMessage = null;
     });
 
+    final redirectTarget = resolveAuthRedirectTarget(context);
     try {
       await ref
           .read(authProvider.notifier)
           .loginWithPassword(username: username, password: password);
-      if (mounted) context.go('/home');
+      if (mounted) context.go(redirectTarget);
     } on ParallelLoginException catch (e) {
       await _handleParallelLogin(e);
     } on AuthException catch (error) {
@@ -355,9 +360,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _errorMessage = null;
     });
 
+    final redirectTarget = resolveAuthRedirectTarget(context);
     try {
       await ref.read(authProvider.notifier).loginWithGoogle();
-      if (mounted) context.go('/home');
+      if (mounted) context.go(redirectTarget);
     } on ParallelLoginException catch (e) {
       await _handleParallelLogin(e);
     } on GoogleSignInCancelledException {
@@ -380,13 +386,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _handleParallelLogin(ParallelLoginException e) async {
     if (!mounted) return;
+    final redirectTarget = resolveAuthRedirectTarget(context);
     final success = await context.push<bool>(
       '/login-activity',
       extra: {'message': e.message},
     );
     if (!mounted) return;
     if (success == true) {
-      context.go('/home');
+      context.go(redirectTarget);
     } else {
       await ref.read(authProvider.notifier).logout();
     }

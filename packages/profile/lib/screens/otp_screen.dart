@@ -4,6 +4,7 @@ import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../widgets/login_branding.dart';
+import 'auth_redirect_helper.dart';
 
 class OtpScreen extends ConsumerStatefulWidget {
   const OtpScreen({
@@ -324,11 +325,12 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       _successMessage = null;
     });
 
+    final redirectTarget = resolveAuthRedirectTarget(context);
     try {
       await ref
           .read(authProvider.notifier)
           .verifyOtp(otp: otp, phoneNumber: widget.phoneNumber);
-      if (mounted) context.go('/home');
+      if (mounted) context.go(redirectTarget);
     } on ParallelLoginException catch (e) {
       if (mounted) {
         final success = await context.push<bool>(
@@ -337,7 +339,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
         );
         if (mounted) {
           if (success == true) {
-            context.go('/home');
+            context.go(redirectTarget);
           } else {
             await ref.read(authProvider.notifier).logout();
           }

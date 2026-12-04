@@ -4,6 +4,7 @@ import 'package:core/data/data.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:country_code_picker/country_code_picker.dart';
 import '../widgets/login_branding.dart';
+import 'auth_redirect_helper.dart';
 
 class SignupScreen extends ConsumerStatefulWidget {
   const SignupScreen({super.key});
@@ -297,6 +298,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                                     _isBusy = true;
                                     _errorMessage = null;
                                   });
+                                  final redirectTarget =
+                                      resolveAuthRedirectTarget(context);
                                   try {
                                     await ref
                                         .read(authProvider.notifier)
@@ -310,7 +313,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                                               .trim(),
                                         );
                                     if (!context.mounted) return;
-                                    context.go('/home');
+                                    context.go(redirectTarget);
                                   } catch (e, stack) {
                                     if (e is! ApiException) {
                                       ref
