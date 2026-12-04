@@ -15,10 +15,12 @@ class Announcements extends _$Announcements {
   // Tracks the in-flight page 1 fetch so loadMore() can wait for it
   // before reading _paginationState, preventing a race where nextPage=1.
   Future<void>? _initialFetch;
+  int _buildGeneration = 0;
 
   @override
   Stream<List<PostDto>> build() async* {
     ref.watch(isAuthenticatedProvider);
+    final generation = ++_buildGeneration;
     _paginationState = const PaginationState();
     final repository = await ref.watch(postsRepositoryProvider.future);
 
@@ -29,7 +31,7 @@ class Announcements extends _$Announcements {
       // First launch or cleared cache: await the fetch so a network failure
       // surfaces as a stream error and the UI shows AppErrorView + retry.
       try {
-        _initialFetch = _fetchPage(1);
+        _initialFetch = _fetchPage(1, generation: generation);
         await _initialFetch;
       } catch (e, stack) {
         yield* Stream.error(e, stack);
@@ -38,15 +40,16 @@ class Announcements extends _$Announcements {
     } else {
       // We already have cached data: show it immediately and sync in background.
       // Errors here are non-critical — the user still sees their cached content.
-      _initialFetch = _fetchPage(1).catchError((_) {});
+      _initialFetch = _fetchPage(1, generation: generation).catchError((_) {});
     }
 
     yield* repository.watchPosts();
   }
 
-  Future<void> _fetchPage(int page) async {
+  Future<void> _fetchPage(int page, {required int generation}) async {
     final repository = await ref.read(postsRepositoryProvider.future);
     final response = await repository.fetchPosts(page: page);
+    if (generation != _buildGeneration) return;
 
     _paginationState = _paginationService.calculateNextState(
       response: response,
@@ -55,8 +58,10 @@ class Announcements extends _$Announcements {
   }
 
   Future<void> loadMore() async {
+    final generation = _buildGeneration;
     // Wait for page 1 to finish so _paginationState.nextPage is correct.
     await _initialFetch;
+    if (generation != _buildGeneration) return;
 
     if (!_paginationState.hasMore) return;
     if (ref.read(announcementsFetchingPageProvider)) return;
@@ -65,7 +70,7 @@ class Announcements extends _$Announcements {
     try {
       // We don't need to manually update state since it's a stream watching the DB.
       // Fetching the page inserts it into the DB, triggering a stream update automatically!
-      await _fetchPage(_paginationState.nextPage);
+      await _fetchPage(_paginationState.nextPage, generation: generation);
     } catch (e, stack) {
       // Rethrow so the UI layer (scroll listener) can show a toast to the user.
       Error.throwWithStackTrace(e, stack);
@@ -76,7 +81,7 @@ class Announcements extends _$Announcements {
 
   Future<void> refresh() async {
     _paginationState = const PaginationState();
-    _initialFetch = _fetchPage(1);
+    _initialFetch = _fetchPage(1, generation: _buildGeneration);
     await _initialFetch;
   }
 }
@@ -85,6 +90,7 @@ class Announcements extends _$Announcements {
 class PostCategories extends _$PostCategories {
   @override
   Stream<List<PostCategoryDto>> build() async* {
+    ref.watch(isAuthenticatedProvider);
     final repository = await ref.watch(postsRepositoryProvider.future);
 
     // Fetch categories in background to keep DB up to date
