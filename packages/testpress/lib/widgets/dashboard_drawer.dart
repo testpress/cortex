@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
 import 'package:profile/profile.dart';
 import 'package:courses/courses.dart';
-import '../screens/announcements/announcements_list_screen.dart';
 import 'package:core/data/data.dart';
 
 class DashboardDrawer extends ConsumerWidget {
@@ -93,10 +92,7 @@ class DashboardDrawer extends ConsumerWidget {
                 label: displayPostsLabel,
                 action: () {
                   ref.read(isHomeDrawerOpenProvider.notifier).state = false;
-                  Navigator.of(
-                    context,
-                    rootNavigator: true,
-                  ).push(AppRoute(page: const AnnouncementsListScreen()));
+                  context.push('/home/posts');
                 },
               ),
 
