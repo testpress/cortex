@@ -17,6 +17,7 @@ class AnnouncementsSectionWidget extends ConsumerWidget {
     final announcements = ref.watch(announcementsProvider);
 
     return announcements.when(
+      skipLoadingOnReload: true,
       data: (data) => UpdatesAnnouncementsSection(
         title: settings?.postsLabel,
         posts: data.take(3).toList(),
