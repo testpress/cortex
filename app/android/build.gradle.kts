@@ -70,3 +70,27 @@ val raisePluginCompileSdk =
     }
 
 subprojects(raisePluginCompileSdk)
+
+// file_picker 11.x applies the Kotlin Gradle Plugin only below AGP 9 and
+// expects AGP's built-in Kotlin above it. This app keeps
+// android.builtInKotlin=false, and Flutter's KGP detection is textual: it sees
+// file_picker's conditional `apply plugin: 'org.jetbrains.kotlin.android'`
+// line, so Flutter does not apply KGP either, and the module's Kotlin sources
+// are never compiled — its plugin class is missing when the app compiles.
+// Apply KGP here the way Flutter does for plugins that never apply it, and
+// keep the module on the same KGP version the app uses.
+val applyKgpToFilePicker =
+    object : org.gradle.api.Action<Project> {
+        override fun execute(subproject: Project) {
+            if (subproject.name != "file_picker") {
+                return
+            }
+            subproject.buildscript.dependencies.add(
+                "classpath",
+                "org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.0",
+            )
+            subproject.pluginManager.apply("kotlin-android")
+        }
+    }
+
+subprojects(applyKgpToFilePicker)
