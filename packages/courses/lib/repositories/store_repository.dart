@@ -93,10 +93,6 @@ class StoreRepository {
       return response;
     } catch (e, st) {
       _sentryService.captureException(e, stackTrace: st);
-      final cached = _productDetailCache[slug];
-      if (cached != null) {
-        return cached;
-      }
       rethrow;
     }
   }

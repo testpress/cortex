@@ -174,14 +174,16 @@ void main() {
       expect(cached.slug, 'course-c');
     });
 
-    test('fetchProductDetail returns cached product on error when cached',
+    test('fetchProductDetail rethrows on error while preserving cached entry',
         () async {
       final fetched = await repository.fetchProductDetail('course-c');
       dataSource.shouldThrowOnGetProduct = true;
 
-      final fallback = await repository.fetchProductDetail('course-c');
-      expect(fallback.id, fetched.id);
-      expect(fallback.slug, 'course-c');
+      await expectLater(
+        repository.fetchProductDetail('course-c'),
+        throwsException,
+      );
+      expect(repository.getCachedProductDetail('course-c')?.id, fetched.id);
     });
 
     test('fetchProductDetail rethrows on error when not cached', () async {

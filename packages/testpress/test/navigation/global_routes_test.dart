@@ -23,9 +23,27 @@ class _FakeSentryService extends SentryService {
 
 class _DelayedMockDataSource extends MockDataSource {
   final Completer<ProductDto> completer = Completer<ProductDto>();
+  int getProductCallCount = 0;
 
   @override
-  Future<ProductDto> getProduct(String slug) => completer.future;
+  Future<ProductDto> getProduct(String slug) {
+    getProductCallCount++;
+    return completer.future;
+  }
+}
+
+class _SeededThenDelayedDataSource extends MockDataSource {
+  final Completer<ProductDto> completer = Completer<ProductDto>();
+  int getProductCallCount = 0;
+
+  @override
+  Future<ProductDto> getProduct(String slug) {
+    getProductCallCount++;
+    if (getProductCallCount == 1) {
+      return super.getProduct(slug);
+    }
+    return completer.future;
+  }
 }
 
 void main() {
@@ -85,19 +103,16 @@ void main() {
     );
 
     testWidgets(
-      'renders ProductDetailScreen immediately when product is cached even without extra',
+      'renders ProductDetailScreen immediately when product is cached and triggers background fetch',
       (tester) async {
-        final dataSource = _DelayedMockDataSource();
-
-        // Populate cache via an initial successful fetch.
-        final seedSource = MockDataSource();
-        final seededRepo = StoreRepository(
-          source: seedSource,
+        final trackingSource = _SeededThenDelayedDataSource();
+        final repository = StoreRepository(
+          source: trackingSource,
           sentryService: _FakeSentryService(),
         );
-        await seededRepo.fetchProductDetail('course-c');
+        await repository.fetchProductDetail('course-c');
+        expect(trackingSource.getProductCallCount, 1);
 
-        // Keep productDetailProvider pending to verify cached data renders immediately.
         final rootNavigatorKey = GlobalKey<NavigatorState>();
         final router = GoRouter(
           navigatorKey: rootNavigatorKey,
@@ -106,35 +121,13 @@ void main() {
         );
 
         await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              storeRepositoryProvider.overrideWithValue(seededRepo),
-              productDetailProvider(
-                'course-c',
-              ).overrideWith((ref) => dataSource.completer.future),
-            ],
-            child: DesignProvider(
-              config: DesignConfig.defaults(),
-              child: LocalizationProvider(
-                child: Builder(
-                  builder: (context) {
-                    final locale = LocalizationProvider.of(context).locale;
-                    return WidgetsApp.router(
-                      color: const Color(0xFF000000),
-                      routerConfig: router,
-                      locale: locale,
-                      localizationsDelegates: LocalizationProvider.delegates,
-                    );
-                  },
-                ),
-              ),
-            ),
-          ),
+          buildTestApp(router: router, repository: repository),
         );
         await tester.pump();
 
         expect(find.byType(ProductDetailScreen), findsOneWidget);
         expect(find.byType(AppLoadingIndicator), findsNothing);
+        expect(trackingSource.getProductCallCount, 2);
       },
     );
   });

@@ -35,10 +35,12 @@ class GlobalRoutes {
                 final cachedProduct = ref
                     .read(storeRepositoryProvider)
                     .getCachedProductDetail(slug);
-                if (cachedProduct != null) {
-                  return ProductDetailScreen(product: cachedProduct);
-                }
                 final productAsync = ref.watch(productDetailProvider(slug));
+                if (cachedProduct != null) {
+                  return ProductDetailScreen(
+                    product: productAsync.valueOrNull ?? cachedProduct,
+                  );
+                }
                 return productAsync.when(
                   data: (product) => ProductDetailScreen(product: product),
                   loading: () => Container(
