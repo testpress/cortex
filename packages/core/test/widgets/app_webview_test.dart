@@ -94,12 +94,13 @@ void main() {
       WebViewPlatform.instance = _FakeWebViewPlatform();
     });
 
-    Widget wrap(Widget child) {
+    Widget wrap(Widget child, {SentryService? sentry}) {
       return ProviderScope(
         overrides: [
           authLocalDataSourceProvider.overrideWithValue(
             _FakeAuthLocalDataSource(),
           ),
+          if (sentry != null) sentryServiceProvider.overrideWithValue(sentry),
         ],
         child: DesignProvider(
           config: DesignConfig.defaults(),
@@ -136,6 +137,28 @@ void main() {
       );
 
       expect(find.byType(SafeArea), findsNothing);
+    });
+
+    testWidgets('reports load failures without the original URL or token', (
+      tester,
+    ) async {
+      const url = 'https://example.com/embed?token=example-secret';
+      final sentry = _RecordingSentryService();
+      _FakePlatformWebViewController.loadError = StateError(
+        'Failed to load $url',
+      );
+      addTearDown(() => _FakePlatformWebViewController.loadError = null);
+
+      await tester.pumpWidget(wrap(const AppWebView(url: url), sentry: sentry));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Retry'), findsOneWidget);
+      expect(
+        sentry.exception.toString(),
+        'Bad state: WebView page load failed',
+      );
+      expect(sentry.tags?['feature'], 'webview_load');
+      expect(sentry.stackTrace, isA<StackTrace>());
     });
 
     testWidgets(
@@ -186,6 +209,7 @@ class _FakePlatformWebViewController extends PlatformWebViewController {
   _FakePlatformWebViewController(super.params) : super.implementation();
 
   static String? lastSetUserAgent;
+  static Object? loadError;
 
   @override
   Future<void> setJavaScriptMode(JavaScriptMode javaScriptMode) async {}
@@ -209,10 +233,33 @@ class _FakePlatformWebViewController extends PlatformWebViewController {
   ) async {}
 
   @override
-  Future<void> loadRequest(LoadRequestParams params) async {}
+  Future<void> loadRequest(LoadRequestParams params) async {
+    final error = loadError;
+    if (error != null) throw error;
+  }
 
   @override
   Future<void> runJavaScript(String javaScript) async {}
+}
+
+class _RecordingSentryService extends SentryService {
+  Object? exception;
+  Object? stackTrace;
+  Map<String, String>? tags;
+
+  @override
+  Future<void> captureException(
+    dynamic exception, {
+    dynamic stackTrace,
+    AppErrorLevel? level,
+    Map<String, String>? tags,
+    Map<String, dynamic>? contexts,
+    bool bypassFilter = false,
+  }) async {
+    this.exception = exception;
+    this.stackTrace = stackTrace;
+    this.tags = tags;
+  }
 }
 
 class _FakePlatformWebViewWidget extends PlatformWebViewWidget {

@@ -49,6 +49,10 @@ class AppWebView extends ConsumerStatefulWidget {
   final String? htmlBaseUrl;
 
   /// Channels registered before the first page loads.
+  ///
+  /// Channel names are fixed for the lifetime of this WebView. Callbacks for
+  /// registered names can change on rebuild. Use a new widget key to change
+  /// the set of registered names.
   final Map<String, ValueChanged<String>> javaScriptChannels;
   final FutureOr<NavigationDecision> Function(NavigationRequest request)?
   onNavigationRequest;
@@ -329,10 +333,27 @@ class _AppWebViewState extends ConsumerState<AppWebView> {
         if (!mounted || url != widget.url || widget.initialHtml != null) return;
         await _controller.loadRequest(uri, headers: headers);
       }
-    } catch (_) {
-      if (mounted && url == widget.url) {
-        _hasError.value = true;
+    } catch (error, stackTrace) {
+      if (!mounted ||
+          url != widget.url ||
+          html != widget.initialHtml ||
+          baseUrl != widget.htmlBaseUrl) {
+        return;
       }
+      _hasError.value = true;
+      // Platform errors may contain an authenticated URL or inline HTML.
+      unawaited(
+        ref
+            .read(sentryServiceProvider)
+            .captureException(
+              StateError('WebView page load failed'),
+              stackTrace: stackTrace,
+              tags: {
+                'feature': 'webview_load',
+                'error_type': error.runtimeType.toString(),
+              },
+            ),
+      );
     }
   }
 

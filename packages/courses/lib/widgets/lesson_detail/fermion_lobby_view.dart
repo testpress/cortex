@@ -1,12 +1,10 @@
-import 'dart:convert';
-import 'dart:math';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../providers/lesson_detail_provider.dart';
+import 'fermion_embed_html.dart';
 
 /// Lobby screen for Fermion live sessions.
 ///
@@ -22,67 +20,12 @@ class FermionLobbyView extends ConsumerWidget {
   final LessonDto lesson;
   final WidgetBuilder? footerBuilder;
 
-  static const _stageExitChannel = 'FermionStageExit';
-
-  String _liveEmbedHtml(Uri embedUri, String nonce) {
-    final escape = const HtmlEscape(HtmlEscapeMode.attribute);
-    return '''
-<!doctype html>
-<html>
-<head>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <style>
-    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
-    iframe { display: block; width: 100%; height: 100%; border: 0; }
-  </style>
-</head>
-<body>
-  <iframe id="fermion" title="Fermion"
-    data-src="${escape.convert(embedUri.toString())}"
-    data-origin="${escape.convert(embedUri.origin)}"
-    sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-presentation"
-    allow="camera; microphone; display-capture; encrypted-media; autoplay; fullscreen; picture-in-picture"
-    allowfullscreen></iframe>
-  <script>
-    const frame = document.getElementById('fermion');
-    window.addEventListener('message', (event) => {
-      if (event.source === frame.contentWindow &&
-          event.origin === frame.dataset.origin &&
-          event.data?.type === 'webrtc:left-stage') {
-        frame.remove();
-        window.$_stageExitChannel.postMessage('$nonce');
-      }
-    });
-    frame.src = frame.dataset.src;
-  </script>
-</body>
-</html>
-''';
-  }
-
   void _openWebView(BuildContext context, WidgetRef ref) async {
     final url = lesson.contentUrl;
     if (url == null || url.isEmpty) return;
-    final embedUri = Uri.tryParse(url);
-    String? html;
-    String? baseUrl;
-    String? exitNonce;
-    if (lesson.isStreamRunning &&
-        embedUri != null &&
-        embedUri.scheme == 'https' &&
-        embedUri.host.isNotEmpty) {
-      final random = Random.secure();
-      exitNonce =
-          base64UrlEncode(List.generate(16, (_) => random.nextInt(256)));
-      html = _liveEmbedHtml(embedUri, exitNonce);
-      final institute = Uri.tryParse(AppConfig.apiBaseUrl);
-      baseUrl = institute != null &&
-              institute.scheme == 'https' &&
-              institute.host.isNotEmpty &&
-              institute.origin != embedUri.origin
-          ? '${institute.origin}/'
-          : 'https://fermion-wrapper.invalid/';
-    }
+    final embed = lesson.isStreamRunning
+        ? FermionEmbedHtml.fromUrl(url, instituteUrl: AppConfig.apiBaseUrl)
+        : null;
 
     final navigator = Navigator.of(context);
     late final AppRoute<void> webViewRoute;
@@ -97,12 +40,12 @@ class FermionLobbyView extends ConsumerWidget {
           showHeader: true,
           permissions: const [Permission.camera, Permission.microphone],
           mediaMode: true,
-          initialHtml: html,
-          htmlBaseUrl: baseUrl,
+          initialHtml: embed?.html,
+          htmlBaseUrl: embed?.baseUrl,
           javaScriptChannels: {
-            if (exitNonce != null)
-              _stageExitChannel: (message) {
-                if (message != exitNonce ||
+            if (embed != null)
+              FermionEmbedHtml.stageExitChannel: (message) {
+                if (message != embed.exitNonce ||
                     hasExited ||
                     !webViewRoute.isActive) {
                   return;

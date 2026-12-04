@@ -587,6 +587,31 @@ void main() {
       expect(find.byType(FermionLobbyView), findsOneWidget);
     });
 
+    testWidgets('ignores a stale nonce from the previous WebView',
+        (tester) async {
+      await openWebView(tester, testFermionRunningLesson);
+      final staleNonce =
+          readExitNonce(_FakePlatformWebViewController.loadedHtml!);
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      navigator.pop();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Attend Class'));
+      await tester.pumpAndSettle();
+      final currentNonce =
+          readExitNonce(_FakePlatformWebViewController.loadedHtml!);
+      final channel = _FakePlatformWebViewController.stageExitChannel!;
+      expect(currentNonce, isNot(staleNonce));
+
+      channel.onMessageReceived(JavaScriptMessage(message: staleNonce));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppWebView), findsOneWidget);
+
+      channel.onMessageReceived(JavaScriptMessage(message: currentNonce));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppWebView), findsNothing);
+    });
+
     testWidgets('closes the live route underneath another route',
         (tester) async {
       await openWebView(tester, testFermionRunningLesson);
