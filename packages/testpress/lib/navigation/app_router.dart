@@ -131,67 +131,82 @@ class _AppShellBuilder extends ConsumerWidget {
     void closeSheet() =>
         ref.read(isLogoutSheetOpenProvider.notifier).state = false;
 
+    final shell = LayoutBuilder(
+      builder: (context, constraints) {
+        final isLandscape = constraints.maxWidth > constraints.maxHeight;
+
+        return Stack(
+          children: [
+            AppShell(
+              bottomNavigationBar: AppTabBar(
+                items: items,
+                activeItemId: activeTabId,
+                onTabChange: (id) => _onTabItemTapped(
+                  navigationShell,
+                  id,
+                  allTabs: allTabs,
+                  ref: ref,
+                ),
+              ),
+              navigationRail: AppNavigationRail(
+                items: items,
+                activeItemId: activeTabId,
+                onTabChange: (id) => _onTabItemTapped(
+                  navigationShell,
+                  id,
+                  allTabs: allTabs,
+                  ref: ref,
+                ),
+              ),
+              drawer: DashboardDrawer(isLandscape: isLandscape),
+              bottomSheet: AppBottomSheet(
+                isOpen: isLogoutSheetOpen,
+                onClose: closeSheet,
+                child: LogoutConfirmationSheet(
+                  onConfirm: () => ref.read(authProvider.notifier).logout(),
+                  onCancel: closeSheet,
+                ),
+              ),
+              child: navigationShell,
+            ),
+          ],
+        );
+      },
+    );
+
     return PopScope(
       canPop: !isLogoutSheetOpen && isOnHomeTab,
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) return;
-        if (isLogoutSheetOpen) {
-          closeSheet();
-          return;
-        }
-        final router = GoRouter.of(context);
-        if (router.canPop()) {
-          router.pop();
-          return;
-        }
-        if (!isOnHomeTab) {
-          final homeIndex = allTabs.indexOf(NavTab.home);
-          navigationShell.goBranch(homeIndex != -1 ? homeIndex : 0);
-        }
-      },
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final isLandscape = constraints.maxWidth > constraints.maxHeight;
-
-          return Stack(
-            children: [
-              AppShell(
-                bottomNavigationBar: AppTabBar(
-                  items: items,
-                  activeItemId: activeTabId,
-                  onTabChange: (id) => _onTabItemTapped(
-                    navigationShell,
-                    id,
-                    allTabs: allTabs,
-                    ref: ref,
-                  ),
-                ),
-                navigationRail: AppNavigationRail(
-                  items: items,
-                  activeItemId: activeTabId,
-                  onTabChange: (id) => _onTabItemTapped(
-                    navigationShell,
-                    id,
-                    allTabs: allTabs,
-                    ref: ref,
-                  ),
-                ),
-                drawer: DashboardDrawer(isLandscape: isLandscape),
-                bottomSheet: AppBottomSheet(
-                  isOpen: isLogoutSheetOpen,
-                  onClose: closeSheet,
-                  child: LogoutConfirmationSheet(
-                    onConfirm: () => ref.read(authProvider.notifier).logout(),
-                    onCancel: closeSheet,
-                  ),
-                ),
-                child: navigationShell,
-              ),
-            ],
-          );
-        },
+      onPopInvokedWithResult: (didPop, _) => _handleBackNavigation(
+        didPop: didPop,
+        isLogoutSheetOpen: isLogoutSheetOpen,
+        isOnHomeTab: isOnHomeTab,
+        onCloseSheet: closeSheet,
+        ref: ref,
       ),
+      child: shell,
     );
+  }
+
+  void _handleBackNavigation({
+    required bool didPop,
+    required bool isLogoutSheetOpen,
+    required bool isOnHomeTab,
+    required VoidCallback onCloseSheet,
+    required WidgetRef ref,
+  }) {
+    if (didPop) return;
+    if (isLogoutSheetOpen) {
+      onCloseSheet();
+      return;
+    }
+    if (!isOnHomeTab) {
+      _onTabItemTapped(
+        navigationShell,
+        NavTab.home.id,
+        allTabs: allTabs,
+        ref: ref,
+      );
+    }
   }
 }
 
