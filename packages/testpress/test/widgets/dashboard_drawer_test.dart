@@ -425,5 +425,109 @@ void main() {
 
       expect(find.text('My Notes'), findsOneWidget);
     });
+
+    testWidgets('shows Login and hides Logout when unauthenticated (guest)', (
+      tester,
+    ) async {
+      final container = ProviderContainer(
+        overrides: [
+          isHomeDrawerOpenProvider.overrideWith((ref) => true),
+          isAuthenticatedProvider.overrideWithValue(false),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      late AppLocalizations l10n;
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: DesignProvider(
+            config: DesignConfig.defaults(),
+            child: LocalizationProvider(
+              child: Builder(
+                builder: (context) {
+                  final locale = LocalizationProvider.of(context).locale;
+                  return WidgetsApp(
+                    color: const Color(0xFF000000),
+                    locale: locale,
+                    localizationsDelegates: LocalizationProvider.delegates,
+                    pageRouteBuilder:
+                        <T>(RouteSettings settings, WidgetBuilder builder) =>
+                            PageRouteBuilder<T>(
+                              settings: settings,
+                              pageBuilder:
+                                  (context, animation, secondaryAnimation) =>
+                                      builder(context),
+                            ),
+                    home: Builder(
+                      builder: (innerContext) {
+                        l10n = L10n.of(innerContext);
+                        return const DashboardDrawer();
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.loginButton), findsOneWidget);
+      expect(find.text(l10n.drawerLogout), findsNothing);
+    });
+
+    testWidgets('shows Logout and hides Login when authenticated', (
+      tester,
+    ) async {
+      final container = ProviderContainer(
+        overrides: [
+          isHomeDrawerOpenProvider.overrideWith((ref) => true),
+          isAuthenticatedProvider.overrideWithValue(true),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      late AppLocalizations l10n;
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: DesignProvider(
+            config: DesignConfig.defaults(),
+            child: LocalizationProvider(
+              child: Builder(
+                builder: (context) {
+                  final locale = LocalizationProvider.of(context).locale;
+                  return WidgetsApp(
+                    color: const Color(0xFF000000),
+                    locale: locale,
+                    localizationsDelegates: LocalizationProvider.delegates,
+                    pageRouteBuilder:
+                        <T>(RouteSettings settings, WidgetBuilder builder) =>
+                            PageRouteBuilder<T>(
+                              settings: settings,
+                              pageBuilder:
+                                  (context, animation, secondaryAnimation) =>
+                                      builder(context),
+                            ),
+                    home: Builder(
+                      builder: (innerContext) {
+                        l10n = L10n.of(innerContext);
+                        return const DashboardDrawer();
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.drawerLogout), findsOneWidget);
+      expect(find.text(l10n.loginButton), findsNothing);
+    });
   });
 }

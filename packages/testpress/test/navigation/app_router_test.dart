@@ -573,6 +573,11 @@ void main() {
         AuthRoutes.isGuestBrowsablePath('/store/product/sample-bundle'),
         isTrue,
       );
+      expect(AuthRoutes.isGuestBrowsablePath('/store/product/'), isFalse);
+      expect(
+        AuthRoutes.isGuestBrowsablePath('/store/product/x/child'),
+        isFalse,
+      );
       expect(AuthRoutes.isGuestBrowsablePath('/info'), isTrue);
       expect(AuthRoutes.isGuestBrowsablePath('/study'), isFalse);
       expect(AuthRoutes.isGuestBrowsablePath('/exams'), isFalse);

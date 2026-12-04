@@ -24,13 +24,14 @@ class AuthRoutes {
   };
 
   static final _postDetailPathPattern = RegExp(r'^/home/posts/[^/]+$');
+  static final _productDetailPathPattern = RegExp(r'^/store/product/[^/]+$');
 
   static bool isGuestBrowsablePath(String path) {
     return path == '/home' ||
         path == '/home/posts' ||
         _postDetailPathPattern.hasMatch(path) ||
         path == '/store' ||
-        path.startsWith('/store/product/') ||
+        _productDetailPathPattern.hasMatch(path) ||
         path == '/info';
   }
 

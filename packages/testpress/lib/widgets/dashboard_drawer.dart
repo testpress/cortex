@@ -231,7 +231,11 @@ class DashboardDrawer extends ConsumerWidget {
                 label: l10n.loginButton,
                 action: () {
                   ref.read(isHomeDrawerOpenProvider.notifier).state = false;
-                  context.push('/login');
+                  final currentLocation = GoRouterState.of(
+                    context,
+                  ).uri.toString();
+                  final encoded = Uri.encodeComponent(currentLocation);
+                  context.push('/login?redirect=$encoded');
                 },
               ),
           ],
