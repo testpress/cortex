@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import '../auth/auth_provider.dart';
 import '../models/post_dto.dart';
 import '../repositories/repository_providers.dart';
 import '../services/pagination_service.dart';
@@ -17,6 +18,7 @@ class Announcements extends _$Announcements {
 
   @override
   Stream<List<PostDto>> build() async* {
+    ref.watch(isAuthenticatedProvider);
     _paginationState = const PaginationState();
     final repository = await ref.watch(postsRepositoryProvider.future);
 
