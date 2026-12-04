@@ -22,6 +22,7 @@ Future<void> dashboardBootstrap(Ref ref) async {
 /// Returns null when there is nothing to show.
 @riverpod
 Future<LiveClassDto?> dashboardLiveClass(Ref ref) async {
+  if (ref.watch(authProvider).valueOrNull != true) return null;
   final repository = await ref.watch(liveClassesRepositoryProvider.future);
   final classes = await repository.getTodayLiveClasses();
   if (classes.isEmpty) return null;

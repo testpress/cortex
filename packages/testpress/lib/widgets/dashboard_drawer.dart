@@ -219,15 +219,25 @@ class DashboardDrawer extends ConsumerWidget {
                 context.push('/profile/login-activity');
               },
             ),
-            AppDrawerItem(
-              icon: LucideIcons.logOut,
-              label: l10n.drawerLogout,
-              action: () {
-                ref.read(isHomeDrawerOpenProvider.notifier).state = false;
-                ref.read(isLogoutSheetOpenProvider.notifier).state = true;
-              },
-              isRed: true,
-            ),
+            if (ref.watch(authProvider).valueOrNull == true)
+              AppDrawerItem(
+                icon: LucideIcons.logOut,
+                label: l10n.drawerLogout,
+                action: () {
+                  ref.read(isHomeDrawerOpenProvider.notifier).state = false;
+                  ref.read(isLogoutSheetOpenProvider.notifier).state = true;
+                },
+                isRed: true,
+              )
+            else
+              AppDrawerItem(
+                icon: LucideIcons.logIn,
+                label: l10n.loginButton,
+                action: () {
+                  ref.read(isHomeDrawerOpenProvider.notifier).state = false;
+                  context.push('/login');
+                },
+              ),
           ],
         ),
         AppDrawerSection(

@@ -215,6 +215,9 @@ void main() {
 
     test('returns empty lists and skips non-map entries when malformed', () {
       final dto = DashboardResponseDto.fromJson({
+        'resume_learning': [],
+        'whats_new': [],
+        'completed_learning': [],
         'popular_products': 'not-a-map',
         'recently_added_products': {
           'products': [

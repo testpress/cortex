@@ -15,12 +15,10 @@ final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 final goRouterProvider = Provider<GoRouter>((ref) {
   const allTabs = NavTab.values;
 
-  // Use the pre-boot token check (read in main() before runApp()) to set
-  // initialLocation on the first frame. For authenticated users this means
-  // the router starts directly at /home — OnboardingScreen is never mounted.
-  // authProvider still performs full async verification after launch.
-  final isLoggedIn = ref.read(cachedAuthFlagProvider);
-  final initialLocation = isLoggedIn ? '/home' : '/onboarding';
+  // Start on /home for both authenticated and guest users.
+  // authProvider performs async verification after launch; protected routes
+  // redirect unauthenticated users to /login?redirect=... via AuthRoutes.
+  const initialLocation = '/home';
 
   final router = GoRouter(
     navigatorKey: _rootNavigatorKey,
@@ -146,6 +144,7 @@ class _AppShellBuilder extends ConsumerWidget {
                   id,
                   allTabs: allTabs,
                   ref: ref,
+                  context: context,
                 ),
               ),
               navigationRail: AppNavigationRail(
@@ -156,6 +155,7 @@ class _AppShellBuilder extends ConsumerWidget {
                   id,
                   allTabs: allTabs,
                   ref: ref,
+                  context: context,
                 ),
               ),
               drawer: DashboardDrawer(isLandscape: isLandscape),
@@ -215,7 +215,17 @@ void _onTabItemTapped(
   String id, {
   required List<NavTab> allTabs,
   WidgetRef? ref,
+  BuildContext? context,
 }) {
+  final isAuthenticated = ref?.read(authProvider).valueOrNull == true;
+  if (!isAuthenticated && !AuthRoutes.isGuestBrowsablePath(id)) {
+    if (context != null) {
+      final encoded = Uri.encodeComponent(id);
+      GoRouter.of(context).push('/login?redirect=$encoded');
+    }
+    return;
+  }
+
   final index = allTabs.indexWhere((tab) => tab.id == id);
   if (index != -1 && allTabs[index] == NavTab.profile && ref != null) {
     ref

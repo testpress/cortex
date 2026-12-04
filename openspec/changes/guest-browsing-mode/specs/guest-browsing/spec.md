@@ -1,0 +1,34 @@
+## ADDED Requirements
+
+### Requirement: Unauthenticated users can browse public Home and Store routes
+The router SHALL allow unauthenticated users to access `/home`, `/store`, `/store/product/:slug`, and `/info` without redirecting to `/onboarding` or `/login`.
+
+#### Scenario: Cold launch while unauthenticated
+- **WHEN** the app launches with no stored auth token
+- **THEN** the user lands on `/home` instead of `/onboarding` or `/login`
+
+#### Scenario: Navigating to Store or Product Detail while unauthenticated
+- **WHEN** an unauthenticated user opens `/store` or `/store/product/:slug`
+- **THEN** the route renders `StorePage` or `ProductDetailScreen` without redirecting to `/login`
+
+### Requirement: SessionExpiredDialog is suppressed for unauthenticated requests
+The network and auth layer SHALL NOT trigger `SessionExpiredDialog` ("Session Ended") when a `401` response occurs without an active user session/token.
+
+#### Scenario: Unauthenticated 401 response
+- **WHEN** an unauthenticated user triggers a request that returns `401`
+- **THEN** `sessionExpiredMessageProvider` remains `null` and `SessionExpiredDialog` is not shown
+
+#### Scenario: Authenticated token expiry
+- **WHEN** an authenticated user's session expires and token refresh fails on a `401`
+- **THEN** `SessionExpiredDialog` is shown as before
+
+### Requirement: Protected tabs and purchase actions redirect guests to login
+The app SHALL redirect unauthenticated users to `/login?redirect=<encoded_route>` when accessing protected tabs (`Study`, `Exams`, `AI`, `Profile`) or initiating a purchase (**Buy Now**), and return them to that route after signing in.
+
+#### Scenario: Guest taps Buy Now on ProductDetailScreen
+- **WHEN** an unauthenticated user taps **Buy Now** on `/store/product/<slug>`
+- **THEN** the app navigates to `/login?redirect=%2Fstore%2Fproduct%2F<slug>` without calling order creation APIs
+
+#### Scenario: Guest taps a protected tab
+- **WHEN** an unauthenticated user taps `Study`, `Exams`, `AI`, or `Profile`
+- **THEN** the app redirects to `/login?redirect=<tab_path>` without firing authenticated API calls

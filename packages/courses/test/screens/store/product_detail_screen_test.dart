@@ -133,12 +133,26 @@ class FakeCourseRepository extends CourseRepository {
   }
 }
 
+class _FakeAuthenticatedAuth extends Auth {
+  @override
+  bool build() => true;
+}
+
+class _FakeGuestAuth extends Auth {
+  @override
+  bool build() => false;
+}
+
 void main() {
   setUp(() {
     WebViewPlatform.instance = _FakeWebViewPlatform();
   });
 
-  Widget wrapRouter(Widget child, {List<Override> overrides = const []}) {
+  Widget wrapRouter(
+    Widget child, {
+    List<Override> overrides = const [],
+    bool isAuthenticated = true,
+  }) {
     final router = GoRouter(
       initialLocation: '/',
       routes: [
@@ -154,11 +168,22 @@ void main() {
           path: '/home',
           builder: (context, state) => const SizedBox(),
         ),
+        GoRoute(
+          path: '/login',
+          builder: (context, state) => Text(
+            'LOGIN:${state.uri.queryParameters['redirect'] ?? ''}',
+          ),
+        ),
       ],
     );
 
     return ProviderScope(
-      overrides: overrides,
+      overrides: [
+        authProvider.overrideWith(
+          isAuthenticated ? _FakeAuthenticatedAuth.new : _FakeGuestAuth.new,
+        ),
+        ...overrides,
+      ],
       child: DesignProvider(
         config: DesignConfig.defaults(),
         child: LocalizationProvider(
@@ -747,6 +772,47 @@ void main() {
 
       expect(find.text('What you get'), findsNothing);
       expect(find.byIcon(LucideIcons.sparkles), findsNothing);
+    });
+
+    testWidgets('redirects guest to /login when tapping Buy Now', (
+      tester,
+    ) async {
+      const sampleProduct = ProductDto(
+        id: 1,
+        title: 'Sample Course',
+        slug: 'sample-course',
+        descriptionHtml: '',
+        shortDescription: '',
+        price: '999.00',
+        courses: [],
+      );
+      final fakeRepo = FakeStoreRepository(
+        source: const MockDataSource(),
+        product: sampleProduct,
+      );
+      final fakeCourseRepo = FakeCourseRepository();
+
+      await tester.pumpWidget(
+        wrapRouter(
+          const ProductDetailScreen(product: sampleProduct),
+          isAuthenticated: false,
+          overrides: [
+            storeRepositoryProvider.overrideWithValue(fakeRepo),
+            courseRepositoryProvider
+                .overrideWith((ref) async => fakeCourseRepo),
+            dataSourceProvider.overrideWithValue(const MockDataSource()),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Buy Now'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('LOGIN:/store/product/sample-course'),
+        findsOneWidget,
+      );
     });
   });
 }
