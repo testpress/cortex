@@ -28,9 +28,17 @@
 - [ ] 5.1 Run the Android CI jobs (`.github/workflows/test.yaml` build job and `.github/workflows/android-release.yml`) on the branch with the pinned Flutter 3.44.4; verify they pass, or if they fail, stop and apply the design's Decision 5 fallback (follow-up change against `github-actions-ci`, or lower the toolchain to Gradle 9.1.0 / AGP 9.0.1 / Kotlin 2.3.20) and record the outcome in this change.
 - [x] 5.2 Run `openspec validate "upgrade-android-build-toolchain" --strict`; verify it reports the change as valid.
 
+## 6. Plugin compile SDK compatibility
+
+- [ ] 6.1 Bump `image_cropper` to `^12.2.1` in `packages/core/pubspec.yaml` and regenerate `app/pubspec.lock`; verify `flutter pub get` resolves image_cropper 12.2.1 with `image_cropper_platform_interface` 8.x in both `app` and `packages/core`, and `flutter analyze` in `packages/core` passes.
+- [ ] 6.2 Add the targeted `compileSdk` override for `payu_checkoutpro_flutter` in `app/android/build.gradle.kts`; verify the CI debug APK build passes `:payu_checkoutpro_flutter:checkDebugAarMetadata`.
+- [ ] 6.3 Confirm no other plugin module hardcodes a `compileSdk` below 34; verify by scanning the plugin build files listed in `app/.flutter-plugins-dependencies` and by a green CI debug APK build.
+
 ## Notes
 
 - Applied on 2026-12-04: 1.1, 1.2, 1.3, 2.1, 2.2, 4.1, 4.2 and 5.2 edits are in place. Only 1.1, 2.2, 4.1, 4.2 and 5.2 could be verified here.
 - 1.1 verified: `./gradlew --version` in `app/android` reports Gradle 9.3.1 on launcher JVM 21.
 - Blocked in the applying environment: the JVM has no outbound network (curl works, `java` connect times out), and AGP 9.1.0 / Kotlin 2.4.0 are not in the local Gradle cache, so `./gradlew help` and the Flutter builds cannot run. `./gradlew help --offline` fails while configuring Flutter's own `flutter_tools/gradle` composite build (`org.gradle.kotlin.kotlin-dsl:6.4.2` not cached) — unrelated to this change.
 - Remaining work needs a machine with network: verify 1.2, 1.3 and 2.1 with `./gradlew help` and `flutter build apk --debug`, then 3.1–3.4, then 5.1.
+- 2026-12-04 (second pass): the CI debug APK build failed at `:image_cropper:checkDebugAarMetadata` because AGP 9 enforces `minCompileSdk` from dependency AAR metadata. Group 6 adds `image_cropper` 9.1.0 → 12.2.1 (its Android module compiles against API 36) and a targeted `compileSdk` override for `payu_checkoutpro_flutter`, whose latest published version (1.5.0) still hardcodes `compileSdkVersion 31`.
+- The lock was regenerated in a scratch worktree; the main working tree was on `main` with another session's uncommitted changes and was left untouched.

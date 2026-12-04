@@ -18,6 +18,8 @@ The app sits exactly on the 3.47.5 error floors. CI pins Flutter 3.44.4, whose f
 
 The app resolves 31 Android plugins. Fourteen of them reference the Kotlin Gradle Plugin in their Android build scripts and eight use `kotlinOptions`; all currently come from pub.dev. `packages/zoom` pins AGP 9.0.1 / Kotlin 2.3.20 in its own `buildscript` block but is not in `app/pubspec.lock`, so it does not participate in the app build.
 
+AGP 9.0 also changed behavior: it now enforces the `minCompileSdk` declared in dependency AAR metadata, so a plugin module whose `compileSdk` is lower fails `checkDebugAarMetadata`. Two of the 31 plugin modules hardcode a `compileSdk` below 34: `image_cropper` 9.1.0 (33) and `payu_checkoutpro_flutter` 1.4.5 (31). AGP 9.0 also flipped `android.dependency.useConstraints` from `true` to `false`, which is the likely reason `image_cropper` now resolves AndroidX versions that require API 34.
+
 ## Goals / Non-Goals
 
 **Goals:**
@@ -49,13 +51,21 @@ The Flutter Gradle Plugin does not support the new AGP DSL yet (flutter/flutter#
 The existing wrapper jar bootstraps 9.3.1 without regeneration, which keeps the diff to one line. The CI wrapper cache key hashes this file, so the cache busts on its own; only the stale comment in `android-release.yml` needs updating.
 
 **5. Do not change the CI Flutter pin in this change; verify it instead.**
-If Flutter 3.44.4 cannot build AGP 9.1.0, the fallback order is: (a) align the CI Flutter pin in a follow-up change against `github-actions-ci` (whose spec still pins 3.41.1 and is already stale against the workflows' 3.44.4), or (b) drop the toolchain to the Flutter 3.44 template set (9.1.0 / 9.0.1 / 2.3.20), which still clears every 3.47.5 warn floor.
+If Flutter 3.44.4 cannot build AGP 9.1.0, the fallback order is: (a) align the CI Flutter pin in a follow-up change against `github-actions-ci` (whose spec still pins 3.41.1 and is already stale against the workflows' 3.44.4), or (b) drop the toolchain to the Flutter 3.44 template set (9.1.0 / 9.0.1 / 2.3.20), which still clears every 3.47.5 warn floor. Note that (b) does not avoid the `minCompileSdk` enforcement introduced in AGP 9.0, so it only helps when the failure is unrelated to plugin compile SDKs.
 
 **6. Handle R8 strict keep rules by making rules explicit, pinning the flag off only as a last resort.**
 AGP 9 defaults `android.r8.strictFullModeForKeepRules=true`, so `-keep class X` no longer retains the default constructor. Prefer expanding the rules in `app/android/app/proguard-rules.pro`; pin the property back in `gradle.properties` only if a release build regresses and the rule set cannot be fixed quickly.
 
 **7. Align `packages/zoom/android/build.gradle.kts` to the same versions.**
 It is outside the app build today, so this is consistency only and must not change app behavior.
+
+**8. Upgrade `image_cropper` to 12.2.1, not 13.x or 14.x.**
+12.2.1 compiles its Android module against API 36, and its `image_cropper_platform_interface` 8.0.0 exposes the same fields as the resolved 7.2.0, so `AppImageCropper` needs no changes. 13.0.0 and 14.0.0 are AGP 9-native (property-style DSL, no `lintOptions`) but require Flutter `>=3.47.0` while CI pins 3.44.4, so adopting them would force the `github-actions-ci` change this change defers.
+*Alternative:* 13.0.0 plus a CI Flutter bump — better long-term, larger blast radius (14.0.0 also needs Dart `^3.11.0` and adds an iOS SPM dependency).
+
+**9. Raise `payu_checkoutpro_flutter`'s `compileSdk` from the app's root build script.**
+No published version of that plugin moves off `compileSdkVersion 31` — latest 1.5.0 still declares it, still applies `kotlin-android`, still uses `kotlinOptions` — and it depends on PayU SDK AARs that are likely to declare `minCompileSdk` 34 or higher. A named, minimal override in `app/android/build.gradle.kts` keeps `minCompileSdk` enforcement on for every other module.
+*Alternative:* `android.experimental.disableCompileSdkChecks=true` project-wide — one line, but it disables the check everywhere and is an experimental flag.
 
 ## Risks / Trade-offs
 
@@ -65,6 +75,9 @@ It is outside the app build today, so this is consistency only and must not chan
 - [Release shrinking output changes] → smoke-test a release APK/AAB on a device (app start, Sentry, sign-in, deep links).
 - [Gradle 9 removals in `app/android/build.gradle.kts` (`subprojects`, `evaluationDependsOn`, `JavaCompile` source compatibility)] → verify with `./gradlew help` plus a full build; adjust only if Gradle rejects something.
 - [Two Flutter versions in play] → the trio satisfies both floors, but local verification only covers 3.47.5; CI is the check for 3.44.4.
+- [AGP 9 may reject a `compileSdk` change applied in `afterEvaluate`] → if CI fails on the payu override, move it to `androidComponents.finalizeDsl`, or as a last resort set `android.experimental.disableCompileSdkChecks=true`.
+- [PayU's SDK AARs may later require a compile SDK above 36] → raise the override value together with the app's `compileSdk`.
+- [`app/pubspec.lock` now carries incidental transitive bumps (`intl`, `matcher`, `meta`, `test_api`, `vector_math`)] → any `flutter pub get` on the current constraints produces them; review them as part of the lock diff rather than treating them as plugin upgrades.
 
 ## Migration Plan
 

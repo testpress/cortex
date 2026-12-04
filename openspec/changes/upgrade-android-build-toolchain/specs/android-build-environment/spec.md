@@ -48,3 +48,14 @@ Android CI jobs SHALL build with the declared toolchain using their pinned Flutt
 #### Scenario: Pinned Flutter cannot build the toolchain
 - **WHEN** the Flutter version pinned in CI cannot build the declared toolchain
 - **THEN** the toolchain change is not merged until the pinned Flutter version is aligned or the toolchain is lowered to a version the pinned Flutter supports
+
+### Requirement: Plugin module compile SDK compatibility
+Every Android plugin module in the app build SHALL compile against a compile SDK that is at or above the minimum compile SDK declared by each of its dependencies. The Android build MUST NOT disable that check project-wide to hide a module that is below its dependencies' minimum.
+
+#### Scenario: Plugin module below its dependencies' minimum
+- **WHEN** an Android build runs with a plugin module whose compile SDK is below a dependency's declared minimum compile SDK
+- **THEN** the build fails and reports the module and the required compile SDK
+
+#### Scenario: Plugin module raised to a compatible compile SDK
+- **WHEN** a plugin module compiles against a compile SDK at or above every dependency's declared minimum
+- **THEN** the module's AAR metadata check passes and the build continues
