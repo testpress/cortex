@@ -11,25 +11,30 @@ String? _currentRedirectParam(BuildContext context) {
   }
 }
 
-/// Returns the sanitized `?redirect=` target from the current route, or `/home`.
-String resolveAuthRedirectTarget(BuildContext context) {
-  final redirect = _currentRedirectParam(context);
-  if (redirect != null &&
-      redirect.startsWith('/') &&
-      !redirect.startsWith('//')) {
-    return redirect;
+/// Validates [redirect] as a safe relative in-app route, or returns `null`.
+String? sanitizeRedirectTarget(String? redirect) {
+  if (redirect == null || redirect.isEmpty) return null;
+  if (!redirect.startsWith('/') ||
+      redirect.startsWith('//') ||
+      redirect.contains(r'\')) {
+    return null;
   }
-  return '/home';
+  return redirect;
 }
 
-/// Pushes [path] while forwarding any `?redirect=` query parameter from [context].
+/// Returns the sanitized `?redirect=` target from the current route, or `/home`.
+String resolveAuthRedirectTarget(BuildContext context) {
+  return sanitizeRedirectTarget(_currentRedirectParam(context)) ?? '/home';
+}
+
+/// Pushes [path] while forwarding any sanitized `?redirect=` query parameter from [context].
 Future<T?> pushWithRedirect<T>(
   BuildContext context,
   String path, {
   Object? extra,
 }) {
-  final redirect = _currentRedirectParam(context);
-  final target = (redirect != null && redirect.isNotEmpty)
+  final redirect = sanitizeRedirectTarget(_currentRedirectParam(context));
+  final target = redirect != null
       ? '$path?redirect=${Uri.encodeComponent(redirect)}'
       : path;
   return context.push<T>(target, extra: extra);

@@ -435,12 +435,14 @@ class _ProductInstallmentSheetState
     BuildContext context,
     int installmentPlanId,
   ) async {
+    if (!context.mounted) return;
     if (!ref.read(isAuthenticatedProvider)) {
+      final router = GoRouter.of(context);
       widget.onClose();
       final redirect = Uri.encodeComponent(
         '/store/product/${widget.product.slug}',
       );
-      context.push('/login?redirect=$redirect');
+      router.push('/login?redirect=$redirect');
       return;
     }
 
