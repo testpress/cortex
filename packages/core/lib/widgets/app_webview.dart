@@ -31,6 +31,9 @@ class AppWebView extends ConsumerStatefulWidget {
     this.mediaMode = false,
     this.showHeader = false,
     this.useSafeArea = true,
+    this.initialHtml,
+    this.htmlBaseUrl,
+    this.javaScriptChannels = const {},
     this.onNavigationRequest,
     this.onPageFinished,
     this.onWebViewCreated,
@@ -42,6 +45,11 @@ class AppWebView extends ConsumerStatefulWidget {
   final bool mediaMode;
   final bool showHeader;
   final bool useSafeArea;
+  final String? initialHtml;
+  final String? htmlBaseUrl;
+
+  /// Channels registered before the first page loads.
+  final Map<String, ValueChanged<String>> javaScriptChannels;
   final FutureOr<NavigationDecision> Function(NavigationRequest request)?
   onNavigationRequest;
   final void Function(String url)? onPageFinished;
@@ -77,6 +85,16 @@ class AppWebView extends ConsumerStatefulWidget {
 
 class _AppWebViewState extends ConsumerState<AppWebView> {
   late final WebViewController _controller;
+  late final Future<void> _channelsReady = Future.wait(
+    widget.javaScriptChannels.keys.map(
+      (name) => _controller.addJavaScriptChannel(
+        name,
+        onMessageReceived: (message) {
+          if (mounted) widget.javaScriptChannels[name]?.call(message.message);
+        },
+      ),
+    ),
+  );
   final ValueNotifier<int> _progress = ValueNotifier<int>(0);
   final ValueNotifier<bool> _hasError = ValueNotifier<bool>(false);
 
@@ -122,7 +140,9 @@ class _AppWebViewState extends ConsumerState<AppWebView> {
   @override
   void didUpdateWidget(covariant AppWebView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.url != widget.url) {
+    if (oldWidget.url != widget.url ||
+        oldWidget.initialHtml != widget.initialHtml ||
+        oldWidget.htmlBaseUrl != widget.htmlBaseUrl) {
       _progress.value = 0;
       _hasError.value = false;
       _initWebView();
@@ -203,8 +223,19 @@ class _AppWebViewState extends ConsumerState<AppWebView> {
                 widget.onPageFinished?.call(url);
               },
               onWebResourceError: (error) {
-                // Ignore subresource failures or cancelled loads due to redirects/navigation
-                if (error.isForMainFrame == true && error.errorCode != -999) {
+                final failedUrl = error.url;
+                if (error.errorCode != -999 &&
+                    (error.isForMainFrame == true ||
+                        _isEmbeddedPage(
+                          failedUrl == null ? null : Uri.tryParse(failedUrl),
+                        ))) {
+                  _hasError.value = true;
+                }
+              },
+              onHttpError: (error) {
+                if (_isEmbeddedPage(
+                  error.request?.uri ?? error.response?.uri,
+                )) {
                   _hasError.value = true;
                 }
               },
@@ -249,6 +280,12 @@ class _AppWebViewState extends ConsumerState<AppWebView> {
     widget.onWebViewCreated?.call(_controller);
   }
 
+  bool _isEmbeddedPage(Uri? uri) {
+    return widget.initialHtml != null &&
+        uri != null &&
+        uri.removeFragment() == Uri.tryParse(widget.url)?.removeFragment();
+  }
+
   Future<Map<String, String>> _buildHeaders(Uri uri, String url) async {
     final authDataSource = ref.read(authLocalDataSourceProvider);
     final token = await authDataSource.getToken();
@@ -275,11 +312,23 @@ class _AppWebViewState extends ConsumerState<AppWebView> {
       return;
     }
 
-    final headers = await _buildHeaders(uri, url);
-    if (!mounted || url != widget.url) return;
-
+    final html = widget.initialHtml;
+    final baseUrl = widget.htmlBaseUrl;
     try {
-      await _controller.loadRequest(uri, headers: headers);
+      await _channelsReady;
+      if (!mounted ||
+          url != widget.url ||
+          html != widget.initialHtml ||
+          baseUrl != widget.htmlBaseUrl) {
+        return;
+      }
+      if (html != null) {
+        await _controller.loadHtmlString(html, baseUrl: baseUrl);
+      } else {
+        final headers = await _buildHeaders(uri, url);
+        if (!mounted || url != widget.url || widget.initialHtml != null) return;
+        await _controller.loadRequest(uri, headers: headers);
+      }
     } catch (_) {
       if (mounted && url == widget.url) {
         _hasError.value = true;
