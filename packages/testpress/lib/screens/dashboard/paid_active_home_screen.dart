@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
@@ -94,14 +95,16 @@ class _HomeLayout extends ConsumerWidget {
                     if (dto.AppConfig.showTodaySchedule)
                       const TodayScheduleSectionWidget(),
                     const LessonCardsSectionWrapper(),
-                    _DashboardProductsSection(
-                      title: L10n.of(context).dashboardPopularCoursesTitle,
-                      productsProvider: popularProductsProvider,
-                    ),
-                    _DashboardProductsSection(
-                      title: L10n.of(context).dashboardRecentlyAddedTitle,
-                      productsProvider: recentlyAddedProductsProvider,
-                    ),
+                    if (dto.AppConfig.showPopularCoursesSection)
+                      _DashboardProductsSection(
+                        title: L10n.of(context).dashboardPopularCoursesTitle,
+                        productsProvider: popularProductsProvider,
+                      ),
+                    if (dto.AppConfig.showRecentlyAddedSection)
+                      _DashboardProductsSection(
+                        title: L10n.of(context).dashboardRecentlyAddedTitle,
+                        productsProvider: recentlyAddedProductsProvider,
+                      ),
                     const AnnouncementsSectionWidget(),
                     //  Backend doesn't have the support for this and can be enabled once the backend provides the support
                     // const StudyMomentumSectionWidget(),
@@ -163,7 +166,10 @@ class _DashboardProductsSection extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final cardWidth = (constraints.maxWidth * 0.45) - design.spacing.md;
+        final cardWidth = math.max(
+          0.0,
+          (constraints.maxWidth * 0.45) - design.spacing.md,
+        );
         return Padding(
           padding: EdgeInsets.only(bottom: design.spacing.md),
           child: Column(

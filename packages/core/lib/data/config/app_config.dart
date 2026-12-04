@@ -103,6 +103,16 @@ class AppConfig {
     defaultValue: true,
   );
 
+  static const bool showPopularCoursesSection = bool.fromEnvironment(
+    'SHOW_POPULAR_COURSES_SECTION',
+    defaultValue: true,
+  );
+
+  static const bool showRecentlyAddedSection = bool.fromEnvironment(
+    'SHOW_RECENTLY_ADDED_SECTION',
+    defaultValue: true,
+  );
+
   static const bool showExamTab = bool.fromEnvironment(
     'SHOW_EXAM_TAB',
     defaultValue: false,

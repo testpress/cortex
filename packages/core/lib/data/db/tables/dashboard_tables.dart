@@ -36,3 +36,22 @@ class DashboardBannersTable extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+enum DashboardProductSectionType { popular, recentlyAdded }
+
+@DataClassName('DashboardProductData')
+class DashboardProductsTable extends Table {
+  IntColumn get productId => integer()();
+  IntColumn get sectionType => intEnum<DashboardProductSectionType>()();
+  TextColumn get title => text()();
+  TextColumn get slug => text()();
+  TextColumn get image => text().nullable()();
+  TextColumn get price => text()();
+  TextColumn get strikeThroughPrice => text().nullable()();
+  TextColumn get shortDescription => text()();
+  TextColumn get descriptionHtml => text()();
+  IntColumn get displayOrder => integer()();
+
+  @override
+  Set<Column> get primaryKey => {productId, sectionType};
+}

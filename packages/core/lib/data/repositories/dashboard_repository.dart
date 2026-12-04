@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:drift/drift.dart';
@@ -11,31 +10,58 @@ class DashboardRepository {
   final DataSource _dataSource;
   final AppDatabase _db;
 
-  List<ProductDto> _popularProducts = const [];
-  List<ProductDto> _recentlyAddedProducts = const [];
-  final _popularProductsController =
-      StreamController<List<ProductDto>>.broadcast();
-  final _recentlyAddedProductsController =
-      StreamController<List<ProductDto>>.broadcast();
-
   DashboardRepository({required DataSource dataSource, required AppDatabase db})
     : _dataSource = dataSource,
       _db = db;
 
-  void dispose() {
-    _popularProductsController.close();
-    _recentlyAddedProductsController.close();
+  Stream<List<ProductDto>> _watchProductSection(
+    DashboardProductSectionType sectionType,
+  ) {
+    return _db.watchDashboardProducts(sectionType).map((rows) {
+      return rows
+          .map(
+            (row) => ProductDto(
+              id: row.productId,
+              title: row.title,
+              slug: row.slug,
+              image: row.image,
+              price: row.price,
+              strikeThroughPrice: row.strikeThroughPrice,
+              shortDescription: row.shortDescription,
+              descriptionHtml: row.descriptionHtml,
+              courses: const [],
+            ),
+          )
+          .toList();
+    });
   }
 
-  Stream<List<ProductDto>> watchPopularProducts() async* {
-    yield _popularProducts;
-    yield* _popularProductsController.stream;
+  List<DashboardProductsTableCompanion> _toProductCompanions(
+    DashboardProductSectionType sectionType,
+    List<ProductDto> products,
+  ) {
+    return products.asMap().entries.map((entry) {
+      final product = entry.value;
+      return DashboardProductsTableCompanion(
+        productId: Value(product.id),
+        sectionType: Value(sectionType),
+        title: Value(product.title),
+        slug: Value(product.slug),
+        image: Value(product.image),
+        price: Value(product.price),
+        strikeThroughPrice: Value(product.strikeThroughPrice),
+        shortDescription: Value(product.shortDescription),
+        descriptionHtml: Value(product.descriptionHtml),
+        displayOrder: Value(entry.key),
+      );
+    }).toList();
   }
 
-  Stream<List<ProductDto>> watchRecentlyAddedProducts() async* {
-    yield _recentlyAddedProducts;
-    yield* _recentlyAddedProductsController.stream;
-  }
+  Stream<List<ProductDto>> watchPopularProducts() =>
+      _watchProductSection(DashboardProductSectionType.popular);
+
+  Stream<List<ProductDto>> watchRecentlyAddedProducts() =>
+      _watchProductSection(DashboardProductSectionType.recentlyAdded);
 
   Stream<List<DashboardBannerDto>> watchHeroBanners() async* {
     // Emit data from DB (updated by explicit sync calls)
@@ -270,16 +296,23 @@ class DashboardRepository {
           page: 1,
           rows: leaderboardCompanions,
         );
-      });
 
-      _popularProducts = freshDashboard.popularProducts;
-      _recentlyAddedProducts = freshDashboard.recentlyAddedProducts;
-      if (!_popularProductsController.isClosed) {
-        _popularProductsController.add(_popularProducts);
-      }
-      if (!_recentlyAddedProductsController.isClosed) {
-        _recentlyAddedProductsController.add(_recentlyAddedProducts);
-      }
+        // 6. Refresh Popular & Recently Added Products
+        await _db.wipeAndInsertDashboardProducts(
+          DashboardProductSectionType.popular,
+          _toProductCompanions(
+            DashboardProductSectionType.popular,
+            freshDashboard.popularProducts,
+          ),
+        );
+        await _db.wipeAndInsertDashboardProducts(
+          DashboardProductSectionType.recentlyAdded,
+          _toProductCompanions(
+            DashboardProductSectionType.recentlyAdded,
+            freshDashboard.recentlyAddedProducts,
+          ),
+        );
+      });
     } catch (e) {
       debugPrint('Failed to refresh unified dashboard: $e');
     }
@@ -394,7 +427,5 @@ Future<DashboardRepository> dashboardRepository(
 ) async {
   final db = await ref.watch(appDatabaseProvider.future);
   final dataSource = ref.watch(dataSourceProvider);
-  final repo = DashboardRepository(dataSource: dataSource, db: db);
-  ref.onDispose(repo.dispose);
-  return repo;
+  return DashboardRepository(dataSource: dataSource, db: db);
 }

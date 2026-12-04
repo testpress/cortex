@@ -187,6 +187,28 @@ void main() {
           resumeLearning: fakeResumeLearning,
           completedLearning: fakeCompletedLearning,
           leaderboard: fakeLeaderboard,
+          popularProducts: const [
+            ProductDto(
+              id: 10,
+              title: 'Popular Batch',
+              slug: 'popular-batch',
+              descriptionHtml: '',
+              shortDescription: '',
+              price: '4999.00',
+              courses: [],
+            ),
+          ],
+          recentlyAddedProducts: const [
+            ProductDto(
+              id: 20,
+              title: 'New Batch',
+              slug: 'new-batch',
+              descriptionHtml: '',
+              shortDescription: '',
+              price: '1999.00',
+              courses: [],
+            ),
+          ],
         );
 
         // 2. Mock network DataSource call
@@ -248,6 +270,19 @@ void main() {
         final allTimeLeaderboard = await db.watchAllTimeLeaderboard().first;
         expect(allTimeLeaderboard.length, 1);
         expect(allTimeLeaderboard[0].id, 'learner1');
+
+        // Verify Popular & Recently Added Products persisted in Drift
+        final popularProducts = await repository.watchPopularProducts().first;
+        expect(popularProducts.length, 1);
+        expect(popularProducts[0].id, 10);
+        expect(popularProducts[0].title, 'Popular Batch');
+
+        final recentProducts = await repository
+            .watchRecentlyAddedProducts()
+            .first;
+        expect(recentProducts.length, 1);
+        expect(recentProducts[0].id, 20);
+        expect(recentProducts[0].title, 'New Batch');
         expect(allTimeLeaderboard[0].name, 'Jane Doe');
         expect(allTimeLeaderboard[0].rank, 1);
       },

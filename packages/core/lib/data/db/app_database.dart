@@ -39,6 +39,7 @@ part 'app_database.g.dart';
     MonthlyLeaderboardTable,
     AllTimeLeaderboardTable,
     DashboardContentsTable,
+    DashboardProductsTable,
     DownloadsTable,
     DoubtsTable,
     DoubtRepliesTable,
@@ -56,7 +57,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -477,6 +478,29 @@ class AppDatabase extends _$AppDatabase {
         dashboardContentsTable,
       )..where((t) => t.sectionType.equalsValue(sectionType))).go();
       await batch((b) => b.insertAll(dashboardContentsTable, rows));
+    });
+  }
+
+  // ── Dashboard Products ────────────────────────────────────────────────────
+
+  Stream<List<DashboardProductData>> watchDashboardProducts(
+    DashboardProductSectionType sectionType,
+  ) {
+    return (select(dashboardProductsTable)
+          ..where((t) => t.sectionType.equalsValue(sectionType))
+          ..orderBy([(t) => OrderingTerm.asc(t.displayOrder)]))
+        .watch();
+  }
+
+  Future<void> wipeAndInsertDashboardProducts(
+    DashboardProductSectionType sectionType,
+    List<DashboardProductsTableCompanion> rows,
+  ) {
+    return transaction(() async {
+      await (delete(
+        dashboardProductsTable,
+      )..where((t) => t.sectionType.equalsValue(sectionType))).go();
+      await batch((b) => b.insertAll(dashboardProductsTable, rows));
     });
   }
 

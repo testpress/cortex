@@ -151,4 +151,88 @@ void main() {
       });
     });
   });
+
+  group('DashboardResponseDto.fromJson', () {
+    test('parses valid popular_products and recently_added_products', () {
+      final dto = DashboardResponseDto.fromJson({
+        'popular_products': {
+          'products': [
+            {
+              'id': 3,
+              'title': 'LSGS 2027 Gold Batch',
+              'slug': 'lsgs-2027-gold-batch',
+              'images': [
+                {
+                  'original': 'https://example.com/orig.jpg',
+                  'medium': 'https://example.com/med.jpg',
+                  'small': 'https://example.com/small.jpg',
+                },
+              ],
+              'description_html': '<p>Desc</p>',
+              'short_description': 'Short',
+              'price': '4499.00',
+            },
+          ],
+          'product_tags': [],
+        },
+        'recently_added_products': {
+          'products': [
+            {
+              'id': 13,
+              'title': 'Degree Prelims 2027 Batch',
+              'slug': 'degree-prelims-2027-batch',
+              'images': [
+                {'original': null, 'medium': null, 'small': null},
+              ],
+              'price': '2999.00',
+            },
+          ],
+        },
+      });
+
+      expect(dto.popularProducts.length, 1);
+      expect(dto.popularProducts.first.id, 3);
+      expect(dto.popularProducts.first.title, 'LSGS 2027 Gold Batch');
+      expect(dto.popularProducts.first.slug, 'lsgs-2027-gold-batch');
+      expect(dto.popularProducts.first.price, '4499.00');
+      expect(dto.popularProducts.first.image, 'https://example.com/med.jpg');
+
+      expect(dto.recentlyAddedProducts.length, 1);
+      expect(dto.recentlyAddedProducts.first.id, 13);
+      expect(
+        dto.recentlyAddedProducts.first.title,
+        'Degree Prelims 2027 Batch',
+      );
+      expect(dto.recentlyAddedProducts.first.image, isNull);
+    });
+
+    test('returns empty lists when product sections are missing or null', () {
+      final dto = DashboardResponseDto.fromJson({'popular_products': null});
+
+      expect(dto.popularProducts, isEmpty);
+      expect(dto.recentlyAddedProducts, isEmpty);
+    });
+
+    test('returns empty lists and skips non-map entries when malformed', () {
+      final dto = DashboardResponseDto.fromJson({
+        'popular_products': 'not-a-map',
+        'recently_added_products': {
+          'products': [
+            'not-a-map',
+            42,
+            {
+              'id': 7,
+              'title': 'Valid Product',
+              'slug': 'valid-product',
+              'price': '100.00',
+            },
+          ],
+        },
+      });
+
+      expect(dto.popularProducts, isEmpty);
+      expect(dto.recentlyAddedProducts.length, 1);
+      expect(dto.recentlyAddedProducts.first.id, 7);
+    });
+  });
 }

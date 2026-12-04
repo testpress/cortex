@@ -10599,6 +10599,654 @@ class DashboardContentsTableCompanion
   }
 }
 
+class $DashboardProductsTableTable extends DashboardProductsTable
+    with TableInfo<$DashboardProductsTableTable, DashboardProductData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DashboardProductsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _productIdMeta = const VerificationMeta(
+    'productId',
+  );
+  @override
+  late final GeneratedColumn<int> productId = GeneratedColumn<int>(
+    'product_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DashboardProductSectionType, int>
+  sectionType =
+      GeneratedColumn<int>(
+        'section_type',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DashboardProductSectionType>(
+        $DashboardProductsTableTable.$convertersectionType,
+      );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _slugMeta = const VerificationMeta('slug');
+  @override
+  late final GeneratedColumn<String> slug = GeneratedColumn<String>(
+    'slug',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _imageMeta = const VerificationMeta('image');
+  @override
+  late final GeneratedColumn<String> image = GeneratedColumn<String>(
+    'image',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _priceMeta = const VerificationMeta('price');
+  @override
+  late final GeneratedColumn<String> price = GeneratedColumn<String>(
+    'price',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _strikeThroughPriceMeta =
+      const VerificationMeta('strikeThroughPrice');
+  @override
+  late final GeneratedColumn<String> strikeThroughPrice =
+      GeneratedColumn<String>(
+        'strike_through_price',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _shortDescriptionMeta = const VerificationMeta(
+    'shortDescription',
+  );
+  @override
+  late final GeneratedColumn<String> shortDescription = GeneratedColumn<String>(
+    'short_description',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _descriptionHtmlMeta = const VerificationMeta(
+    'descriptionHtml',
+  );
+  @override
+  late final GeneratedColumn<String> descriptionHtml = GeneratedColumn<String>(
+    'description_html',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _displayOrderMeta = const VerificationMeta(
+    'displayOrder',
+  );
+  @override
+  late final GeneratedColumn<int> displayOrder = GeneratedColumn<int>(
+    'display_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    productId,
+    sectionType,
+    title,
+    slug,
+    image,
+    price,
+    strikeThroughPrice,
+    shortDescription,
+    descriptionHtml,
+    displayOrder,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'dashboard_products_table';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DashboardProductData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('product_id')) {
+      context.handle(
+        _productIdMeta,
+        productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_productIdMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('slug')) {
+      context.handle(
+        _slugMeta,
+        slug.isAcceptableOrUnknown(data['slug']!, _slugMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_slugMeta);
+    }
+    if (data.containsKey('image')) {
+      context.handle(
+        _imageMeta,
+        image.isAcceptableOrUnknown(data['image']!, _imageMeta),
+      );
+    }
+    if (data.containsKey('price')) {
+      context.handle(
+        _priceMeta,
+        price.isAcceptableOrUnknown(data['price']!, _priceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_priceMeta);
+    }
+    if (data.containsKey('strike_through_price')) {
+      context.handle(
+        _strikeThroughPriceMeta,
+        strikeThroughPrice.isAcceptableOrUnknown(
+          data['strike_through_price']!,
+          _strikeThroughPriceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('short_description')) {
+      context.handle(
+        _shortDescriptionMeta,
+        shortDescription.isAcceptableOrUnknown(
+          data['short_description']!,
+          _shortDescriptionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_shortDescriptionMeta);
+    }
+    if (data.containsKey('description_html')) {
+      context.handle(
+        _descriptionHtmlMeta,
+        descriptionHtml.isAcceptableOrUnknown(
+          data['description_html']!,
+          _descriptionHtmlMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_descriptionHtmlMeta);
+    }
+    if (data.containsKey('display_order')) {
+      context.handle(
+        _displayOrderMeta,
+        displayOrder.isAcceptableOrUnknown(
+          data['display_order']!,
+          _displayOrderMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_displayOrderMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {productId, sectionType};
+  @override
+  DashboardProductData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DashboardProductData(
+      productId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}product_id'],
+      )!,
+      sectionType: $DashboardProductsTableTable.$convertersectionType.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}section_type'],
+        )!,
+      ),
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      slug: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}slug'],
+      )!,
+      image: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}image'],
+      ),
+      price: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}price'],
+      )!,
+      strikeThroughPrice: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}strike_through_price'],
+      ),
+      shortDescription: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}short_description'],
+      )!,
+      descriptionHtml: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description_html'],
+      )!,
+      displayOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}display_order'],
+      )!,
+    );
+  }
+
+  @override
+  $DashboardProductsTableTable createAlias(String alias) {
+    return $DashboardProductsTableTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<DashboardProductSectionType, int, int>
+  $convertersectionType = const EnumIndexConverter<DashboardProductSectionType>(
+    DashboardProductSectionType.values,
+  );
+}
+
+class DashboardProductData extends DataClass
+    implements Insertable<DashboardProductData> {
+  final int productId;
+  final DashboardProductSectionType sectionType;
+  final String title;
+  final String slug;
+  final String? image;
+  final String price;
+  final String? strikeThroughPrice;
+  final String shortDescription;
+  final String descriptionHtml;
+  final int displayOrder;
+  const DashboardProductData({
+    required this.productId,
+    required this.sectionType,
+    required this.title,
+    required this.slug,
+    this.image,
+    required this.price,
+    this.strikeThroughPrice,
+    required this.shortDescription,
+    required this.descriptionHtml,
+    required this.displayOrder,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['product_id'] = Variable<int>(productId);
+    {
+      map['section_type'] = Variable<int>(
+        $DashboardProductsTableTable.$convertersectionType.toSql(sectionType),
+      );
+    }
+    map['title'] = Variable<String>(title);
+    map['slug'] = Variable<String>(slug);
+    if (!nullToAbsent || image != null) {
+      map['image'] = Variable<String>(image);
+    }
+    map['price'] = Variable<String>(price);
+    if (!nullToAbsent || strikeThroughPrice != null) {
+      map['strike_through_price'] = Variable<String>(strikeThroughPrice);
+    }
+    map['short_description'] = Variable<String>(shortDescription);
+    map['description_html'] = Variable<String>(descriptionHtml);
+    map['display_order'] = Variable<int>(displayOrder);
+    return map;
+  }
+
+  DashboardProductsTableCompanion toCompanion(bool nullToAbsent) {
+    return DashboardProductsTableCompanion(
+      productId: Value(productId),
+      sectionType: Value(sectionType),
+      title: Value(title),
+      slug: Value(slug),
+      image: image == null && nullToAbsent
+          ? const Value.absent()
+          : Value(image),
+      price: Value(price),
+      strikeThroughPrice: strikeThroughPrice == null && nullToAbsent
+          ? const Value.absent()
+          : Value(strikeThroughPrice),
+      shortDescription: Value(shortDescription),
+      descriptionHtml: Value(descriptionHtml),
+      displayOrder: Value(displayOrder),
+    );
+  }
+
+  factory DashboardProductData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DashboardProductData(
+      productId: serializer.fromJson<int>(json['productId']),
+      sectionType: $DashboardProductsTableTable.$convertersectionType.fromJson(
+        serializer.fromJson<int>(json['sectionType']),
+      ),
+      title: serializer.fromJson<String>(json['title']),
+      slug: serializer.fromJson<String>(json['slug']),
+      image: serializer.fromJson<String?>(json['image']),
+      price: serializer.fromJson<String>(json['price']),
+      strikeThroughPrice: serializer.fromJson<String?>(
+        json['strikeThroughPrice'],
+      ),
+      shortDescription: serializer.fromJson<String>(json['shortDescription']),
+      descriptionHtml: serializer.fromJson<String>(json['descriptionHtml']),
+      displayOrder: serializer.fromJson<int>(json['displayOrder']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'productId': serializer.toJson<int>(productId),
+      'sectionType': serializer.toJson<int>(
+        $DashboardProductsTableTable.$convertersectionType.toJson(sectionType),
+      ),
+      'title': serializer.toJson<String>(title),
+      'slug': serializer.toJson<String>(slug),
+      'image': serializer.toJson<String?>(image),
+      'price': serializer.toJson<String>(price),
+      'strikeThroughPrice': serializer.toJson<String?>(strikeThroughPrice),
+      'shortDescription': serializer.toJson<String>(shortDescription),
+      'descriptionHtml': serializer.toJson<String>(descriptionHtml),
+      'displayOrder': serializer.toJson<int>(displayOrder),
+    };
+  }
+
+  DashboardProductData copyWith({
+    int? productId,
+    DashboardProductSectionType? sectionType,
+    String? title,
+    String? slug,
+    Value<String?> image = const Value.absent(),
+    String? price,
+    Value<String?> strikeThroughPrice = const Value.absent(),
+    String? shortDescription,
+    String? descriptionHtml,
+    int? displayOrder,
+  }) => DashboardProductData(
+    productId: productId ?? this.productId,
+    sectionType: sectionType ?? this.sectionType,
+    title: title ?? this.title,
+    slug: slug ?? this.slug,
+    image: image.present ? image.value : this.image,
+    price: price ?? this.price,
+    strikeThroughPrice: strikeThroughPrice.present
+        ? strikeThroughPrice.value
+        : this.strikeThroughPrice,
+    shortDescription: shortDescription ?? this.shortDescription,
+    descriptionHtml: descriptionHtml ?? this.descriptionHtml,
+    displayOrder: displayOrder ?? this.displayOrder,
+  );
+  DashboardProductData copyWithCompanion(DashboardProductsTableCompanion data) {
+    return DashboardProductData(
+      productId: data.productId.present ? data.productId.value : this.productId,
+      sectionType: data.sectionType.present
+          ? data.sectionType.value
+          : this.sectionType,
+      title: data.title.present ? data.title.value : this.title,
+      slug: data.slug.present ? data.slug.value : this.slug,
+      image: data.image.present ? data.image.value : this.image,
+      price: data.price.present ? data.price.value : this.price,
+      strikeThroughPrice: data.strikeThroughPrice.present
+          ? data.strikeThroughPrice.value
+          : this.strikeThroughPrice,
+      shortDescription: data.shortDescription.present
+          ? data.shortDescription.value
+          : this.shortDescription,
+      descriptionHtml: data.descriptionHtml.present
+          ? data.descriptionHtml.value
+          : this.descriptionHtml,
+      displayOrder: data.displayOrder.present
+          ? data.displayOrder.value
+          : this.displayOrder,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DashboardProductData(')
+          ..write('productId: $productId, ')
+          ..write('sectionType: $sectionType, ')
+          ..write('title: $title, ')
+          ..write('slug: $slug, ')
+          ..write('image: $image, ')
+          ..write('price: $price, ')
+          ..write('strikeThroughPrice: $strikeThroughPrice, ')
+          ..write('shortDescription: $shortDescription, ')
+          ..write('descriptionHtml: $descriptionHtml, ')
+          ..write('displayOrder: $displayOrder')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    productId,
+    sectionType,
+    title,
+    slug,
+    image,
+    price,
+    strikeThroughPrice,
+    shortDescription,
+    descriptionHtml,
+    displayOrder,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DashboardProductData &&
+          other.productId == this.productId &&
+          other.sectionType == this.sectionType &&
+          other.title == this.title &&
+          other.slug == this.slug &&
+          other.image == this.image &&
+          other.price == this.price &&
+          other.strikeThroughPrice == this.strikeThroughPrice &&
+          other.shortDescription == this.shortDescription &&
+          other.descriptionHtml == this.descriptionHtml &&
+          other.displayOrder == this.displayOrder);
+}
+
+class DashboardProductsTableCompanion
+    extends UpdateCompanion<DashboardProductData> {
+  final Value<int> productId;
+  final Value<DashboardProductSectionType> sectionType;
+  final Value<String> title;
+  final Value<String> slug;
+  final Value<String?> image;
+  final Value<String> price;
+  final Value<String?> strikeThroughPrice;
+  final Value<String> shortDescription;
+  final Value<String> descriptionHtml;
+  final Value<int> displayOrder;
+  final Value<int> rowid;
+  const DashboardProductsTableCompanion({
+    this.productId = const Value.absent(),
+    this.sectionType = const Value.absent(),
+    this.title = const Value.absent(),
+    this.slug = const Value.absent(),
+    this.image = const Value.absent(),
+    this.price = const Value.absent(),
+    this.strikeThroughPrice = const Value.absent(),
+    this.shortDescription = const Value.absent(),
+    this.descriptionHtml = const Value.absent(),
+    this.displayOrder = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DashboardProductsTableCompanion.insert({
+    required int productId,
+    required DashboardProductSectionType sectionType,
+    required String title,
+    required String slug,
+    this.image = const Value.absent(),
+    required String price,
+    this.strikeThroughPrice = const Value.absent(),
+    required String shortDescription,
+    required String descriptionHtml,
+    required int displayOrder,
+    this.rowid = const Value.absent(),
+  }) : productId = Value(productId),
+       sectionType = Value(sectionType),
+       title = Value(title),
+       slug = Value(slug),
+       price = Value(price),
+       shortDescription = Value(shortDescription),
+       descriptionHtml = Value(descriptionHtml),
+       displayOrder = Value(displayOrder);
+  static Insertable<DashboardProductData> custom({
+    Expression<int>? productId,
+    Expression<int>? sectionType,
+    Expression<String>? title,
+    Expression<String>? slug,
+    Expression<String>? image,
+    Expression<String>? price,
+    Expression<String>? strikeThroughPrice,
+    Expression<String>? shortDescription,
+    Expression<String>? descriptionHtml,
+    Expression<int>? displayOrder,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (productId != null) 'product_id': productId,
+      if (sectionType != null) 'section_type': sectionType,
+      if (title != null) 'title': title,
+      if (slug != null) 'slug': slug,
+      if (image != null) 'image': image,
+      if (price != null) 'price': price,
+      if (strikeThroughPrice != null)
+        'strike_through_price': strikeThroughPrice,
+      if (shortDescription != null) 'short_description': shortDescription,
+      if (descriptionHtml != null) 'description_html': descriptionHtml,
+      if (displayOrder != null) 'display_order': displayOrder,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DashboardProductsTableCompanion copyWith({
+    Value<int>? productId,
+    Value<DashboardProductSectionType>? sectionType,
+    Value<String>? title,
+    Value<String>? slug,
+    Value<String?>? image,
+    Value<String>? price,
+    Value<String?>? strikeThroughPrice,
+    Value<String>? shortDescription,
+    Value<String>? descriptionHtml,
+    Value<int>? displayOrder,
+    Value<int>? rowid,
+  }) {
+    return DashboardProductsTableCompanion(
+      productId: productId ?? this.productId,
+      sectionType: sectionType ?? this.sectionType,
+      title: title ?? this.title,
+      slug: slug ?? this.slug,
+      image: image ?? this.image,
+      price: price ?? this.price,
+      strikeThroughPrice: strikeThroughPrice ?? this.strikeThroughPrice,
+      shortDescription: shortDescription ?? this.shortDescription,
+      descriptionHtml: descriptionHtml ?? this.descriptionHtml,
+      displayOrder: displayOrder ?? this.displayOrder,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (productId.present) {
+      map['product_id'] = Variable<int>(productId.value);
+    }
+    if (sectionType.present) {
+      map['section_type'] = Variable<int>(
+        $DashboardProductsTableTable.$convertersectionType.toSql(
+          sectionType.value,
+        ),
+      );
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (slug.present) {
+      map['slug'] = Variable<String>(slug.value);
+    }
+    if (image.present) {
+      map['image'] = Variable<String>(image.value);
+    }
+    if (price.present) {
+      map['price'] = Variable<String>(price.value);
+    }
+    if (strikeThroughPrice.present) {
+      map['strike_through_price'] = Variable<String>(strikeThroughPrice.value);
+    }
+    if (shortDescription.present) {
+      map['short_description'] = Variable<String>(shortDescription.value);
+    }
+    if (descriptionHtml.present) {
+      map['description_html'] = Variable<String>(descriptionHtml.value);
+    }
+    if (displayOrder.present) {
+      map['display_order'] = Variable<int>(displayOrder.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DashboardProductsTableCompanion(')
+          ..write('productId: $productId, ')
+          ..write('sectionType: $sectionType, ')
+          ..write('title: $title, ')
+          ..write('slug: $slug, ')
+          ..write('image: $image, ')
+          ..write('price: $price, ')
+          ..write('strikeThroughPrice: $strikeThroughPrice, ')
+          ..write('shortDescription: $shortDescription, ')
+          ..write('descriptionHtml: $descriptionHtml, ')
+          ..write('displayOrder: $displayOrder, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $DownloadsTableTable extends DownloadsTable
     with TableInfo<$DownloadsTableTable, DownloadsTableData> {
   @override
@@ -17371,6 +18019,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $AllTimeLeaderboardTableTable(this);
   late final $DashboardContentsTableTable dashboardContentsTable =
       $DashboardContentsTableTable(this);
+  late final $DashboardProductsTableTable dashboardProductsTable =
+      $DashboardProductsTableTable(this);
   late final $DownloadsTableTable downloadsTable = $DownloadsTableTable(this);
   late final $DoubtsTableTable doubtsTable = $DoubtsTableTable(this);
   late final $DoubtRepliesTableTable doubtRepliesTable =
@@ -17438,6 +18088,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     monthlyLeaderboardTable,
     allTimeLeaderboardTable,
     dashboardContentsTable,
+    dashboardProductsTable,
     downloadsTable,
     doubtsTable,
     doubtRepliesTable,
@@ -22575,6 +23226,337 @@ typedef $$DashboardContentsTableTableProcessedTableManager =
       DashboardContentData,
       PrefetchHooks Function()
     >;
+typedef $$DashboardProductsTableTableCreateCompanionBuilder =
+    DashboardProductsTableCompanion Function({
+      required int productId,
+      required DashboardProductSectionType sectionType,
+      required String title,
+      required String slug,
+      Value<String?> image,
+      required String price,
+      Value<String?> strikeThroughPrice,
+      required String shortDescription,
+      required String descriptionHtml,
+      required int displayOrder,
+      Value<int> rowid,
+    });
+typedef $$DashboardProductsTableTableUpdateCompanionBuilder =
+    DashboardProductsTableCompanion Function({
+      Value<int> productId,
+      Value<DashboardProductSectionType> sectionType,
+      Value<String> title,
+      Value<String> slug,
+      Value<String?> image,
+      Value<String> price,
+      Value<String?> strikeThroughPrice,
+      Value<String> shortDescription,
+      Value<String> descriptionHtml,
+      Value<int> displayOrder,
+      Value<int> rowid,
+    });
+
+class $$DashboardProductsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $DashboardProductsTableTable> {
+  $$DashboardProductsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get productId => $composableBuilder(
+    column: $table.productId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<
+    DashboardProductSectionType,
+    DashboardProductSectionType,
+    int
+  >
+  get sectionType => $composableBuilder(
+    column: $table.sectionType,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get slug => $composableBuilder(
+    column: $table.slug,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get image => $composableBuilder(
+    column: $table.image,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get price => $composableBuilder(
+    column: $table.price,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get strikeThroughPrice => $composableBuilder(
+    column: $table.strikeThroughPrice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get shortDescription => $composableBuilder(
+    column: $table.shortDescription,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get descriptionHtml => $composableBuilder(
+    column: $table.descriptionHtml,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get displayOrder => $composableBuilder(
+    column: $table.displayOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DashboardProductsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $DashboardProductsTableTable> {
+  $$DashboardProductsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get productId => $composableBuilder(
+    column: $table.productId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sectionType => $composableBuilder(
+    column: $table.sectionType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get slug => $composableBuilder(
+    column: $table.slug,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get image => $composableBuilder(
+    column: $table.image,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get price => $composableBuilder(
+    column: $table.price,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get strikeThroughPrice => $composableBuilder(
+    column: $table.strikeThroughPrice,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get shortDescription => $composableBuilder(
+    column: $table.shortDescription,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get descriptionHtml => $composableBuilder(
+    column: $table.descriptionHtml,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get displayOrder => $composableBuilder(
+    column: $table.displayOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DashboardProductsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DashboardProductsTableTable> {
+  $$DashboardProductsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get productId =>
+      $composableBuilder(column: $table.productId, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DashboardProductSectionType, int>
+  get sectionType => $composableBuilder(
+    column: $table.sectionType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get slug =>
+      $composableBuilder(column: $table.slug, builder: (column) => column);
+
+  GeneratedColumn<String> get image =>
+      $composableBuilder(column: $table.image, builder: (column) => column);
+
+  GeneratedColumn<String> get price =>
+      $composableBuilder(column: $table.price, builder: (column) => column);
+
+  GeneratedColumn<String> get strikeThroughPrice => $composableBuilder(
+    column: $table.strikeThroughPrice,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get shortDescription => $composableBuilder(
+    column: $table.shortDescription,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get descriptionHtml => $composableBuilder(
+    column: $table.descriptionHtml,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get displayOrder => $composableBuilder(
+    column: $table.displayOrder,
+    builder: (column) => column,
+  );
+}
+
+class $$DashboardProductsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DashboardProductsTableTable,
+          DashboardProductData,
+          $$DashboardProductsTableTableFilterComposer,
+          $$DashboardProductsTableTableOrderingComposer,
+          $$DashboardProductsTableTableAnnotationComposer,
+          $$DashboardProductsTableTableCreateCompanionBuilder,
+          $$DashboardProductsTableTableUpdateCompanionBuilder,
+          (
+            DashboardProductData,
+            BaseReferences<
+              _$AppDatabase,
+              $DashboardProductsTableTable,
+              DashboardProductData
+            >,
+          ),
+          DashboardProductData,
+          PrefetchHooks Function()
+        > {
+  $$DashboardProductsTableTableTableManager(
+    _$AppDatabase db,
+    $DashboardProductsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DashboardProductsTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$DashboardProductsTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$DashboardProductsTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> productId = const Value.absent(),
+                Value<DashboardProductSectionType> sectionType =
+                    const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> slug = const Value.absent(),
+                Value<String?> image = const Value.absent(),
+                Value<String> price = const Value.absent(),
+                Value<String?> strikeThroughPrice = const Value.absent(),
+                Value<String> shortDescription = const Value.absent(),
+                Value<String> descriptionHtml = const Value.absent(),
+                Value<int> displayOrder = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DashboardProductsTableCompanion(
+                productId: productId,
+                sectionType: sectionType,
+                title: title,
+                slug: slug,
+                image: image,
+                price: price,
+                strikeThroughPrice: strikeThroughPrice,
+                shortDescription: shortDescription,
+                descriptionHtml: descriptionHtml,
+                displayOrder: displayOrder,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int productId,
+                required DashboardProductSectionType sectionType,
+                required String title,
+                required String slug,
+                Value<String?> image = const Value.absent(),
+                required String price,
+                Value<String?> strikeThroughPrice = const Value.absent(),
+                required String shortDescription,
+                required String descriptionHtml,
+                required int displayOrder,
+                Value<int> rowid = const Value.absent(),
+              }) => DashboardProductsTableCompanion.insert(
+                productId: productId,
+                sectionType: sectionType,
+                title: title,
+                slug: slug,
+                image: image,
+                price: price,
+                strikeThroughPrice: strikeThroughPrice,
+                shortDescription: shortDescription,
+                descriptionHtml: descriptionHtml,
+                displayOrder: displayOrder,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DashboardProductsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DashboardProductsTableTable,
+      DashboardProductData,
+      $$DashboardProductsTableTableFilterComposer,
+      $$DashboardProductsTableTableOrderingComposer,
+      $$DashboardProductsTableTableAnnotationComposer,
+      $$DashboardProductsTableTableCreateCompanionBuilder,
+      $$DashboardProductsTableTableUpdateCompanionBuilder,
+      (
+        DashboardProductData,
+        BaseReferences<
+          _$AppDatabase,
+          $DashboardProductsTableTable,
+          DashboardProductData
+        >,
+      ),
+      DashboardProductData,
+      PrefetchHooks Function()
+    >;
 typedef $$DownloadsTableTableCreateCompanionBuilder =
     DownloadsTableCompanion Function({
       required String id,
@@ -26484,6 +27466,11 @@ class $AppDatabaseManager {
       $$DashboardContentsTableTableTableManager(
         _db,
         _db.dashboardContentsTable,
+      );
+  $$DashboardProductsTableTableTableManager get dashboardProductsTable =>
+      $$DashboardProductsTableTableTableManager(
+        _db,
+        _db.dashboardProductsTable,
       );
   $$DownloadsTableTableTableManager get downloadsTable =>
       $$DownloadsTableTableTableManager(_db, _db.downloadsTable);
