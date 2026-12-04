@@ -48,11 +48,11 @@ void main() {
         // 3. Query existing course via AppDatabase to trigger migration
         final courses = await db.watchAllCourses().first;
 
-        // Verify user_version upgraded to 2
+        // Verify user_version upgraded to current schemaVersion (>= 2)
         final versionResult = await db
             .customSelect('PRAGMA user_version;')
             .getSingle();
-        expect(versionResult.read<int>('user_version'), 2);
+        expect(versionResult.read<int>('user_version'), 3);
 
         // Verify existing row is intact and new columns default to null
         expect(courses.length, 1);
@@ -94,5 +94,39 @@ void main() {
         await db.close();
       },
     );
+
+    test('upgrades from v2 to v3 creating dashboard_products_table', () async {
+      final rawDb = sqlite3.openInMemory();
+      rawDb.execute('PRAGMA user_version = 2;');
+
+      final db = AppDatabase(NativeDatabase.opened(rawDb));
+
+      await db
+          .wipeAndInsertDashboardProducts(DashboardProductSectionType.popular, [
+            const DashboardProductsTableCompanion(
+              productId: Value(1),
+              sectionType: Value(DashboardProductSectionType.popular),
+              title: Value('Sample Course'),
+              slug: Value('sample-course'),
+              price: Value('999.00'),
+              shortDescription: Value(''),
+              descriptionHtml: Value(''),
+              displayOrder: Value(0),
+            ),
+          ]);
+
+      final versionResult = await db
+          .customSelect('PRAGMA user_version;')
+          .getSingle();
+      expect(versionResult.read<int>('user_version'), 3);
+
+      final products = await db
+          .watchDashboardProducts(DashboardProductSectionType.popular)
+          .first;
+      expect(products.length, 1);
+      expect(products.first.title, 'Sample Course');
+
+      await db.close();
+    });
   });
 }

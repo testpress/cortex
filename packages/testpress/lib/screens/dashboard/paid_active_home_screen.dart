@@ -212,9 +212,12 @@ class _DashboardProductsSection extends ConsumerWidget {
                       if (i > 0) SizedBox(width: design.spacing.md),
                       SizedBox(
                         width: cardWidth,
-                        child: ProductCard(
-                          product: displayItems[i],
-                          isSkeleton: isSkeleton,
+                        child: ExcludeSemantics(
+                          excluding: isSkeleton,
+                          child: ProductCard(
+                            product: displayItems[i],
+                            isSkeleton: isSkeleton,
+                          ),
                         ),
                       ),
                     ],

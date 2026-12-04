@@ -29,6 +29,7 @@ class DashboardRepository {
               strikeThroughPrice: row.strikeThroughPrice,
               shortDescription: row.shortDescription,
               descriptionHtml: row.descriptionHtml,
+              // /api/v3/dashboard/ product summaries omit courses; detail screen fetches by slug.
               courses: const [],
             ),
           )
