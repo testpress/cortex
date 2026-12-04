@@ -126,11 +126,12 @@ class _AppShellBuilder extends ConsumerWidget {
     final items = activeTabs.map((tab) => tab.toTabItem(settings)).toList();
     final isLogoutSheetOpen = ref.watch(isLogoutSheetOpenProvider);
     final activeTabId = allTabs[navigationShell.currentIndex].id;
+    final isOnHomeTab = activeTabId == NavTab.home.id;
 
     void closeSheet() =>
         ref.read(isLogoutSheetOpenProvider.notifier).state = false;
 
-    return LayoutBuilder(
+    final shell = LayoutBuilder(
       builder: (context, constraints) {
         final isLandscape = constraints.maxWidth > constraints.maxHeight;
 
@@ -172,6 +173,40 @@ class _AppShellBuilder extends ConsumerWidget {
         );
       },
     );
+
+    return PopScope(
+      canPop: !isLogoutSheetOpen && isOnHomeTab,
+      onPopInvokedWithResult: (didPop, _) => _handleBackNavigation(
+        didPop: didPop,
+        isLogoutSheetOpen: isLogoutSheetOpen,
+        isOnHomeTab: isOnHomeTab,
+        onCloseSheet: closeSheet,
+        ref: ref,
+      ),
+      child: shell,
+    );
+  }
+
+  void _handleBackNavigation({
+    required bool didPop,
+    required bool isLogoutSheetOpen,
+    required bool isOnHomeTab,
+    required VoidCallback onCloseSheet,
+    required WidgetRef ref,
+  }) {
+    if (didPop) return;
+    if (isLogoutSheetOpen) {
+      onCloseSheet();
+      return;
+    }
+    if (!isOnHomeTab) {
+      _onTabItemTapped(
+        navigationShell,
+        NavTab.home.id,
+        allTabs: allTabs,
+        ref: ref,
+      );
+    }
   }
 }
 
