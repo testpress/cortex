@@ -141,4 +141,80 @@ void main() {
     // Verify fallback title semantics
     expect(find.bySemanticsLabel('Banner 1'), findsOneWidget);
   });
+
+  testWidgets(
+      'invokes onBannerTap and exposes button semantics for actionable link',
+      (tester) async {
+    HeroBanner? tappedBanner;
+
+    await tester.pumpWidget(
+      wrap(
+        HeroBannerCarousel(
+          banners: const [banner1],
+          onBannerTap: (banner) => tappedBanner = banner,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final bannerFinder = find.bySemanticsLabel('Special Offer');
+    expect(bannerFinder, findsOneWidget);
+    final semantics = tester.getSemantics(bannerFinder);
+    expect(semantics.flagsCollection.isButton, isTrue);
+
+    await tester.tap(bannerFinder);
+    await tester.pump();
+
+    expect(tappedBanner, equals(banner1));
+  });
+
+  testWidgets(
+      'does not invoke onBannerTap or expose button semantics for # or empty link',
+      (tester) async {
+    HeroBanner? tappedBanner;
+    const hashBanner = HeroBanner(
+      id: '3',
+      imageUrl: '',
+      title: 'Hash Banner',
+      link: '#',
+    );
+    const emptyBanner = HeroBanner(
+      id: '4',
+      imageUrl: '',
+      title: 'Empty Banner',
+      link: '   ',
+    );
+
+    await tester.pumpWidget(
+      wrap(
+        HeroBannerCarousel(
+          banners: const [hashBanner],
+          onBannerTap: (banner) => tappedBanner = banner,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final hashFinder = find.bySemanticsLabel('Hash Banner');
+    expect(tester.getSemantics(hashFinder).flagsCollection.isButton, isFalse);
+    await tester.tap(hashFinder);
+    await tester.pump();
+    expect(tappedBanner, isNull);
+
+    await tester.pumpWidget(
+      wrap(
+        HeroBannerCarousel(
+          banners: const [emptyBanner],
+          onBannerTap: (banner) => tappedBanner = banner,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final emptyFinder = find.bySemanticsLabel('Empty Banner');
+    expect(tester.getSemantics(emptyFinder).flagsCollection.isButton, isFalse);
+    await tester.tap(emptyFinder);
+    await tester.pump();
+    expect(tappedBanner, isNull);
+  });
 }
