@@ -1,4 +1,3 @@
-import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:core/core.dart';
@@ -161,7 +160,7 @@ void main() {
     final bannerFinder = find.bySemanticsLabel('Special Offer');
     expect(bannerFinder, findsOneWidget);
     final semantics = tester.getSemantics(bannerFinder);
-    expect(semantics.hasFlag(SemanticsFlag.isButton), isTrue);
+    expect(semantics.flagsCollection.isButton, isTrue);
 
     await tester.tap(bannerFinder);
     await tester.pump();
@@ -197,8 +196,7 @@ void main() {
     await tester.pump();
 
     final hashFinder = find.bySemanticsLabel('Hash Banner');
-    expect(tester.getSemantics(hashFinder).hasFlag(SemanticsFlag.isButton),
-        isFalse);
+    expect(tester.getSemantics(hashFinder).flagsCollection.isButton, isFalse);
     await tester.tap(hashFinder);
     await tester.pump();
     expect(tappedBanner, isNull);
@@ -214,8 +212,7 @@ void main() {
     await tester.pump();
 
     final emptyFinder = find.bySemanticsLabel('Empty Banner');
-    expect(tester.getSemantics(emptyFinder).hasFlag(SemanticsFlag.isButton),
-        isFalse);
+    expect(tester.getSemantics(emptyFinder).flagsCollection.isButton, isFalse);
     await tester.tap(emptyFinder);
     await tester.pump();
     expect(tappedBanner, isNull);
