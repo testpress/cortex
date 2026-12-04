@@ -38,6 +38,11 @@ Android release builds SHALL produce a runnable application under the declared A
 - **WHEN** a release Android build is produced with the declared toolchain
 - **THEN** the build succeeds and the resulting application starts without missing-class or missing-constructor failures
 
+#### Scenario: Reusing the Gradle cache after a release build with PayU
+- **WHEN** a release app bundle and release APK are built using the same Gradle cache
+- **THEN** both builds succeed and R8 produces the standard release mapping file without writing a PayU mapping file into a cached dependency transform
+- **AND** the release shrinker applies the PayU consumer rules that remain after filtering out their mapping directives
+
 ### Requirement: CI toolchain compatibility
 Android CI jobs SHALL build with the declared toolchain using their pinned Flutter version. If the pinned Flutter version cannot build the declared toolchain, the pinned Flutter version MUST be aligned before the toolchain change is merged.
 

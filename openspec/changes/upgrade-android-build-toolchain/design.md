@@ -73,6 +73,9 @@ AGP 9.1.0 accepts a `compileSdkVersion` call made in `afterEvaluate` (confirmed:
 *JVM target:* with KGP applied, `file_picker` also skips its `kotlinOptions { jvmTarget = 17 }` block on AGP 9, so Kotlin defaults to the Gradle JVM (21 on CI) while its Java still compiles at 17 and KGP fails the JVM-target consistency check. The module's Java target is raised to 21 to match. The alternative, setting Kotlin's `jvmTarget` from the root script, needs KGP types the root script cannot reference reliably.
 *Consequence:* this is the second plugin assumption about AGP 9 that the legacy opt-out breaks (the first was `minCompileSdk`). Migrating to built-in Kotlin is where Flutter is heading, and it belongs in a follow-up change once the KGP-applying plugins have compatible versions.
 
+**11. Generate release shrinker rules for the affected PayU dependencies.**
+PayU AARs supply `-printmapping` directives in their consumer rules. R8 writes the resulting mapping into the dependency's transformed directory, and a later build fails when Gradle detects that the cached directory changed. Use AGP's release `ignoreFrom` filter for the affected coordinates and generate replacement rules from the AARs on the release runtime classpath. Remove each `-printmapping` directive and keep the remaining rules from the resolved versions. Register the generated file as a variant ProGuard input so R8 runs after generation and continues to produce the Android Gradle Plugin's standard mapping file.
+
 ## Risks / Trade-offs
 
 - [CI's pinned Flutter 3.44.4 may not build AGP 9.1.0] → verify with a CI Android build before merge; apply fallback (a) or (b) from Decision 5.
