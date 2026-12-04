@@ -10,6 +10,7 @@ part 'dashboard_providers.g.dart';
 
 @riverpod
 Future<void> dashboardBootstrap(Ref ref) async {
+  ref.watch(isAuthenticatedProvider);
   final repository = await ref.watch(dashboardRepositoryProvider.future);
   await repository.refreshDashboard();
 }

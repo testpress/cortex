@@ -23,8 +23,12 @@ class AuthRoutes {
     '/connection-error',
   };
 
+  static final _postDetailPathPattern = RegExp(r'^/home/posts/[^/]+$');
+
   static bool isGuestBrowsablePath(String path) {
     return path == '/home' ||
+        path == '/home/posts' ||
+        _postDetailPathPattern.hasMatch(path) ||
         path == '/store' ||
         path.startsWith('/store/product/') ||
         path == '/info';

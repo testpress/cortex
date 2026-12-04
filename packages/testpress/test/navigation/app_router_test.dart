@@ -557,6 +557,17 @@ void main() {
   group('Guest browsing routes', () {
     test('allows guest-browsable paths and restricts protected paths', () {
       expect(AuthRoutes.isGuestBrowsablePath('/home'), isTrue);
+      expect(AuthRoutes.isGuestBrowsablePath('/home/posts'), isTrue);
+      expect(
+        AuthRoutes.isGuestBrowsablePath('/home/posts/sample-announcement'),
+        isTrue,
+      );
+      expect(
+        AuthRoutes.isGuestBrowsablePath(
+          '/home/posts/sample-announcement/extra',
+        ),
+        isFalse,
+      );
       expect(AuthRoutes.isGuestBrowsablePath('/store'), isTrue);
       expect(
         AuthRoutes.isGuestBrowsablePath('/store/product/sample-bundle'),

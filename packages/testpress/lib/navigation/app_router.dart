@@ -163,7 +163,12 @@ class _AppShellBuilder extends ConsumerWidget {
                 isOpen: isLogoutSheetOpen,
                 onClose: closeSheet,
                 child: LogoutConfirmationSheet(
-                  onConfirm: () => ref.read(authProvider.notifier).logout(),
+                  onConfirm: () async {
+                    await ref.read(authProvider.notifier).logout();
+                    if (context.mounted) {
+                      closeSheet();
+                    }
+                  },
                   onCancel: closeSheet,
                 ),
               ),
