@@ -15,6 +15,17 @@ class MockSentryService extends SentryService {
 class TrackingMockDataSource extends MockDataSource {
   int getCourseChaptersCallCount = 0;
   int getChapterContentsCallCount = 0;
+  int getProductCallCount = 0;
+  bool shouldThrowOnGetProduct = false;
+
+  @override
+  Future<ProductDto> getProduct(String slug) async {
+    getProductCallCount++;
+    if (shouldThrowOnGetProduct) {
+      throw Exception('Network error');
+    }
+    return super.getProduct(slug);
+  }
 
   @override
   Future<List<ChapterDto>> getCourseChapters(String courseId) async {
@@ -134,6 +145,62 @@ void main() {
       // Next call should re-query
       await repository.fetchChapterContents('course-1', 'ch-1');
       expect(dataSource.getChapterContentsCallCount, 2);
+    });
+  });
+
+  group('StoreRepository product detail caching', () {
+    late TrackingMockDataSource dataSource;
+    late StoreRepository repository;
+
+    setUp(() {
+      dataSource = TrackingMockDataSource();
+      repository = StoreRepository(
+        source: dataSource,
+        sentryService: MockSentryService(),
+      );
+    });
+
+    test(
+        'getCachedProductDetail returns null before fetch and product after fetch',
+        () async {
+      expect(repository.getCachedProductDetail('course-c'), isNull);
+
+      final fetched = await repository.fetchProductDetail('course-c');
+      expect(fetched.slug, 'course-c');
+
+      final cached = repository.getCachedProductDetail('course-c');
+      expect(cached, isNotNull);
+      expect(cached!.id, fetched.id);
+      expect(cached.slug, 'course-c');
+    });
+
+    test('fetchProductDetail rethrows on error while preserving cached entry',
+        () async {
+      final fetched = await repository.fetchProductDetail('course-c');
+      dataSource.shouldThrowOnGetProduct = true;
+
+      await expectLater(
+        repository.fetchProductDetail('course-c'),
+        throwsException,
+      );
+      expect(repository.getCachedProductDetail('course-c')?.id, fetched.id);
+    });
+
+    test('fetchProductDetail rethrows on error when not cached', () async {
+      dataSource.shouldThrowOnGetProduct = true;
+
+      await expectLater(
+        repository.fetchProductDetail('uncached-slug'),
+        throwsException,
+      );
+    });
+
+    test('clearAll clears product detail cache', () async {
+      await repository.fetchProductDetail('course-c');
+      expect(repository.getCachedProductDetail('course-c'), isNotNull);
+
+      repository.clearAll();
+      expect(repository.getCachedProductDetail('course-c'), isNull);
     });
   });
 }

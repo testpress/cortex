@@ -32,7 +32,15 @@ class GlobalRoutes {
             }
             return Consumer(
               builder: (context, ref, child) {
+                final cachedProduct = ref
+                    .read(storeRepositoryProvider)
+                    .getCachedProductDetail(slug);
                 final productAsync = ref.watch(productDetailProvider(slug));
+                if (cachedProduct != null) {
+                  return ProductDetailScreen(
+                    product: productAsync.valueOrNull ?? cachedProduct,
+                  );
+                }
                 return productAsync.when(
                   data: (product) => ProductDetailScreen(product: product),
                   loading: () => Container(
