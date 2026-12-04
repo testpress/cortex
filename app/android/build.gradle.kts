@@ -38,12 +38,14 @@ tasks.register<Delete>("clean") {
 val pluginCompileSdkOverrides = mapOf("payu_checkoutpro_flutter" to 36)
 
 val raisePluginCompileSdk =
-    Action<Project> { subproject ->
-        val compileSdkOverride = pluginCompileSdkOverrides[subproject.name]
-        if (compileSdkOverride != null) {
-            subproject.afterEvaluate {
-                subproject.extensions.findByName("android")?.withGroovyBuilder {
-                    "compileSdkVersion"(compileSdkOverride)
+    object : org.gradle.api.Action<Project> {
+        override fun execute(subproject: Project) {
+            val compileSdkOverride = pluginCompileSdkOverrides[subproject.name]
+            if (compileSdkOverride != null) {
+                subproject.afterEvaluate {
+                    subproject.extensions.findByName("android")?.withGroovyBuilder {
+                        "compileSdkVersion"(compileSdkOverride)
+                    }
                 }
             }
         }

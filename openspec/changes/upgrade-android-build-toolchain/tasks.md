@@ -30,7 +30,7 @@
 
 ## 6. Plugin compile SDK compatibility
 
-- [ ] 6.1 Bump `image_cropper` to `^12.2.1` in `packages/core/pubspec.yaml` and regenerate `app/pubspec.lock`; verify `flutter pub get` resolves image_cropper 12.2.1 with `image_cropper_platform_interface` 8.x in both `app` and `packages/core`, and `flutter analyze` in `packages/core` passes.
+- [x] 6.1 Bump `image_cropper` to `^12.2.1` in `packages/core/pubspec.yaml` and regenerate `app/pubspec.lock`; verify `flutter pub get` resolves image_cropper 12.2.1 with `image_cropper_platform_interface` 8.x in both `app` and `packages/core`, and `flutter analyze` in `packages/core` passes.
 - [ ] 6.2 Add the targeted `compileSdk` override for `payu_checkoutpro_flutter` in `app/android/build.gradle.kts`; verify the CI debug APK build passes `:payu_checkoutpro_flutter:checkDebugAarMetadata`.
 - [ ] 6.3 Confirm no other plugin module hardcodes a `compileSdk` below 34; verify by scanning the plugin build files listed in `app/.flutter-plugins-dependencies` and by a green CI debug APK build.
 
@@ -42,3 +42,5 @@
 - Remaining work needs a machine with network: verify 1.2, 1.3 and 2.1 with `./gradlew help` and `flutter build apk --debug`, then 3.1–3.4, then 5.1.
 - 2026-12-04 (second pass): the CI debug APK build failed at `:image_cropper:checkDebugAarMetadata` because AGP 9 enforces `minCompileSdk` from dependency AAR metadata. Group 6 adds `image_cropper` 9.1.0 → 12.2.1 (its Android module compiles against API 36) and a targeted `compileSdk` override for `payu_checkoutpro_flutter`, whose latest published version (1.5.0) still hardcodes `compileSdkVersion 31`.
 - The lock was regenerated in a scratch worktree; the main working tree was on `main` with another session's uncommitted changes and was left untouched.
+- 2026-12-04 (third pass): the first version of the payu override did not compile. Gradle's Kotlin DSL compiles `Action<T> { … }` SAM-with-receiver, so the explicit `subproject ->` parameter made the lambda a `Function2` and `app/android/build.gradle.kts` failed script compilation (`Unresolved reference 'name' / 'afterEvaluate' / 'extensions'`). Replaced with an explicit `object : org.gradle.api.Action<Project>` whose `execute(subproject: Project)` parameter is typed, so no SAM-with-receiver inference is involved.
+- CI on 54765f40: format, analyze ("Analyzing cortex... No issues found") and test all passed; only `build` failed, at script compilation.
