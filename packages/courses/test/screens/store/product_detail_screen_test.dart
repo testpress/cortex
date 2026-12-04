@@ -62,6 +62,7 @@ class FakeStoreRepository extends StoreRepository {
   int applyCouponCalls = 0;
   int confirmOrderCalls = 0;
   String? lastAppliedCouponCode;
+  final List<String> callOrder = [];
 
   @override
   Future<OrderDto> createAndConfirmOrder(
@@ -70,6 +71,7 @@ class FakeStoreRepository extends StoreRepository {
     int? installmentPlanId,
   }) async {
     createAndConfirmOrderCalls++;
+    callOrder.add('createAndConfirmOrder');
     lastPlanDetailId = planDetailId;
     return const OrderDto(
       id: 101,
@@ -86,6 +88,7 @@ class FakeStoreRepository extends StoreRepository {
     int? installmentPlanId,
   }) async {
     createOrderCalls++;
+    callOrder.add('createOrder');
     return const OrderDto(
       id: 1,
       status: 'Draft',
@@ -99,6 +102,7 @@ class FakeStoreRepository extends StoreRepository {
   @override
   Future<OrderDto> applyCoupon(int orderId, String couponCode) async {
     applyCouponCalls++;
+    callOrder.add('applyCoupon');
     lastAppliedCouponCode = couponCode;
     return const OrderDto(
       id: 1,
@@ -114,6 +118,7 @@ class FakeStoreRepository extends StoreRepository {
     Map<String, dynamic> data = const {},
   ]) async {
     confirmOrderCalls++;
+    callOrder.add('confirmOrder');
     return const OrderDto(
       id: 1,
       status: 'Completed',
@@ -906,6 +911,8 @@ void main() {
       expect(fakeRepo.createOrderCalls, 1);
       expect(fakeRepo.applyCouponCalls, 1);
       expect(fakeRepo.confirmOrderCalls, 1);
+      expect(
+          fakeRepo.callOrder, ['createOrder', 'applyCoupon', 'confirmOrder']);
       expect(fakeRepo.lastAppliedCouponCode, 'TEST50');
     });
   });
