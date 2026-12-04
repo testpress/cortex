@@ -79,7 +79,7 @@ subprojects(raisePluginCompileSdk)
 // are never compiled — its plugin class is missing when the app compiles.
 // Apply KGP here the way Flutter does for plugins that never apply it, and
 // keep the module on the same KGP version the app uses.
-val applyKgpToFilePicker =
+val configureFilePickerKotlin =
     object : org.gradle.api.Action<Project> {
         override fun execute(subproject: Project) {
             if (subproject.name != "file_picker") {
@@ -90,7 +90,24 @@ val applyKgpToFilePicker =
                 "org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.0",
             )
             subproject.pluginManager.apply("kotlin-android")
+
+            // The plugin also skips `kotlinOptions { jvmTarget = 17 }` on AGP 9,
+            // so Kotlin falls back to the Gradle JVM while its Java still
+            // compiles at 17, and KGP fails the JVM-target consistency check.
+            // Align the module's Java target with the Kotlin default.
+            subproject.afterEvaluate {
+                subproject.extensions.findByName("android")?.withGroovyBuilder {
+                    "compileOptions" {
+                        "setSourceCompatibility"(JavaVersion.VERSION_21)
+                        "setTargetCompatibility"(JavaVersion.VERSION_21)
+                    }
+                }
+                subproject.tasks.withType<JavaCompile>().configureEach {
+                    sourceCompatibility = "21"
+                    targetCompatibility = "21"
+                }
+            }
         }
     }
 
-subprojects(applyKgpToFilePicker)
+subprojects(configureFilePickerKotlin)
