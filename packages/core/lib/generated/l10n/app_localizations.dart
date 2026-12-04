@@ -3545,6 +3545,18 @@ abstract class AppLocalizations {
   /// **'Resume Learning'**
   String get dashboardResumeTitle;
 
+  /// No description provided for @dashboardPopularCoursesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular Courses'**
+  String get dashboardPopularCoursesTitle;
+
+  /// No description provided for @dashboardRecentlyAddedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently Added'**
+  String get dashboardRecentlyAddedTitle;
+
   /// No description provided for @downloadsTitle.
   ///
   /// In en, this message translates to:

@@ -1934,6 +1934,12 @@ class AppLocalizationsTa extends AppLocalizations {
   String get dashboardResumeTitle => 'கற்றலை மீண்டும் தொடங்கு';
 
   @override
+  String get dashboardPopularCoursesTitle => 'பிரபலமான பாடநெறிகள்';
+
+  @override
+  String get dashboardRecentlyAddedTitle => 'சமீபத்தில் சேர்க்கப்பட்டவை';
+
+  @override
   String get downloadsTitle => 'பதிவிறக்கங்கள்';
 
   @override

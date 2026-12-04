@@ -1907,6 +1907,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboardResumeTitle => 'Resume Learning';
 
   @override
+  String get dashboardPopularCoursesTitle => 'Popular Courses';
+
+  @override
+  String get dashboardRecentlyAddedTitle => 'Recently Added';
+
+  @override
   String get downloadsTitle => 'Downloads';
 
   @override

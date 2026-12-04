@@ -40,6 +40,7 @@ export 'store_constants.dart';
 export 'providers/store_providers.dart';
 export 'widgets/store/store_chapter_tile.dart';
 export 'widgets/store/store_content_tile.dart';
+export 'widgets/store/product_card.dart';
 export 'widgets/store/product_faculty_summary.dart';
 export 'widgets/store/product_faculty_section.dart';
 

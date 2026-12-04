@@ -960,6 +960,8 @@
   "dashboardWhatsNewTitle": "What's New",
   "dashboardRecentlyCompletedTitle": "Recently Completed",
   "dashboardResumeTitle": "Resume Learning",
+  "dashboardPopularCoursesTitle": "Popular Courses",
+  "dashboardRecentlyAddedTitle": "Recently Added",
   "downloadsTitle": "Downloads",
   "downloadsVideosTab": "Videos",
   "downloadsAttachmentsTab": "Attachments",

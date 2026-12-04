@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../db/tables/dashboard_tables.dart';
 import 'lesson_dto.dart';
+import 'store_models.dart';
 
 /// Lightweight DTO for a single item in the dashboard feed.
 class DashboardContentDto {
@@ -202,6 +203,8 @@ class DashboardResponseDto {
   final WhatsNewDto whatsNew;
   final CompletedLearningDto completedLearning;
   final List<LearnerDto> leaderboard;
+  final List<ProductDto> popularProducts;
+  final List<ProductDto> recentlyAddedProducts;
 
   const DashboardResponseDto({
     required this.bannerAds,
@@ -209,7 +212,19 @@ class DashboardResponseDto {
     required this.whatsNew,
     required this.completedLearning,
     required this.leaderboard,
+    this.popularProducts = const [],
+    this.recentlyAddedProducts = const [],
   });
+
+  static List<ProductDto> _parseProductSection(dynamic rawSection) {
+    if (rawSection is! Map<String, dynamic>) return const [];
+    final rawProducts = rawSection['products'];
+    if (rawProducts is! List) return const [];
+    return rawProducts
+        .whereType<Map<String, dynamic>>()
+        .map(ProductDto.fromJson)
+        .toList();
+  }
 
   factory DashboardResponseDto.fromJson(Map<String, dynamic> json) {
     final bannerAdsList =
@@ -244,6 +259,10 @@ class DashboardResponseDto {
         json['completed_learning'] as Map<String, dynamic>? ?? {},
       ),
       leaderboard: leaderboardList,
+      popularProducts: _parseProductSection(json['popular_products']),
+      recentlyAddedProducts: _parseProductSection(
+        json['recently_added_products'],
+      ),
     );
   }
 }

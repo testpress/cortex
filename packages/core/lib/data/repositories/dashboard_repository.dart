@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:drift/drift.dart';
@@ -10,9 +11,31 @@ class DashboardRepository {
   final DataSource _dataSource;
   final AppDatabase _db;
 
+  List<ProductDto> _popularProducts = const [];
+  List<ProductDto> _recentlyAddedProducts = const [];
+  final _popularProductsController =
+      StreamController<List<ProductDto>>.broadcast();
+  final _recentlyAddedProductsController =
+      StreamController<List<ProductDto>>.broadcast();
+
   DashboardRepository({required DataSource dataSource, required AppDatabase db})
     : _dataSource = dataSource,
       _db = db;
+
+  void dispose() {
+    _popularProductsController.close();
+    _recentlyAddedProductsController.close();
+  }
+
+  Stream<List<ProductDto>> watchPopularProducts() async* {
+    yield _popularProducts;
+    yield* _popularProductsController.stream;
+  }
+
+  Stream<List<ProductDto>> watchRecentlyAddedProducts() async* {
+    yield _recentlyAddedProducts;
+    yield* _recentlyAddedProductsController.stream;
+  }
 
   Stream<List<DashboardBannerDto>> watchHeroBanners() async* {
     // Emit data from DB (updated by explicit sync calls)
@@ -248,6 +271,15 @@ class DashboardRepository {
           rows: leaderboardCompanions,
         );
       });
+
+      _popularProducts = freshDashboard.popularProducts;
+      _recentlyAddedProducts = freshDashboard.recentlyAddedProducts;
+      if (!_popularProductsController.isClosed) {
+        _popularProductsController.add(_popularProducts);
+      }
+      if (!_recentlyAddedProductsController.isClosed) {
+        _recentlyAddedProductsController.add(_recentlyAddedProducts);
+      }
     } catch (e) {
       debugPrint('Failed to refresh unified dashboard: $e');
     }
@@ -362,5 +394,7 @@ Future<DashboardRepository> dashboardRepository(
 ) async {
   final db = await ref.watch(appDatabaseProvider.future);
   final dataSource = ref.watch(dataSourceProvider);
-  return DashboardRepository(dataSource: dataSource, db: db);
+  final repo = DashboardRepository(dataSource: dataSource, db: db);
+  ref.onDispose(repo.dispose);
+  return repo;
 }

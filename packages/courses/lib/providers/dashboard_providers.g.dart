@@ -383,8 +383,46 @@ final recentlyCompletedFeedProvider =
 // ignore: unused_element
 typedef RecentlyCompletedFeedRef
     = AutoDisposeStreamProviderRef<List<DashboardContentDto>>;
+String _$popularProductsHash() => r'070937918fae5c677489631ceac8ccde05fdd128';
+
+/// See also [popularProducts].
+@ProviderFor(popularProducts)
+final popularProductsProvider =
+    AutoDisposeStreamProvider<List<ProductDto>>.internal(
+  popularProducts,
+  name: r'popularProductsProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$popularProductsHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+@Deprecated('Will be removed in 3.0. Use Ref instead')
+// ignore: unused_element
+typedef PopularProductsRef = AutoDisposeStreamProviderRef<List<ProductDto>>;
+String _$recentlyAddedProductsHash() =>
+    r'29892feb2c5710b790f87ca71909a955b2155cf9';
+
+/// See also [recentlyAddedProducts].
+@ProviderFor(recentlyAddedProducts)
+final recentlyAddedProductsProvider =
+    AutoDisposeStreamProvider<List<ProductDto>>.internal(
+  recentlyAddedProducts,
+  name: r'recentlyAddedProductsProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$recentlyAddedProductsHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+@Deprecated('Will be removed in 3.0. Use Ref instead')
+// ignore: unused_element
+typedef RecentlyAddedProductsRef
+    = AutoDisposeStreamProviderRef<List<ProductDto>>;
 String _$hasCachedDashboardHash() =>
-    r'bfb8abe339befa7cd8487ee58420bbb6cedd58b3';
+    r'024a78a1513f0d9d0cf05fe2bbea51d194122cc6';
 
 /// See also [hasCachedDashboard].
 @ProviderFor(hasCachedDashboard)
