@@ -20,8 +20,8 @@
    - Permit `/home`, `/store`, `/store/product/:slug`, and `/info` when `bootstrapState == BootstrapState.unauthenticated`.
    - Protected routes (`/study`, `/exams`, `/ai`, `/profile`, `/bookmarks`, `/downloads`, `/my-report`, etc.) continue redirecting to `/login?redirect=<encoded_target>`.
    - Cold-start `/onboarding` is intentionally skipped in guest mode so unauthenticated users launch directly into `/home` (re-introducing first-run onboarding is deferred to a separate change if needed).
-2. **Suppress `SessionExpiredDialog` when unauthenticated (`AuthInterceptor` / `auth_provider.dart`):**
-   - Only emit `sessionExpiredMessageProvider` when a user session/token actually existed (so a `401` for a guest never shows "Session Ended").
+2. **Suppress `SessionExpiredDialog` when unauthenticated (`AuthInterceptor`):**
+   - Already handled: `AuthInterceptor.onError` requires an `Authorization` header and `isAuthenticated`, so guest `401`s don't trigger the dialog.
 3. **Auth gate on **Buy Now** & protected tabs:**
    - `ProductDetailScreen` checks auth state before creating an order; if unauthenticated, navigates to `/login?redirect=/store/product/<slug>`.
    - Protected tabs (`Study`, `Exams`, `AI`, `Profile`) either redirect to `/login?redirect=<tab>` on tap or show a Sign In prompt without firing `401` API calls.
