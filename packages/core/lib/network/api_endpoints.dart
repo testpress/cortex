@@ -29,6 +29,7 @@ class ApiEndpoints {
   static const String payuDynamicHash = '/api/v2.5/payu/dynamic_hash/';
   static String applyCoupon(int orderId) =>
       '/api/v3/orders/$orderId/apply-discount/';
+  static const String discountQuote = '/api/v3/orders/discount-quote/';
   static String installmentPlans(String slug) =>
       '/api/v3/products/$slug/installment-plans/';
   static const String courseList = '/api/v3/courses/';

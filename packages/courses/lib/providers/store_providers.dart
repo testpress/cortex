@@ -169,6 +169,32 @@ class ProductDiscountNotifier extends _$ProductDiscountNotifier {
     state = const AsyncValue.loading();
     try {
       final repo = ref.read(storeRepositoryProvider);
+      if (!ref.read(isAuthenticatedProvider)) {
+        final quote = await repo.quoteDiscount(
+          productSlug: slug,
+          code: code,
+          planDetailId: _selectedPlanDetailId,
+        );
+        _appliedCouponCode = code;
+        state = AsyncValue.data(
+          OrderDto(
+            id: 0,
+            status: 'Quote',
+            total: quote.total,
+            subtotal: quote.originalPrice,
+            orderItems: [
+              OrderItemDto(
+                id: 0,
+                product: slug,
+                price: quote.discountedPrice,
+                priceBeforeDiscounts: quote.originalPrice,
+              ),
+            ],
+          ),
+        );
+        return;
+      }
+
       // Reuse existing draft order if available to avoid creating multiple orders
       final orderId = _orderId ??
           (await repo.createOrder(

@@ -1236,6 +1236,24 @@ class MockDataSource implements DataSource {
   }
 
   @override
+  Future<DiscountQuoteDto> quoteDiscount({
+    required String productSlug,
+    required String code,
+    int? planDetailId,
+  }) async {
+    if (code == 'TEST50') {
+      return const DiscountQuoteDto(
+        originalPrice: '300.00',
+        discountAmount: '150.00',
+        discountedPrice: '150.00',
+        processingFee: '0.00',
+        total: '150.00',
+      );
+    }
+    throw Exception('Invalid coupon code');
+  }
+
+  @override
   Future<InstallmentPlansResponseDto> getInstallmentPlans(String slug) async {
     return const InstallmentPlansResponseDto(
       installmentPlans: [],

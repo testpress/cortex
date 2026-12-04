@@ -678,6 +678,33 @@ class OrderDto {
   }
 }
 
+/// Public discount quote response from `/api/v3/orders/discount-quote/`.
+class DiscountQuoteDto {
+  final String originalPrice;
+  final String discountAmount;
+  final String discountedPrice;
+  final String processingFee;
+  final String total;
+
+  const DiscountQuoteDto({
+    required this.originalPrice,
+    required this.discountAmount,
+    required this.discountedPrice,
+    required this.processingFee,
+    required this.total,
+  });
+
+  factory DiscountQuoteDto.fromJson(Map<String, dynamic> json) {
+    return DiscountQuoteDto(
+      originalPrice: json['original_price']?.toString() ?? '0.00',
+      discountAmount: json['discount_amount']?.toString() ?? '0.00',
+      discountedPrice: json['discounted_price']?.toString() ?? '0.00',
+      processingFee: json['processing_fee']?.toString() ?? '0.00',
+      total: json['total']?.toString() ?? '0.00',
+    );
+  }
+}
+
 /// Parses the sideloaded envelope from /api/v3/products/ (and v2.4).
 class StoreProductsResponseDto {
   final int count;

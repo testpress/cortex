@@ -417,10 +417,11 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
         .read(productDiscountNotifierProvider(product.slug).notifier)
         .orderId;
 
+    final hasRealOrder = discountOrder != null && discountOrder.id > 0;
     if (!mounted) return;
     final result = await PaymentProcessingScreen.start(
       context,
-      () => discountOrder != null
+      () => hasRealOrder
           ? (discountOrder.status == 'Completed'
               ? Future.value(discountOrder)
               : ref

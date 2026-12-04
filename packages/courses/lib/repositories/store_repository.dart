@@ -138,6 +138,18 @@ class StoreRepository {
     return _source.applyCoupon(orderId, null);
   }
 
+  Future<DiscountQuoteDto> quoteDiscount({
+    required String productSlug,
+    required String code,
+    int? planDetailId,
+  }) {
+    return _source.quoteDiscount(
+      productSlug: productSlug,
+      code: code,
+      planDetailId: planDetailId,
+    );
+  }
+
   // ── Categories ────────────────────────────────────────────────────────────
 
   List<ProductCategoryDto>? getCachedCategories(String cacheKey) =>
