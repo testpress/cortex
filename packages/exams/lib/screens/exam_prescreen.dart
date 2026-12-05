@@ -112,7 +112,7 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
     final lesson = fetchedLesson?.mergeWith(widget.lesson) ?? widget.lesson;
     final exam = lesson?.exam;
 
-    if (lesson?.isExpiredAccessBlocked == true) {
+    if (lesson?.isBlockedAfterExpiry == true) {
       final formattedEnd = lesson?.formattedEndDate;
       final detailMessage = (formattedEnd != null && formattedEnd.isNotEmpty)
           ? l10n.accessExpiredOn(formattedEnd)

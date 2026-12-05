@@ -99,7 +99,7 @@ class LessonDto {
       (progressStatus == LessonProgressStatus.completed || hasAttempts);
 
   /// Whether opening this lesson is blocked because access expired.
-  bool get isExpiredAccessBlocked => hasEnded && !canViewSolutionsAfterExpiry;
+  bool get isBlockedAfterExpiry => hasEnded && !canViewSolutionsAfterExpiry;
 
   /// Formats [end] for expiry labels, or null when unavailable.
   String? get formattedEndDate {

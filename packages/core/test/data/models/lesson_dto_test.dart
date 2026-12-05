@@ -954,7 +954,7 @@ void main() {
       },
     );
   });
-  test('isExpiredAccessBlocked', () {
+  test('isBlockedAfterExpiry', () {
     const t = LessonType.test, a = LessonType.assessment, v = LessonType.video;
     const c = LessonProgressStatus.completed,
         i = LessonProgressStatus.inProgress,
@@ -971,9 +971,9 @@ void main() {
       hasEnded: true,
       hasAttempts: z,
     );
-    expect(m(t, c, false).isExpiredAccessBlocked, isFalse);
-    expect(m(a, i, true).isExpiredAccessBlocked, isFalse);
-    expect(m(t, n, false).isExpiredAccessBlocked, isTrue);
-    expect(m(v, c, false).isExpiredAccessBlocked, isTrue);
+    expect(m(t, c, false).isBlockedAfterExpiry, isFalse);
+    expect(m(a, i, true).isBlockedAfterExpiry, isFalse);
+    expect(m(t, n, false).isBlockedAfterExpiry, isTrue);
+    expect(m(v, c, false).isBlockedAfterExpiry, isTrue);
   });
 }
