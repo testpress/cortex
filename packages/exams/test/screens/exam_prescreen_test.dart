@@ -7,14 +7,21 @@ import 'package:core/data/data.dart';
 import 'package:exams/screens/exam_prescreen.dart';
 import 'package:exams/widgets/exam_prescreen_bottom_bar.dart';
 import 'package:exams/widgets/exam_prescreen_action_button.dart';
+import 'package:exams/widgets/offline_exam_action_button.dart';
 
 void main() {
-  Widget buildAppWith(Widget child) {
+  Widget buildAppWith(
+    Widget child, {
+    OfflineExamDownloadsTableData? offlineDownload,
+  }) {
     return ProviderScope(
       overrides: [
         examAttemptsProvider(
           ApiEndpoints.lessonAttempts('1'),
         ).overrideWith((r) async => []),
+        offlineExamDownloadProvider(
+          '1',
+        ).overrideWith((r) => Stream.value(offlineDownload)),
       ],
       child: WidgetsApp(
         color: const Color(0xFF000000),
@@ -160,6 +167,145 @@ void main() {
         find.text('Your access to this content has ended!'),
         findsOneWidget,
       );
+      expect(find.byType(ExamPrescreenActionButton), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'bottom bar shows Sync button above max-attempts message when PENDING_SYNC',
+    (t) async {
+      const l = LessonDto(
+        id: '1',
+        chapterId: '1',
+        title: 'T',
+        type: LessonType.test,
+        progressStatus: LessonProgressStatus.completed,
+        duration: '',
+        orderIndex: 1,
+        hasEnded: false,
+        hasAttempts: true,
+        pausedAttemptsCount: 0,
+        allowRetake: false,
+      );
+      const exam = ExamDto(
+        id: '1',
+        title: 'T',
+        duration: '00:20:00',
+        questionCount: 30,
+        attemptsUrl: '',
+        allowRetake: false,
+        pausedAttemptsCount: 0,
+      );
+      final pendingDownload = OfflineExamDownloadsTableData(
+        id: 1,
+        contentId: '1',
+        examId: '1',
+        title: 'T',
+        duration: '00:20:00',
+        questionCount: 30,
+        status: 'PENDING_SYNC',
+        downloadedAt: DateTime.now(),
+        questionsJson: '[]',
+        elapsedSeconds: 120,
+      );
+
+      await t.pumpWidget(
+        buildAppWith(
+          ExamPrescreenBottomBar(
+            testId: '1',
+            exam: exam,
+            lesson: l,
+            attemptsUrl: '',
+            isOfflineOnly: false,
+            isMetadataLoading: false,
+            isAttemptsLoading: false,
+            isButtonEnabled: true,
+            isResuming: false,
+            isRetaking: false,
+            onStartOnline: () {},
+            onRetakeIncorrect: () {},
+            onStartOffline: () async {},
+          ),
+          offlineDownload: pendingDownload,
+        ),
+      );
+      await t.pumpAndSettle();
+
+      expect(
+        find.text('You have reached the maximum attempts for this exam.'),
+        findsOneWidget,
+      );
+      expect(find.byType(OfflineExamActionButton), findsOneWidget);
+      expect(find.text('Sync'), findsOneWidget);
+      expect(find.byType(ExamPrescreenActionButton), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'bottom bar hides offline non-sync actions when max attempts reached',
+    (t) async {
+      const l = LessonDto(
+        id: '1',
+        chapterId: '1',
+        title: 'T',
+        type: LessonType.test,
+        progressStatus: LessonProgressStatus.completed,
+        duration: '',
+        orderIndex: 1,
+        hasEnded: false,
+        hasAttempts: true,
+        pausedAttemptsCount: 0,
+        allowRetake: false,
+      );
+      const exam = ExamDto(
+        id: '1',
+        title: 'T',
+        duration: '00:20:00',
+        questionCount: 30,
+        attemptsUrl: '',
+        allowRetake: false,
+        pausedAttemptsCount: 0,
+      );
+      final downloaded = OfflineExamDownloadsTableData(
+        id: 1,
+        contentId: '1',
+        examId: '1',
+        title: 'T',
+        duration: '00:20:00',
+        questionCount: 30,
+        status: 'DOWNLOADED',
+        downloadedAt: DateTime.now(),
+        questionsJson: '[]',
+        elapsedSeconds: 0,
+      );
+
+      await t.pumpWidget(
+        buildAppWith(
+          ExamPrescreenBottomBar(
+            testId: '1',
+            exam: exam,
+            lesson: l,
+            attemptsUrl: '',
+            isOfflineOnly: false,
+            isMetadataLoading: false,
+            isAttemptsLoading: false,
+            isButtonEnabled: true,
+            isResuming: false,
+            isRetaking: false,
+            onStartOnline: () {},
+            onRetakeIncorrect: () {},
+            onStartOffline: () async {},
+          ),
+          offlineDownload: downloaded,
+        ),
+      );
+      await t.pumpAndSettle();
+
+      expect(
+        find.text('You have reached the maximum attempts for this exam.'),
+        findsOneWidget,
+      );
+      expect(find.byType(AppButton), findsNothing);
       expect(find.byType(ExamPrescreenActionButton), findsNothing);
     },
   );
