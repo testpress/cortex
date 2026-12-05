@@ -161,10 +161,12 @@ class _LessonDetailOrchestratorState
 
     final sentry = ref.read(sentryServiceProvider);
     try {
-      await ref.read(removeBookmarkProvider(
-        bookmarkId: bookmarkId,
-        lessonId: int.tryParse(lesson.id) ?? 0,
-      ).future);
+      await ref.read(
+        removeBookmarkProvider(
+          bookmarkId: bookmarkId,
+          lessonId: int.tryParse(lesson.id) ?? 0,
+        ).future,
+      );
     } catch (e, stack) {
       sentry.captureException(e, stackTrace: stack);
       if (mounted) {
@@ -348,7 +350,7 @@ class _LessonDetailOrchestratorState
     final settings = ref.watch(instituteSettingsProvider);
     final helpdeskEnabled = settings?.helpdeskEnabled ?? false;
 
-    if (lesson.hasEnded) {
+    if (lesson.isExpiredAccessBlocked) {
       final formattedEnd =
           lesson.end != null ? TimeFormatter.formatDate(lesson.end!) : null;
       final detailMessage = (formattedEnd != null && formattedEnd.isNotEmpty)
@@ -402,10 +404,7 @@ class _LessonDetailOrchestratorState
 
     if (widget.error != null && (isAccessError || !lesson.isComplete)) {
       return Center(
-        child: AppErrorView(
-          error: widget.error,
-          onRetry: widget.onRetry,
-        ),
+        child: AppErrorView(error: widget.error, onRetry: widget.onRetry),
       );
     }
 
@@ -545,10 +544,7 @@ class _PdfLessonViewer extends ConsumerWidget {
   final LessonDto lesson;
   final ValueChanged<double>? onProgressChanged;
 
-  const _PdfLessonViewer({
-    required this.lesson,
-    this.onProgressChanged,
-  });
+  const _PdfLessonViewer({required this.lesson, this.onProgressChanged});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

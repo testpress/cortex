@@ -954,4 +954,26 @@ void main() {
       },
     );
   });
+  test('isExpiredAccessBlocked', () {
+    const t = LessonType.test, a = LessonType.assessment, v = LessonType.video;
+    const c = LessonProgressStatus.completed,
+        i = LessonProgressStatus.inProgress,
+        n = LessonProgressStatus.notStarted;
+    m(x, y, z) => LessonDto(
+      id: '1',
+      chapterId: '1',
+      title: 'T',
+      type: x,
+      progressStatus: y,
+      isLocked: false,
+      duration: '',
+      orderIndex: 1,
+      hasEnded: true,
+      hasAttempts: z,
+    );
+    expect(m(t, c, false).isExpiredAccessBlocked, isFalse);
+    expect(m(a, i, true).isExpiredAccessBlocked, isFalse);
+    expect(m(t, n, false).isExpiredAccessBlocked, isTrue);
+    expect(m(v, c, false).isExpiredAccessBlocked, isTrue);
+  });
 }

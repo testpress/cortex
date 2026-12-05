@@ -93,6 +93,12 @@ class LessonDto {
   final bool isFreePreview;
   final bool isChapterContent;
 
+  bool get canViewSolutionsAfterExpiry =>
+      (type == LessonType.test || type == LessonType.assessment) &&
+      (progressStatus == LessonProgressStatus.completed || hasAttempts);
+
+  bool get isExpiredAccessBlocked => hasEnded && !canViewSolutionsAfterExpiry;
+
   /// Whether video transcoding is completed (or not set).
   bool get isTranscodingCompleted =>
       transcodingStatus == null ||
