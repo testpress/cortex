@@ -3921,4 +3921,101 @@ class AppLocalizationsAr extends AppLocalizations {
   String heroBannerFallbackTitle(int index) {
     return 'إعلان $index';
   }
+
+  @override
+  String get customExamHistoryTitle => 'Custom exam history';
+
+  @override
+  String get customExamHistoryAllExamsLoaded => 'That\'s all your custom exams';
+
+  @override
+  String get customExamHistoryNoExamsYet => 'No custom exams yet';
+
+  @override
+  String get customExamHistoryEmptyDesc =>
+      'Custom exams you take in this course will show up here.';
+
+  @override
+  String get customExamHistoryCreateButton => 'Create custom exam';
+
+  @override
+  String get customExamHistoryErrorTitle => 'Couldn\'t load your attempts';
+
+  @override
+  String get customExamHistoryErrorDesc =>
+      'Check your internet connection and try again.';
+
+  @override
+  String get customExamHistoryRetakeDialogTitle => 'Retake this exam?';
+
+  @override
+  String customExamHistoryRetakeDialogDesc(String title) {
+    return 'This starts a new attempt of “$title”.';
+  }
+
+  @override
+  String get customExamHistoryRetakeStarting => 'Starting retake';
+
+  @override
+  String get customExamHistoryRetakeFailed =>
+      'Failed to start retake. Please try again.';
+
+  @override
+  String get customExamHistoryRenameDialogTitle => 'Rename exam';
+
+  @override
+  String get customExamHistoryRenameHint => 'e.g. Physics revision';
+
+  @override
+  String get customExamHistoryRenamedSuccess => 'Exam renamed';
+
+  @override
+  String get customExamHistoryActionResume => 'Resume';
+
+  @override
+  String get customExamHistoryActionReview => 'Review';
+
+  @override
+  String get customExamHistoryActionRetake => 'Retake';
+
+  @override
+  String get customExamHistoryActionRename => 'Rename';
+
+  @override
+  String get customExamHistoryAccuracy => 'Accuracy';
+
+  @override
+  String get customExamHistoryCorrect => 'Correct';
+
+  @override
+  String customExamHistoryTimeLeft(String time) {
+    return '$time left';
+  }
+
+  @override
+  String customExamHistoryStarted(String date) {
+    return 'Started $date';
+  }
+
+  @override
+  String get customExamHistoryMoreOptions => 'More options';
+
+  @override
+  String get customExamHistoryButtonSemantic => 'Custom exam history';
+
+  @override
+  String get customExamHistoryGroupInProgress => 'In progress';
+
+  @override
+  String get customExamHistoryGroupThisWeek => 'This week';
+
+  @override
+  String customExamHistoryTodayTime(String time) {
+    return 'today, $time';
+  }
+
+  @override
+  String customExamHistoryYesterdayTime(String time) {
+    return 'yesterday, $time';
+  }
 }

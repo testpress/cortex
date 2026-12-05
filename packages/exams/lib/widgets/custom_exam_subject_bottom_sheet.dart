@@ -348,8 +348,8 @@ class _CustomExamSubjectBottomSheetState
 
     final int effectiveNoOfQuestions = _noOfQuestions != -1
         ? _noOfQuestions
-        : (remainingQuota >= 15
-              ? 15
+        : (remainingQuota >= 10
+              ? 10
               : math.max(QuestionnaireBlock.minQuestions, remainingQuota ~/ 2));
 
     final int safeNoOfQuestions = effectiveNoOfQuestions.clamp(

@@ -1579,4 +1579,31 @@ class HttpDataSource implements DataSource {
       fromJson: (json) => AttemptDto.fromJson(json),
     );
   }
+
+  @override
+  Future<List<CustomExamAttemptDto>> getCustomTestHistory(
+    String courseId,
+  ) async {
+    return performNetworkRequest(
+      _dio.get(ApiEndpoints.customTestHistory(courseId)),
+      fromJson: (json) {
+        if (json is List) {
+          return json
+              .map(
+                (item) =>
+                    CustomExamAttemptDto.fromJson(item as Map<String, dynamic>),
+              )
+              .toList();
+        } else if (json is Map<String, dynamic> && json['results'] is List) {
+          return (json['results'] as List)
+              .map(
+                (item) =>
+                    CustomExamAttemptDto.fromJson(item as Map<String, dynamic>),
+              )
+              .toList();
+        }
+        return <CustomExamAttemptDto>[];
+      },
+    );
+  }
 }

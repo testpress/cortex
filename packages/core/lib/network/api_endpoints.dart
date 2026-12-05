@@ -40,6 +40,8 @@ class ApiEndpoints {
       '/api/v3/courses/$id/custom-test-config/';
   static String generateCustomExam(String id) =>
       '/api/v3/courses/$id/custom-test/';
+  static String customTestHistory(String id) =>
+      '/api/v3/courses/$id/custom-test/';
   static String runningContents(String id) =>
       '/api/v2.5/courses/$id/running_contents/';
   static String upcomingContents(String id) =>
