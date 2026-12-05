@@ -23,6 +23,15 @@ class _ProductInstallmentSheetState
     extends ConsumerState<ProductInstallmentSheet> {
   InstallmentPlanDto? _selectedInstallmentPlan;
 
+  /// Formats an API date string (e.g. `2026-01-05T00:00:00Z`) for display.
+  /// Falls back to the raw value when it cannot be parsed.
+  String _formatDate(String? raw) {
+    if (raw == null || raw.isEmpty) return '';
+    final parsed = DateTime.tryParse(raw);
+    if (parsed == null) return raw;
+    return DateFormatter.formatFullDate(parsed.toLocal());
+  }
+
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
@@ -298,13 +307,14 @@ class _ProductInstallmentSheetState
                                 ),
                                 SizedBox(height: design.spacing.xs),
                                 AppText.bodySmall(
-                                  inst.dueDate ?? '',
+                                  _formatDate(inst.dueDate),
                                   color: design.colors.textSecondary,
                                 ),
                                 if (inst.isPaid && inst.paidOn != null) ...[
                                   SizedBox(height: design.spacing.xs),
                                   AppText.bodySmall(
-                                    L10n.of(context).storePaidOn(inst.paidOn!),
+                                    L10n.of(context)
+                                        .storePaidOn(_formatDate(inst.paidOn)),
                                     color: design.colors.success,
                                   ),
                                 ],

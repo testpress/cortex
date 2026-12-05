@@ -23,8 +23,10 @@ class MockSentryService extends SentryService {
 }
 
 class FakeStoreRepository extends StoreRepository {
-  FakeStoreRepository({required super.source})
+  FakeStoreRepository({required super.source, this.includeDates = false})
       : super(sentryService: MockSentryService());
+
+  final bool includeDates;
 
   bool clearAllCalled = false;
 
@@ -36,7 +38,7 @@ class FakeStoreRepository extends StoreRepository {
 
   @override
   Future<InstallmentPlansResponseDto> getInstallmentPlans(String slug) async {
-    return const InstallmentPlansResponseDto(
+    return InstallmentPlansResponseDto(
       installmentPlans: [
         InstallmentPlanDto(
           id: 1,
@@ -49,8 +51,10 @@ class FakeStoreRepository extends StoreRepository {
               id: 10,
               order: 1,
               price: '150.00',
-              isPaid: false,
+              isPaid: includeDates,
               isCurrentInstallment: true,
+              dueDate: includeDates ? '2026-01-05T00:00:00Z' : null,
+              paidOn: includeDates ? '2026-01-05T00:00:00Z' : null,
             ),
             InstallmentDto(
               id: 11,
@@ -58,6 +62,7 @@ class FakeStoreRepository extends StoreRepository {
               price: '150.00',
               isPaid: false,
               isCurrentInstallment: false,
+              dueDate: includeDates ? '2026-02-05T00:00:00Z' : null,
             ),
           ],
         ),
@@ -247,6 +252,39 @@ void main() {
           find.text('LOGIN:/store/product/test-course-product'),
           findsOneWidget,
         );
+      },
+    );
+
+    testWidgets(
+      'renders API date strings as human readable dates',
+      (tester) async {
+        final fakeRepo = FakeStoreRepository(
+          source: const MockDataSource(),
+          includeDates: true,
+        );
+
+        await tester.pumpWidget(
+          wrapRouter(
+            ProductInstallmentSheet(
+              product: testProduct,
+              onClose: () {},
+            ),
+            overrides: [
+              isAuthenticatedProvider.overrideWithValue(true),
+              storeRepositoryProvider.overrideWithValue(fakeRepo),
+              dataSourceProvider.overrideWithValue(const MockDataSource()),
+            ],
+          ),
+        );
+
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('2-Month Plan'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Paid on 05 Jan 2026'), findsOneWidget);
+        expect(find.text('05 Feb 2026'), findsOneWidget);
+        expect(find.textContaining('T00:00:00Z'), findsNothing);
       },
     );
   });
