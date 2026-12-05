@@ -1,9 +1,27 @@
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import java.util.zip.ZipFile
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// These AARs ship -printmapping directives that write into Gradle's immutable transform cache.
+val payuModulesWithMappingRules = setOf(
+    "native-otp-assist",
+    "payu-asset-library-android",
+    "payu-checkout-pro",
+    "payu-checkout-pro-base",
+    "payu-checkout-pro-ui",
+    "payu-core-networking",
+    "payu-custom-browser",
+    "payu-gpay",
+    "payuanalytics",
+    "phonepe-intent",
+    "upisdk",
+)
 
 android {
     namespace = "com.example.app"
@@ -14,10 +32,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
         isCoreLibraryDesugaringEnabled = true
-    }
-
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
     }
 
     defaultConfig {
@@ -59,7 +73,32 @@ android {
                 signingConfigs.getByName("debug")
             }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            optimization.keepRules {
+                ignoreFrom(*payuModulesWithMappingRules.map { "in.payu:$it" }.toTypedArray())
+            }
         }
+    }
+}
+
+androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
+    val payuArchives = variant.runtimeConfiguration.incoming.artifactView {
+        componentFilter { component ->
+            component is ModuleComponentIdentifier &&
+                component.group == "in.payu" && component.module in payuModulesWithMappingRules
+        }
+    }.files
+    val generatePayuRules = tasks.register<GeneratePayuConsumerRules>(
+        "generate${variant.name.replaceFirstChar { it.uppercaseChar() }}PayuConsumerRules",
+    ) {
+        archives.from(payuArchives)
+        rulesFile.set(layout.buildDirectory.file("generated/payu/${variant.name}/consumer-rules.pro"))
+    }
+    variant.proguardFiles.add(generatePayuRules.flatMap { it.rulesFile })
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 
@@ -80,4 +119,35 @@ dependencies {
 
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
+}
+
+@CacheableTask
+abstract class GeneratePayuConsumerRules : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val archives: ConfigurableFileCollection
+
+    @get:OutputFile
+    abstract val rulesFile: RegularFileProperty
+
+    @TaskAction
+    fun generate() {
+        val mappingDirective = Regex("^\\s*-printmapping(?:\\s|$)")
+        val output = rulesFile.get().asFile
+        output.parentFile.mkdirs()
+        output.bufferedWriter().use { writer ->
+            for (archive in archives.files.sortedBy { it.name }) {
+                ZipFile(archive).use { aar ->
+                    val rules = requireNotNull(aar.getEntry("proguard.txt")) {
+                        "Review the PayU consumer rule filter for ${archive.name}: proguard.txt is missing."
+                    }
+                    writer.appendLine("# Consumer rules from ${archive.name}")
+                    aar.getInputStream(rules).bufferedReader().useLines { lines ->
+                        lines.filterNot(mappingDirective::containsMatchIn).forEach { writer.appendLine(it) }
+                    }
+                    writer.appendLine()
+                }
+            }
+        }
+    }
 }
