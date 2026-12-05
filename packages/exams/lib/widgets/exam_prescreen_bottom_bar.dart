@@ -90,9 +90,7 @@ class ExamPrescreenBottomBar extends StatelessWidget {
               syncOnly: isBlocked,
             ),
           if (isBlocked)
-            Center(
-              child: AppText.label(message, textAlign: TextAlign.center),
-            )
+            Center(child: AppText.label(message, textAlign: TextAlign.center))
           else if (!isOfflineOnly)
             ExamPrescreenActionButton(
               isButtonEnabled: isButtonEnabled,
