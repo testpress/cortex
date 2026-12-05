@@ -112,10 +112,8 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
     final lesson = fetchedLesson?.mergeWith(widget.lesson) ?? widget.lesson;
     final exam = lesson?.exam;
 
-    if (lesson?.hasEnded == true) {
-      final formattedEnd = lesson?.end != null
-          ? TimeFormatter.formatDate(lesson!.end!)
-          : null;
+    if (lesson?.isExpired == true) {
+      final formattedEnd = lesson?.formattedEndDate;
       final detailMessage = (formattedEnd != null && formattedEnd.isNotEmpty)
           ? l10n.accessExpiredOn(formattedEnd)
           : l10n.contentAccessEnded;
@@ -206,6 +204,7 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
 
     final bool isRetaking = hasCompletedAttempts && !isResuming;
 
+    final bool isExpiredViewOnly = lesson?.hasEnded == true;
     final bool isAssessment = lesson?.type == LessonType.assessment;
 
     final bool showModeSelection =
@@ -214,10 +213,13 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
         exam.enableQuizMode == true &&
         !isResuming &&
         !widget.isOfflineOnly &&
-        !isAssessment;
+        !isAssessment &&
+        !isExpiredViewOnly;
 
     final bool isButtonEnabled =
-        !isMetadataLoading && (!showModeSelection || !_isModeSheetOpen);
+        !isMetadataLoading &&
+        (!showModeSelection || !_isModeSheetOpen) &&
+        !isExpiredViewOnly;
 
     final bool hideBottomBar = ExamPrescreenBottomBar.shouldHideBottomBar(
       isMetadataLoading: isMetadataLoading,
