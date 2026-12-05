@@ -46,6 +46,14 @@ class ExamPrescreenBottomBar extends StatelessWidget {
     return isMetadataLoading || (!isOfflineOnly && isAttemptsLoading);
   }
 
+  String? _blockedMessage(AppLocalizations l10n, bool canAttempt) {
+    if (lesson?.hasEnded == true) {
+      final e = lesson?.formattedEndDate;
+      return e != null ? l10n.accessExpiredOn(e) : l10n.contentAccessEnded;
+    }
+    return canAttempt ? null : l10n.examMaxAttemptsReached;
+  }
+
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
@@ -57,12 +65,7 @@ class ExamPrescreenBottomBar extends StatelessWidget {
         !((lesson?.hasAttempts ?? false) &&
             (exam?.pausedAttemptsCount ?? 0) == 0);
 
-    final formattedEnd = lesson?.formattedEndDate;
-    final message = lesson?.hasEnded == true
-        ? (formattedEnd != null
-              ? l10n.accessExpiredOn(formattedEnd)
-              : l10n.contentAccessEnded)
-        : (!canAttempt ? l10n.examMaxAttemptsReached : null);
+    final message = _blockedMessage(l10n, canAttempt);
     if (message != null) {
       return Container(
         color: design.colors.card,
