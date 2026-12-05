@@ -112,7 +112,7 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
     final lesson = fetchedLesson?.mergeWith(widget.lesson) ?? widget.lesson;
     final exam = lesson?.exam;
 
-    if (lesson?.hasEnded == true) {
+    if (lesson?.isExpiredAccessBlocked == true) {
       final formattedEnd = lesson?.end != null
           ? TimeFormatter.formatDate(lesson!.end!)
           : null;
@@ -214,10 +214,13 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
         exam.enableQuizMode == true &&
         !isResuming &&
         !widget.isOfflineOnly &&
-        !isAssessment;
+        !isAssessment &&
+        lesson?.hasEnded != true;
 
     final bool isButtonEnabled =
-        !isMetadataLoading && (!showModeSelection || !_isModeSheetOpen);
+        !isMetadataLoading &&
+        (!showModeSelection || !_isModeSheetOpen) &&
+        lesson?.hasEnded != true;
 
     final bool hideBottomBar = ExamPrescreenBottomBar.shouldHideBottomBar(
       isMetadataLoading: isMetadataLoading,

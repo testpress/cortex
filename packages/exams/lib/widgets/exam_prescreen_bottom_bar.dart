@@ -57,7 +57,15 @@ class ExamPrescreenBottomBar extends StatelessWidget {
         !((lesson?.hasAttempts ?? false) &&
             (exam?.pausedAttemptsCount ?? 0) == 0);
 
-    if (!canAttempt) {
+    final f = lesson?.end != null
+        ? TimeFormatter.formatDate(lesson!.end!)
+        : null;
+    final m = lesson?.hasEnded == true
+        ? (f != null && f.isNotEmpty
+              ? l10n.accessExpiredOn(f)
+              : l10n.contentAccessEnded)
+        : (!canAttempt ? l10n.examMaxAttemptsReached : null);
+    if (m != null) {
       return Container(
         color: design.colors.card,
         padding: EdgeInsets.fromLTRB(
@@ -66,12 +74,7 @@ class ExamPrescreenBottomBar extends StatelessWidget {
           design.spacing.md,
           design.spacing.lg,
         ),
-        child: Center(
-          child: AppText.label(
-            l10n.examMaxAttemptsReached,
-            textAlign: TextAlign.center,
-          ),
-        ),
+        child: Center(child: AppText.label(m, textAlign: TextAlign.center)),
       );
     }
 

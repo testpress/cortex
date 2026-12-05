@@ -65,7 +65,7 @@ class LessonListItem extends StatelessWidget {
     final guardedOnTap = isSkeleton
         ? null
         : () {
-            if (lesson.hasEnded) {
+            if (lesson.isExpiredAccessBlocked) {
               AppToast.show(
                 context,
                 message: L10n.of(context).contentAccessEnded,
@@ -113,9 +113,7 @@ class LessonListItem extends StatelessWidget {
                     width: 140,
                     height: 80,
                     replacement: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: design.colors.skeleton,
-                      ),
+                      decoration: BoxDecoration(color: design.colors.skeleton),
                     ),
                     child: Container(
                       width: 140,
@@ -132,24 +130,31 @@ class LessonListItem extends StatelessWidget {
                               height: 80,
                               memCacheWidth: 280,
                               fit: BoxFit.cover,
-                              placeholder: (context, url) => Container(
-                                color: design.colors.skeleton,
-                              ),
+                              placeholder: (context, url) =>
+                                  Container(color: design.colors.skeleton),
                               errorWidget: (context, url, error) => Center(
-                                child: Icon(icon,
-                                    size: 24, color: typeTheme.foreground),
+                                child: Icon(
+                                  icon,
+                                  size: 24,
+                                  color: typeTheme.foreground,
+                                ),
                               ),
                             )
                           : Center(
-                              child: Icon(icon,
-                                  size: 24, color: typeTheme.foreground),
+                              child: Icon(
+                                icon,
+                                size: 24,
+                                color: typeTheme.foreground,
+                              ),
                             ),
                     ),
                   ),
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 14),
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -174,8 +179,9 @@ class LessonListItem extends StatelessWidget {
                                     child: AppText.cardSubtitle(
                                       (formattedEnd != null &&
                                               formattedEnd.isNotEmpty)
-                                          ? L10n.of(context)
-                                              .accessExpiredOn(formattedEnd)
+                                          ? L10n.of(
+                                              context,
+                                            ).accessExpiredOn(formattedEnd)
                                           : L10n.of(context).accessExpired,
                                       color: design.colors.textSecondary,
                                     ),
@@ -205,7 +211,7 @@ class LessonListItem extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 14, right: 16),
                     child: Icon(
-                      lesson.hasEnded
+                      lesson.isExpiredAccessBlocked
                           ? LucideIcons.calendarClock
                           : (lesson.isLocked
                               ? LucideIcons.lock

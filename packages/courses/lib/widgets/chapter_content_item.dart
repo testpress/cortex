@@ -39,7 +39,7 @@ class ChapterContentItem extends StatelessWidget {
     final activeOnTap = isSkeleton
         ? null
         : () {
-            if (lesson.hasEnded) {
+            if (lesson.isExpiredAccessBlocked) {
               AppToast.show(
                 context,
                 message: L10n.of(context).contentAccessEnded,
@@ -198,14 +198,15 @@ class ChapterContentItem extends StatelessWidget {
                       padding: EdgeInsets.only(right: design.spacing.md),
                       child: Center(
                         child: Icon(
-                          lesson.hasEnded
+                          lesson.isExpiredAccessBlocked
                               ? LucideIcons.calendarClock
                               : (lesson.isLocked
                                   ? LucideIcons.lock
                                   : LucideIcons.chevronRight),
                           size: design.iconSize.action,
-                          color: design.colors.textSecondary
-                              .withValues(alpha: 0.5),
+                          color: design.colors.textSecondary.withValues(
+                            alpha: 0.5,
+                          ),
                         ),
                       ),
                     ),
