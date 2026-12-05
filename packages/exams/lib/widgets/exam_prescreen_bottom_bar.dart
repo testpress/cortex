@@ -68,33 +68,7 @@ class ExamPrescreenBottomBar extends StatelessWidget {
     final bool isAssessment = lesson?.type == LessonType.assessment;
 
     final message = _blockedMessage(l10n, canAttempt);
-    if (message != null) {
-      return Container(
-        color: design.colors.card,
-        padding: EdgeInsets.fromLTRB(
-          design.spacing.md,
-          design.spacing.md,
-          design.spacing.md,
-          design.spacing.lg,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (exam != null && !isAssessment)
-              OfflineExamActionButton(
-                examId: testId,
-                examData: exam!,
-                attemptsUrl: attemptsUrl,
-                onStartOfflineAttempt: onStartOffline,
-                syncOnly: true,
-              ),
-            Center(
-              child: AppText.label(message, textAlign: TextAlign.center),
-            ),
-          ],
-        ),
-      );
-    }
+    final isBlocked = message != null;
 
     return Container(
       color: design.colors.card,
@@ -113,8 +87,13 @@ class ExamPrescreenBottomBar extends StatelessWidget {
               examData: exam!,
               attemptsUrl: attemptsUrl,
               onStartOfflineAttempt: onStartOffline,
+              syncOnly: isBlocked,
             ),
-          if (!isOfflineOnly)
+          if (isBlocked)
+            Center(
+              child: AppText.label(message, textAlign: TextAlign.center),
+            )
+          else if (!isOfflineOnly)
             ExamPrescreenActionButton(
               isButtonEnabled: isButtonEnabled,
               isResuming: isResuming,
