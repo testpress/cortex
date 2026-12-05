@@ -348,7 +348,7 @@ class _LessonDetailOrchestratorState
     final settings = ref.watch(instituteSettingsProvider);
     final helpdeskEnabled = settings?.helpdeskEnabled ?? false;
 
-    if (lesson.hasEnded) {
+    if (lesson.isExpiredAccessBlocked) {
       final formattedEnd =
           lesson.end != null ? TimeFormatter.formatDate(lesson.end!) : null;
       final detailMessage = (formattedEnd != null && formattedEnd.isNotEmpty)
