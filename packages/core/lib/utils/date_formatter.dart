@@ -29,22 +29,34 @@ class DateFormatter {
     return DateFormat('HH:mm').format(date.toLocal());
   }
 
-  static String formatFullDate(DateTime date) {
-    return DateFormat('dd MMM yyyy').format(date);
+  static String formatFullDate(DateTime date, {String? locale}) {
+    return DateFormat('dd MMM yyyy', locale).format(date);
   }
 
   static String formatDateTime(DateTime date) {
     return DateFormat('dd MMM yyyy, hh:mm a').format(date);
   }
 
+  /// Formats an API date or timestamp for a date-only label.
+  static String? formatApiDate(String? value, {String? locale}) {
+    final date = _parseLocalDate(value);
+    return date == null ? null : formatFullDate(date, locale: locale);
+  }
+
+  /// Formats an API timestamp as a local date and time.
+  static String? formatApiDateTime(String? value) {
+    final date = _parseLocalDate(value);
+    return date == null ? null : formatDateTime(date);
+  }
+
   /// Formats a start date string into "dd MMM yyyy, hh.mm a" (e.g., "10 Aug 2026, 11.38 AM").
   static String? formatStartDateTime(String? startStr) {
-    if (startStr == null || startStr.isEmpty) return null;
-    try {
-      final date = DateTime.parse(startStr).toLocal();
-      return DateFormat('dd MMM yyyy, hh.mm a').format(date);
-    } catch (_) {
-      return null;
-    }
+    final date = _parseLocalDate(startStr);
+    return date == null
+        ? null
+        : DateFormat('dd MMM yyyy, hh.mm a').format(date);
   }
+
+  static DateTime? _parseLocalDate(String? value) =>
+      value == null ? null : DateTime.tryParse(value.trim())?.toLocal();
 }

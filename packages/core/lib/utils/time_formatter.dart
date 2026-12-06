@@ -1,4 +1,4 @@
-import 'package:intl/intl.dart';
+import 'date_formatter.dart';
 
 /// Utility for formatting duration strings from the API.
 class TimeFormatter {
@@ -162,16 +162,9 @@ class TimeFormatter {
     }
   }
 
-  /// Formats a date string like "2026-06-27T06:30:00Z" into "dd MMM yyyy"
-  static String? formatDate(String? dateStr) {
-    if (dateStr == null || dateStr.isEmpty) return null;
-    try {
-      final date = DateTime.parse(dateStr).toLocal();
-      return DateFormat('dd MMM yyyy, hh:mm a').format(date);
-    } catch (_) {
-      return null;
-    }
-  }
+  /// Formats an API timestamp as a local date and time.
+  static String? formatDate(String? dateStr) =>
+      DateFormatter.formatApiDateTime(dateStr);
 
   /// Parses a duration string (formatted or raw) and returns total minutes as a String (e.g. "60 minutes").
   static String? formatDurationToMinutes(String? durationStr) {

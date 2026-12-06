@@ -10,6 +10,9 @@ import 'package:courses/providers/course_list_provider.dart';
 import 'package:courses/repositories/store_repository.dart';
 import 'package:courses/repositories/course_repository.dart';
 
+const _dueTimestamp = '2026-12-05T14:07:38.953008Z';
+const _invalidDueDate = '2027-01-04Tinvalid';
+
 class MockSentryService extends SentryService {
   @override
   Future<void> captureException(
@@ -51,13 +54,16 @@ class FakeStoreRepository extends StoreRepository {
               price: '150.00',
               isPaid: false,
               isCurrentInstallment: true,
+              dueDate: _dueTimestamp,
             ),
             InstallmentDto(
               id: 11,
               order: 2,
               price: '150.00',
-              isPaid: false,
+              isPaid: true,
               isCurrentInstallment: false,
+              dueDate: _invalidDueDate,
+              paidOn: '2027-01-04',
             ),
           ],
         ),
@@ -162,6 +168,31 @@ void main() {
   );
 
   group('ProductInstallmentSheet Payment & Store Refresh', () {
+    testWidgets('formats due and paid dates without exposing API timestamps', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrapRouter(
+          ProductInstallmentSheet(product: testProduct, onClose: () {}),
+          overrides: [
+            storeRepositoryProvider.overrideWithValue(
+              FakeStoreRepository(source: const MockDataSource()),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('2-Month Plan'));
+      await tester.pumpAndSettle();
+
+      final dueDate = DateTime.parse(_dueTimestamp).toLocal();
+      expect(find.text(DateFormatter.formatFullDate(dueDate)), findsOneWidget);
+      expect(find.text('Paid on 04 Jan 2027'), findsOneWidget);
+      expect(find.text(_dueTimestamp), findsNothing);
+      expect(find.text(_invalidDueDate), findsNothing);
+    });
+
     testWidgets(
       'clears store repository cache and refreshes study courses on successful installment payment',
       (tester) async {

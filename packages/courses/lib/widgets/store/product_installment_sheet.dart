@@ -185,6 +185,7 @@ class _ProductInstallmentSheetState
 
   Widget _buildPlanDetails(
       BuildContext context, InstallmentPlanDto plan, DesignConfig design) {
+    final l10n = L10n.of(context);
     return Flexible(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -252,6 +253,16 @@ class _ProductInstallmentSheetState
                   children: [
                     ...plan.installments.map((inst) {
                       final isLast = plan.installments.last == inst;
+                      final dueDate = DateFormatter.formatApiDate(
+                        inst.dueDate,
+                        locale: l10n.localeName,
+                      );
+                      final paidOn = inst.isPaid
+                          ? DateFormatter.formatApiDate(
+                              inst.paidOn,
+                              locale: l10n.localeName,
+                            )
+                          : null;
                       return Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -296,15 +307,17 @@ class _ProductInstallmentSheetState
                                     AppText.labelBold("₹${inst.price}"),
                                   ],
                                 ),
-                                SizedBox(height: design.spacing.xs),
-                                AppText.bodySmall(
-                                  inst.dueDate ?? '',
-                                  color: design.colors.textSecondary,
-                                ),
-                                if (inst.isPaid && inst.paidOn != null) ...[
+                                if (dueDate != null) ...[
                                   SizedBox(height: design.spacing.xs),
                                   AppText.bodySmall(
-                                    L10n.of(context).storePaidOn(inst.paidOn!),
+                                    dueDate,
+                                    color: design.colors.textSecondary,
+                                  ),
+                                ],
+                                if (paidOn != null) ...[
+                                  SizedBox(height: design.spacing.xs),
+                                  AppText.bodySmall(
+                                    l10n.storePaidOn(paidOn),
                                     color: design.colors.success,
                                   ),
                                 ],

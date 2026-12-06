@@ -305,7 +305,7 @@ class _ResultsTable extends StatelessWidget {
         children: [
           _buildCell(
             design,
-            result.date ?? '-',
+            DateFormatter.formatApiDate(result.date) ?? result.date ?? '-',
             105,
             isBold: true,
             color: design.colors.accent2,

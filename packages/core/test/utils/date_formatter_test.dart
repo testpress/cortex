@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:core/utils/date_formatter.dart';
 
@@ -98,12 +99,60 @@ void main() {
       final date = DateTime(2026, 8, 10);
       expect(DateFormatter.formatFullDate(date), '10 Aug 2026');
     });
+
+    test('preserves the calendar date of a UTC DateTime', () {
+      final date = DateTime.utc(2026, 12, 5, 23, 30);
+      expect(DateFormatter.formatFullDate(date), '05 Dec 2026');
+    });
   });
 
   group('DateFormatter.formatDateTime', () {
     test('should format date and time as dd MMM yyyy, hh:mm a', () {
       final date = DateTime(2026, 8, 10, 11, 38);
       expect(DateFormatter.formatDateTime(date), '10 Aug 2026, 11:38 AM');
+    });
+
+    test('preserves the clock time of a UTC DateTime', () {
+      final date = DateTime.utc(2026, 12, 5, 23, 30);
+      expect(DateFormatter.formatDateTime(date), '05 Dec 2026, 11:30 PM');
+    });
+  });
+
+  group('API dates', () {
+    test('preserves a date-only value', () {
+      expect(DateFormatter.formatApiDate(' 2027-01-04 '), '04 Jan 2027');
+    });
+
+    test('uses the requested locale for month names', () async {
+      await initializeDateFormatting('ml');
+      const date = '2026-12-05';
+      final formatted = DateFormatter.formatApiDate(date, locale: 'ml');
+      expect(
+        formatted,
+        DateFormat('dd MMM yyyy', 'ml').format(DateTime(2026, 12, 5)),
+      );
+      expect(formatted, isNot(DateFormatter.formatApiDate(date, locale: 'en')));
+    });
+
+    test('converts offset timestamps to local time before formatting', () {
+      const timestamp = '2026-12-05T18:30:38.953008-05:00';
+      final localDate = DateTime.utc(2026, 12, 5, 23, 30, 38, 953, 8).toLocal();
+
+      expect(
+        DateFormatter.formatApiDate(timestamp),
+        DateFormat('dd MMM yyyy').format(localDate),
+      );
+      expect(
+        DateFormatter.formatApiDateTime(timestamp),
+        DateFormat('dd MMM yyyy, hh:mm a').format(localDate),
+      );
+    });
+
+    test('returns null for missing or unparseable values', () {
+      for (final value in [null, '', '  ', '2026-12-05Tinvalid']) {
+        expect(DateFormatter.formatApiDate(value), isNull);
+        expect(DateFormatter.formatApiDateTime(value), isNull);
+      }
     });
   });
 

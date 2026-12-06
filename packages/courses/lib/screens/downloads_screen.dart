@@ -585,6 +585,7 @@ class _DownloadMeta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
+    final metaText = item.metaText;
 
     return Row(
       children: [
@@ -595,22 +596,24 @@ class _DownloadMeta extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: design.spacing.xs,
+        if (metaText != null) ...[
+          Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: design.spacing.xs,
+            ),
+            child: AppText.cardCaption('•'),
           ),
-          child: AppText.cardCaption('•'),
-        ),
-        Flexible(
-          child: AppText.cardCaption(
-            item.metaText,
-            color: item.status == DownloadStatus.error
-                ? design.colors.error
-                : null,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          Flexible(
+            child: AppText.cardCaption(
+              metaText,
+              color: item.status == DownloadStatus.error
+                  ? design.colors.error
+                  : null,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
-        ),
+        ],
       ],
     );
   }
@@ -885,17 +888,12 @@ extension DownloadItemX on DownloadItem {
     return _formatBytes(sizeInBytes);
   }
 
-  String get metaText {
+  String? get metaText {
     if (status == DownloadStatus.error) {
       return 'Error';
     }
 
-    try {
-      final date = DateTime.parse(downloadedDate);
-      return DateFormatter.formatDateTime(date);
-    } catch (_) {
-      return downloadedDate; // fallback if parsing fails
-    }
+    return DateFormatter.formatApiDateTime(downloadedDate);
   }
 }
 

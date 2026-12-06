@@ -160,12 +160,7 @@ class ExamHistoryTable extends StatelessWidget {
     final design = Design.of(context);
     final l10n = L10n.of(context);
 
-    final parsedDate = attempt.date != null
-        ? DateTime.tryParse(attempt.date!)
-        : null;
-    final dateStr = parsedDate != null
-        ? DateFormatter.formatFullDate(parsedDate.toLocal())
-        : '--';
+    final dateStr = DateFormatter.formatApiDate(attempt.date) ?? '--';
 
     final correctColor = design.colors.success;
     final incorrectColor = design.colors.error;

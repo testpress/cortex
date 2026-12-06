@@ -158,13 +158,10 @@ class AnnouncementDetailScreen extends ConsumerWidget {
     AppLocalizations l10n,
     PostDto post,
   ) {
-    DateTime? date;
-    try {
-      date = DateTime.parse(post.publishedDate);
-    } catch (_) {}
-    final formattedDate = date != null
-        ? DateFormatter.formatFullDate(date)
-        : '';
+    final formattedDate = DateFormatter.formatApiDate(
+      post.publishedDate,
+      locale: l10n.localeName,
+    );
 
     return AppShell(
       backgroundColor: design.colors.card,
@@ -183,7 +180,7 @@ class AnnouncementDetailScreen extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      if (formattedDate.isNotEmpty) ...[
+                      if (formattedDate != null) ...[
                         AppText.labelSmall(
                           formattedDate,
                           color: design.colors.textSecondary,
