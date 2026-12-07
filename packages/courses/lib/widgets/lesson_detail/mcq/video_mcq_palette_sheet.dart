@@ -25,19 +25,18 @@ class VideoMcqPaletteSheet extends StatelessWidget {
 
     return AppSemantics.container(
       label: l10n.testPaletteTitle,
-      child: Container(
+      child: ConstrainedBox(
         constraints: BoxConstraints(
           maxHeight: MediaQuery.of(context).size.height * 0.72,
         ),
-        decoration: BoxDecoration(
-          color: design.colors.card,
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(design.radius.xl),
+        child: AppBottomSurface.edgeToEdge(
+          decoration: BoxDecoration(
+            color: design.colors.card,
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(design.radius.xl),
+            ),
+            boxShadow: design.shadows.floating,
           ),
-          boxShadow: design.shadows.floating,
-        ),
-        child: SafeArea(
-          top: false,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,

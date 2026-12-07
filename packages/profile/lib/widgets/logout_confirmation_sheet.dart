@@ -47,15 +47,9 @@ class _LogoutConfirmationSheetState extends State<LogoutConfirmationSheet> {
   Widget build(BuildContext context) {
     final design = Design.of(context);
     final l10n = L10n.of(context);
-    return SafeArea(
-      top: false,
+    return AppBottomSurface.floating(
       child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          design.spacing.sm,
-          0,
-          design.spacing.sm,
-          design.spacing.lg,
-        ),
+        padding: EdgeInsets.symmetric(horizontal: design.spacing.sm),
         child: Stack(
           children: [
             Container(

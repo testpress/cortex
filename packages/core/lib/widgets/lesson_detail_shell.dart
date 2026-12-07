@@ -4,6 +4,7 @@ import '../design/design_provider.dart';
 import '../design/design_config.dart';
 import '../accessibility/app_semantics.dart';
 import 'app_text.dart';
+import 'app_bottom_surface.dart';
 import '../localization/l10n_helper.dart';
 import '../accessibility/app_focusable.dart';
 
@@ -130,67 +131,51 @@ class LessonDetailShell extends StatelessWidget {
     final l10n = L10n.of(context);
     final design = Design.of(context);
 
-    if (onPrevious == null && onNext != null) {
-      return SafeArea(
-        top: false,
-        child: Container(
-          padding: EdgeInsetsDirectional.fromSTEB(
-            design.spacing.md,
-            design.spacing.md,
-            design.spacing.md,
-            design.spacing.md,
-          ),
-          decoration: BoxDecoration(color: design.colors.surface),
-          child: _buildNavButton(
-            context,
-            label: l10n.videoLessonContinueNext,
-            icon: LucideIcons.chevronRight,
-            onTap: onNext,
-            isBack: false,
-            fullWidth: true,
-          ),
-        ),
-      );
-    }
-
-    return SafeArea(
-      top: false,
-      child: Container(
+    return AppBottomSurface.footer(
+      child: Padding(
         padding: EdgeInsetsDirectional.fromSTEB(
           design.spacing.md,
           design.spacing.md,
           design.spacing.md,
-          design.spacing.md,
+          0,
         ),
-        decoration: BoxDecoration(color: design.colors.surface),
-        child: Row(
-          children: [
-            if (onPrevious != null) ...[
-              Expanded(
-                child: _buildNavButton(
-                  context,
-                  label: l10n.navigationPrevious,
-                  icon: LucideIcons.chevronLeft,
-                  onTap: onPrevious,
-                  isBack: true,
-                  fullWidth: true,
-                ),
+        child: onPrevious == null && onNext != null
+            ? _buildNavButton(
+                context,
+                label: l10n.videoLessonContinueNext,
+                icon: LucideIcons.chevronRight,
+                onTap: onNext,
+                isBack: false,
+                fullWidth: true,
+              )
+            : Row(
+                children: [
+                  if (onPrevious != null) ...[
+                    Expanded(
+                      child: _buildNavButton(
+                        context,
+                        label: l10n.navigationPrevious,
+                        icon: LucideIcons.chevronLeft,
+                        onTap: onPrevious,
+                        isBack: true,
+                        fullWidth: true,
+                      ),
+                    ),
+                    if (onNext != null) SizedBox(width: design.spacing.md),
+                  ],
+                  if (onNext != null)
+                    Expanded(
+                      child: _buildNavButton(
+                        context,
+                        label: l10n.navigationNext,
+                        icon: LucideIcons.chevronRight,
+                        onTap: onNext,
+                        isBack: false,
+                        fullWidth: true,
+                      ),
+                    ),
+                ],
               ),
-              if (onNext != null) SizedBox(width: design.spacing.md),
-            ],
-            if (onNext != null)
-              Expanded(
-                child: _buildNavButton(
-                  context,
-                  label: l10n.navigationNext,
-                  icon: LucideIcons.chevronRight,
-                  onTap: onNext,
-                  isBack: false,
-                  fullWidth: true,
-                ),
-              ),
-          ],
-        ),
       ),
     );
   }
@@ -436,9 +421,10 @@ class LessonDetailShell extends StatelessWidget {
   }
 
   Widget _buildFooter(BuildContext context) {
-    // Wrap custom bottomBar in SafeArea too — callers provide a bare Container
-    // without nav-bar clearance (e.g. exam prescreen download button).
-    if (bottomBar != null) return SafeArea(top: false, child: bottomBar!);
+    final customFooter = bottomBar;
+    if (customFooter != null) {
+      return AppBottomSurface.footer(child: customFooter);
+    }
     return buildStaticFooter(context, onNext: onNext, onPrevious: onPrevious);
   }
 }

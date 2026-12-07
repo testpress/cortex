@@ -24,14 +24,8 @@ class AnnouncementFilterSheet extends StatelessWidget {
     final l10n = L10n.of(context);
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        design.spacing.sm,
-        0,
-        design.spacing.sm,
-        design.spacing.md,
-      ),
-      child: SafeArea(
-        top: false,
+      padding: EdgeInsets.symmetric(horizontal: design.spacing.sm),
+      child: AppBottomSurface.floating(
         child: Container(
           constraints: BoxConstraints(
             maxHeight: MediaQuery.sizeOf(context).height * 0.65,

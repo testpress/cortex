@@ -194,6 +194,26 @@ class _LoginActivityScreenState extends ConsumerState<LoginActivityScreen> {
 
     return AppShell(
       backgroundColor: design.colors.surface,
+      footer: _activities.isNotEmpty && !_isLoading && _error == null
+          ? AppBottomSurface.footer(
+              child: Padding(
+                padding: EdgeInsetsDirectional.fromSTEB(
+                  design.spacing.md,
+                  design.spacing.md,
+                  design.spacing.md,
+                  0,
+                ),
+                child: AppButton.primary(
+                  label: l10n.loginActivityLogoutOtherDevices,
+                  fullWidth: true,
+                  loading: _isLoggingOut,
+                  backgroundColor: design.colors.error,
+                  foregroundColor: design.colors.onError,
+                  onPressed: _logoutDevices,
+                ),
+              ),
+            )
+          : null,
       child: Column(
         children: [
           // App Bar
@@ -280,27 +300,6 @@ class _LoginActivityScreenState extends ConsumerState<LoginActivityScreen> {
                     ),
                   ),
           ),
-
-          // Static Logout Button
-          if (_activities.isNotEmpty && !_isLoading && _error == null)
-            Container(
-              width: double.infinity,
-              padding: EdgeInsetsDirectional.fromSTEB(
-                design.spacing.md,
-                design.spacing.md,
-                design.spacing.md,
-                design.spacing.md + MediaQuery.paddingOf(context).bottom,
-              ),
-              decoration: BoxDecoration(color: design.colors.surface),
-              child: AppButton.primary(
-                label: l10n.loginActivityLogoutOtherDevices,
-                fullWidth: true,
-                loading: _isLoggingOut,
-                backgroundColor: design.colors.error,
-                foregroundColor: design.colors.onError,
-                onPressed: _logoutDevices,
-              ),
-            ),
         ],
       ),
     );

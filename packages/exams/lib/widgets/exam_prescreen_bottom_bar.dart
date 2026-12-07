@@ -70,13 +70,12 @@ class ExamPrescreenBottomBar extends StatelessWidget {
     final message = _blockedMessage(l10n, canAttempt);
     final isBlocked = message != null;
 
-    return Container(
-      color: design.colors.card,
+    return Padding(
       padding: EdgeInsets.fromLTRB(
         design.spacing.md,
         design.spacing.md,
         design.spacing.md,
-        design.spacing.lg,
+        0,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
