@@ -15,7 +15,7 @@ The `profile` package SHALL provide a standalone context for user identity, fetc
 The `profile` package SHALL host and manage all non-course-specific application settings.
 
 #### Scenario: Toggling notification preferences
-- **WHEN** the user interacts with the "Notifications" toggle in the profile settings
-- **THEN** the system SHALL update the `notificationPreferencesProvider` hosted within the `profile` package.
-- **AND** the state MUST be preserved for the duration of the session.
+- **WHEN** the user changes a notification switch in Profile
+- **THEN** the system SHALL update the corresponding preference hosted within the `profile` package.
+- **AND** the preference MUST be saved on the current installation across app restarts.
 

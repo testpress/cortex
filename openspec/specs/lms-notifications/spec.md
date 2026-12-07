@@ -28,14 +28,18 @@ The system SHALL expose exactly four notification preference categories with ind
 - **AND** other category states MUST remain unchanged.
 
 ### Requirement: Default Preference State
-The system SHALL initialize notification preference toggles using predefined defaults for the reference flow.
+The system SHALL load saved notification preferences for the current app installation and fall back to the predefined default for each category without a saved choice.
 
 #### Scenario: Initial default values
-- **WHEN** the Notifications preferences screen is opened for the first time in the reference flow
+- **WHEN** no notification preferences have been saved
 - **THEN** Live class reminders MUST default to enabled.
 - **AND** Test and assessment alerts MUST default to enabled.
 - **AND** Announcements and updates MUST default to disabled.
 - **AND** Achievements and badges MUST default to enabled.
+
+#### Scenario: Restoring a saved choice
+- **WHEN** a user reopens the app after changing a category
+- **THEN** the switch MUST reflect the saved choice on first render.
 
 ### Requirement: Tokenized Visual and Accessibility Compliance
 The screen SHALL use design-system tokens and accessibility semantics instead of hardcoded styling behavior.
@@ -58,10 +62,24 @@ The back button in the Notifications screen header SHALL use identical alignment
 - **THEN** the back arrow icon and accompanying text MUST be vertically centered with respect to each other
 
 ### Requirement: Preference-based Notification Suppression
-The system SHALL respect the user's notification settings and suppress local foreground notification alerts if the notification category is toggled off.
+The system SHALL honor the saved setting for each recognized category when Cortex displays an incoming push.
+
+#### Scenario: Suppressing a category
+- **WHEN** a foreground push or background data-only push belongs to a disabled category
+- **THEN** Cortex MUST suppress the local alert.
 
 #### Scenario: Suppressing test alerts
-- **WHEN** the user has disabled "Test and assessment alerts" in notification preferences
-- **AND** an incoming notification is received targeting an exam or chapter URL route
-- **THEN** the system MUST suppress local notification display and not show the alert.
+- **WHEN** "Test and assessment alerts" is disabled
+- **AND** an incoming push targeting an exam or chapter URL is classified as a test or assessment alert
+- **THEN** Cortex MUST suppress the local alert.
+
+#### Scenario: Determining a notification category
+- **WHEN** an incoming push contains a recognized `notification_category`
+- **THEN** Cortex MUST use that category, regardless of the tap destination.
+- **AND** the supported values MUST be `live_class_reminders`, `test_assessment_alerts`, `announcements_updates`, and `achievements_badges`.
+
+#### Scenario: Receiving a legacy push
+- **WHEN** an incoming push lacks recognized category metadata
+- **THEN** Cortex MUST use the established Testpress payload and URL mappings where possible.
+- **AND** a push that cannot be classified MUST remain eligible for display.
 
