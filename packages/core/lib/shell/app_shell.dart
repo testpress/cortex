@@ -1,5 +1,8 @@
 import 'package:flutter/widgets.dart';
 import '../design/design_provider.dart';
+import '../widgets/app_bottom_surface.dart';
+import '../widgets/app_tab_bar.dart';
+import 'tab_bar_inset.dart';
 
 /// Root application shell container.
 ///
@@ -14,6 +17,7 @@ class AppShell extends StatelessWidget {
     this.navigationRail,
     this.drawer,
     this.bottomSheet,
+    this.footer,
   });
 
   final Widget child;
@@ -23,6 +27,9 @@ class AppShell extends StatelessWidget {
   final Widget? drawer;
   final Widget? bottomSheet;
 
+  /// A fixed footer that manages its own bottom system inset.
+  final Widget? footer;
+
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
@@ -30,66 +37,85 @@ class AppShell extends StatelessWidget {
     final navigationRail = this.navigationRail;
     final drawer = this.drawer;
     final bottomSheet = this.bottomSheet;
+    final footer = this.footer;
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final isLandscape = constraints.maxWidth > constraints.maxHeight;
+        final mediaQuery = MediaQuery.of(context);
+        final systemBottom = mediaQuery.padding.bottom;
+        final tabBarHandlesSafeArea = bottomNavigationBar is AppTabBar;
+        final navigationBottomGap = tabBarHandlesSafeArea
+            ? AppBottomSurface.floatingBottomGap(context)
+            : systemBottom + design.spacing.md;
+
+        final body = PhysicalModel(
+          color: backgroundColor ?? design.colors.surface,
+          child: isLandscape
+              ? Row(
+                  children: [
+                    ?navigationRail,
+                    Expanded(
+                      child: SafeArea(
+                        left: navigationRail == null,
+                        top: false,
+                        bottom: false,
+                        child: child,
+                      ),
+                    ),
+                  ],
+                )
+              : Stack(
+                  children: [
+                    Positioned.fill(
+                      child: SafeArea(
+                        left: false,
+                        right: false,
+                        top: false,
+                        bottom: bottomNavigationBar == null && footer == null,
+                        child: bottomNavigationBar != null
+                            ? TabBarInset(
+                                systemBottom: systemBottom,
+                                child: MediaQuery(
+                                  data: mediaQuery.copyWith(
+                                    padding: mediaQuery.padding.copyWith(
+                                      bottom:
+                                          AppTabBar.height +
+                                          navigationBottomGap,
+                                    ),
+                                  ),
+                                  child: child,
+                                ),
+                              )
+                            : child,
+                      ),
+                    ),
+                    if (bottomNavigationBar != null)
+                      Align(
+                        alignment: Alignment.bottomCenter,
+                        child: tabBarHandlesSafeArea
+                            ? bottomNavigationBar
+                            : SafeArea(top: false, child: bottomNavigationBar),
+                      ),
+                  ],
+                ),
+        );
 
         return Stack(
           children: [
-            PhysicalModel(
-              color: backgroundColor ?? design.colors.surface,
-              child: isLandscape
-                  ? Row(
-                      children: [
-                        ?navigationRail,
-                        Expanded(
-                          child: SafeArea(
-                            left: navigationRail == null,
-                            top: false,
-                            bottom: false,
-                            child: child,
-                          ),
-                        ),
-                      ],
-                    )
-                  : Stack(
-                      children: [
-                        Positioned.fill(
-                          child: SafeArea(
-                            left: false,
-                            right: false,
-                            top: false,
-                            bottom: bottomNavigationBar == null,
-                            child: bottomNavigationBar != null
-                                ? MediaQuery(
-                                    data: MediaQuery.of(context).copyWith(
-                                      padding: MediaQuery.of(context).padding
-                                          .copyWith(
-                                            bottom:
-                                                MediaQuery.of(
-                                                  context,
-                                                ).padding.bottom +
-                                                64 +
-                                                design.spacing.md,
-                                          ),
-                                    ),
-                                    child: child,
-                                  )
-                                : child,
-                          ),
-                        ),
-                        if (bottomNavigationBar != null)
-                          Align(
-                            alignment: Alignment.bottomCenter,
-                            child: SafeArea(
-                              top: false,
-                              child: bottomNavigationBar,
-                            ),
-                          ),
-                      ],
-                    ),
-            ),
+            if (footer == null)
+              body
+            else
+              ColoredBox(
+                color: backgroundColor ?? design.colors.surface,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: body),
+                    footer,
+                  ],
+                ),
+              ),
             ?drawer,
             ?bottomSheet,
           ],

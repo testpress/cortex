@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
@@ -35,123 +34,117 @@ class _CustomExamModeBottomSheetState
     final generateState = ref.watch(generateCustomExamProvider);
     final screenHeight = MediaQuery.sizeOf(context).height;
 
-    return Container(
-      constraints: BoxConstraints(maxHeight: screenHeight * 0.6),
-      margin: EdgeInsets.only(
-        left: design.spacing.md,
-        right: design.spacing.md,
-        bottom:
-            math.max(
-              MediaQuery.viewInsetsOf(context).bottom,
-              MediaQuery.paddingOf(context).bottom,
-            ) +
-            design.spacing.md,
-      ),
-      decoration: BoxDecoration(
-        color: design.colors.card,
-        borderRadius: BorderRadius.all(Radius.circular(design.radius.xxl)),
-        boxShadow: design.shadows.floating,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Drag pill
-          Center(
-            child: Container(
-              margin: EdgeInsets.only(top: design.spacing.sm),
-              width: design.spacing.xl * 1.5,
-              height: 4,
-              decoration: BoxDecoration(
-                color: design.colors.textTertiary.withValues(alpha: 0.4),
-                borderRadius: BorderRadius.circular(design.radius.full),
+    return AppBottomSurface.floating(
+      horizontalMargin: design.spacing.md,
+      avoidKeyboard: true,
+      child: Container(
+        constraints: BoxConstraints(maxHeight: screenHeight * 0.6),
+        decoration: BoxDecoration(
+          color: design.colors.card,
+          borderRadius: BorderRadius.all(Radius.circular(design.radius.xxl)),
+          boxShadow: design.shadows.floating,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Drag pill
+            Center(
+              child: Container(
+                margin: EdgeInsets.only(top: design.spacing.sm),
+                width: design.spacing.xl * 1.5,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: design.colors.textTertiary.withValues(alpha: 0.4),
+                  borderRadius: BorderRadius.circular(design.radius.full),
+                ),
               ),
             ),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              design.spacing.md,
-              design.spacing.md,
-              design.spacing.md,
-              design.spacing.md,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppSemantics.header(
-                  label: l10n.customExamSelectModeTitle,
-                  child: AppText.headline(l10n.customExamSelectModeTitle),
-                ),
-                SizedBox(height: design.spacing.xs),
-                AppText.body(
-                  l10n.customExamSelectModeDesc,
-                  color: design.colors.textSecondary,
-                ),
-                SizedBox(height: design.spacing.lg),
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                design.spacing.md,
+                design.spacing.md,
+                design.spacing.md,
+                design.spacing.md,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppSemantics.header(
+                    label: l10n.customExamSelectModeTitle,
+                    child: AppText.headline(l10n.customExamSelectModeTitle),
+                  ),
+                  SizedBox(height: design.spacing.xs),
+                  AppText.body(
+                    l10n.customExamSelectModeDesc,
+                    color: design.colors.textSecondary,
+                  ),
+                  SizedBox(height: design.spacing.lg),
 
-                // Mode cards
-                Row(
-                  children: [
-                    Expanded(
-                      child: _modeCard(
-                        design,
-                        title: l10n.customExamPracticeQuizTitle,
-                        value: 'quiz',
-                        icon: LucideIcons.bookOpen,
-                        desc: l10n.customExamPracticeQuizDesc,
+                  // Mode cards
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _modeCard(
+                          design,
+                          title: l10n.customExamPracticeQuizTitle,
+                          value: 'quiz',
+                          icon: LucideIcons.bookOpen,
+                          desc: l10n.customExamPracticeQuizDesc,
+                        ),
                       ),
-                    ),
-                    SizedBox(width: design.spacing.sm),
-                    Expanded(
-                      child: _modeCard(
-                        design,
-                        title: l10n.customExamRegularTitle,
-                        value: 'regular',
-                        icon: LucideIcons.timer,
-                        desc: l10n.customExamRegularDesc,
+                      SizedBox(width: design.spacing.sm),
+                      Expanded(
+                        child: _modeCard(
+                          design,
+                          title: l10n.customExamRegularTitle,
+                          value: 'regular',
+                          icon: LucideIcons.timer,
+                          desc: l10n.customExamRegularDesc,
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  if (generateState is AsyncError) ...[
+                    SizedBox(height: design.spacing.md),
+                    Container(
+                      width: double.infinity,
+                      padding: EdgeInsets.all(design.spacing.sm),
+                      decoration: BoxDecoration(
+                        color: design.colors.error.withValues(alpha: 0.08),
+                        borderRadius: design.radius.card,
+                        border: Border.all(
+                          color: design.colors.error.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: AppText.caption(
+                        '${generateState.error}',
+                        color: design.colors.error,
                       ),
                     ),
                   ],
-                ),
 
-                if (generateState is AsyncError) ...[
-                  SizedBox(height: design.spacing.md),
-                  Container(
-                    width: double.infinity,
-                    padding: EdgeInsets.all(design.spacing.sm),
-                    decoration: BoxDecoration(
-                      color: design.colors.error.withValues(alpha: 0.08),
-                      borderRadius: design.radius.card,
-                      border: Border.all(
-                        color: design.colors.error.withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: AppText.caption(
-                      '${generateState.error}',
-                      color: design.colors.error,
+                  SizedBox(height: design.spacing.lg),
+                  AppSemantics.button(
+                    label: l10n.customExamStart,
+                    onTap: generateState is AsyncLoading
+                        ? () {}
+                        : _generateAndStart,
+                    child: AppButton.primary(
+                      label: generateState is AsyncLoading
+                          ? l10n.customExamGenerating
+                          : l10n.customExamStart,
+                      fullWidth: true,
+                      onPressed: generateState is AsyncLoading
+                          ? () {}
+                          : _generateAndStart,
                     ),
                   ),
                 ],
-
-                SizedBox(height: design.spacing.lg),
-                AppSemantics.button(
-                  label: l10n.customExamStart,
-                  onTap: generateState is AsyncLoading
-                      ? () {}
-                      : _generateAndStart,
-                  child: AppButton.primary(
-                    label: generateState is AsyncLoading
-                        ? l10n.customExamGenerating
-                        : l10n.customExamStart,
-                    fullWidth: true,
-                    onPressed: generateState is AsyncLoading
-                        ? () {}
-                        : _generateAndStart,
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

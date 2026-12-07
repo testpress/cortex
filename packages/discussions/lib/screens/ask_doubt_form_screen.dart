@@ -328,18 +328,13 @@ class _AskDoubtFormScreenState extends ConsumerState<AskDoubtFormScreen> {
             _attachments.isNotEmpty) &&
         _isTopicFinalized;
 
-    return SafeArea(
-      top: false,
-      child: Container(
+    return AppBottomSurface.footer(
+      child: Padding(
         padding: EdgeInsets.fromLTRB(
           design.spacing.md,
           8,
           design.spacing.md,
-          design.spacing.md,
-        ),
-        decoration: BoxDecoration(
-          color: design.colors.card,
-          border: Border(top: BorderSide(color: design.colors.divider)),
+          0,
         ),
         child: Row(
           children: [
@@ -475,14 +470,8 @@ class _SubmitOptionsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        design.spacing.sm,
-        0,
-        design.spacing.sm,
-        design.spacing.md,
-      ),
-      child: SafeArea(
-        top: false,
+      padding: EdgeInsets.symmetric(horizontal: design.spacing.sm),
+      child: AppBottomSurface.floating(
         child: Container(
           padding: EdgeInsets.fromLTRB(
             design.spacing.lg,

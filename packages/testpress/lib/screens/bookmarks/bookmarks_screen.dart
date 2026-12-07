@@ -189,102 +189,14 @@ class _BookmarksScreenState extends ConsumerState<BookmarksScreen> {
 
     return AppShell(
       backgroundColor: design.colors.canvas,
-      child: Stack(
+      bottomSheet: Stack(
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppHeader(
-                title: widget.folderName ?? l10n.bookmarksTitle,
-                leading: AppBackButton(onTap: () => context.pop()),
-                bottomContent: widget.folderName == null
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildFilterChips(design),
-                          SizedBox(height: design.spacing.xs),
-                          if (_activeFilter == 'folders') ...[
-                            // Folders don't have search support
-                          ] else if (_activeFilter == 'all') ...[
-                            _buildDropdownsRow(design),
-                            SizedBox(height: design.spacing.md),
-                          ],
-                        ],
-                      )
-                    : null,
-              ),
-              Expanded(
-                child: _activeFilter == 'folders'
-                    ? foldersAsync.when(
-                        data: (folders) => _buildFoldersList(folders, design),
-                        loading: () => _buildFoldersList(
-                          _dummyFolders,
-                          design,
-                          isLoading: true,
-                        ),
-                        error: (err, stack) =>
-                            Center(child: AppText.body(l10n.errorGenericTitle)),
-                      )
-                    : bookmarksAsync.when(
-                        data: (bookmarks) => _buildBookmarksList(
-                          bookmarks,
-                          design,
-                          bookmarkFilter: bookmarkFilter,
-                          isFetchingNextPage: isFetchingNextPage,
-                        ),
-                        loading: () => _buildBookmarksList(
-                          _dummyBookmarks,
-                          design,
-                          isLoading: true,
-                          bookmarkFilter: bookmarkFilter,
-                        ),
-                        error: (err, stack) =>
-                            Center(child: AppText.body(l10n.errorGenericTitle)),
-                      ),
-              ),
-            ],
-          ),
-          if (_activeFilter == 'folders' && widget.folderName == null)
-            Positioned(
-              bottom: design.spacing.xxl,
-              right: design.spacing.lg,
-              child: FloatingActionButton.extended(
-                onPressed: () {
-                  setState(() {
-                    _selectedBookmark = null; // Clear selection
-                    _selectedFolder = null; // Clear folder selection
-                    _isCreateFolderDialogOpen = true;
-                  });
-                },
-                elevation: 4,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(design.radius.full),
-                ),
-                backgroundColor: design.colors.primary,
-                foregroundColor: design.colors.onPrimary,
-                icon: Icon(
-                  LucideIcons.folderPlus,
-                  size: design.iconSize.lg,
-                  color: design.colors.onPrimary,
-                ),
-                label: AppText.labelBold(
-                  l10n.labelNewFolder,
-                  color: design.colors.onPrimary,
-                ),
-              ),
-            ),
           AppBottomSheet(
             isOpen: _isFolderOptionsOpen,
             onClose: () => setState(() => _isFolderOptionsOpen = false),
             child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                design.spacing.sm,
-                0,
-                design.spacing.sm,
-                design.spacing.md,
-              ),
-              child: SafeArea(
-                top: false,
+              padding: EdgeInsets.symmetric(horizontal: design.spacing.sm),
+              child: AppBottomSurface.floating(
                 child: Container(
                   decoration: BoxDecoration(
                     color: design.colors.card,
@@ -382,14 +294,8 @@ class _BookmarksScreenState extends ConsumerState<BookmarksScreen> {
             isOpen: _isBookmarkOptionsOpen,
             onClose: () => setState(() => _isBookmarkOptionsOpen = false),
             child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                design.spacing.sm,
-                0,
-                design.spacing.sm,
-                design.spacing.md,
-              ),
-              child: SafeArea(
-                top: false,
+              padding: EdgeInsets.symmetric(horizontal: design.spacing.sm),
+              child: AppBottomSurface.floating(
                 child: Container(
                   decoration: BoxDecoration(
                     color: design.colors.card,
@@ -551,6 +457,92 @@ class _BookmarksScreenState extends ConsumerState<BookmarksScreen> {
           ),
         ],
       ),
+      child: Stack(
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AppHeader(
+                title: widget.folderName ?? l10n.bookmarksTitle,
+                leading: AppBackButton(onTap: () => context.pop()),
+                bottomContent: widget.folderName == null
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildFilterChips(design),
+                          SizedBox(height: design.spacing.xs),
+                          if (_activeFilter == 'folders') ...[
+                            // Folders don't have search support
+                          ] else if (_activeFilter == 'all') ...[
+                            _buildDropdownsRow(design),
+                            SizedBox(height: design.spacing.md),
+                          ],
+                        ],
+                      )
+                    : null,
+              ),
+              Expanded(
+                child: _activeFilter == 'folders'
+                    ? foldersAsync.when(
+                        data: (folders) => _buildFoldersList(folders, design),
+                        loading: () => _buildFoldersList(
+                          _dummyFolders,
+                          design,
+                          isLoading: true,
+                        ),
+                        error: (err, stack) =>
+                            Center(child: AppText.body(l10n.errorGenericTitle)),
+                      )
+                    : bookmarksAsync.when(
+                        data: (bookmarks) => _buildBookmarksList(
+                          bookmarks,
+                          design,
+                          bookmarkFilter: bookmarkFilter,
+                          isFetchingNextPage: isFetchingNextPage,
+                        ),
+                        loading: () => _buildBookmarksList(
+                          _dummyBookmarks,
+                          design,
+                          isLoading: true,
+                          bookmarkFilter: bookmarkFilter,
+                        ),
+                        error: (err, stack) =>
+                            Center(child: AppText.body(l10n.errorGenericTitle)),
+                      ),
+              ),
+            ],
+          ),
+          if (_activeFilter == 'folders' && widget.folderName == null)
+            Positioned(
+              bottom: design.spacing.xxl,
+              right: design.spacing.lg,
+              child: FloatingActionButton.extended(
+                onPressed: () {
+                  setState(() {
+                    _selectedBookmark = null; // Clear selection
+                    _selectedFolder = null; // Clear folder selection
+                    _isCreateFolderDialogOpen = true;
+                  });
+                },
+                elevation: 4,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(design.radius.full),
+                ),
+                backgroundColor: design.colors.primary,
+                foregroundColor: design.colors.onPrimary,
+                icon: Icon(
+                  LucideIcons.folderPlus,
+                  size: design.iconSize.lg,
+                  color: design.colors.onPrimary,
+                ),
+                label: AppText.labelBold(
+                  l10n.labelNewFolder,
+                  color: design.colors.onPrimary,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -702,14 +694,8 @@ class _BookmarksScreenState extends ConsumerState<BookmarksScreen> {
     String Function(String) localize,
   ) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        design.spacing.sm,
-        0,
-        design.spacing.sm,
-        design.spacing.md,
-      ),
-      child: SafeArea(
-        top: false,
+      padding: EdgeInsets.symmetric(horizontal: design.spacing.sm),
+      child: AppBottomSurface.floating(
         child: Container(
           decoration: BoxDecoration(
             color: design.colors.card,

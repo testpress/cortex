@@ -44,18 +44,17 @@ class AssessmentPalette extends StatelessWidget {
           ),
           Align(
             alignment: Alignment.bottomCenter,
-            child: Container(
+            child: ConstrainedBox(
               constraints: BoxConstraints(
                 maxHeight: MediaQuery.of(context).size.height * 0.7,
               ),
-              decoration: BoxDecoration(
-                color: design.colors.card,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(design.radius.xl),
+              child: AppBottomSurface.edgeToEdge(
+                decoration: BoxDecoration(
+                  color: design.colors.card,
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(design.radius.xl),
+                  ),
                 ),
-              ),
-              child: SafeArea(
-                top: false,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,

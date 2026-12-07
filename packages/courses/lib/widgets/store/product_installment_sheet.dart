@@ -26,92 +26,84 @@ class _ProductInstallmentSheetState
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        0, // Edge-to-edge
-        0,
-        0,
-        design.spacing.md + MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: SafeArea(
-        top: false,
-        child: Container(
-          padding: EdgeInsets.fromLTRB(
-            0,
-            design.spacing.md,
-            0,
-            design.spacing.lg,
-          ),
-          decoration: BoxDecoration(
-            color: design.colors.card,
-            borderRadius: BorderRadius.all(Radius.circular(design.radius.xxl)),
-            boxShadow: design.shadows.floating,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Align(
-                alignment: Alignment.center,
-                child: Container(
-                  width: design.spacing.xl * 1.5,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: design.colors.border,
-                    borderRadius: BorderRadius.circular(design.radius.full),
-                  ),
+    return AppBottomSurface.floating(
+      avoidKeyboard: true,
+      child: Container(
+        padding: EdgeInsets.fromLTRB(
+          0,
+          design.spacing.md,
+          0,
+          design.spacing.lg,
+        ),
+        decoration: BoxDecoration(
+          color: design.colors.card,
+          borderRadius: BorderRadius.all(Radius.circular(design.radius.xxl)),
+          boxShadow: design.shadows.floating,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Align(
+              alignment: Alignment.center,
+              child: Container(
+                width: design.spacing.xl * 1.5,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: design.colors.border,
+                  borderRadius: BorderRadius.circular(design.radius.full),
                 ),
               ),
-              SizedBox(height: design.spacing.lg),
-              Consumer(
-                builder: (context, ref, child) {
-                  final plansAsync = ref.watch(
-                      productInstallmentPlansProvider(widget.product.slug));
+            ),
+            SizedBox(height: design.spacing.lg),
+            Consumer(
+              builder: (context, ref, child) {
+                final plansAsync = ref.watch(
+                    productInstallmentPlansProvider(widget.product.slug));
 
-                  return plansAsync.when(
-                    data: (res) {
-                      final ongoingPlan = res.userInstallmentPlans
-                          .where((p) => p.isOngoing)
-                          .firstOrNull;
-                      if (ongoingPlan != null) {
-                        return _buildUserOngoingInstallment(
-                          context,
-                          ongoingPlan,
-                          design,
-                        );
-                      }
-                      if (res.installmentPlans.isEmpty) {
-                        return Padding(
-                          padding: EdgeInsets.all(design.spacing.lg),
-                          child: Center(
-                              child: AppText.body(
-                                  L10n.of(context).storeNoInstallmentPlans)),
-                        );
-                      }
-                      if (_selectedInstallmentPlan != null) {
-                        return _buildPlanDetails(
-                            context, _selectedInstallmentPlan!, design);
-                      }
-                      return _buildPlanList(context, res, design);
-                    },
-                    loading: () => Padding(
-                      padding: const EdgeInsets.all(24.0),
-                      child: Center(
-                          child: AppText.body(L10n.of(context).storeLoading,
-                              color: design.colors.textSecondary)),
-                    ),
-                    error: (e, st) => Padding(
-                      padding: const EdgeInsets.all(24.0),
-                      child: Center(
-                          child: AppText.body(
-                              L10n.of(context).storeFailedToLoadPlans,
-                              color: design.colors.error)),
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
+                return plansAsync.when(
+                  data: (res) {
+                    final ongoingPlan = res.userInstallmentPlans
+                        .where((p) => p.isOngoing)
+                        .firstOrNull;
+                    if (ongoingPlan != null) {
+                      return _buildUserOngoingInstallment(
+                        context,
+                        ongoingPlan,
+                        design,
+                      );
+                    }
+                    if (res.installmentPlans.isEmpty) {
+                      return Padding(
+                        padding: EdgeInsets.all(design.spacing.lg),
+                        child: Center(
+                            child: AppText.body(
+                                L10n.of(context).storeNoInstallmentPlans)),
+                      );
+                    }
+                    if (_selectedInstallmentPlan != null) {
+                      return _buildPlanDetails(
+                          context, _selectedInstallmentPlan!, design);
+                    }
+                    return _buildPlanList(context, res, design);
+                  },
+                  loading: () => Padding(
+                    padding: const EdgeInsets.all(24.0),
+                    child: Center(
+                        child: AppText.body(L10n.of(context).storeLoading,
+                            color: design.colors.textSecondary)),
+                  ),
+                  error: (e, st) => Padding(
+                    padding: const EdgeInsets.all(24.0),
+                    child: Center(
+                        child: AppText.body(
+                            L10n.of(context).storeFailedToLoadPlans,
+                            color: design.colors.error)),
+                  ),
+                );
+              },
+            ),
+          ],
         ),
       ),
     );

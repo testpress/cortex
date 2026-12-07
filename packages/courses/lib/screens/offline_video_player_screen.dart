@@ -125,14 +125,8 @@ class _OfflineVideoPlayerScreenState
           isOpen: _isSheetOpen,
           onClose: () => setState(() => _isSheetOpen = false),
           child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              design.spacing.sm,
-              0,
-              design.spacing.sm,
-              design.spacing.md,
-            ),
-            child: SafeArea(
-              top: false,
+            padding: EdgeInsets.symmetric(horizontal: design.spacing.sm),
+            child: AppBottomSurface.floating(
               child: Container(
                 padding: EdgeInsets.fromLTRB(
                   design.spacing.lg,

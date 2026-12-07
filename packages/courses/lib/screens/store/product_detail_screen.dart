@@ -867,16 +867,14 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                   ),
                 ),
               ),
-              SafeArea(
-                top: false,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: design.colors.card,
-                    border: Border(
-                      top: BorderSide(color: design.colors.divider),
-                    ),
+              AppBottomSurface.footer(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    design.spacing.md,
+                    design.spacing.md,
+                    design.spacing.md,
+                    0,
                   ),
-                  padding: EdgeInsets.all(design.spacing.md),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [

@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../accessibility/app_semantics.dart';
 import '../design/design_provider.dart';
 import '../motion/accessibility_motion.dart';
+import 'app_bottom_surface.dart';
 
 class AppTabItem {
   const AppTabItem({
@@ -36,6 +37,7 @@ class AppTabBar extends StatelessWidget {
 
   static const double _tabletMarginDivisor = 8.0;
   static const double _phoneMarginDivisor = 20.0;
+  static const double height = 64;
 
   final List<AppTabItem> items;
   final String activeItemId;
@@ -49,143 +51,130 @@ class AppTabBar extends StatelessWidget {
         ? screenWidth / _tabletMarginDivisor
         : screenWidth / _phoneMarginDivisor;
 
-    return Container(
-      margin: EdgeInsets.fromLTRB(
-        horizontalMargin,
-        0,
-        horizontalMargin,
-        design.spacing.md,
-      ),
-      child: SafeArea(
-        top: false,
-        bottom: false,
-        child: Center(
-          widthFactor: 1.0,
-          heightFactor: 1.0,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: design.layout.tabletBreakpoint,
+    return AppBottomSurface.floating(
+      horizontalMargin: horizontalMargin,
+      child: Center(
+        widthFactor: 1.0,
+        heightFactor: 1.0,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: design.layout.tabletBreakpoint),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: design.radius.pill,
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(
+                    0xFF000000,
+                  ).withValues(alpha: design.isDark ? 0.32 : 0.08),
+                  blurRadius: 32,
+                  offset: const Offset(0, 10),
+                ),
+                BoxShadow(
+                  color: const Color(
+                    0xFF000000,
+                  ).withValues(alpha: design.isDark ? 0.16 : 0.04),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: design.radius.pill,
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(
-                      0xFF000000,
-                    ).withValues(alpha: design.isDark ? 0.32 : 0.08),
-                    blurRadius: 32,
-                    offset: const Offset(0, 10),
-                  ),
-                  BoxShadow(
-                    color: const Color(
-                      0xFF000000,
-                    ).withValues(alpha: design.isDark ? 0.16 : 0.04),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: ClipRRect(
-                borderRadius: design.radius.pill,
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                  child: Container(
-                    height: 64,
-                    decoration: BoxDecoration(
+            child: ClipRRect(
+              borderRadius: design.radius.pill,
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                child: Container(
+                  height: height,
+                  decoration: BoxDecoration(
+                    color: design.isDark
+                        ? design.colors.card.withValues(alpha: 0.75)
+                        : design.colors.surface.withValues(alpha: 0.72),
+                    borderRadius: design.radius.pill,
+                    border: Border.all(
                       color: design.isDark
-                          ? design.colors.card.withValues(alpha: 0.75)
-                          : design.colors.surface.withValues(alpha: 0.72),
-                      borderRadius: design.radius.pill,
-                      border: Border.all(
-                        color: design.isDark
-                            ? const Color(0xFFFFFFFF).withValues(alpha: 0.14)
-                            : const Color(0xFFFFFFFF).withValues(alpha: 0.75),
-                        width: 1.0,
-                      ),
+                          ? const Color(0xFFFFFFFF).withValues(alpha: 0.14)
+                          : const Color(0xFFFFFFFF).withValues(alpha: 0.75),
+                      width: 1.0,
                     ),
-                    padding: EdgeInsets.zero,
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final tabWidth = items.isNotEmpty
-                            ? constraints.maxWidth / items.length
-                            : 0.0;
-                        final activeIndex = items.indexWhere(
-                          (item) => item.id == activeItemId,
-                        );
+                  ),
+                  padding: EdgeInsets.zero,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final tabWidth = items.isNotEmpty
+                          ? constraints.maxWidth / items.length
+                          : 0.0;
+                      final activeIndex = items.indexWhere(
+                        (item) => item.id == activeItemId,
+                      );
 
-                        return Stack(
-                          children: [
-                            AnimatedPositioned(
+                      return Stack(
+                        children: [
+                          AnimatedPositioned(
+                            duration: MotionPreferences.duration(
+                              context,
+                              design.motion.normal,
+                            ),
+                            curve: MotionPreferences.curve(
+                              context,
+                              design.motion.easeOut,
+                            ),
+                            left: activeIndex >= 0 ? activeIndex * tabWidth : 0,
+                            width: tabWidth,
+                            top: 0,
+                            bottom: 0,
+                            child: AnimatedOpacity(
                               duration: MotionPreferences.duration(
                                 context,
                                 design.motion.normal,
                               ),
-                              curve: MotionPreferences.curve(
-                                context,
-                                design.motion.easeOut,
-                              ),
-                              left: activeIndex >= 0
-                                  ? activeIndex * tabWidth
-                                  : 0,
-                              width: tabWidth,
-                              top: 0,
-                              bottom: 0,
-                              child: AnimatedOpacity(
-                                duration: MotionPreferences.duration(
-                                  context,
-                                  design.motion.normal,
-                                ),
-                                opacity: activeIndex >= 0 ? 1.0 : 0.0,
-                                child: Center(
-                                  child: Container(
-                                    margin: EdgeInsets.all(design.spacing.xs),
-                                    decoration: BoxDecoration(
-                                      color: design.isDark
-                                          ? design.colors.primary.withValues(
-                                              alpha: 0.18,
-                                            )
-                                          : design.colors.primary.withValues(
-                                              alpha: 0.10,
+                              opacity: activeIndex >= 0 ? 1.0 : 0.0,
+                              child: Center(
+                                child: Container(
+                                  margin: EdgeInsets.all(design.spacing.xs),
+                                  decoration: BoxDecoration(
+                                    color: design.isDark
+                                        ? design.colors.primary.withValues(
+                                            alpha: 0.18,
+                                          )
+                                        : design.colors.primary.withValues(
+                                            alpha: 0.10,
+                                          ),
+                                    borderRadius: design.radius.pill,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: const Color(0xFF000000)
+                                            .withValues(
+                                              alpha: design.isDark
+                                                  ? 0.20
+                                                  : 0.04,
                                             ),
-                                      borderRadius: design.radius.pill,
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: const Color(0xFF000000)
-                                              .withValues(
-                                                alpha: design.isDark
-                                                    ? 0.20
-                                                    : 0.04,
-                                              ),
-                                          blurRadius: 8,
-                                          offset: const Offset(0, 2),
-                                        ),
-                                      ],
-                                    ),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
                             ),
-                            Row(
-                              mainAxisSize: MainAxisSize.max,
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: items.map((item) {
-                                final isActive = item.id == activeItemId;
-                                return Expanded(
-                                  key: ValueKey(item.id),
-                                  child: _TabItemWidget(
-                                    key: ValueKey('${item.id}_tab'),
-                                    item: item,
-                                    isActive: isActive,
-                                    onTap: () => onTabChange(item.id),
-                                  ),
-                                );
-                              }).toList(),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
+                          ),
+                          Row(
+                            mainAxisSize: MainAxisSize.max,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: items.map((item) {
+                              final isActive = item.id == activeItemId;
+                              return Expanded(
+                                key: ValueKey(item.id),
+                                child: _TabItemWidget(
+                                  key: ValueKey('${item.id}_tab'),
+                                  item: item,
+                                  isActive: isActive,
+                                  onTap: () => onTabChange(item.id),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ),

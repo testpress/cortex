@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_quill/flutter_quill.dart' as quill;
@@ -263,56 +262,54 @@ class _ForumPostCreateScreenState extends ConsumerState<ForumPostCreateScreen> {
     final isSubmitting = createPostState.isLoading;
     final isSubmitEnabled = isValid && !isSubmitting;
 
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        design.spacing.md,
-        design.spacing.sm,
-        design.spacing.md,
-        math.max(
-              MediaQuery.viewInsetsOf(context).bottom,
-              MediaQuery.paddingOf(context).bottom,
-            ) +
-            design.spacing.md,
-      ),
-      decoration: BoxDecoration(color: design.colors.card),
-      child: Row(
-        children: [
-          Expanded(
-            child: AppButton.secondary(
-              label: l10n.forumButtonCancel,
-              fullWidth: true,
-              onPressed: () => Navigator.of(context).pop(),
-              backgroundColor: design.colors.surfaceVariant,
-              foregroundColor: design.colors.textPrimary,
-              borderColor: const Color(0x00000000),
-              height: 52,
-              padding: EdgeInsets.symmetric(
-                horizontal: design.spacing.xl,
-                vertical: design.spacing.sm,
+    return AppBottomSurface.footer(
+      avoidKeyboard: true,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          design.spacing.md,
+          design.spacing.sm,
+          design.spacing.md,
+          0,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: AppButton.secondary(
+                label: l10n.forumButtonCancel,
+                fullWidth: true,
+                onPressed: () => Navigator.of(context).pop(),
+                backgroundColor: design.colors.surfaceVariant,
+                foregroundColor: design.colors.textPrimary,
+                borderColor: const Color(0x00000000),
+                height: 52,
+                padding: EdgeInsets.symmetric(
+                  horizontal: design.spacing.xl,
+                  vertical: design.spacing.sm,
+                ),
               ),
             ),
-          ),
-          SizedBox(width: design.spacing.md),
-          Expanded(
-            child: AppButton.primary(
-              label: l10n.forumButtonSubmit,
-              fullWidth: true,
-              onPressed: isSubmitEnabled ? _handleSubmit : null,
-              loading: isSubmitting,
-              backgroundColor: isSubmitEnabled
-                  ? design.colors.accent2
-                  : design.colors.accent2.withValues(alpha: 0.5),
-              foregroundColor: isSubmitEnabled
-                  ? design.colors.textInverse
-                  : design.colors.textInverse.withValues(alpha: 0.9),
-              height: 52,
-              padding: EdgeInsets.symmetric(
-                horizontal: design.spacing.xl,
-                vertical: design.spacing.sm,
+            SizedBox(width: design.spacing.md),
+            Expanded(
+              child: AppButton.primary(
+                label: l10n.forumButtonSubmit,
+                fullWidth: true,
+                onPressed: isSubmitEnabled ? _handleSubmit : null,
+                loading: isSubmitting,
+                backgroundColor: isSubmitEnabled
+                    ? design.colors.accent2
+                    : design.colors.accent2.withValues(alpha: 0.5),
+                foregroundColor: isSubmitEnabled
+                    ? design.colors.textInverse
+                    : design.colors.textInverse.withValues(alpha: 0.9),
+                height: 52,
+                padding: EdgeInsets.symmetric(
+                  horizontal: design.spacing.xl,
+                  vertical: design.spacing.sm,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

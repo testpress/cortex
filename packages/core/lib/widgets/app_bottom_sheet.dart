@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import '../design/design_provider.dart';
+import '../shell/tab_bar_inset.dart';
 
 /// A platform-neutral bottom sheet widget for the Cortex design system.
 ///
@@ -127,7 +128,10 @@ class _AppBottomSheetState extends State<AppBottomSheet>
                           _controller.forward();
                         }
                       },
-                      child: widget.child,
+                      child: TabBarInset.restoreSystemInset(
+                        context,
+                        widget.child,
+                      ),
                     ),
                   ),
                 ),
