@@ -185,7 +185,12 @@ class GlobalRoutes {
     GoRoute(
       path: '/downloads',
       parentNavigatorKey: rootNavigatorKey,
-      builder: (context, state) => const DownloadsScreen(),
+      builder: (context, state) {
+        final tab = state.uri.queryParameters['tab'];
+        return DownloadsScreen(
+          initialTab: tab == 'attachments' ? DownloadType.attachment : null,
+        );
+      },
     ),
     GoRoute(
       path: '/bookmarks',

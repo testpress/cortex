@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:background_downloader/background_downloader.dart' as bg;
+import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:tpstreams_player_sdk/tpstreams_player_sdk.dart';
@@ -25,11 +26,50 @@ class DownloadsService {
   final SentryService _sentryService;
   late final PdfDownloader _pdfDownloader;
   late final Stream<bg.TaskUpdate> attachmentUpdates;
+  final StreamController<bg.NotificationType> _notificationTapController =
+      StreamController<bg.NotificationType>.broadcast();
+  bg.NotificationType? _pendingNotificationTap;
+
+  /// Broadcast stream of download notification taps (running, paused, complete, error).
+  Stream<bg.NotificationType> get notificationTaps =>
+      _notificationTapController.stream;
 
   DownloadsService(this._fileDownloader, this._sentryService) {
     _initBackgroundDownloader();
     attachmentUpdates = bg.FileDownloader().updates.asBroadcastStream();
     _pdfDownloader = PdfDownloader(_fileDownloader, attachmentUpdates);
+  }
+
+  /// Returns and clears any buffered notification tap received before a
+  /// listener subscribed (e.g., on cold-start launch from a notification).
+  bg.NotificationType? consumePendingNotificationTap() {
+    final pending = _pendingNotificationTap;
+    _pendingNotificationTap = null;
+    return pending;
+  }
+
+  /// Clears any buffered notification tap (e.g., on logout).
+  void clearPendingNotificationTap() {
+    _pendingNotificationTap = null;
+  }
+
+  /// Handles a tap on a background_downloader notification.
+  @visibleForTesting
+  void handleNotificationTap(
+    bg.Task task,
+    bg.NotificationType notificationType,
+  ) {
+    if (_notificationTapController.isClosed) return;
+    if (!_notificationTapController.hasListener) {
+      _pendingNotificationTap = notificationType;
+      return;
+    }
+    _notificationTapController.add(notificationType);
+  }
+
+  /// Releases stream resources.
+  void dispose() {
+    _notificationTapController.close();
   }
 
   /// Initialise the background_downloader plugin with notification configuration.
@@ -49,7 +89,10 @@ class DownloadsService {
       ),
       error: const bg.TaskNotification('Download failed', '{filename}'),
       progressBar: true,
-      tapOpensFile: true,
+      tapOpensFile: false,
+    );
+    bg.FileDownloader().registerCallbacks(
+      taskNotificationTapCallback: handleNotificationTap,
     );
   }
 
@@ -402,5 +445,7 @@ class DownloadsService {
 DownloadsService downloadsService(DownloadsServiceRef ref) {
   final fileDownloader = ref.watch(fileDownloaderProvider);
   final sentryService = ref.watch(sentryServiceProvider);
-  return DownloadsService(fileDownloader, sentryService);
+  final service = DownloadsService(fileDownloader, sentryService);
+  ref.onDispose(service.dispose);
+  return service;
 }
