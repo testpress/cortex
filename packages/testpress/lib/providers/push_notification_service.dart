@@ -51,26 +51,23 @@ Future<void> initializeFirebaseMessaging() async {
 ///
 /// Firebase invokes this top-level function in a background isolate, so it
 /// must not depend on Riverpod, BuildContext, or the app's service instance.
-/// Notification preferences are currently held in Riverpod memory only, so
-/// they cannot be read from this isolate. Foreground notifications honor those
-/// preferences; background notifications follow the operating-system channel
-/// settings until the preferences are persisted for background access.
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   try {
-    await Firebase.initializeApp();
+    // The OS already handles background pushes with a notification block.
+    if (message.notification != null) return;
 
-    // The backend sends data-only messages. Do not fall back to the
-    // notification block here, because Android may already display it.
-    final title = notificationTitleFromMessage(
-      message,
-      includeNotificationFallback: false,
-    );
-    final body = notificationBodyFromMessage(
-      message,
-      includeNotificationFallback: false,
-    );
+    final title = notificationTitleFromMessage(message);
+    final body = notificationBodyFromMessage(message);
     if (title == null || body == null) return;
+
+    final preference = notificationPreferenceForMessage(message);
+    if (preference != null &&
+        !(await NotificationPreferencesState.loadFromDisk()).isEnabled(
+          preference,
+        )) {
+      return;
+    }
 
     final url = notificationUrlFromMessage(message);
     final channelId = notificationChannelIdForUrl(url);
@@ -87,6 +84,13 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       ),
     );
     await _createNotificationChannels(localNotifications);
+
+    if (preference != null &&
+        !(await NotificationPreferencesState.loadFromDisk()).isEnabled(
+          preference,
+        )) {
+      return;
+    }
 
     await localNotifications.show(
       notificationIdForMessage(message),
@@ -343,10 +347,54 @@ NotificationCategory notificationCategoryForUrl(String? url) {
       firstSegment == 'courses') {
     return NotificationCategory.contents;
   }
-  if (firstSegment == 'live') return NotificationCategory.live;
-  if (firstSegment == 'p') return NotificationCategory.posts;
+  if (firstSegment == 'live' || firstSegment == 'live-classes') {
+    return NotificationCategory.live;
+  }
+  if (firstSegment == 'p' || firstSegment == 'posts') {
+    return NotificationCategory.posts;
+  }
   return NotificationCategory.other;
 }
+
+NotificationPreferenceType? notificationPreferenceForMessage(
+  RemoteMessage message,
+) {
+  final explicitPreference = switch (message.data['notification_category']) {
+    'live_class_reminders' => NotificationPreferenceType.liveClassReminders,
+    'test_assessment_alerts' => NotificationPreferenceType.testAssessmentAlerts,
+    'announcements_updates' => NotificationPreferenceType.announcementsUpdates,
+    'achievements_badges' => NotificationPreferenceType.achievementsBadges,
+    _ => null,
+  };
+  if (explicitPreference != null) return explicitPreference;
+
+  // Testpress custom announcements can redirect to any destination.
+  if (message.data.containsKey('html_body')) {
+    return NotificationPreferenceType.announcementsUpdates;
+  }
+
+  // Default live reminders share the chapter-content URL with other alerts.
+  final shortUrl = message.data['short_url'];
+  final path = shortUrl is String ? Uri.tryParse(shortUrl)?.path : null;
+  if (message.data['title'] == 'Reminder' &&
+      path != null &&
+      _chapterContentPath.hasMatch(path)) {
+    return NotificationPreferenceType.liveClassReminders;
+  }
+
+  return switch (notificationCategoryForUrl(
+    notificationUrlFromMessage(message),
+  )) {
+    NotificationCategory.contents =>
+      NotificationPreferenceType.testAssessmentAlerts,
+    NotificationCategory.posts =>
+      NotificationPreferenceType.announcementsUpdates,
+    NotificationCategory.live => NotificationPreferenceType.liveClassReminders,
+    NotificationCategory.other => null,
+  };
+}
+
+final _chapterContentPath = RegExp(r'^/chapters/[^/]+/[0-9]+/?$');
 
 String notificationChannelIdForUrl(String? url) {
   return notificationCategoryForUrl(url) == NotificationCategory.contents
@@ -532,28 +580,22 @@ class PushNotificationService {
       final url = _extractUrl(message);
 
       if (title != null && summary != null) {
-        final preferences = _ref.read(notificationPreferencesProvider);
-
-        final category = notificationCategoryForUrl(url);
-        final channelId = notificationChannelIdForUrl(url);
-        final shouldShow = switch (category) {
-          NotificationCategory.contents => preferences.testAssessmentAlerts,
-          NotificationCategory.posts => preferences.announcementsUpdates,
-          NotificationCategory.live => preferences.liveClassReminders,
-          NotificationCategory.other => true,
-        };
-
-        if (!shouldShow) return;
+        final preference = notificationPreferenceForMessage(message);
+        bool isEnabled() =>
+            preference == null ||
+            _ref.read(notificationPreferencesProvider).isEnabled(preference);
+        if (!isEnabled()) return;
 
         final imageUrl = notificationImageUrlFromMessage(message);
         final imageFilePath = await downloadNotificationImage(imageUrl);
+        if (!isEnabled()) return;
 
         await _localNotifications.show(
           notificationIdForMessage(message),
           title,
           summary,
           notificationDetailsForChannel(
-            channelId,
+            notificationChannelIdForUrl(url),
             imageFilePath: imageFilePath,
             title: title,
             body: summary,
