@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:io';
+// ignore: depend_on_referenced_packages
+import 'package:firebase_core_platform_interface/test.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +14,9 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
+import 'package:profile/providers/notification_preferences_provider.dart';
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:testpress/navigation/app_router.dart';
 import 'package:testpress/providers/push_notification_service.dart';
 
@@ -265,7 +271,129 @@ void main() {
     });
   });
 
+  group('background notification delivery', () {
+    setUpAll(setupFirebaseCoreMocks);
+
+    const channel = MethodChannel('dexterous.com/flutter/local_notifications');
+    late List<MethodCall> calls;
+
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      calls = [];
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return call.method == 'initialize' ? true : null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    });
+
+    test(
+      'uses the saved opt-out and allows the alert once re-enabled',
+      () async {
+        final storage = await SharedPreferences.getInstance();
+        final notifier = NotificationPreferencesNotifier(storage);
+        addTearDown(notifier.dispose);
+        const category = NotificationPreferenceType.achievementsBadges;
+        const message = RemoteMessage(
+          data: {
+            'notification_category': 'achievements_badges',
+            'title': 'Achievement earned',
+            'summary': 'You earned a badge',
+            'short_url': '/dashboard/',
+          },
+        );
+
+        await notifier.toggle(category);
+        await firebaseMessagingBackgroundHandler(message);
+        expect(calls, isEmpty);
+
+        await notifier.toggle(category);
+        await firebaseMessagingBackgroundHandler(message);
+        final shown = calls.singleWhere((call) => call.method == 'show');
+        expect(shown.arguments['payload'], '/dashboard/');
+      },
+    );
+
+    test('skips local display of an OS-rendered push', () async {
+      await firebaseMessagingBackgroundHandler(
+        const RemoteMessage(
+          notification: RemoteNotification(title: 'Title', body: 'Body'),
+          data: {'title': 'Title', 'summary': 'Body'},
+        ),
+      );
+      expect(calls, isEmpty);
+    });
+  });
+
   group('backend FCM payload parsing', () {
+    test(
+      'uses explicit categories even when destinations imply another type',
+      () {
+        final categories = {
+          'live_class_reminders': NotificationPreferenceType.liveClassReminders,
+          'test_assessment_alerts':
+              NotificationPreferenceType.testAssessmentAlerts,
+          'announcements_updates':
+              NotificationPreferenceType.announcementsUpdates,
+          'achievements_badges': NotificationPreferenceType.achievementsBadges,
+        };
+        for (final entry in categories.entries) {
+          final message = RemoteMessage(
+            data: {
+              'notification_category': entry.key,
+              'short_url': '/exams/42/',
+            },
+          );
+          expect(notificationPreferenceForMessage(message), entry.value);
+        }
+      },
+    );
+
+    test('classifies legacy Testpress sender payloads', () {
+      const chapterUrl = '/chapters/biology/42/';
+      expect(
+        notificationPreferenceForMessage(
+          const RemoteMessage(
+            data: {'title': 'Reminder', 'short_url': chapterUrl},
+          ),
+        ),
+        NotificationPreferenceType.liveClassReminders,
+      );
+      expect(
+        notificationPreferenceForMessage(
+          const RemoteMessage(
+            data: {'title': 'Quiz available', 'short_url': chapterUrl},
+          ),
+        ),
+        NotificationPreferenceType.testAssessmentAlerts,
+      );
+      expect(
+        notificationPreferenceForMessage(
+          const RemoteMessage(
+            data: {
+              'short_url': '/dashboard/',
+              'destination_url': 'https://example.com/update',
+              'html_body': '<p>New announcement</p>',
+            },
+          ),
+        ),
+        NotificationPreferenceType.announcementsUpdates,
+      );
+      expect(
+        notificationPreferenceForMessage(
+          const RemoteMessage(
+            data: {
+              'notification_category': 'unknown',
+              'short_url': '/dashboard/',
+            },
+          ),
+        ),
+        isNull,
+      );
+    });
+
     test('reads the backend data-only payload fields', () {
       final message = RemoteMessage(
         data: const {
