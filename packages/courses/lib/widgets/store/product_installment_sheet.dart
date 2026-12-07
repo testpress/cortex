@@ -70,10 +70,16 @@ class _ProductInstallmentSheetState
 
                   return plansAsync.when(
                     data: (res) {
-                      if (res.userInstallmentPlans.isNotEmpty) {
+                      final ongoingPlan = res.userInstallmentPlans
+                          .cast<UserInstallmentPlanDto?>()
+                          .firstWhere(
+                            (p) => p!.isOngoing,
+                            orElse: () => null,
+                          );
+                      if (ongoingPlan != null) {
                         return _buildUserOngoingInstallment(
                           context,
-                          res.userInstallmentPlans.first,
+                          ongoingPlan,
                           design,
                         );
                       }
