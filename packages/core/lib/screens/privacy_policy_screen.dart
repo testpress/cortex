@@ -40,6 +40,7 @@ String resolvePrivacyPolicyUrl(String? domainUrl, {String? apiBaseUrl}) {
 class PrivacyPolicyScreen extends ConsumerWidget {
   const PrivacyPolicyScreen({super.key, this.customUrl, this.title});
 
+  /// Optional override for the final policy URL, including any trailing slash.
   final String? customUrl;
   final String? title;
 
@@ -52,7 +53,7 @@ class PrivacyPolicyScreen extends ConsumerWidget {
     return AppWebView(
       url: url,
       title: title ?? l10n.drawerPrivacy,
-      requestedWithHeader: 'TestpressApp',
+      requestedWithHeader: AppWebView.testpressAppRequestedWith,
       showHeader: true,
       useSafeArea: false,
       mediaMode: true,

@@ -40,10 +40,16 @@ class AppWebView extends ConsumerStatefulWidget {
     this.onWebViewCreated,
   });
 
+  /// Identifies requests that should use the Testpress portal's in-app layout.
+  static const testpressAppRequestedWith = 'TestpressApp';
+
   final String url;
   final String? title;
 
   /// Optional `X-Requested-With` value for the page's initial request.
+  ///
+  /// Replaces any value already set for this header. This widget does not
+  /// reapply it to redirects or subresource requests.
   final String? requestedWithHeader;
 
   final List<Permission>? permissions;
