@@ -2275,6 +2275,157 @@ class MockDataSource implements DataSource {
       state: 'Running',
     );
   }
+
+  @override
+  Future<List<CustomExamAttemptDto>> getCustomTestHistory(
+    String courseId,
+  ) async {
+    await Future.delayed(const Duration(milliseconds: 300));
+    return const [
+      CustomExamAttemptDto(
+        id: 1,
+        title: 'Physics revision',
+        state: 'Running',
+        remainingTime: '18:32',
+        date: 'Today, 3:40 PM',
+        group: 'In progress',
+        questionnaires: [
+          CustomExamQuestionnaireDto(
+            noOfQuestions: 20,
+            difficultyLevel: ['Easy', 'Medium'],
+            questionTypes: ['MCQ'],
+          ),
+          CustomExamQuestionnaireDto(
+            noOfQuestions: 10,
+            difficultyLevel: ['Easy'],
+            questionTypes: ['MCQ'],
+          ),
+        ],
+      ),
+      CustomExamAttemptDto(
+        id: 2,
+        title: 'Nov 26, 2026 C',
+        state: 'Running',
+        remainingTime: '42:10',
+        date: 'Yesterday, 7:15 PM',
+        group: 'In progress',
+        questionnaires: [
+          CustomExamQuestionnaireDto(
+            noOfQuestions: 15,
+            difficultyLevel: ['Hard'],
+            questionTypes: ['MCQ', 'Short Answer'],
+          ),
+        ],
+      ),
+      CustomExamAttemptDto(
+        id: 3,
+        title: 'Nov 25, 2026 B',
+        state: 'Completed',
+        score: '12.50',
+        correctCount: 9,
+        incorrectCount: 4,
+        date: '25 Nov',
+        group: 'This week',
+        questionnaires: [
+          CustomExamQuestionnaireDto(
+            noOfQuestions: 15,
+            difficultyLevel: ['Medium'],
+            questionTypes: ['MCQ'],
+          ),
+        ],
+      ),
+      CustomExamAttemptDto(
+        id: 4,
+        title: 'Organic chemistry practice',
+        state: 'Completed',
+        score: '18.00',
+        correctCount: 18,
+        incorrectCount: 5,
+        date: '24 Nov',
+        group: 'This week',
+        questionnaires: [
+          CustomExamQuestionnaireDto(
+            noOfQuestions: 25,
+            difficultyLevel: ['Easy', 'Medium'],
+            questionTypes: ['MCQ'],
+          ),
+        ],
+      ),
+      CustomExamAttemptDto(
+        id: 5,
+        title: 'Nov 23, 2026 A',
+        state: 'Completed',
+        score: '3.00',
+        correctCount: 5,
+        incorrectCount: 8,
+        date: '23 Nov',
+        group: 'This week',
+        questionnaires: [
+          CustomExamQuestionnaireDto(
+            noOfQuestions: 15,
+            difficultyLevel: ['Hard'],
+            questionTypes: ['MCQ', 'Short Answer'],
+          ),
+        ],
+      ),
+      CustomExamAttemptDto(
+        id: 6,
+        title: 'Full syllabus mock',
+        state: 'Completed',
+        score: '96.00',
+        correctCount: 30,
+        incorrectCount: 12,
+        date: '14 Nov',
+        group: 'Earlier in November',
+        questionnaires: [
+          CustomExamQuestionnaireDto(
+            noOfQuestions: 30,
+            difficultyLevel: ['Easy', 'Medium'],
+            questionTypes: ['MCQ'],
+          ),
+          CustomExamQuestionnaireDto(
+            noOfQuestions: 20,
+            difficultyLevel: ['Hard'],
+            questionTypes: ['Short Answer'],
+          ),
+        ],
+      ),
+      CustomExamAttemptDto(
+        id: 7,
+        title: 'Nov 9, 2026 A',
+        state: 'Completed',
+        score: '6.00',
+        correctCount: 6,
+        incorrectCount: 2,
+        date: '9 Nov',
+        group: 'Earlier in November',
+        questionnaires: [
+          CustomExamQuestionnaireDto(
+            noOfQuestions: 10,
+            difficultyLevel: ['Easy'],
+            questionTypes: ['MCQ'],
+          ),
+        ],
+      ),
+      CustomExamAttemptDto(
+        id: 8,
+        title: 'Kinematics drill',
+        state: 'Completed',
+        score: '14.00',
+        correctCount: 14,
+        incorrectCount: 3,
+        date: '28 Oct',
+        group: 'October 2026',
+        questionnaires: [
+          CustomExamQuestionnaireDto(
+            noOfQuestions: 20,
+            difficultyLevel: ['Medium'],
+            questionTypes: ['MCQ'],
+          ),
+        ],
+      ),
+    ];
+  }
   // ── Question of the Day ──────────────────────────────────────────────────
 
   static const List<QotdDto> mockQotdQuestions = [

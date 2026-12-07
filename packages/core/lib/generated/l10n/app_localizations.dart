@@ -7000,6 +7000,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Banner {index}'**
   String heroBannerFallbackTitle(int index);
+
+  /// Title for the custom exam history screen and header
+  ///
+  /// In en, this message translates to:
+  /// **'Custom exam history'**
+  String get customExamHistoryTitle;
+
+  /// Footer message shown at the end of custom exam history list
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s all your custom exams'**
+  String get customExamHistoryAllExamsLoaded;
+
+  /// Title shown when there are no custom exam attempts
+  ///
+  /// In en, this message translates to:
+  /// **'No custom exams yet'**
+  String get customExamHistoryNoExamsYet;
+
+  /// Description shown when there are no custom exam attempts
+  ///
+  /// In en, this message translates to:
+  /// **'Custom exams you take in this course will show up here.'**
+  String get customExamHistoryEmptyDesc;
+
+  /// Button label to create a new custom exam
+  ///
+  /// In en, this message translates to:
+  /// **'Create custom exam'**
+  String get customExamHistoryCreateButton;
+
+  /// Title shown when attempts fail to load
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your attempts'**
+  String get customExamHistoryErrorTitle;
+
+  /// Description shown when attempts fail to load
+  ///
+  /// In en, this message translates to:
+  /// **'Check your internet connection and try again.'**
+  String get customExamHistoryErrorDesc;
+
+  /// Title for confirmation dialog when retaking an exam
+  ///
+  /// In en, this message translates to:
+  /// **'Retake this exam?'**
+  String get customExamHistoryRetakeDialogTitle;
+
+  /// Description for retake confirmation dialog
+  ///
+  /// In en, this message translates to:
+  /// **'This starts a new attempt of “{title}”.'**
+  String customExamHistoryRetakeDialogDesc(String title);
+
+  /// Toast message when starting retake
+  ///
+  /// In en, this message translates to:
+  /// **'Starting retake'**
+  String get customExamHistoryRetakeStarting;
+
+  /// Toast error message when retake fails
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to start retake. Please try again.'**
+  String get customExamHistoryRetakeFailed;
+
+  /// Title for rename exam dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Rename exam'**
+  String get customExamHistoryRenameDialogTitle;
+
+  /// Placeholder hint for exam rename input field
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Physics revision'**
+  String get customExamHistoryRenameHint;
+
+  /// Toast message confirming exam was renamed
+  ///
+  /// In en, this message translates to:
+  /// **'Exam renamed'**
+  String get customExamHistoryRenamedSuccess;
+
+  /// Action label to resume an in-progress exam attempt
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get customExamHistoryActionResume;
+
+  /// Action label to review a completed exam attempt
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get customExamHistoryActionReview;
+
+  /// Action label to retake an exam attempt
+  ///
+  /// In en, this message translates to:
+  /// **'Retake'**
+  String get customExamHistoryActionRetake;
+
+  /// Action label to rename an exam attempt
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get customExamHistoryActionRename;
+
+  /// Label for accuracy metric
+  ///
+  /// In en, this message translates to:
+  /// **'Accuracy'**
+  String get customExamHistoryAccuracy;
+
+  /// Label for correct answers count
+  ///
+  /// In en, this message translates to:
+  /// **'Correct'**
+  String get customExamHistoryCorrect;
+
+  /// Remaining time label for in-progress attempt
+  ///
+  /// In en, this message translates to:
+  /// **'{time} left'**
+  String customExamHistoryTimeLeft(String time);
+
+  /// Start date label for attempt
+  ///
+  /// In en, this message translates to:
+  /// **'Started {date}'**
+  String customExamHistoryStarted(String date);
+
+  /// Accessibility label for more options button
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get customExamHistoryMoreOptions;
+
+  /// Accessibility label for custom exam history icon button
+  ///
+  /// In en, this message translates to:
+  /// **'Custom exam history'**
+  String get customExamHistoryButtonSemantic;
+
+  /// Section header for in-progress custom exam attempts
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get customExamHistoryGroupInProgress;
+
+  /// Fallback section header for completed custom exam attempts
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get customExamHistoryGroupThisWeek;
+
+  /// Relative date format for an attempt started today
+  ///
+  /// In en, this message translates to:
+  /// **'today, {time}'**
+  String customExamHistoryTodayTime(String time);
+
+  /// Relative date format for an attempt started yesterday
+  ///
+  /// In en, this message translates to:
+  /// **'yesterday, {time}'**
+  String customExamHistoryYesterdayTime(String time);
 }
 
 class _AppLocalizationsDelegate
