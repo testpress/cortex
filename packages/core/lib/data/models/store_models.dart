@@ -950,15 +950,13 @@ class UserInstallmentPlanDto {
     this.status = 'active',
   });
 
+  // Deny-list so ongoing numeric codes ("3", "4") and legacy "active" are kept.
   static const _nonOngoingStatuses = {
     '1', // PENDING
     '2', // PAID
     '5', // WAIVE_OFF
     'pending',
     'paid',
-    'completed',
-    'cancelled',
-    'failed',
     'waive_off',
   };
 
