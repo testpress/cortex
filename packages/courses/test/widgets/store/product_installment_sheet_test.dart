@@ -26,9 +26,12 @@ class MockSentryService extends SentryService {
 }
 
 class FakeStoreRepository extends StoreRepository {
-  FakeStoreRepository({required super.source})
-      : super(sentryService: MockSentryService());
+  FakeStoreRepository({
+    required super.source,
+    this.userInstallmentPlans = const [],
+  }) : super(sentryService: MockSentryService());
 
+  final List<UserInstallmentPlanDto> userInstallmentPlans;
   bool clearAllCalled = false;
 
   @override
@@ -39,8 +42,8 @@ class FakeStoreRepository extends StoreRepository {
 
   @override
   Future<InstallmentPlansResponseDto> getInstallmentPlans(String slug) async {
-    return const InstallmentPlansResponseDto(
-      installmentPlans: [
+    return InstallmentPlansResponseDto(
+      installmentPlans: const [
         InstallmentPlanDto(
           id: 1,
           price: '300.00',
@@ -68,7 +71,7 @@ class FakeStoreRepository extends StoreRepository {
           ],
         ),
       ],
-      userInstallmentPlans: [],
+      userInstallmentPlans: userInstallmentPlans,
     );
   }
 
@@ -278,6 +281,84 @@ void main() {
           find.text('LOGIN:/store/product/test-course-product'),
           findsOneWidget,
         );
+      },
+    );
+
+    testWidgets(
+      'ignores PENDING (status "1", 0 paid) userInstallmentPlans and shows plan list',
+      (tester) async {
+        final fakeRepo = FakeStoreRepository(
+          source: const MockDataSource(),
+          userInstallmentPlans: const [
+            UserInstallmentPlanDto(
+              id: 9,
+              installmentPlanId: 1,
+              paidInstallmentCount: 0,
+              nextDueAmount: '150.00',
+              status: '1',
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          wrapRouter(
+            ProductInstallmentSheet(
+              product: testProduct,
+              onClose: () {},
+            ),
+            overrides: [
+              isAuthenticatedProvider.overrideWithValue(true),
+              storeRepositoryProvider.overrideWithValue(fakeRepo),
+              dataSourceProvider.overrideWithValue(const MockDataSource()),
+            ],
+          ),
+        );
+
+        await tester.pumpAndSettle();
+
+        expect(find.text('2-Month Plan'), findsOneWidget);
+        expect(find.text('Ongoing Installment'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'shows Ongoing Installment when userInstallmentPlans has PARTIALLY_PAID plan',
+      (tester) async {
+        final fakeRepo = FakeStoreRepository(
+          source: const MockDataSource(),
+          userInstallmentPlans: const [
+            UserInstallmentPlanDto(
+              id: 9,
+              installmentPlanId: 1,
+              paidInstallmentCount: 1,
+              nextDueAmount: '150.00',
+              status: '4',
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          wrapRouter(
+            ProductInstallmentSheet(
+              product: testProduct,
+              onClose: () {},
+            ),
+            overrides: [
+              isAuthenticatedProvider.overrideWithValue(true),
+              storeRepositoryProvider.overrideWithValue(fakeRepo),
+              dataSourceProvider.overrideWithValue(const MockDataSource()),
+            ],
+          ),
+        );
+
+        await tester.pumpAndSettle();
+
+        expect(find.text('Ongoing Installment'), findsOneWidget);
+        expect(
+          find.text('Pay Next Installment (#2) • ₹150.00'),
+          findsOneWidget,
+        );
+        expect(find.text('2-Month Plan'), findsNothing);
       },
     );
   });

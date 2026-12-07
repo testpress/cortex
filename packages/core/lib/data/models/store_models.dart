@@ -950,6 +950,24 @@ class UserInstallmentPlanDto {
     this.status = 'active',
   });
 
+  // Deny-list so ongoing numeric codes ("3", "4") and legacy "active" are kept.
+  static const _nonOngoingStatuses = {
+    '1', // PENDING
+    '2', // PAID
+    '5', // WAIVE_OFF
+    'pending',
+    'paid',
+    'waive_off',
+  };
+
+  /// Whether this plan represents an active, partially-paid ongoing plan
+  /// rather than an unstarted (`PENDING`), completed (`PAID`), or waived plan.
+  bool get isOngoing {
+    if (paidInstallmentCount <= 0) return false;
+    final normalized = status.trim().toLowerCase();
+    return !_nonOngoingStatuses.contains(normalized);
+  }
+
   factory UserInstallmentPlanDto.fromJson(Map<String, dynamic> json) {
     return UserInstallmentPlanDto(
       id: (json['id'] as num?)?.toInt() ?? 0,

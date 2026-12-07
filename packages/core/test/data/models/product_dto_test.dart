@@ -211,7 +211,95 @@ void main() {
       expect(active.paidInstallmentCount, 1);
       expect(active.nextDueAmount, '500.00');
       expect(active.status, 'active');
+      expect(active.isOngoing, isTrue);
     });
+
+    test(
+      'isOngoing distinguishes pending/completed plans from ongoing plans',
+      () {
+        const pendingZeroPaid = UserInstallmentPlanDto(
+          id: 9,
+          installmentPlanId: 2,
+          paidInstallmentCount: 0,
+          nextDueAmount: '1999.00',
+          status: '1',
+        );
+        const pendingEvenWithCount = UserInstallmentPlanDto(
+          id: 10,
+          installmentPlanId: 2,
+          paidInstallmentCount: 1,
+          nextDueAmount: '1500.00',
+          status: '1',
+        );
+        const paidPlan = UserInstallmentPlanDto(
+          id: 11,
+          installmentPlanId: 2,
+          paidInstallmentCount: 3,
+          nextDueAmount: '0.00',
+          status: '2',
+        );
+        const overduePlan = UserInstallmentPlanDto(
+          id: 12,
+          installmentPlanId: 2,
+          paidInstallmentCount: 1,
+          nextDueAmount: '1500.00',
+          status: '3',
+        );
+        const partiallyPaidPlan = UserInstallmentPlanDto(
+          id: 13,
+          installmentPlanId: 2,
+          paidInstallmentCount: 1,
+          nextDueAmount: '1500.00',
+          status: '4',
+        );
+        const waivedPlan = UserInstallmentPlanDto(
+          id: 14,
+          installmentPlanId: 2,
+          paidInstallmentCount: 1,
+          nextDueAmount: '0.00',
+          status: '5',
+        );
+        const mixedCaseActive = UserInstallmentPlanDto(
+          id: 15,
+          installmentPlanId: 2,
+          paidInstallmentCount: 1,
+          nextDueAmount: '500.00',
+          status: ' Active ',
+        );
+        const mixedCasePaid = UserInstallmentPlanDto(
+          id: 16,
+          installmentPlanId: 2,
+          paidInstallmentCount: 3,
+          nextDueAmount: '0.00',
+          status: ' PAID ',
+        );
+        const textPending = UserInstallmentPlanDto(
+          id: 17,
+          installmentPlanId: 2,
+          paidInstallmentCount: 1,
+          nextDueAmount: '500.00',
+          status: 'pending',
+        );
+        const textWaived = UserInstallmentPlanDto(
+          id: 18,
+          installmentPlanId: 2,
+          paidInstallmentCount: 1,
+          nextDueAmount: '0.00',
+          status: 'waive_off',
+        );
+
+        expect(pendingZeroPaid.isOngoing, isFalse);
+        expect(pendingEvenWithCount.isOngoing, isFalse);
+        expect(paidPlan.isOngoing, isFalse);
+        expect(overduePlan.isOngoing, isTrue);
+        expect(partiallyPaidPlan.isOngoing, isTrue);
+        expect(waivedPlan.isOngoing, isFalse);
+        expect(mixedCaseActive.isOngoing, isTrue);
+        expect(mixedCasePaid.isOngoing, isFalse);
+        expect(textPending.isOngoing, isFalse);
+        expect(textWaived.isOngoing, isFalse);
+      },
+    );
   });
 
   group('StoreProductsResponseDto.fromJson v3', () {
