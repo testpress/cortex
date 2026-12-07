@@ -27,6 +27,7 @@ class AppWebView extends ConsumerStatefulWidget {
     super.key,
     required this.url,
     this.title,
+    this.requestedWithHeader,
     this.permissions,
     this.mediaMode = false,
     this.showHeader = false,
@@ -39,8 +40,18 @@ class AppWebView extends ConsumerStatefulWidget {
     this.onWebViewCreated,
   });
 
+  /// Identifies requests that should use the Testpress portal's in-app layout.
+  static const testpressAppRequestedWith = 'TestpressApp';
+
   final String url;
   final String? title;
+
+  /// Optional `X-Requested-With` value for the page's initial request.
+  ///
+  /// Replaces any value already set for this header. This widget does not
+  /// reapply it to redirects or subresource requests.
+  final String? requestedWithHeader;
+
   final List<Permission>? permissions;
   final bool mediaMode;
   final bool showHeader;
@@ -145,6 +156,7 @@ class _AppWebViewState extends ConsumerState<AppWebView> {
   void didUpdateWidget(covariant AppWebView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.url != widget.url ||
+        oldWidget.requestedWithHeader != widget.requestedWithHeader ||
         oldWidget.initialHtml != widget.initialHtml ||
         oldWidget.htmlBaseUrl != widget.htmlBaseUrl) {
       _progress.value = 0;
@@ -304,6 +316,10 @@ class _AppWebViewState extends ConsumerState<AppWebView> {
     );
     if (headers.containsKey('Authorization')) {
       headers['X-Device-Type'] = 'mobile_app';
+    }
+    final requestedWith = widget.requestedWithHeader;
+    if (requestedWith != null) {
+      headers['X-Requested-With'] = requestedWith;
     }
     return headers;
   }
