@@ -52,6 +52,7 @@ class PrivacyPolicyScreen extends ConsumerWidget {
     return AppWebView(
       url: url,
       title: title ?? l10n.drawerPrivacy,
+      requestedWithHeader: 'TestpressApp',
       showHeader: true,
       useSafeArea: false,
       mediaMode: true,
