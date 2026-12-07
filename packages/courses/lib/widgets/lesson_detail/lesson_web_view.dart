@@ -75,14 +75,16 @@ class LessonWebView extends StatefulWidget {
   }
 
   /// Formats raw HTML with responsive styling, design system colors, and typography.
+  /// Documents retain a clean light paper canvas (#ffffff) so authored formatting,
+  /// tables, schedules, and inline dark text remain legible regardless of app theme.
   static String buildStyledHtml({
     required String? htmlContent,
     String? description,
     required DesignColors colors,
   }) {
-    final textColor = _colorToHexString(colors.textPrimary);
-    final backgroundColor = _colorToHexString(colors.canvas);
-    final primaryColor = _colorToHexString(colors.primary);
+    const textColor = '#111827';
+    const backgroundColor = '#ffffff';
+    final primaryColor = _colorToHexString(DesignColors.light().primary);
 
     return '''
       <!DOCTYPE html>
@@ -172,9 +174,9 @@ class _LessonWebViewState extends State<LessonWebView> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final design = Design.of(context);
-    _controller.setBackgroundColor(design.colors.canvas);
-    _loadContent(); // Load or reload with correct theme colors
+    // Document/note canvas remains white across light and dark modes
+    _controller.setBackgroundColor(const Color(0xFFFFFFFF));
+    _loadContent();
   }
 
   @override

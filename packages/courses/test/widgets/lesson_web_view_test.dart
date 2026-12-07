@@ -242,6 +242,22 @@ void main() {
       expect(html, contains('iframe {'));
       expect(html, contains('Test description'));
     });
+
+    test(
+        'preserves white paper canvas, dark text, and light link color in dark mode',
+        () {
+      final darkColors = DesignColors.dark();
+      final lightPrimaryHex =
+          '#${DesignColors.light().primary.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}';
+      final html = LessonWebView.buildStyledHtml(
+        htmlContent: '<p>Document text</p>',
+        colors: darkColors,
+      );
+
+      expect(html, contains('background-color: #ffffff;'));
+      expect(html, contains('color: #111827;'));
+      expect(html, contains('a { color: $lightPrimaryHex;'));
+    });
   });
 
   group('LessonWebView widget-level tests', () {
