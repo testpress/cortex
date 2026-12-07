@@ -273,6 +273,20 @@ void main() {
           nextDueAmount: '0.00',
           status: ' PAID ',
         );
+        const textPending = UserInstallmentPlanDto(
+          id: 17,
+          installmentPlanId: 2,
+          paidInstallmentCount: 1,
+          nextDueAmount: '500.00',
+          status: 'pending',
+        );
+        const textWaived = UserInstallmentPlanDto(
+          id: 18,
+          installmentPlanId: 2,
+          paidInstallmentCount: 1,
+          nextDueAmount: '0.00',
+          status: 'waive_off',
+        );
 
         expect(pendingZeroPaid.isOngoing, isFalse);
         expect(pendingEvenWithCount.isOngoing, isFalse);
@@ -282,6 +296,8 @@ void main() {
         expect(waivedPlan.isOngoing, isFalse);
         expect(mixedCaseActive.isOngoing, isTrue);
         expect(mixedCasePaid.isOngoing, isFalse);
+        expect(textPending.isOngoing, isFalse);
+        expect(textWaived.isOngoing, isFalse);
       },
     );
   });
