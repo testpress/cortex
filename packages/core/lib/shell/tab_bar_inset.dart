@@ -5,17 +5,21 @@ class TabBarInset extends InheritedWidget {
   const TabBarInset({
     super.key,
     required this.systemBottom,
+    required this.injectedBottom,
     required super.child,
   });
 
   final double systemBottom;
+  final double injectedBottom;
 
   static MediaQueryData systemMediaQuery(
     BuildContext context,
     MediaQueryData mediaQuery,
   ) {
     final inset = context.dependOnInheritedWidgetOfExactType<TabBarInset>();
-    if (inset == null || mediaQuery.padding.bottom <= inset.systemBottom) {
+    // Only undo the exact scroll clearance inserted by the owning AppShell.
+    // A nested MediaQuery may intentionally provide a different bottom inset.
+    if (inset == null || mediaQuery.padding.bottom != inset.injectedBottom) {
       return mediaQuery;
     }
 
@@ -34,5 +38,6 @@ class TabBarInset extends InheritedWidget {
 
   @override
   bool updateShouldNotify(TabBarInset oldWidget) =>
-      systemBottom != oldWidget.systemBottom;
+      systemBottom != oldWidget.systemBottom ||
+      injectedBottom != oldWidget.injectedBottom;
 }

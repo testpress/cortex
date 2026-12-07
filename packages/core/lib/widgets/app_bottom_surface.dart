@@ -54,23 +54,27 @@ class AppBottomSurface extends StatelessWidget {
     final decoration = _edgeDecoration;
     final mediaQuery = MediaQuery.of(context);
     final systemMedia = TabBarInset.systemMediaQuery(context, mediaQuery);
+    final keyboardInset = avoidKeyboard ? systemMedia.viewInsets.bottom : 0.0;
+    final surfaceMedia = keyboardInset > 0 && systemMedia.padding.bottom > 0
+        ? systemMedia.copyWith(padding: systemMedia.padding.copyWith(bottom: 0))
+        : systemMedia;
     final content = SafeArea(
       top: false,
       minimum: EdgeInsets.only(
-        bottom: _usesMinimumGap ? _bottomGap(context, systemMedia) : 0,
+        bottom: _usesMinimumGap ? _bottomGap(context, surfaceMedia) : 0,
       ),
       child: child,
     );
-    final safeContent = identical(mediaQuery, systemMedia)
+    final safeContent = identical(mediaQuery, surfaceMedia)
         ? content
-        : MediaQuery(data: systemMedia, child: content);
+        : MediaQuery(data: surfaceMedia, child: content);
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
         horizontalMargin,
         0,
         horizontalMargin,
-        avoidKeyboard ? systemMedia.viewInsets.bottom : 0,
+        keyboardInset,
       ),
       child: decoration == null
           ? safeContent

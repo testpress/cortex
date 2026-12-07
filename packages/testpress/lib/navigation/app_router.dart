@@ -136,6 +136,7 @@ class _AppShellBuilder extends ConsumerWidget {
         return Stack(
           children: [
             AppShell(
+              bottomNavigationBarHandlesSafeArea: true,
               bottomNavigationBar: AppTabBar(
                 items: items,
                 activeItemId: activeTabId,

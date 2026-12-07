@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:core/core.dart';
+import 'package:core/shell/tab_bar_inset.dart';
 
 void main() {
   Widget wrap(Widget child, {bool disableAnimations = false}) {
@@ -60,10 +61,13 @@ void main() {
                 viewPadding: systemPadding,
               ),
               child: AppShell(
-                bottomNavigationBar: AppTabBar(
-                  items: testItems,
-                  activeItemId: '1',
-                  onTabChange: (_) {},
+                bottomNavigationBarHandlesSafeArea: true,
+                bottomNavigationBar: KeyedSubtree(
+                  child: AppTabBar(
+                    items: testItems,
+                    activeItemId: '1',
+                    onTabChange: (_) {},
+                  ),
                 ),
                 child: Builder(
                   builder: (context) {
@@ -99,6 +103,56 @@ void main() {
         );
       });
     }
+
+    testWidgets('restores only the bottom padding injected by AppShell', (
+      tester,
+    ) async {
+      late double restoredBottom;
+      late double nestedBottom;
+      await tester.pumpWidget(
+        wrap(
+          TabBarInset(
+            systemBottom: 34,
+            injectedBottom: 114,
+            child: Column(
+              children: [
+                MediaQuery(
+                  data: const MediaQueryData(
+                    padding: EdgeInsets.only(bottom: 114),
+                  ),
+                  child: Builder(
+                    builder: (context) {
+                      restoredBottom = TabBarInset.systemMediaQuery(
+                        context,
+                        MediaQuery.of(context),
+                      ).padding.bottom;
+                      return const SizedBox.shrink();
+                    },
+                  ),
+                ),
+                MediaQuery(
+                  data: const MediaQueryData(
+                    padding: EdgeInsets.only(bottom: 130),
+                  ),
+                  child: Builder(
+                    builder: (context) {
+                      nestedBottom = TabBarInset.systemMediaQuery(
+                        context,
+                        MediaQuery.of(context),
+                      ).padding.bottom;
+                      return const SizedBox.shrink();
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(restoredBottom, 34);
+      expect(nestedBottom, 130);
+    });
 
     testWidgets(
       'animations collapse to Duration.zero when disableAnimations is true',
@@ -292,5 +346,37 @@ void main() {
         expect(tester.getBottomLeft(find.byKey(content)).dy, edge - offset);
       });
     }
+
+    testWidgets('keyboard clearance does not retain a stale system inset', (
+      tester,
+    ) async {
+      const keyboardHeight = 280.0;
+      const systemInset = 34.0;
+      await tester.pumpWidget(
+        wrap(
+          const MediaQuery(
+            data: MediaQueryData(
+              padding: EdgeInsets.only(bottom: systemInset),
+              viewPadding: EdgeInsets.only(bottom: systemInset),
+              viewInsets: EdgeInsets.only(bottom: keyboardHeight),
+            ),
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: AppBottomSurface.footer(
+                avoidKeyboard: true,
+                child: controls,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final edge = tester.getBottomLeft(find.byType(Align)).dy;
+      final gap = DesignConfig.defaults().spacing.md;
+      expect(
+        tester.getBottomLeft(find.byKey(content)).dy,
+        edge - keyboardHeight - gap,
+      );
+    });
   });
 }

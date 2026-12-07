@@ -14,6 +14,7 @@ class AppShell extends StatelessWidget {
     required this.child,
     this.backgroundColor,
     this.bottomNavigationBar,
+    this.bottomNavigationBarHandlesSafeArea = false,
     this.navigationRail,
     this.drawer,
     this.bottomSheet,
@@ -23,6 +24,9 @@ class AppShell extends StatelessWidget {
   final Widget child;
   final Color? backgroundColor;
   final Widget? bottomNavigationBar;
+
+  /// Whether the navigation widget handles its own bottom system inset.
+  final bool bottomNavigationBarHandlesSafeArea;
   final Widget? navigationRail;
   final Widget? drawer;
   final Widget? bottomSheet;
@@ -44,10 +48,10 @@ class AppShell extends StatelessWidget {
         final isLandscape = constraints.maxWidth > constraints.maxHeight;
         final mediaQuery = MediaQuery.of(context);
         final systemBottom = mediaQuery.padding.bottom;
-        final tabBarHandlesSafeArea = bottomNavigationBar is AppTabBar;
-        final navigationBottomGap = tabBarHandlesSafeArea
+        final navigationBottomGap = bottomNavigationBarHandlesSafeArea
             ? AppBottomSurface.floatingBottomGap(context)
             : systemBottom + design.spacing.md;
+        final contentBottom = AppTabBar.height + navigationBottomGap;
 
         final body = PhysicalModel(
           color: backgroundColor ?? design.colors.surface,
@@ -76,12 +80,11 @@ class AppShell extends StatelessWidget {
                         child: bottomNavigationBar != null
                             ? TabBarInset(
                                 systemBottom: systemBottom,
+                                injectedBottom: contentBottom,
                                 child: MediaQuery(
                                   data: mediaQuery.copyWith(
                                     padding: mediaQuery.padding.copyWith(
-                                      bottom:
-                                          AppTabBar.height +
-                                          navigationBottomGap,
+                                      bottom: contentBottom,
                                     ),
                                   ),
                                   child: child,
@@ -93,7 +96,7 @@ class AppShell extends StatelessWidget {
                     if (bottomNavigationBar != null)
                       Align(
                         alignment: Alignment.bottomCenter,
-                        child: tabBarHandlesSafeArea
+                        child: bottomNavigationBarHandlesSafeArea
                             ? bottomNavigationBar
                             : SafeArea(top: false, child: bottomNavigationBar),
                       ),
