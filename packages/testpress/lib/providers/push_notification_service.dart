@@ -54,6 +54,8 @@ Future<void> initializeFirebaseMessaging() async {
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   try {
+    await Firebase.initializeApp();
+
     // The OS already handles background pushes with a notification block.
     if (message.notification != null) return;
 
@@ -85,6 +87,8 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     );
     await _createNotificationChannels(localNotifications);
 
+    // The user may have turned this category off during the image download
+    // or notification setup.
     if (preference != null &&
         !(await NotificationPreferencesState.loadFromDisk()).isEnabled(
           preference,

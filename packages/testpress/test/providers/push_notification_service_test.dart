@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:io';
+// ignore: depend_on_referenced_packages
+import 'package:firebase_core_platform_interface/test.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -270,6 +272,8 @@ void main() {
   });
 
   group('background notification delivery', () {
+    setUpAll(setupFirebaseCoreMocks);
+
     const channel = MethodChannel('dexterous.com/flutter/local_notifications');
     late List<MethodCall> calls;
 

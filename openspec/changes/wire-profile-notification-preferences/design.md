@@ -7,6 +7,8 @@ The app already loads SharedPreferences before the root ProviderScope. The Fireb
 - Persist each category under its own device-local key in the existing preference store. Serialize switch writes and publish the committed value to Riverpod. Load the same keys in the background handler after reloading the preferences cache.
 - Use one category policy for both handlers. Explicit metadata takes precedence. The legacy Testpress post and content routes remain supported. A custom notification with `html_body` is an announcement even when its destination is arbitrary. The backend's default reminder title and known content URL identify legacy live reminders. Ambiguous or customized events need explicit sender metadata.
 - Keep classification independent of tap routing and Android channel selection. The same deep link can serve several categories.
+- Preserve Firebase initialization in the background handler before applying the notification preferences.
+- Check the background preference before downloading the optional image and again just before display so a switch change during setup takes effect.
 - Keep the approved Profile screen layout and switch interactions. This change wires its existing state provider.
 
 ## Risks / Trade-offs
