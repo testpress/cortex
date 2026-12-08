@@ -23,6 +23,7 @@ import 'auth_provider_test.mocks.dart';
 class _FakeSentryService extends Fake implements SentryService {
   final List<Object> capturedExceptions = [];
   final List<dynamic> capturedStackTraces = [];
+  final List<Map<String, String>?> capturedTags = [];
 
   @override
   Future<void> captureException(
@@ -35,6 +36,7 @@ class _FakeSentryService extends Fake implements SentryService {
   }) async {
     capturedExceptions.add(exception as Object);
     capturedStackTraces.add(stackTrace);
+    capturedTags.add(tags);
   }
 }
 
@@ -374,6 +376,7 @@ void main() {
         verify(mockUserRepo.refreshProfile()).called(1);
         expect(fakeSentry.capturedExceptions, [error]);
         expect(fakeSentry.capturedStackTraces.single, isNotNull);
+        expect(fakeSentry.capturedTags.single, {'feature': 'profile_refresh'});
         expect(scopedContainer.read(parallelLoginRequiredProvider), isNull);
         expect(scopedContainer.read(authProvider).value, isTrue);
       },

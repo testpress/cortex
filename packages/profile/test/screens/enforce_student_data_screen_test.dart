@@ -161,6 +161,7 @@ class _FakeUserRepository extends Fake implements UserRepository {
 class _FakeSentryService extends Fake implements SentryService {
   final List<Object> capturedExceptions = [];
   final List<dynamic> capturedStackTraces = [];
+  final List<Map<String, String>?> capturedTags = [];
 
   @override
   Future<void> captureException(
@@ -173,6 +174,7 @@ class _FakeSentryService extends Fake implements SentryService {
   }) async {
     capturedExceptions.add(exception as Object);
     capturedStackTraces.add(stackTrace);
+    capturedTags.add(tags);
   }
 }
 
@@ -339,6 +341,7 @@ void main() {
         expect(fakeUserRepo.refreshCallCount, 1);
         expect(fakeSentry.capturedExceptions, [error]);
         expect(fakeSentry.capturedStackTraces.single, isNotNull);
+        expect(fakeSentry.capturedTags.single, {'feature': 'profile_refresh'});
         expect(onCompletedCalled, isTrue);
         expect(container.read(enforceStudentDataRequiredProvider), isFalse);
       },
