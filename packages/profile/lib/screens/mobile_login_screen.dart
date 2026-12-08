@@ -17,7 +17,31 @@ class _MobileLoginScreenState extends ConsumerState<MobileLoginScreen> {
   final _countryCodeController = TextEditingController(text: '+91');
 
   bool _isBusy = false;
+  bool _hasRequestedHint = false;
   String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _requestPhoneNumberHint(),
+    );
+  }
+
+  Future<void> _requestPhoneNumberHint() async {
+    if (_hasRequestedHint || !mounted) return;
+    _hasRequestedHint = true;
+
+    final result = await ref
+        .read(phoneNumberHintServiceProvider)
+        .requestPhoneNumberHint();
+    if (!mounted || result == null || _phoneController.text.isNotEmpty) return;
+
+    if (result.countryCode != null && result.countryCode!.isNotEmpty) {
+      _countryCodeController.text = result.countryCode!;
+    }
+    _phoneController.text = result.nationalNumber;
+  }
 
   @override
   void dispose() {
@@ -119,6 +143,9 @@ class _MobileLoginScreenState extends ConsumerState<MobileLoginScreen> {
                                     hintText: l10n.loginPhoneNumberHint,
                                     controller: _phoneController,
                                     keyboardType: TextInputType.phone,
+                                    autofillHints: const [
+                                      AutofillHints.telephoneNumberNational,
+                                    ],
                                     textStyle: design.typography.labelBold,
                                     textInputAction: TextInputAction.done,
                                     onSubmitted: (_) => _handleContinueToOtp(),
