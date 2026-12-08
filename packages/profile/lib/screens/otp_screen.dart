@@ -25,6 +25,8 @@ class OtpScreen extends ConsumerStatefulWidget {
 }
 
 class _OtpScreenState extends ConsumerState<OtpScreen> {
+  static const int _otpLength = 4;
+
   final _otpController = TextEditingController();
   bool _isBusy = false;
   String? _errorMessage;
@@ -32,22 +34,29 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
 
   Timer? _timer;
   int _timerSeconds = 30;
-  OtpAutoReadService? _otpAutoReadService;
+  late final OtpAutoReadService _otpAutoReadService;
+  int _listenToken = 0;
 
   @override
   void initState() {
     super.initState();
+    _otpAutoReadService = ref.read(otpAutoReadServiceProvider);
     _startTimer();
     WidgetsBinding.instance.addPostFrameCallback((_) => _listenForOtp());
   }
 
   Future<void> _listenForOtp() async {
     if (!mounted) return;
-    _otpAutoReadService ??= ref.read(otpAutoReadServiceProvider);
-    final code = await _otpAutoReadService!.listenForOtp(length: 4);
+    final token = ++_listenToken;
+    if (token > 1) {
+      await _otpAutoReadService.disposeListener();
+      if (!mounted || token != _listenToken) return;
+    }
+    final code = await _otpAutoReadService.listenForOtp(length: _otpLength);
     if (!mounted ||
+        token != _listenToken ||
         code == null ||
-        _otpController.text.length >= 4 ||
+        _otpController.text.length >= _otpLength ||
         _isBusy) {
       return;
     }
@@ -73,7 +82,10 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   @override
   void dispose() {
     _timer?.cancel();
-    unawaited(_otpAutoReadService?.disposeListener());
+    if (_listenToken > 0) {
+      _listenToken++;
+      unawaited(_otpAutoReadService.disposeListener());
+    }
     _otpController.dispose();
     super.dispose();
   }
@@ -141,7 +153,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                             label: l10n.loginOtpCodeLabel,
                             child: AppOtpInput(
                               controller: _otpController,
-                              length: 4,
+                              length: _otpLength,
                               autofillHints: const [AutofillHints.oneTimeCode],
                               onCompleted: (_) => _handleVerifyOtp(),
                             ),
@@ -331,7 +343,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     final l10n = L10n.of(context);
     final otp = _otpController.text.trim();
 
-    if (otp.isEmpty || otp.length < 4) {
+    if (otp.isEmpty || otp.length < _otpLength) {
       setState(() {
         _errorMessage = l10n.loginOtpError;
       });
