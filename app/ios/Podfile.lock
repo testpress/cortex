@@ -140,6 +140,9 @@ PODS:
   - GTMSessionFetcher/Core (3.5.0)
   - GTMSessionFetcher/Full (3.5.0):
     - GTMSessionFetcher/Core
+  - image_cropper (0.0.4):
+    - Flutter
+    - TOCropViewController (~> 2.7.4)
   - image_picker_ios (0.0.1):
     - Flutter
   - in_app_purchase_storekit (0.0.1):
@@ -274,6 +277,7 @@ PODS:
     - TinyCSV (~> 1.0.0)
   - SwiftyGif (5.4.5)
   - TinyCSV (1.0.1)
+  - TOCropViewController (2.7.4)
   - tpstreams_player_sdk (0.0.2):
     - Flutter
     - TPStreamsSDK (= 1.2.42)
@@ -303,6 +307,7 @@ DEPENDENCIES:
   - flutter_secure_storage (from `.symlinks/plugins/flutter_secure_storage/ios`)
   - fluttertoast (from `.symlinks/plugins/fluttertoast/ios`)
   - google_sign_in_ios (from `.symlinks/plugins/google_sign_in_ios/darwin`)
+  - image_cropper (from `.symlinks/plugins/image_cropper/ios`)
   - image_picker_ios (from `.symlinks/plugins/image_picker_ios/ios`)
   - in_app_purchase_storekit (from `.symlinks/plugins/in_app_purchase_storekit/darwin`)
   - no_screenshot (from `.symlinks/plugins/no_screenshot/ios`)
@@ -370,6 +375,7 @@ SPEC REPOS:
     - SwiftSubtitles
     - SwiftyGif
     - TinyCSV
+    - TOCropViewController
     - TPStreamsSDK
 
 EXTERNAL SOURCES:
@@ -397,6 +403,8 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/fluttertoast/ios"
   google_sign_in_ios:
     :path: ".symlinks/plugins/google_sign_in_ios/darwin"
+  image_cropper:
+    :path: ".symlinks/plugins/image_cropper/ios"
   image_picker_ios:
     :path: ".symlinks/plugins/image_picker_ios/ios"
   in_app_purchase_storekit:
@@ -434,7 +442,7 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   Alamofire: f36a35757af4587d8e4f4bfa223ad10be2422b8c
-  AppAuth: d4f13a8fe0baf391b2108511793e4b479691fb73
+  AppAuth: 58e37c546bb9bf2073c1392ccba8cef35ff283cb
   AppCheckCore: be8fce5469f68d7f6a29aa94b25f097409ff7fdc
   background_downloader: 50e91d979067b82081aba359d7d916b3ba5fadad
   connectivity_plus: cb623214f4e1f6ef8fe7403d580fdad517d2f7dd
@@ -457,10 +465,11 @@ SPEC CHECKSUMS:
   fluttertoast: fe6790210fdba20801685be946e3a2124b72eef5
   google_sign_in_ios: b48bb9af78576358a168361173155596c845f0b9
   GoogleDataTransport: a24e58982ab3ba2f64d79613e027fe7f57e88539
-  GoogleSignIn: ce8c89bb9b37fb624b92e7514cc67335d1e277e4
+  GoogleSignIn: e6b83a7093495f8ba4b7547460485f1e308c8df5
   GoogleUtilities: 4e0c2ad9fa0d0d18b5c4df8bf57b461cba35b0bb
-  GTMAppAuth: f69bd07d68cd3b766125f7e072c45d7340dea0de
+  GTMAppAuth: 4a3fbbb34098b327feaa51cfbf98b0b12f6892e7
   GTMSessionFetcher: 5aea5ba6bd522a239e236100971f10cb71b96ab6
+  image_cropper: c4326ea50132b1e1564499e5d32a84f01fb03537
   image_picker_ios: e0ece4aa2a75771a7de3fa735d26d90817041326
   in_app_purchase_storekit: 22cca7d08eebca9babdf4d07d0baccb73325d3c8
   M3U8Kit: 5a0adeab31b42d24ec76c0620971eac130903984
@@ -506,11 +515,12 @@ SPEC CHECKSUMS:
   SwiftSubtitles: db6159ae70a180a1cfa22dd4eb845e25c000b271
   SwiftyGif: 706c60cf65fa2bc5ee0313beece843c8eb8194d4
   TinyCSV: f6124d52f5cdc61cdda211b7578884185206e80e
+  TOCropViewController: 80b8985ad794298fb69d3341de183f33d1853654
   tpstreams_player_sdk: 9544e6c4a5416f1acd4e505dcc04f3de45b4a208
   TPStreamsSDK: ce2c8c98efd7f3c3c3014c110ddac98b91899a9f
   url_launcher_ios: 7a95fa5b60cc718a708b8f2966718e93db0cef1b
   webview_flutter_wkwebview: 8ebf4fded22593026f7dbff1fbff31ea98573c8d
 
-PODFILE CHECKSUM: 61169247eb07ad7052caf5040c02e79988cf60b8
+PODFILE CHECKSUM: 5e5d8f38ef328a6176eaabcb8135802ae380ba7d
 
 COCOAPODS: 1.17.0
