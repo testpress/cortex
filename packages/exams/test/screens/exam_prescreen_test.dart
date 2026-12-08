@@ -4,21 +4,36 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
+import 'package:courses/courses.dart';
+import 'package:exams/repositories/exam_repository.dart';
 import 'package:exams/screens/exam_prescreen.dart';
 import 'package:exams/widgets/exam_prescreen_bottom_bar.dart';
 import 'package:exams/widgets/exam_prescreen_action_button.dart';
 import 'package:exams/widgets/offline_exam_action_button.dart';
 
+class _IdleExamAttempt extends ExamAttempt {
+  @override
+  ExamAttemptState build() => const ExamAttemptState();
+}
+
 void main() {
   Widget buildAppWith(
     Widget child, {
     OfflineExamDownloadsTableData? offlineDownload,
+    LessonDto? lesson,
+    List<AttemptDto> attempts = const [],
   }) {
     return ProviderScope(
       overrides: [
         examAttemptsProvider(
           ApiEndpoints.lessonAttempts('1'),
-        ).overrideWith((r) async => []),
+        ).overrideWith((r) async => attempts),
+        if (lesson != null) ...[
+          lessonDetailProvider(
+            lesson.id,
+          ).overrideWith((r) => Stream.value(lesson)),
+          examAttemptProvider.overrideWith(_IdleExamAttempt.new),
+        ],
         offlineExamDownloadProvider(
           '1',
         ).overrideWith((r) => Stream.value(offlineDownload)),
@@ -34,6 +49,69 @@ void main() {
       ),
     );
   }
+
+  testWidgets('attempt history scrolls right up to the fixed actions', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(393, 760);
+    tester.view.padding = const FakeViewPadding(bottom: 48);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetPadding);
+
+    const lesson = LessonDto(
+      id: '1',
+      chapterId: '1',
+      title: 'Practice exam',
+      type: LessonType.test,
+      progressStatus: LessonProgressStatus.completed,
+      duration: '',
+      orderIndex: 1,
+      isLocked: false,
+      isDetailFetched: true,
+      exam: ExamDto(
+        id: '1',
+        title: 'Practice exam',
+        duration: '01:00:00',
+        questionCount: 2,
+        attemptsUrl: '',
+        allowRetake: true,
+        pausedAttemptsCount: 0,
+      ),
+    );
+
+    await tester.pumpWidget(
+      buildAppWith(
+        ExamPrescreen(
+          testId: lesson.id,
+          lesson: lesson,
+          onClose: () {},
+          onStartAttempt:
+              (mode, {isOffline = false, isPartial = false}) async {},
+        ),
+        lesson: lesson,
+        attempts: List.filled(8, const AttemptDto(state: 'Completed')),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final historyScroll = find.byType(SingleChildScrollView);
+    final footer = find.byType(ExamPrescreenBottomBar);
+    final footerRect = tester.getRect(footer);
+    expect(tester.getRect(historyScroll).bottom, footerRect.top);
+    expect(footerRect.bottom, 760 - 48);
+    expect(find.text('Download Exam (Offline)').hitTestable(), findsOneWidget);
+
+    final lastReview = find.text('Review').last;
+    expect(lastReview.hitTestable(), findsNothing);
+    await tester.drag(historyScroll, const Offset(0, -700));
+    await tester.pumpAndSettle();
+
+    expect(lastReview.hitTestable(), findsOneWidget);
+    expect(tester.getBottomLeft(lastReview).dy, lessThan(footerRect.top));
+    expect(tester.getRect(footer), footerRect);
+  });
 
   testWidgets('renders ContentNoticeView when lesson is scheduled', (
     WidgetTester tester,

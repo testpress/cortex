@@ -259,12 +259,13 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
                 ),
           child: SafeArea(
             top: false,
+            bottom: hideBottomBar,
             child: SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(
                 design.spacing.lg,
                 design.spacing.md,
                 design.spacing.lg,
-                design.spacing.xxl,
+                hideBottomBar ? design.spacing.md : 0,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -282,7 +283,6 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
                     isMetadataLoading: isMetadataLoading,
                     isOfflineOnly: widget.isOfflineOnly,
                   ),
-                  SizedBox(height: design.spacing.lg),
                 ],
               ),
             ),
