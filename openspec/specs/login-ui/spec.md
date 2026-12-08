@@ -2,9 +2,7 @@
 
 ## Purpose
 Define requirements for the login user interface, supporting password and OTP authentication modes with interactive feedback and localization.
-
 ## Requirements
-
 ### Requirement: Login screen architectural location
 The Login Screen SHALL be implemented within the `profile` package as part of the unified user identity and session management domain.
 
@@ -172,3 +170,12 @@ The OTP verification screen SHALL expose resend actions according to the current
 - **WHEN** either channel-specific resend action is available
 - **THEN** both actions SHALL respect the existing resend countdown and busy state
 - **AND** successful resend feedback SHALL identify the selected delivery channel
+
+### Requirement: Mobile login phone number hint and autofill
+`MobileLoginScreen` SHALL automatically offer device phone number selection on Android via `PhoneNumberHintService` and configure `autofillHints` on the phone number input field for OS keyboard suggestions.
+
+#### Scenario: Pre-filling mobile login fields from phone hint
+- **WHEN** the user opens `MobileLoginScreen` on Android and selects a phone number from the system hint dialog
+- **THEN** the country code and phone number controllers SHALL be updated before the user taps Continue
+- **AND** tapping Continue SHALL proceed with the pre-filled values
+
