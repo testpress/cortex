@@ -23,15 +23,28 @@ final downloadNotificationRouterProvider = Provider<void>((ref) {
     router.push('/downloads?tab=attachments');
   }
 
-  final sub = downloadsService.notificationTaps.listen((_) {
-    navigateToDownloads();
+  final sub = downloadsService.notificationTaps.listen((type) {
+    final state = ref.read(bootstrapProvider);
+    if (state == BootstrapState.authenticated) {
+      navigateToDownloads();
+      return;
+    }
+    if (state == BootstrapState.loading) {
+      downloadsService.bufferNotificationTap(type);
+      return;
+    }
+    downloadsService.clearPendingNotificationTap();
   });
 
-  // Flush any cold-start notification tap once bootstrap reaches authenticated.
+  // Flush any cold-start notification tap once bootstrap reaches authenticated,
+  // or discard it once bootstrap settles to a non-authenticated state.
   ref.listen<BootstrapState>(bootstrapProvider, (_, next) {
-    if (next == BootstrapState.authenticated &&
-        downloadsService.consumePendingNotificationTap() != null) {
-      navigateToDownloads();
+    if (next == BootstrapState.authenticated) {
+      if (downloadsService.consumePendingNotificationTap() != null) {
+        navigateToDownloads();
+      }
+    } else if (next != BootstrapState.loading) {
+      downloadsService.clearPendingNotificationTap();
     }
   });
 

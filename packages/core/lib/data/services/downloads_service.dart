@@ -40,6 +40,12 @@ class DownloadsService {
     _pdfDownloader = PdfDownloader(_fileDownloader, attachmentUpdates);
   }
 
+  /// Buffers a notification tap so it can be replayed once the app is ready
+  /// (e.g., after authentication completes on cold start).
+  void bufferNotificationTap(bg.NotificationType notificationType) {
+    _pendingNotificationTap = notificationType;
+  }
+
   /// Returns and clears any buffered notification tap received before a
   /// listener subscribed (e.g., on cold-start launch from a notification).
   bg.NotificationType? consumePendingNotificationTap() {
@@ -61,7 +67,7 @@ class DownloadsService {
   ) {
     if (_notificationTapController.isClosed) return;
     if (!_notificationTapController.hasListener) {
-      _pendingNotificationTap = notificationType;
+      bufferNotificationTap(notificationType);
       return;
     }
     _notificationTapController.add(notificationType);

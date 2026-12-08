@@ -77,7 +77,15 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
         children: [
           AppHeader(
             title: l10n.downloadsTitle,
-            leading: AppBackButton(onTap: () => context.pop()),
+            leading: AppBackButton(
+              onTap: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/home');
+                }
+              },
+            ),
           ),
           _DownloadsTabBar(
             activeTab: _activeTab,

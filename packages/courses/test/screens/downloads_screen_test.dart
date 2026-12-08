@@ -96,5 +96,56 @@ void main() {
       expect(find.text('Sample Attachment PDF'), findsOneWidget);
       expect(find.text('Sample Video'), findsNothing);
     });
+
+    testWidgets('back button navigates to /home when there is nothing to pop', (
+      tester,
+    ) async {
+      final router = GoRouter(
+        initialLocation: '/downloads',
+        routes: [
+          GoRoute(
+            path: '/home',
+            builder: (_, __) => const SizedBox(key: Key('home')),
+          ),
+          GoRoute(
+            path: '/downloads',
+            builder: (_, __) => const DownloadsScreen(),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            downloadsRepositoryProvider.overrideWith(
+              (ref) async => _FakeDownloadsRepository(sampleItems),
+            ),
+          ],
+          child: DesignProvider(
+            config: DesignConfig.defaults(),
+            child: LocalizationProvider(
+              child: Builder(
+                builder: (context) {
+                  final locale = LocalizationProvider.of(context).locale;
+                  return WidgetsApp.router(
+                    color: const Color(0xFFFFFFFF),
+                    locale: locale,
+                    localizationsDelegates: LocalizationProvider.delegates,
+                    routerConfig: router,
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(AppBackButton));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('home')), findsOneWidget);
+    });
   });
 }
