@@ -74,15 +74,21 @@ class LessonWebView extends StatefulWidget {
     return NavigationDecision.prevent;
   }
 
-  /// Formats raw HTML with responsive styling, design system colors, and typography.
+  /// Fixed light paper canvas colors so authored formatting, tables, schedules,
+  /// and inline dark text remain legible regardless of app theme.
+  static const Color _documentTextColor = Color(0xFF111827);
+  static const Color _documentCanvasColor = Color(0xFFFFFFFF);
+  static final String _documentLinkColor =
+      _colorToHexString(DesignColors.light().primary);
+
+  /// Formats raw HTML with responsive styling and typography.
   static String buildStyledHtml({
     required String? htmlContent,
     String? description,
-    required DesignColors colors,
   }) {
-    final textColor = _colorToHexString(colors.textPrimary);
-    final backgroundColor = _colorToHexString(colors.canvas);
-    final primaryColor = _colorToHexString(colors.primary);
+    final textColor = _colorToHexString(_documentTextColor);
+    final backgroundColor = _colorToHexString(_documentCanvasColor);
+    final primaryColor = _documentLinkColor;
 
     return '''
       <!DOCTYPE html>
@@ -172,9 +178,9 @@ class _LessonWebViewState extends State<LessonWebView> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final design = Design.of(context);
-    _controller.setBackgroundColor(design.colors.canvas);
-    _loadContent(); // Load or reload with correct theme colors
+    // Document/note canvas remains white across light and dark modes
+    _controller.setBackgroundColor(LessonWebView._documentCanvasColor);
+    _loadContent();
   }
 
   @override
@@ -219,13 +225,11 @@ class _LessonWebViewState extends State<LessonWebView> {
       return;
     }
 
-    final design = Design.of(context);
     // We use defaultBaseUrl to provide a valid HTTPS origin.
     // This fixes YouTube Error 153 where local file:// or null origins are blocked.
     final styledHtml = LessonWebView.buildStyledHtml(
       htmlContent: widget.htmlContent,
       description: widget.description,
-      colors: design.colors,
     );
 
     _controller.loadHtmlString(styledHtml,
