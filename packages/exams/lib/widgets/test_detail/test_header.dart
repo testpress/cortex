@@ -27,72 +27,62 @@ class TestHeader extends StatelessWidget {
         left: design.spacing.md,
         right: design.spacing.md,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              GestureDetector(
-                onTap: onExit,
-                child: Row(
-                  children: [
-                    Icon(
-                      LucideIcons.chevronLeft,
-                      color: design.colors.textPrimary,
-                      size: 20,
-                    ),
-                    SizedBox(width: design.spacing.xs),
-                    AppText.body(
-                      l10n.testExit,
-                      color: design.colors.textPrimary,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                  ],
+          GestureDetector(
+            onTap: onExit,
+            child: Row(
+              children: [
+                Icon(
+                  LucideIcons.chevronLeft,
+                  color: design.colors.textPrimary,
+                  size: 20,
                 ),
+                SizedBox(width: design.spacing.xs),
+                AppText.body(
+                  l10n.testExit,
+                  color: design.colors.textPrimary,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+          ),
+          if (!isQuizMode && exam.duration.isNotEmpty)
+            Container(
+              constraints: const BoxConstraints(minWidth: 72),
+              padding: EdgeInsets.symmetric(
+                horizontal: design.spacing.sm,
+                vertical: design.spacing.xs,
               ),
-              if (!isQuizMode && exam.duration.isNotEmpty)
-                Container(
-                  constraints: const BoxConstraints(minWidth: 72),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: design.spacing.sm,
-                    vertical: design.spacing.xs,
+              decoration: BoxDecoration(
+                color: design.isDark
+                    ? design.colors.surface
+                    : design.colors.surfaceVariant,
+                borderRadius: BorderRadius.circular(design.radius.xl),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    LucideIcons.clock,
+                    color: design.colors.accent3,
+                    size: 16,
                   ),
-                  decoration: BoxDecoration(
-                    color: design.isDark
-                        ? design.colors.surface
-                        : design.colors.surfaceVariant,
-                    borderRadius: BorderRadius.circular(design.radius.xl),
+                  SizedBox(width: design.spacing.xs),
+                  AppText.caption(
+                    timeFormatted,
+                    color: design.colors.textPrimary,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        LucideIcons.clock,
-                        color: design.colors.accent3,
-                        size: 16,
-                      ),
-                      SizedBox(width: design.spacing.xs),
-                      AppText.caption(
-                        timeFormatted,
-                        color: design.colors.textPrimary,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                          fontFeatures: [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-          SizedBox(height: design.spacing.lg),
-          AppText.headline(
-            '${l10n.filterTest}: ${exam.title}',
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
+                ],
+              ),
+            ),
         ],
       ),
     );
