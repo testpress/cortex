@@ -40,6 +40,13 @@ class _EnforceStudentDataScreenState
         return;
       }
 
+      try {
+        final userRepo = await ref.read(userRepositoryProvider.future);
+        await userRepo.refreshProfile();
+      } catch (e, stack) {
+        ref.read(sentryServiceProvider).captureException(e, stackTrace: stack);
+      }
+
       ref.read(enforceStudentDataRequiredProvider.notifier).state = false;
       ref.invalidate(studentDataCollectedProvider);
 

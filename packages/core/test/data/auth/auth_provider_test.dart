@@ -20,16 +20,38 @@ import 'package:core/data/providers/user_provider.dart';
 ])
 import 'auth_provider_test.mocks.dart';
 
+class _FakeSentryService extends Fake implements SentryService {
+  final List<Object> capturedExceptions = [];
+  final List<dynamic> capturedStackTraces = [];
+
+  @override
+  Future<void> captureException(
+    dynamic exception, {
+    dynamic stackTrace,
+    AppErrorLevel? level,
+    Map<String, String>? tags,
+    Map<String, dynamic>? contexts,
+    bool bypassFilter = false,
+  }) async {
+    capturedExceptions.add(exception as Object);
+    capturedStackTraces.add(stackTrace);
+  }
+}
+
 void main() {
   late ProviderContainer container;
   late MockAuthRepository mockRepository;
   late MockAppResetUseCase mockResetUseCase;
   late MockUserRepository mockUserRepo;
+  late WebViewSessionService webViewSessionService;
 
   setUp(() {
     mockRepository = MockAuthRepository();
     mockResetUseCase = MockAppResetUseCase();
     mockUserRepo = MockUserRepository();
+    webViewSessionService = WebViewSessionService(
+      clearCookies: () async => false,
+    );
 
     when(mockResetUseCase.execute()).thenAnswer((_) async {});
     when(mockUserRepo.clearCurrentUser()).thenAnswer((_) async {});
@@ -39,6 +61,7 @@ void main() {
         authRepositoryProvider.overrideWithValue(mockRepository),
         appResetUseCaseProvider.overrideWith((ref) => mockResetUseCase),
         userRepositoryProvider.overrideWith((ref) async => mockUserRepo),
+        webViewSessionServiceProvider.overrideWithValue(webViewSessionService),
       ],
     );
   });
@@ -108,6 +131,75 @@ void main() {
 
       // Assert
       expect(container.read(authProvider).value, isFalse);
+      verify(mockResetUseCase.execute()).called(1);
+      verify(mockRepository.logout()).called(1);
+    });
+
+    test(
+      'logout clears the WebView session before becoming unauthenticated',
+      () async {
+        when(mockRepository.isUserLoggedIn()).thenAnswer((_) async => true);
+        await container.read(authProvider.future);
+
+        final cleanupGate = Completer<void>();
+        webViewSessionService = WebViewSessionService(
+          clearCookies: () async {
+            await cleanupGate.future;
+            return true;
+          },
+        );
+        final scopedContainer = ProviderContainer(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(mockRepository),
+            appResetUseCaseProvider.overrideWith((ref) => mockResetUseCase),
+            userRepositoryProvider.overrideWith((ref) async => mockUserRepo),
+            webViewSessionServiceProvider.overrideWithValue(
+              webViewSessionService,
+            ),
+          ],
+        );
+        addTearDown(scopedContainer.dispose);
+        await scopedContainer.read(authProvider.future);
+
+        final logoutFuture = scopedContainer
+            .read(authProvider.notifier)
+            .logout();
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+
+        expect(scopedContainer.read(authProvider).value, isTrue);
+
+        cleanupGate.complete();
+        await logoutFuture;
+
+        expect(scopedContainer.read(authProvider).value, isFalse);
+      },
+    );
+
+    test('logout continues when WebView session cleanup fails', () async {
+      final error = StateError('Could not clear WebView cookies');
+      final fakeSentry = _FakeSentryService();
+      final failingSessionService = WebViewSessionService(
+        clearCookies: () async => throw error,
+      );
+      final scopedContainer = ProviderContainer(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(mockRepository),
+          appResetUseCaseProvider.overrideWith((ref) => mockResetUseCase),
+          userRepositoryProvider.overrideWith((ref) async => mockUserRepo),
+          webViewSessionServiceProvider.overrideWithValue(
+            failingSessionService,
+          ),
+          sentryServiceProvider.overrideWithValue(fakeSentry),
+        ],
+      );
+      addTearDown(scopedContainer.dispose);
+      when(mockRepository.isUserLoggedIn()).thenAnswer((_) async => true);
+      await scopedContainer.read(authProvider.future);
+
+      await scopedContainer.read(authProvider.notifier).logout();
+
+      expect(scopedContainer.read(authProvider).value, isFalse);
+      expect(fakeSentry.capturedExceptions, [error]);
       verify(mockResetUseCase.execute()).called(1);
       verify(mockRepository.logout()).called(1);
     });
@@ -206,6 +298,84 @@ void main() {
         await loginFuture;
         expect(loginCalled.isCompleted, isTrue);
         expect(container.read(authProvider).value, isTrue);
+      },
+    );
+
+    test(
+      'logoutOtherDevices refreshes user profile after verifyLogin succeeds',
+      () async {
+        // Arrange
+        final fakeSentry = _FakeSentryService();
+        final scopedContainer = ProviderContainer(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(mockRepository),
+            appResetUseCaseProvider.overrideWith((ref) => mockResetUseCase),
+            userRepositoryProvider.overrideWith((ref) async => mockUserRepo),
+            sentryServiceProvider.overrideWithValue(fakeSentry),
+          ],
+        );
+        addTearDown(scopedContainer.dispose);
+
+        when(mockRepository.isUserLoggedIn()).thenAnswer((_) async => true);
+        when(mockRepository.verifyLogin()).thenAnswer((_) async {});
+        when(mockRepository.logoutOtherDevices()).thenAnswer((_) async {});
+        when(
+          mockUserRepo.refreshProfile(),
+        ).thenAnswer((_) async => const UserDto(id: '1', name: 'Updated Name'));
+
+        await scopedContainer.read(authProvider.future);
+        scopedContainer.read(parallelLoginRequiredProvider.notifier).state =
+            'Parallel login limit reached';
+
+        // Act
+        await scopedContainer.read(authProvider.notifier).logoutOtherDevices();
+
+        // Assert
+        verifyInOrder([
+          mockRepository.logoutOtherDevices(),
+          mockRepository.verifyLogin(),
+          mockUserRepo.refreshProfile(),
+        ]);
+        expect(fakeSentry.capturedExceptions, isEmpty);
+        expect(scopedContainer.read(parallelLoginRequiredProvider), isNull);
+        expect(scopedContainer.read(authProvider).value, isTrue);
+      },
+    );
+
+    test(
+      'logoutOtherDevices reports to Sentry and completes when refreshProfile throws',
+      () async {
+        // Arrange
+        final fakeSentry = _FakeSentryService();
+        final scopedContainer = ProviderContainer(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(mockRepository),
+            appResetUseCaseProvider.overrideWith((ref) => mockResetUseCase),
+            userRepositoryProvider.overrideWith((ref) async => mockUserRepo),
+            sentryServiceProvider.overrideWithValue(fakeSentry),
+          ],
+        );
+        addTearDown(scopedContainer.dispose);
+
+        final error = Exception('Network error');
+        when(mockRepository.isUserLoggedIn()).thenAnswer((_) async => true);
+        when(mockRepository.verifyLogin()).thenAnswer((_) async {});
+        when(mockRepository.logoutOtherDevices()).thenAnswer((_) async {});
+        when(mockUserRepo.refreshProfile()).thenThrow(error);
+
+        await scopedContainer.read(authProvider.future);
+        scopedContainer.read(parallelLoginRequiredProvider.notifier).state =
+            'Parallel login limit reached';
+
+        // Act
+        await scopedContainer.read(authProvider.notifier).logoutOtherDevices();
+
+        // Assert
+        verify(mockUserRepo.refreshProfile()).called(1);
+        expect(fakeSentry.capturedExceptions, [error]);
+        expect(fakeSentry.capturedStackTraces.single, isNotNull);
+        expect(scopedContainer.read(parallelLoginRequiredProvider), isNull);
+        expect(scopedContainer.read(authProvider).value, isTrue);
       },
     );
   });
