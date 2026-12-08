@@ -118,23 +118,26 @@ class _AppOtpInputState extends State<AppOtpInput> {
           ),
           // Invisible TextField on top to reliably handle keyboard input
           Positioned.fill(
-            child: TextField(
-              controller: widget.controller,
-              focusNode: _focusNode,
-              keyboardType: TextInputType.number,
-              autofillHints: widget.autofillHints,
-              enabled: widget.enabled,
-              maxLength: widget.length,
-              onChanged: widget.onChanged,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              cursorColor: Colors.transparent,
-              enableInteractiveSelection: false,
-              style: const TextStyle(color: Colors.transparent, fontSize: 1),
-              decoration: const InputDecoration(
-                counterText: '',
-                border: InputBorder.none,
-                filled: false,
-                contentPadding: EdgeInsets.zero,
+            child: Material(
+              type: MaterialType.transparency,
+              child: TextField(
+                controller: widget.controller,
+                focusNode: _focusNode,
+                keyboardType: TextInputType.number,
+                autofillHints: widget.autofillHints,
+                enabled: widget.enabled,
+                maxLength: widget.length,
+                onChanged: widget.onChanged,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                cursorColor: Colors.transparent,
+                enableInteractiveSelection: false,
+                style: const TextStyle(color: Colors.transparent, fontSize: 1),
+                decoration: const InputDecoration(
+                  counterText: '',
+                  border: InputBorder.none,
+                  filled: false,
+                  contentPadding: EdgeInsets.zero,
+                ),
               ),
             ),
           ),

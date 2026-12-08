@@ -54,6 +54,8 @@
   "loginMobileLoginSubtitle": "Enter your phone number to proceed",
   "loginCountryCodeShortLabel": "Code",
   "loginContinue": "Continue",
+  "loginSendViaSms": "Send via SMS",
+  "loginSendViaWhatsApp": "Send via WhatsApp",
   "loginVerifyOtpTitle": "Verify OTP",
   "loginVerify": "Verify",
   "loginResendCodeIn": "Resend code in {time}",
@@ -102,6 +104,14 @@
   },
   "loginOtpVerifySubtitle": "Enter the 4 digit code sent to your {phone}",
   "@loginOtpVerifySubtitle": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "loginOtpVerifyWhatsAppSubtitle": "Enter the 4 digit code sent to your {phone} on WhatsApp",
+  "@loginOtpVerifyWhatsAppSubtitle": {
     "placeholders": {
       "phone": {
         "type": "String"

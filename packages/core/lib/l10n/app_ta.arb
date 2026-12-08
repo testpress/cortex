@@ -68,6 +68,8 @@
   "loginResend": "மீண்டும் அனுப்பு",
   "loginResendViaSms": "SMS மூலம் மீண்டும் அனுப்பு",
   "loginResendViaWhatsApp": "WhatsApp மூலம் மீண்டும் அனுப்பு",
+  "loginSendViaSms": "SMS மூலம் அனுப்பு",
+  "loginSendViaWhatsApp": "WhatsApp மூலம் அனுப்பு",
   "loginOtpError": "சரியான 4 இலக்க OTP ஐ உள்ளிடவும்",
   "loginResendSuccess": "குறியீடு வெற்றிகரமாக மீண்டும் அனுப்பப்பட்டது!",
   "loginResendSmsSuccess": "குறியீடு SMS மூலம் மீண்டும் அனுப்பப்பட்டது.",
@@ -102,6 +104,14 @@
   },
   "loginOtpVerifySubtitle": "உங்கள் {phone} க்கு அனுப்பப்பட்ட 4 இலக்க குறியீட்டை உள்ளிடவும்",
   "@loginOtpVerifySubtitle": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "loginOtpVerifyWhatsAppSubtitle": "உங்கள் {phone} க்கு WhatsApp மூலம் அனுப்பப்பட்ட 4 இலக்க குறியீட்டை உள்ளிடவும்",
+  "@loginOtpVerifyWhatsAppSubtitle": {
     "placeholders": {
       "phone": {
         "type": "String"

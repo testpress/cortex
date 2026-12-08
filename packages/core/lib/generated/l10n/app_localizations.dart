@@ -390,6 +390,18 @@ abstract class AppLocalizations {
   /// **'Continue'**
   String get loginContinue;
 
+  /// No description provided for @loginSendViaSms.
+  ///
+  /// In en, this message translates to:
+  /// **'Send via SMS'**
+  String get loginSendViaSms;
+
+  /// No description provided for @loginSendViaWhatsApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Send via WhatsApp'**
+  String get loginSendViaWhatsApp;
+
   /// No description provided for @loginVerifyOtpTitle.
   ///
   /// In en, this message translates to:
@@ -587,6 +599,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter the 4 digit code sent to your {phone}'**
   String loginOtpVerifySubtitle(String phone);
+
+  /// No description provided for @loginOtpVerifyWhatsAppSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 4 digit code sent to your {phone} on WhatsApp'**
+  String loginOtpVerifyWhatsAppSubtitle(String phone);
 
   /// A welcome message for the user
   ///
