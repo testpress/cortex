@@ -227,11 +227,9 @@ void main() {
 
   group('LessonWebView.buildStyledHtml', () {
     test('injects responsive CSS for table, iframe, and colors', () {
-      final colors = DesignColors.light();
       final html = LessonWebView.buildStyledHtml(
         htmlContent: '<table><tr><td>Item</td></tr></table>',
         description: 'Test description',
-        colors: colors,
       );
 
       expect(html, contains('table {'));
@@ -243,15 +241,11 @@ void main() {
       expect(html, contains('Test description'));
     });
 
-    test(
-        'preserves white paper canvas, dark text, and light link color in dark mode',
-        () {
-      final darkColors = DesignColors.dark();
+    test('preserves white paper canvas, dark text, and light link color', () {
       final lightPrimaryHex =
           '#${DesignColors.light().primary.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}';
       final html = LessonWebView.buildStyledHtml(
         htmlContent: '<p>Document text</p>',
-        colors: darkColors,
       );
 
       expect(html, contains('background-color: #ffffff;'));
