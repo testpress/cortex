@@ -2486,6 +2486,29 @@ class AppLocalizationsTa extends AppLocalizations {
   String get examPreviousAttempts => 'முந்தைய முயற்சிகள்';
 
   @override
+  String get examAttachFile => 'கோப்பைச் சேர்க்கவும்';
+
+  @override
+  String get examFilesOnlineModeOnly =>
+      'வழக்கமான ஆன்லைன் தேர்வுகளில் கோப்பு பதில்களைச் சமர்ப்பிக்கலாம்.';
+
+  @override
+  String get examFileSaveFailed =>
+      'கோப்பு பதிலைச் சேமிக்க முடியவில்லை. மீண்டும் முயலவும்.';
+
+  @override
+  String get examFileTooLarge =>
+      '50 MB அல்லது அதற்குக் குறைவான கோப்பைத் தேர்ந்தெடுக்கவும்.';
+
+  @override
+  String examFileAttachment(int number) {
+    return 'கோப்பு $number';
+  }
+
+  @override
+  String get examFilePreview => 'முன்னோட்டம்';
+
+  @override
   String get labelDate => 'தேதி';
 
   @override

@@ -610,13 +610,15 @@ class OnlineExamRepository implements ExamRepository {
         if (q.selectedOptionIds.isNotEmpty ||
             q.isMarked ||
             (q.shortText != null && q.shortText!.isNotEmpty) ||
-            (q.essayText != null && q.essayText!.isNotEmpty)) {
+            (q.essayText != null && q.essayText!.isNotEmpty) ||
+            q.files != null) {
           initialAnswers[q.id] = AnswerDto(
             questionId: q.id,
             selectedOptions: q.selectedOptionIds,
             isMarked: q.isMarked,
             shortText: q.shortText,
             essayText: q.essayText,
+            files: q.files,
           );
         }
       }
@@ -707,13 +709,15 @@ class OnlineExamRepository implements ExamRepository {
         if (q.selectedOptionIds.isNotEmpty ||
             q.isMarked ||
             (q.shortText != null && q.shortText!.isNotEmpty) ||
-            (q.essayText != null && q.essayText!.isNotEmpty)) {
+            (q.essayText != null && q.essayText!.isNotEmpty) ||
+            q.files != null) {
           initialAnswers[q.id] = AnswerDto(
             questionId: q.id,
             selectedOptions: q.selectedOptionIds,
             isMarked: q.isMarked,
             shortText: q.shortText,
             essayText: q.essayText,
+            files: q.files,
           );
         }
       }
@@ -912,7 +916,17 @@ class OnlineExamRepository implements ExamRepository {
 
       final currentAnswers = Map<String, AnswerDto>.from(_currentState.answers);
       for (final q in questions) {
-        if (q.selectedOptionIds.isNotEmpty) {
+        if (q.files != null) {
+          currentAnswers.putIfAbsent(
+            q.id,
+            () => AnswerDto(
+              questionId: q.id,
+              selectedOptions: const [],
+              isMarked: q.isMarked,
+              files: q.files,
+            ),
+          );
+        } else if (q.selectedOptionIds.isNotEmpty) {
           currentAnswers[q.id] = AnswerDto(
             questionId: q.id,
             selectedOptions: q.selectedOptionIds,
@@ -981,7 +995,20 @@ class OnlineExamRepository implements ExamRepository {
 
   @override
   Future<void> submitAnswer(String questionId, AnswerDto answer) async {
-    if (_currentState.attempt?.activeId == null) {
+    final attemptId = _currentState.attempt?.activeId;
+    if (attemptId == null) {
+      return;
+    }
+
+    if (answer.files != null) {
+      if (_currentState.status != ExamAttemptStatus.inProgress) {
+        throw StateError('This exam attempt is no longer in progress.');
+      }
+      await _dataSource.submitAnswer(attemptId.toString(), questionId, answer);
+      if (_currentState.attempt?.activeId == attemptId &&
+          _currentState.status == ExamAttemptStatus.inProgress) {
+        updateLocalAnswer(questionId, answer);
+      }
       return;
     }
 

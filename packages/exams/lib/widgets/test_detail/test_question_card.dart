@@ -33,6 +33,7 @@ class TestQuestionCard extends StatefulWidget {
   final int totalQuestions;
   final VoidCallback onPaletteTap;
   final VoidCallback? onClearResponse;
+  final Widget? fileAnswer;
 
   /// Called when the user selects an option or changes a text input.
   ///
@@ -59,6 +60,7 @@ class TestQuestionCard extends StatefulWidget {
     required this.onNext,
     required this.onOptionSelect,
     this.onClearResponse,
+    this.fileAnswer,
     this.isQuizMode = false,
     this.isQuizChecked = false,
     this.quizReview,
@@ -143,7 +145,12 @@ class _TestQuestionCardState extends State<TestQuestionCard> {
           Container(
             width: double.infinity,
             margin: EdgeInsets.all(design.spacing.md),
-            padding: EdgeInsets.all(design.spacing.md),
+            padding: EdgeInsets.symmetric(
+              horizontal: design.spacing.md,
+              vertical: widget.fileAnswer == null
+                  ? design.spacing.md
+                  : design.spacing.sm + design.spacing.xs,
+            ),
             decoration: BoxDecoration(
               color: design.colors.card,
               borderRadius: BorderRadius.circular(design.radius.md),
@@ -185,7 +192,9 @@ class _TestQuestionCardState extends State<TestQuestionCard> {
                 ],
 
                 // Options or input field.
-                if (isInputType)
+                if (widget.fileAnswer != null)
+                  widget.fileAnswer!
+                else if (isInputType)
                   _buildInputField(design, l10n, q, answer, correctIds)
                 else
                   _buildOptions(design, q, answer, correctIds),

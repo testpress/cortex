@@ -4475,6 +4475,42 @@ abstract class AppLocalizations {
   /// **'Previous Attempts'**
   String get examPreviousAttempts;
 
+  /// No description provided for @examAttachFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Add file'**
+  String get examAttachFile;
+
+  /// No description provided for @examFilesOnlineModeOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'File answers are available in regular online exams.'**
+  String get examFilesOnlineModeOnly;
+
+  /// No description provided for @examFileSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the file answer. Please try again.'**
+  String get examFileSaveFailed;
+
+  /// No description provided for @examFileTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file that is 50 MB or smaller.'**
+  String get examFileTooLarge;
+
+  /// No description provided for @examFileAttachment.
+  ///
+  /// In en, this message translates to:
+  /// **'File {number}'**
+  String examFileAttachment(int number);
+
+  /// No description provided for @examFilePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get examFilePreview;
+
   /// No description provided for @labelDate.
   ///
   /// In en, this message translates to:

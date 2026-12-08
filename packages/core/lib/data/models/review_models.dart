@@ -196,6 +196,7 @@ class ReviewItemDto {
   final int? correctPercentage;
   final String? shortText;
   final String? essayText;
+  final List<String> fileUrls;
   final ReviewQuestionDto question;
 
   const ReviewItemDto({
@@ -209,6 +210,7 @@ class ReviewItemDto {
     this.correctPercentage,
     this.shortText,
     this.essayText,
+    this.fileUrls = const [],
     required this.question,
   });
 
@@ -227,6 +229,11 @@ class ReviewItemDto {
       correctPercentage: (json['correct_percentage'] as num?)?.toInt(),
       shortText: json['short_text']?.toString(),
       essayText: json['essay_text']?.toString(),
+      fileUrls: [
+        for (final file in json['files'] as List<dynamic>? ?? const [])
+          if (file is Map)
+            if (file['url'] case final String url when url.isNotEmpty) url,
+      ],
       question: ReviewQuestionDto.fromJson(
         json['question'] as Map<String, dynamic>? ?? {},
       ),
@@ -245,6 +252,10 @@ class ReviewItemDto {
       'correct_percentage': correctPercentage,
       if (shortText != null) 'short_text': shortText,
       if (essayText != null) 'essay_text': essayText,
+      if (fileUrls.isNotEmpty)
+        'files': [
+          for (final url in fileUrls) {'url': url},
+        ],
       'question': question.toJson(),
     };
   }
@@ -283,6 +294,7 @@ class ReviewItemDto {
       result: result,
       shortText: shortText,
       essayText: essayText,
+      files: fileUrls.isEmpty ? null : fileUrls,
     );
   }
 }

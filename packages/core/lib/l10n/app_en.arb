@@ -1207,6 +1207,19 @@
   "retakeIncorrectExamOnline": "Retake Incorrect",
   "examMaxAttemptsReached": "You have reached the maximum attempts for this exam.",
   "examPreviousAttempts": "Previous Attempts",
+  "examAttachFile": "Add file",
+  "examFilesOnlineModeOnly": "File answers are available in regular online exams.",
+  "examFileSaveFailed": "Could not save the file answer. Please try again.",
+  "examFileTooLarge": "Choose a file that is 50 MB or smaller.",
+  "examFileAttachment": "File {number}",
+  "examFilePreview": "Preview",
+  "@examFileAttachment": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "labelDate": "Date",
   "analyticsInvalidTopicId": "Invalid Topic ID",
   "analyticsTopicNotFound": "Topic not found",

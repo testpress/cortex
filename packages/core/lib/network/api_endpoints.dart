@@ -93,6 +93,8 @@ class ApiEndpoints {
       '/api/v3/attempts/$attemptId/user_answers/?page_size=1000';
   static String submitAnswer(String attemptId, String questionId) =>
       '/api/v3/attempts/$attemptId/user_answers/$questionId/';
+  static String examFileAnswer(String attemptId, String userAnswerId) =>
+      '/api/v2.3/attempts/$attemptId/questions/$userAnswerId/';
   static String submitOfflineExamAnswers(String examId) =>
       '/api/v3/exams/$examId/submit-offline-exam-answers/';
   static String offlineExamQuestions(String examId) =>
