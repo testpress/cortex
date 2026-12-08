@@ -32,11 +32,26 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
 
   Timer? _timer;
   int _timerSeconds = 30;
+  OtpAutoReadService? _otpAutoReadService;
 
   @override
   void initState() {
     super.initState();
     _startTimer();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _listenForOtp());
+  }
+
+  Future<void> _listenForOtp() async {
+    if (!mounted) return;
+    _otpAutoReadService ??= ref.read(otpAutoReadServiceProvider);
+    final code = await _otpAutoReadService!.listenForOtp(length: 4);
+    if (!mounted ||
+        code == null ||
+        _otpController.text.length >= 4 ||
+        _isBusy) {
+      return;
+    }
+    _otpController.text = code;
   }
 
   void _startTimer() {
@@ -58,6 +73,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    unawaited(_otpAutoReadService?.disposeListener());
     _otpController.dispose();
     super.dispose();
   }
@@ -126,6 +142,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                             child: AppOtpInput(
                               controller: _otpController,
                               length: 4,
+                              autofillHints: const [AutofillHints.oneTimeCode],
                               onCompleted: (_) => _handleVerifyOtp(),
                             ),
                           ),
@@ -296,6 +313,9 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
               : l10n.loginResendWhatsAppSuccess,
         );
         _startTimer();
+        if (channel == OtpDeliveryChannel.sms) {
+          unawaited(_listenForOtp());
+        }
       }
     } catch (e, stack) {
       ref.read(sentryServiceProvider).captureException(e, stackTrace: stack);

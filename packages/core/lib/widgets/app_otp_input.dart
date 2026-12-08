@@ -10,6 +10,7 @@ class AppOtpInput extends StatefulWidget {
     this.onChanged,
     this.onCompleted,
     this.enabled = true,
+    this.autofillHints,
   });
 
   final TextEditingController controller;
@@ -17,6 +18,7 @@ class AppOtpInput extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onCompleted;
   final bool enabled;
+  final Iterable<String>? autofillHints;
 
   @override
   State<AppOtpInput> createState() => _AppOtpInputState();
@@ -120,6 +122,7 @@ class _AppOtpInputState extends State<AppOtpInput> {
               controller: widget.controller,
               focusNode: _focusNode,
               keyboardType: TextInputType.number,
+              autofillHints: widget.autofillHints,
               enabled: widget.enabled,
               maxLength: widget.length,
               onChanged: widget.onChanged,
