@@ -1448,5 +1448,6 @@
   "aiRenameConversationFailed": "تعذر الوصول إلى الدردشة بالذكاء الاصطناعي. يرجى التحقق من اتصالك والمحاولة مرة أخرى.",
   "cropImage": "قص الصورة",
   "heroBannerPageIndicator": "صفحة {current} من {total}",
-  "heroBannerFallbackTitle": "إعلان {index}"
+  "heroBannerFallbackTitle": "إعلان {index}",
+  "enterYourAnswerHint": "يرجى إدخال إجابتك"
 }

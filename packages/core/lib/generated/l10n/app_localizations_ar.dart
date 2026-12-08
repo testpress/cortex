@@ -3921,4 +3921,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String heroBannerFallbackTitle(int index) {
     return 'إعلان $index';
   }
+
+  @override
+  String get enterYourAnswerHint => 'يرجى إدخال إجابتك';
 }

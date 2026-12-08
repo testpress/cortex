@@ -3977,4 +3977,7 @@ class AppLocalizationsMl extends AppLocalizations {
   String heroBannerFallbackTitle(int index) {
     return 'ബാനർ $index';
   }
+
+  @override
+  String get enterYourAnswerHint => 'ദയവായി നിങ്ങളുടെ ഉത്തരം നൽകുക';
 }

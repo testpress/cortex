@@ -1689,5 +1689,6 @@
   "aiRenameConversationFailed": "AI Chat-ஐ தொடர்பு கொள்ள முடியவில்லை. உங்கள் இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.",
   "cropImage": "படத்தை செதுக்குக",
   "heroBannerPageIndicator": "பக்கம் {current} / {total}",
-  "heroBannerFallbackTitle": "பேனர் {index}"
+  "heroBannerFallbackTitle": "பேனர் {index}",
+  "enterYourAnswerHint": "தயவுசெய்து உங்கள் பதிலை உள்ளிடவும்"
 }

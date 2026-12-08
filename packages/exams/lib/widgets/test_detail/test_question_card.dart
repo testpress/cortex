@@ -343,7 +343,7 @@ class _TestQuestionCardState extends State<TestQuestionCard> {
     // Active input mode — use the shared AppTextField from core.
     return AppTextField(
       label: '',
-      hintText: 'YOUR ANSWER',
+      hintText: l10n.enterYourAnswerHint,
       controller: _textController,
       maxLines: q.type == 'essay' ? null : 1,
       keyboardType: q.type == 'numerical'

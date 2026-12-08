@@ -7000,6 +7000,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Banner {index}'**
   String heroBannerFallbackTitle(int index);
+
+  /// Hint text for text/essay/numerical answer input field in exam questions
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your answer'**
+  String get enterYourAnswerHint;
 }
 
 class _AppLocalizationsDelegate

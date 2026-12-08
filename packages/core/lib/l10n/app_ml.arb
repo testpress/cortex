@@ -1448,5 +1448,6 @@
   "aiRenameConversationFailed": "AI Chat-മായി ബന്ധപ്പെടാൻ കഴിഞ്ഞില്ല. നിങ്ങളുടെ കണക്ഷൻ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.",
   "cropImage": "ചിത്രം ക്രോപ്പ് ചെയ്യുക",
   "heroBannerPageIndicator": "പേജ് {current} / {total}",
-  "heroBannerFallbackTitle": "ബാനർ {index}"
+  "heroBannerFallbackTitle": "ബാനർ {index}",
+  "enterYourAnswerHint": "ദയവായി നിങ്ങളുടെ ഉത്തരം നൽകുക"
 }

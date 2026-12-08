@@ -44,6 +44,29 @@ void main() {
       expect(msqQuestion.type, 'multipleSelect');
     });
 
+    test('parses v3 question type labels regardless of case or padding', () {
+      final questions = QuestionDto.parseV3List({
+        'results': {
+          'user_answers': [
+            {'id': 1, 'exam_question_id': 101, 'user_response': 'Essay'},
+            {'id': 2, 'exam_question_id': 102},
+            {'id': 3, 'exam_question_id': 103},
+          ],
+          'exam_questions': [
+            {'id': 101, 'type': 'Essay', 'order': 1, 'answers': []},
+            {'id': 102, 'type': '  SHORT ANSWER  ', 'order': 2},
+            {'id': 103, 'type': 'MCQ, Multiple Correct', 'order': 3},
+          ],
+        },
+      });
+
+      expect(questions.map((question) => question.type), [
+        'essay',
+        'shortAnswer',
+        'multipleSelect',
+      ]);
+    });
+
     test(
       'preserves normalized question types across toJson/fromJson round-trip',
       () {

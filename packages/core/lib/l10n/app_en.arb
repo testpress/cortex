@@ -2108,5 +2108,9 @@
         "type": "int"
       }
     }
+  },
+  "enterYourAnswerHint": "Please enter your answer",
+  "@enterYourAnswerHint": {
+    "description": "Hint text for text/essay/numerical answer input field in exam questions"
   }
 }

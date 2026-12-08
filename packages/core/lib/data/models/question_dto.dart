@@ -87,17 +87,17 @@ class QuestionDto {
   }
 
   static String normalizeType(String? rawType) {
-    return switch (rawType) {
-      'R' || 'singleSelect' => 'singleSelect',
-      'C' || 'multipleSelect' => 'multipleSelect',
-      'S' || 'shortAnswer' => 'shortAnswer',
-      'N' || 'numerical' => 'numerical',
-      'E' || 'essay' => 'essay',
-      final String t when t.contains('Numerical') || t.contains('NAT') =>
+    return switch (rawType?.trim().toLowerCase()) {
+      'r' || 'singleselect' || 'mcq, single correct' => 'singleSelect',
+      'c' || 'multipleselect' || 'mcq, multiple correct' => 'multipleSelect',
+      's' || 'shortanswer' || 'short answer' => 'shortAnswer',
+      'n' || 'numerical' => 'numerical',
+      'e' || 'essay' => 'essay',
+      final String type
+          when type.contains('numerical') || type.contains('nat') =>
         'numerical',
-      final String t when t.contains('Multiple Choice') || t.contains('MCQ') =>
-        'singleSelect',
-      final String t when t.contains('Multiple Select') || t.contains('MSQ') =>
+      final String type
+          when type.contains('multiple select') || type.contains('msq') =>
         'multipleSelect',
       _ => 'singleSelect',
     };
