@@ -12,15 +12,11 @@ class OtpScreen extends ConsumerStatefulWidget {
     required this.phoneNumber,
     required this.countryCode,
     this.initialChannel = OtpDeliveryChannel.sms,
-    this.showWhatsAppOtpOptionOverride,
   });
 
   final String phoneNumber;
   final String countryCode;
   final OtpDeliveryChannel initialChannel;
-
-  @visibleForTesting
-  final bool? showWhatsAppOtpOptionOverride;
 
   @override
   ConsumerState<OtpScreen> createState() => _OtpScreenState();
@@ -112,8 +108,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     final design = Design.of(context);
     final l10n = L10n.of(context);
     final showWhatsAppOtpOption =
-        widget.showWhatsAppOtpOptionOverride ??
-        (ref.watch(instituteSettingsProvider)?.isWhatsappOtpEnabled ?? false);
+        ref.watch(instituteSettingsProvider)?.isWhatsappOtpEnabled ?? false;
     final verificationSubtitle = _activeChannel == OtpDeliveryChannel.whatsapp
         ? l10n.loginOtpVerifyWhatsAppSubtitle(_maskedPhoneNumber)
         : l10n.loginOtpVerifySubtitle(_maskedPhoneNumber);
