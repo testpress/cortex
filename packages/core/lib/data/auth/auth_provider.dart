@@ -262,11 +262,7 @@ class Auth extends _$Auth {
     }
   }
 
-  Future<void> logoutOtherDevices() async {
-    await _repository.logoutOtherDevices();
-    // Re-verify the session — if the restriction is cleared, mark as authenticated.
-    await _repository.verifyLogin();
-
+  Future<void> refreshProfileSafely() async {
     try {
       final userRepo = await ref.read(userRepositoryProvider.future);
       await userRepo.refreshProfile();
@@ -279,6 +275,14 @@ class Auth extends _$Auth {
             tags: const {'feature': 'profile_refresh'},
           );
     }
+  }
+
+  Future<void> logoutOtherDevices() async {
+    await _repository.logoutOtherDevices();
+    // Re-verify the session — if the restriction is cleared, mark as authenticated.
+    await _repository.verifyLogin();
+
+    await refreshProfileSafely();
 
     ref.read(parallelLoginRequiredProvider.notifier).state = null;
     state = const AsyncData(true);
