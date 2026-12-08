@@ -1,15 +1,23 @@
-import 'dart:io';
 import 'dart:async';
-import 'package:flutter/material.dart';
-import 'package:core/core.dart';
-import 'package:core/data/data.dart';
-import 'package:pdfrx/pdfrx.dart';
+import 'dart:io';
+
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:no_screenshot/secure_widget.dart';
 import 'package:no_screenshot/overlay_mode.dart';
-import 'lesson_detail_skeleton.dart';
-import 'watermark_overlay.dart';
+import 'package:no_screenshot/secure_widget.dart';
+import 'package:pdfrx/pdfrx.dart';
+import 'package:skeletonizer/skeletonizer.dart';
+
+import '../data/providers/user_provider.dart';
+import '../data/services/sentry_service.dart';
+import '../design/design_provider.dart';
+import '../localization/l10n_helper.dart';
+import '../motion/accessibility_motion.dart';
+import '../network/network_utils.dart';
+import 'app_error_view.dart';
+import 'app_text.dart';
 import 'pdf_password_dialog.dart';
+import 'watermark_overlay.dart';
 
 class AppPdfViewer extends ConsumerStatefulWidget {
   final String? url;
@@ -111,8 +119,10 @@ class _AppPdfViewerState extends ConsumerState<AppPdfViewer>
       if (widget.url != null && widget.url!.isNotEmpty) {
         final isConnected = await hasInternetConnection();
         if (!isConnected) {
-          throw const ApiException('No Internet Connection',
-              type: ApiErrorType.noInternet);
+          throw const ApiException(
+            'No Internet Connection',
+            type: ApiErrorType.noInternet,
+          );
         }
       } else if (widget.file != null) {
         final file = widget.file!;
@@ -205,8 +215,9 @@ class _AppPdfViewerState extends ConsumerState<AppPdfViewer>
           margin: 8,
           thumbBuilder: (context, thumbSize, pageNumber, controller) {
             if (pageNumber == null) return const SizedBox.shrink();
-            final count =
-                controller.isReady ? controller.pageCount : _pageCount;
+            final count = controller.isReady
+                ? controller.pageCount
+                : _pageCount;
             return Semantics(
               label: 'Page $pageNumber of $count',
               value: '$pageNumber of $count',
@@ -254,10 +265,7 @@ class _AppPdfViewerState extends ConsumerState<AppPdfViewer>
     if (!mounted) return null;
     final isRetry = _passwordAttempts > 0;
     _passwordAttempts++;
-    return await showPdfPasswordDialog(
-      context,
-      isRetry: isRetry,
-    );
+    return await showPdfPasswordDialog(context, isRetry: isRetry);
   }
 
   Future<void> _handleError(int id, Object error) async {
@@ -267,7 +275,8 @@ class _AppPdfViewerState extends ConsumerState<AppPdfViewer>
     final isPassword = error is PdfPasswordException;
 
     setState(() {
-      _isOffline = !isConnected ||
+      _isOffline =
+          !isConnected ||
           (error is ApiException && error.type == ApiErrorType.noInternet);
       _isPasswordError = isPassword;
       _error = error.toString();
@@ -288,10 +297,12 @@ class _AppPdfViewerState extends ConsumerState<AppPdfViewer>
         AnimatedOpacity(
           opacity: _isVisible ? 1 : 0,
           duration: MotionPreferences.duration(
-              context, Design.of(context).motion.normal),
+            context,
+            Design.of(context).motion.normal,
+          ),
           child: viewer,
         ),
-        if (!_isVisible) LessonDetailSkeleton(lessonType: LessonType.pdf),
+        if (!_isVisible) const AppPdfSkeleton(),
       ],
     );
   }
@@ -331,16 +342,13 @@ class _AppPdfViewerState extends ConsumerState<AppPdfViewer>
     super.build(context);
 
     if (_isLoading && _pdfViewerWidget == null) {
-      return LessonDetailSkeleton(lessonType: LessonType.pdf);
+      return const AppPdfSkeleton();
     }
     if (_error != null) {
       return _buildError();
     }
 
-    return SecureWidget(
-      mode: OverlayMode.secure,
-      child: _buildViewer(),
-    );
+    return SecureWidget(mode: OverlayMode.secure, child: _buildViewer());
   }
 
   // ---------------- EVENTS ----------------
@@ -422,6 +430,50 @@ class PdfScrollThumbPill extends StatelessWidget {
                 ),
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Placeholder for a document while its pages are loading.
+class AppPdfSkeleton extends StatelessWidget {
+  const AppPdfSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final design = Design.of(context);
+    return Container(
+      color: design.colors.surface,
+      child: SkeletonizerConfig(
+        data: SkeletonizerConfigData(
+          effect: ShimmerEffect(
+            baseColor: design.colors.skeleton,
+            highlightColor: design.colors.onSkeleton,
+          ),
+        ),
+        child: Skeletonizer(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Padding(
+                padding: EdgeInsets.all(16.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [Bone.icon(), Bone.text(words: 3), Bone.icon()],
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: const Bone(),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

@@ -38,6 +38,7 @@ export 'widgets/app_chip.dart';
 export 'widgets/typography_gallery_screen.dart';
 export 'widgets/app_carousel.dart';
 export 'widgets/app_loading_indicator.dart';
+export 'widgets/app_pdf_viewer.dart';
 export 'widgets/app_drawer.dart';
 export 'widgets/app_bottom_sheet.dart';
 export 'widgets/app_bottom_surface.dart';

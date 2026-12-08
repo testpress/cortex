@@ -59,6 +59,8 @@ dependencies:
   sentry_flutter: ^9.24.0
   smart_auth: ^4.0.1
   syncfusion_flutter_pdf: ^33.1.45
+  no_screenshot: ^2.0.1
+  pdfrx: ^2.4.8
 
 dev_dependencies:
   flutter_test:

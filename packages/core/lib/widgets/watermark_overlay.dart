@@ -1,6 +1,8 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
-import 'package:core/core.dart';
+import 'package:flutter/widgets.dart';
+
+import '../utils/watermark_params.dart';
+import 'app_text.dart';
 
 class WatermarkOverlay extends StatelessWidget {
   static const _kWatermarkAlignmentX = -0.1;
@@ -8,11 +10,7 @@ class WatermarkOverlay extends StatelessWidget {
   final String text;
   final Color color;
 
-  const WatermarkOverlay({
-    super.key,
-    required this.text,
-    required this.color,
-  });
+  const WatermarkOverlay({super.key, required this.text, required this.color});
 
   @override
   Widget build(BuildContext context) {

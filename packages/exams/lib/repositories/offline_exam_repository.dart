@@ -315,6 +315,11 @@ class OfflineExamRepository implements ExamRepository {
   }
 
   @override
+  Future<String> uploadAnswerFile(File file) async {
+    throw UnsupportedError('File answers require an online exam.');
+  }
+
+  @override
   Future<void> submitAnswer(String questionId, AnswerDto answer) async {
     if (_currentState.status != ExamAttemptStatus.inProgress) return;
     final updatedAnswers = Map<String, AnswerDto>.from(_currentState.answers);

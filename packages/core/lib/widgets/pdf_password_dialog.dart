@@ -1,6 +1,13 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
-import 'package:core/core.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../accessibility/app_semantics.dart';
+import '../design/design_provider.dart';
+import '../localization/l10n_helper.dart';
+import 'app_button.dart';
+import 'app_text.dart';
+import 'app_text_field.dart';
 
 /// Shows a dialog prompting the user for the password to unlock a PDF.
 ///
@@ -38,10 +45,7 @@ Future<String?> showPdfPasswordDialog(
 class PdfPasswordDialog extends StatefulWidget {
   final bool isRetry;
 
-  const PdfPasswordDialog({
-    super.key,
-    this.isRetry = false,
-  });
+  const PdfPasswordDialog({super.key, this.isRetry = false});
 
   @override
   State<PdfPasswordDialog> createState() => _PdfPasswordDialogState();

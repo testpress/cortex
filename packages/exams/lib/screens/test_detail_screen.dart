@@ -1028,8 +1028,9 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
     final localPath = file.path;
     if (localPath == null) throw StateError('The selected file has no path.');
 
-    final url = await ref.read(dataSourceProvider).uploadFile(File(localPath));
-    final path = AnswerDto.fileStoragePath(url);
+    final path = await ref
+        .read(examRepositoryProvider)
+        .uploadAnswerFile(File(localPath));
     _originalFileNames[path] = file.name;
     _pendingFileUploads[question.id] = path;
     return [path];
@@ -1046,6 +1047,7 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
         state.attempt?.activeId == null) {
       return;
     }
+    final sentry = ref.read(sentryServiceProvider);
     setState(() => _isSavingFileAnswer = true);
     try {
       final files = await prepareFiles();
@@ -1071,7 +1073,8 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
         _pendingFileUploads.remove(question.id);
       }
       if (mounted) _showSavedIndicator();
-    } catch (_) {
+    } catch (error, stackTrace) {
+      unawaited(sentry.captureException(error, stackTrace: stackTrace));
       if (mounted) {
         AppToast.show(
           context,

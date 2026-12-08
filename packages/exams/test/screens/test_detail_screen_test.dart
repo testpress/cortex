@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -59,6 +61,10 @@ class FakeExamRepository implements ExamRepository {
 
   @override
   Future<void> switchSection(int index) async {}
+
+  @override
+  Future<String> uploadAnswerFile(File file) async =>
+      throw UnimplementedError();
 
   @override
   Future<void> submitAnswer(String questionId, AnswerDto answer) async {

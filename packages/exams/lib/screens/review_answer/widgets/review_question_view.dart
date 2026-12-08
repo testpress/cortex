@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
-import 'package:courses/widgets/lesson_detail/pdf_viewer.dart';
 import 'review_question_html_builder.dart';
 
 /// Card displayed for each question in the post-exam review screen.

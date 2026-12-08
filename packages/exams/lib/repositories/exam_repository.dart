@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:developer' as dev;
+import 'dart:io';
 import 'package:core/data/data.dart';
 
 import 'package:flutter/foundation.dart';
@@ -117,6 +118,7 @@ abstract class ExamRepository {
   void stopHeartbeat();
 
   Future<void> switchSection(int index);
+  Future<String> uploadAnswerFile(File file);
   Future<void> submitAnswer(String questionId, AnswerDto answer);
   void updateLocalAnswer(String questionId, AnswerDto answer);
   Future<void> checkQuizAnswer(String questionId, AnswerDto answer);
@@ -991,6 +993,12 @@ class OnlineExamRepository implements ExamRepository {
   void stopHeartbeat() {
     _heartbeatTimer?.cancel();
     _heartbeatTimer = null;
+  }
+
+  @override
+  Future<String> uploadAnswerFile(File file) async {
+    final url = await _dataSource.uploadFile(file);
+    return AnswerDto.fileStoragePath(url);
   }
 
   @override

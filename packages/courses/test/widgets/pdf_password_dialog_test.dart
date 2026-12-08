@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:core/core.dart';
-import 'package:courses/widgets/lesson_detail/pdf_password_dialog.dart';
+import 'package:core/widgets/pdf_password_dialog.dart';
 
 void main() {
   Widget createTestWidget(Widget child) {
