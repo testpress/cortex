@@ -40,6 +40,8 @@ class _EnforceStudentDataScreenState
         return;
       }
 
+      await ref.read(authProvider.notifier).refreshProfileSafely();
+
       ref.read(enforceStudentDataRequiredProvider.notifier).state = false;
       ref.invalidate(studentDataCollectedProvider);
 

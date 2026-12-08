@@ -92,6 +92,7 @@ export 'providers/qotd_provider.dart';
 export 'services/downloads_service.dart';
 export 'services/pagination_service.dart';
 export 'services/sentry_service.dart';
+export 'services/webview_session_service.dart';
 
 // Infra & Mocks
 export 'sources/mock_data.dart';

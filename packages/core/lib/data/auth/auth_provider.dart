@@ -14,6 +14,7 @@ import '../db/database_provider.dart';
 import '../sources/data_source_provider.dart';
 import '../../domain/usecases/app_reset_use_case.dart';
 import '../services/sentry_service.dart';
+import '../services/webview_session_service.dart';
 import '../providers/user_provider.dart';
 
 part 'auth_provider.g.dart';
@@ -221,6 +222,18 @@ class Auth extends _$Auth {
 
   Future<void> _runCleanup() async {
     try {
+      try {
+        await ref.read(webViewSessionServiceProvider).clearSession();
+      } catch (e, stackTrace) {
+        ref
+            .read(sentryServiceProvider)
+            .captureException(
+              e,
+              stackTrace: stackTrace,
+              tags: const {'feature': 'webview_session_cleanup'},
+            );
+      }
+
       // Safety net: explicitly clear the user row to guarantee no stale data
       // leaks if the full purge fails.
       final userRepo = await ref.read(userRepositoryProvider.future);
@@ -249,10 +262,28 @@ class Auth extends _$Auth {
     }
   }
 
+  Future<void> refreshProfileSafely() async {
+    try {
+      final userRepo = await ref.read(userRepositoryProvider.future);
+      await userRepo.refreshProfile();
+    } catch (e, stack) {
+      ref
+          .read(sentryServiceProvider)
+          .captureException(
+            e,
+            stackTrace: stack,
+            tags: const {'feature': 'profile_refresh'},
+          );
+    }
+  }
+
   Future<void> logoutOtherDevices() async {
     await _repository.logoutOtherDevices();
     // Re-verify the session — if the restriction is cleared, mark as authenticated.
     await _repository.verifyLogin();
+
+    await refreshProfileSafely();
+
     ref.read(parallelLoginRequiredProvider.notifier).state = null;
     state = const AsyncData(true);
   }
