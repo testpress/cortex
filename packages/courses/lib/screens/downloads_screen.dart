@@ -25,22 +25,34 @@ const _dummyDownload = DownloadItem(
 );
 
 class DownloadsScreen extends ConsumerStatefulWidget {
-  const DownloadsScreen({super.key});
+  final DownloadType? initialTab;
+
+  const DownloadsScreen({super.key, this.initialTab});
 
   @override
   ConsumerState<DownloadsScreen> createState() => _DownloadsScreenState();
 }
 
 class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
-  DownloadType _activeTab = DownloadType.video;
+  late DownloadType _activeTab;
 
   @override
   void initState() {
     super.initState();
+    _activeTab = widget.initialTab ?? DownloadType.video;
     // Trigger background sync to verify files and fetch latest SDK state.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(downloadsProvider.notifier).synchronize();
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant DownloadsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialTab != null &&
+        widget.initialTab != oldWidget.initialTab) {
+      _activeTab = widget.initialTab!;
+    }
   }
 
   @override
@@ -65,7 +77,15 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
         children: [
           AppHeader(
             title: l10n.downloadsTitle,
-            leading: AppBackButton(onTap: () => context.pop()),
+            leading: AppBackButton(
+              onTap: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/home');
+                }
+              },
+            ),
           ),
           _DownloadsTabBar(
             activeTab: _activeTab,

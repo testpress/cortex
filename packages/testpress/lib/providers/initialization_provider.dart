@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:core/data/data.dart';
 import 'package:core/core.dart';
 import 'push_notification_service.dart';
+import 'download_notification_router.dart';
 
 import 'dart:developer' as dev;
 
@@ -82,6 +83,17 @@ Future<void> appInitialization(AppInitializationRef ref) async {
   } catch (e, stack) {
     dev.log(
       'Firebase initialization failed (notifications disabled)',
+      error: e,
+      stackTrace: stack,
+    );
+  }
+
+  // Register background_downloader notification tap routing early for cold-start taps
+  try {
+    ref.read(downloadNotificationRouterProvider);
+  } catch (e, stack) {
+    dev.log(
+      'Download notification router initialization failed',
       error: e,
       stackTrace: stack,
     );

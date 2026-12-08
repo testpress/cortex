@@ -624,9 +624,12 @@ class DownloadsRepository {
         fileType: row.fileType,
         contentUrl: row.contentUrl,
         filePath: row.filePath,
+        taskId: row.taskId,
       );
       await _service.deleteDownloadItem(item);
     }
+
+    _service.clearPendingNotificationTap();
 
     // Single bulk DELETE instead of N individual statements.
     await _db.delete(_db.downloadsTable).go();
