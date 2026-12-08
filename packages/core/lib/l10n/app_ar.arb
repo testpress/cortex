@@ -62,6 +62,8 @@
   "loginResend": "إعادة الإرسال",
   "loginResendViaSms": "إعادة الإرسال عبر SMS",
   "loginResendViaWhatsApp": "إعادة الإرسال عبر WhatsApp",
+  "loginSendViaSms": "إرسال عبر SMS",
+  "loginSendViaWhatsApp": "إرسال عبر WhatsApp",
   "loginOtpError": "يرجى إدخال رمز OTP المكون من 4 أرقام",
   "loginResendSuccess": "تمت إعادة إرسال الرمز بنجاح!",
   "loginResendSmsSuccess": "تم إرسال الرمز مجددًا عبر SMS.",
@@ -96,6 +98,14 @@
   },
   "loginOtpVerifySubtitle": "أدخل الرمز المكون من 4 أرقام المُرسَل إلى {phone}",
   "@loginOtpVerifySubtitle": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "loginOtpVerifyWhatsAppSubtitle": "أدخل الرمز المكون من 4 أرقام المُرسَل إلى {phone} عبر WhatsApp",
+  "@loginOtpVerifyWhatsAppSubtitle": {
     "placeholders": {
       "phone": {
         "type": "String"

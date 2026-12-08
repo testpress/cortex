@@ -11,11 +11,13 @@ class OtpScreen extends ConsumerStatefulWidget {
     super.key,
     required this.phoneNumber,
     required this.countryCode,
+    this.initialChannel = OtpDeliveryChannel.sms,
     this.showWhatsAppOtpOptionOverride,
   });
 
   final String phoneNumber;
   final String countryCode;
+  final OtpDeliveryChannel initialChannel;
 
   @visibleForTesting
   final bool? showWhatsAppOtpOptionOverride;
@@ -28,6 +30,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   static const int _otpLength = 4;
 
   final _otpController = TextEditingController();
+  late OtpDeliveryChannel _activeChannel;
   bool _isBusy = false;
   String? _errorMessage;
   String? _successMessage;
@@ -41,6 +44,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   void initState() {
     super.initState();
     _otpAutoReadService = ref.read(otpAutoReadServiceProvider);
+    _activeChannel = widget.initialChannel;
     _startTimer();
     WidgetsBinding.instance.addPostFrameCallback((_) => _listenForOtp());
   }
@@ -108,7 +112,11 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     final design = Design.of(context);
     final l10n = L10n.of(context);
     final showWhatsAppOtpOption =
-        widget.showWhatsAppOtpOptionOverride ?? AppConfig.showWhatsAppOtpOption;
+        widget.showWhatsAppOtpOptionOverride ??
+        (ref.watch(instituteSettingsProvider)?.isWhatsappOtpEnabled ?? false);
+    final verificationSubtitle = _activeChannel == OtpDeliveryChannel.whatsapp
+        ? l10n.loginOtpVerifyWhatsAppSubtitle(_maskedPhoneNumber)
+        : l10n.loginOtpVerifySubtitle(_maskedPhoneNumber);
 
     return Scaffold(
       backgroundColor: design.colors.surface,
@@ -145,7 +153,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                           ),
                           SizedBox(height: design.spacing.sm),
                           AppText.cardTitle(
-                            l10n.loginOtpVerifySubtitle(_maskedPhoneNumber),
+                            verificationSubtitle,
                             color: design.colors.textSecondary,
                           ),
                           SizedBox(height: design.spacing.xl),
@@ -222,46 +230,49 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                                       ),
                                     ],
                                   )
-                                : Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      AppText.labelBold(
-                                        l10n.loginDidntReceiveCode,
-                                        color: design.colors.textSecondary,
-                                      ),
-                                      AppSemantics.button(
-                                        label: l10n.loginResend,
-                                        onTap: _isBusy
-                                            ? null
-                                            : () => _handleResendOtp(
-                                                OtpDeliveryChannel.sms,
-                                              ),
-                                        enabled: !_isBusy,
-                                        child: ConstrainedBox(
-                                          constraints: const BoxConstraints(
-                                            minWidth: 48,
-                                            minHeight: 48,
-                                          ),
-                                          child: GestureDetector(
-                                            behavior: HitTestBehavior.opaque,
-                                            onTap: _isBusy
-                                                ? null
-                                                : () => _handleResendOtp(
-                                                    OtpDeliveryChannel.sms,
+                                : FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        AppText.labelBold(
+                                          l10n.loginDidntReceiveCode,
+                                          color: design.colors.textSecondary,
+                                        ),
+                                        AppSemantics.button(
+                                          label: l10n.loginResend,
+                                          onTap: _isBusy
+                                              ? null
+                                              : () => _handleResendOtp(
+                                                  OtpDeliveryChannel.sms,
+                                                ),
+                                          enabled: !_isBusy,
+                                          child: ConstrainedBox(
+                                            constraints: const BoxConstraints(
+                                              minWidth: 48,
+                                              minHeight: 48,
+                                            ),
+                                            child: GestureDetector(
+                                              behavior: HitTestBehavior.opaque,
+                                              onTap: _isBusy
+                                                  ? null
+                                                  : () => _handleResendOtp(
+                                                      OtpDeliveryChannel.sms,
+                                                    ),
+                                              child: Center(
+                                                child: AppText.labelBold(
+                                                  l10n.loginResend,
+                                                  color: design.colors.primary,
+                                                  style: const TextStyle(
+                                                    fontWeight: FontWeight.bold,
                                                   ),
-                                            child: Center(
-                                              child: AppText.labelBold(
-                                                l10n.loginResend,
-                                                color: design.colors.primary,
-                                                style: const TextStyle(
-                                                  fontWeight: FontWeight.bold,
                                                 ),
                                               ),
                                             ),
                                           ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                           ),
                         ],
@@ -319,11 +330,12 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
           );
       if (mounted) {
         final l10n = L10n.of(context);
-        setState(
-          () => _successMessage = channel == OtpDeliveryChannel.sms
+        setState(() {
+          _activeChannel = channel;
+          _successMessage = channel == OtpDeliveryChannel.sms
               ? l10n.loginResendSmsSuccess
-              : l10n.loginResendWhatsAppSuccess,
-        );
+              : l10n.loginResendWhatsAppSuccess;
+        });
         _startTimer();
         if (channel == OtpDeliveryChannel.sms) {
           unawaited(_listenForOtp());

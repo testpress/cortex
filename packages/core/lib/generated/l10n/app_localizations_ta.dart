@@ -166,6 +166,12 @@ class AppLocalizationsTa extends AppLocalizations {
   String get loginContinue => 'தொடர்க';
 
   @override
+  String get loginSendViaSms => 'SMS மூலம் அனுப்பு';
+
+  @override
+  String get loginSendViaWhatsApp => 'WhatsApp மூலம் அனுப்பு';
+
+  @override
   String get loginVerifyOtpTitle => 'OTP சரிபார்க்கவும்';
 
   @override
@@ -274,6 +280,11 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String loginOtpVerifySubtitle(String phone) {
     return 'உங்கள் $phone க்கு அனுப்பப்பட்ட 4 இலக்க குறியீட்டை உள்ளிடவும்';
+  }
+
+  @override
+  String loginOtpVerifyWhatsAppSubtitle(String phone) {
+    return 'உங்கள் $phone க்கு WhatsApp மூலம் அனுப்பப்பட்ட 4 இலக்க குறியீட்டை உள்ளிடவும்';
   }
 
   @override

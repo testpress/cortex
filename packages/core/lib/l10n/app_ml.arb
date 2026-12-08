@@ -62,6 +62,8 @@
   "loginResend": "വീണ്ടും അയയ്ക്കുക",
   "loginResendViaSms": "SMS വഴി വീണ്ടും അയയ്ക്കുക",
   "loginResendViaWhatsApp": "WhatsApp വഴി വീണ്ടും അയയ്ക്കുക",
+  "loginSendViaSms": "SMS വഴി അയയ്ക്കുക",
+  "loginSendViaWhatsApp": "WhatsApp വഴി അയയ്ക്കുക",
   "loginOtpError": "ദയവായി 4 അക്ക OTP നൽകുക",
   "loginResendSuccess": "കോഡ് വിജയകരമായി വീണ്ടും അയച്ചു!",
   "loginResendSmsSuccess": "കോഡ് SMS വഴി വീണ്ടും അയച്ചു.",
@@ -96,6 +98,14 @@
   },
   "loginOtpVerifySubtitle": "നിങ്ങളുടെ {phone} ലേക്ക് അയച്ച 4 അക്ക കോഡ് നൽകുക",
   "@loginOtpVerifySubtitle": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "loginOtpVerifyWhatsAppSubtitle": "നിങ്ങളുടെ {phone} ലേക്ക് WhatsApp വഴി അയച്ച 4 അക്ക കോഡ് നൽകുക",
+  "@loginOtpVerifyWhatsAppSubtitle": {
     "placeholders": {
       "phone": {
         "type": "String"

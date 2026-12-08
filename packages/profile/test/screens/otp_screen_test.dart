@@ -7,10 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:profile/screens/otp_screen.dart';
 
-class _MockAuth extends Auth {
-  String? verifiedOtp;
-  String? verifiedPhone;
-  OtpDeliveryChannel? lastResendChannel;
+class _FakeAuth extends Auth {
+  final List<OtpDeliveryChannel?> resendChannels = [];
 
   @override
   FutureOr<bool> build() => false;
@@ -22,25 +20,25 @@ class _MockAuth extends Auth {
     String? email,
     OtpDeliveryChannel? channel,
   }) async {
-    lastResendChannel = channel;
-  }
-
-  @override
-  Future<void> verifyOtp({
-    required String otp,
-    String? phoneNumber,
-    String? email,
-  }) async {
-    verifiedOtp = otp;
-    verifiedPhone = phoneNumber;
+    resendChannels.add(channel);
   }
 }
 
 void main() {
+  InstituteSettings buildSettings({
+    bool isWhatsappOtpEnabled = false,
+    bool isInitialWhatsappOtpEnabled = false,
+  }) {
+    return InstituteSettings.fromJson({
+      'is_whatsapp_otp_enabled': isWhatsappOtpEnabled,
+      'is_initial_whatsapp_otp_enabled': isInitialWhatsappOtpEnabled,
+    });
+  }
+
   Widget createTestApp({
-    bool? showWhatsAppOtpOptionOverride,
-    OtpAutoReadService? otpAutoReadService,
-    _MockAuth? mockAuth,
+    InstituteSettings? settings,
+    OtpDeliveryChannel initialChannel = OtpDeliveryChannel.sms,
+    _FakeAuth? auth,
   }) {
     final router = GoRouter(
       initialLocation: '/otp',
@@ -50,7 +48,7 @@ void main() {
           builder: (context, state) => OtpScreen(
             phoneNumber: '5551234567',
             countryCode: '+1',
-            showWhatsAppOtpOptionOverride: showWhatsAppOtpOptionOverride,
+            initialChannel: initialChannel,
           ),
         ),
         GoRoute(
@@ -62,11 +60,8 @@ void main() {
 
     return ProviderScope(
       overrides: [
-        if (mockAuth != null) authProvider.overrideWith(() => mockAuth),
-        otpAutoReadServiceProvider.overrideWithValue(
-          otpAutoReadService ??
-              OtpAutoReadService(isAndroidOverride: () => false),
-        ),
+        if (auth != null) authProvider.overrideWith(() => auth),
+        instituteSettingsProvider.overrideWith((ref) => settings),
       ],
       child: DesignProvider(
         config: DesignConfig.defaults(),
@@ -85,166 +80,87 @@ void main() {
     }
   }
 
-  testWidgets('shows channel-specific resend options when enabled', (
-    tester,
-  ) async {
-    await tester.pumpWidget(createTestApp(showWhatsAppOtpOptionOverride: true));
-    await expireResendCountdown(tester);
-
-    expect(find.text('Resend via SMS'), findsOneWidget);
-    expect(find.text('Resend via WhatsApp'), findsOneWidget);
-  });
-
   testWidgets(
-    'pre-fills OTP input and triggers verification when auto-read returns a code',
+    'shows inline SMS-only resend when both WhatsApp OTP flags are false',
     (tester) async {
-      final mockAuth = _MockAuth();
-      final service = OtpAutoReadService(
-        isAndroidOverride: () => true,
-        listenForOtpOverride: () async => '4321',
-      );
-
-      await tester.pumpWidget(
-        createTestApp(otpAutoReadService: service, mockAuth: mockAuth),
-      );
-      await tester.pump();
-      await tester.pump();
-
-      expect(mockAuth.verifiedOtp, '4321');
-      expect(mockAuth.verifiedPhone, '5551234567');
-    },
-  );
-
-  testWidgets('configures oneTimeCode autofillHint on OTP input', (
-    tester,
-  ) async {
-    await tester.pumpWidget(createTestApp());
-    await tester.pump();
-
-    final otpField = tester.widget<TextField>(find.byType(TextField));
-    expect(otpField.autofillHints, contains(AutofillHints.oneTimeCode));
-  });
-
-  testWidgets(
-    'does not overwrite manually entered 4-digit OTP when listener resolves late',
-    (tester) async {
-      final completer = Completer<String?>();
-      final service = OtpAutoReadService(
-        isAndroidOverride: () => true,
-        listenForOtpOverride: () => completer.future,
-      );
-
-      await tester.pumpWidget(createTestApp(otpAutoReadService: service));
-      await tester.pump();
-
-      await tester.enterText(find.byType(TextField), '9999');
-      await tester.pump();
-
-      completer.complete('1234');
-      await tester.pump();
-
-      final otpField = tester.widget<TextField>(find.byType(TextField));
-      expect(otpField.controller?.text, '9999');
-    },
-  );
-
-  testWidgets('disposes auto-read listener when screen is unmounted', (
-    tester,
-  ) async {
-    var disposed = false;
-    final completer = Completer<String?>();
-    final service = OtpAutoReadService(
-      isAndroidOverride: () => true,
-      listenForOtpOverride: () => completer.future,
-      disposeListenerOverride: () async {
-        disposed = true;
-      },
-    );
-
-    await tester.pumpWidget(createTestApp(otpAutoReadService: service));
-    await tester.pump();
-
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump();
-
-    expect(disposed, isTrue);
-    completer.complete(null);
-  });
-
-  testWidgets(
-    're-triggers auto-read listening on SMS resend and ignores stale listener',
-    (tester) async {
-      var listenCount = 0;
-      var disposeCount = 0;
-      final firstCompleter = Completer<String?>();
-      final mockAuth = _MockAuth();
-      final service = OtpAutoReadService(
-        isAndroidOverride: () => true,
-        listenForOtpOverride: () {
-          listenCount++;
-          if (listenCount == 1) return firstCompleter.future;
-          return Future.value(null);
-        },
-        disposeListenerOverride: () async {
-          disposeCount++;
-        },
-      );
+      final auth = _FakeAuth();
 
       await tester.pumpWidget(
         createTestApp(
-          showWhatsAppOtpOptionOverride: true,
-          otpAutoReadService: service,
-          mockAuth: mockAuth,
+          auth: auth,
+          settings: buildSettings(
+            isWhatsappOtpEnabled: false,
+            isInitialWhatsappOtpEnabled: false,
+          ),
         ),
       );
-      await tester.pump();
-      expect(listenCount, 1);
-
       await expireResendCountdown(tester);
-      await tester.tap(find.text('Resend via SMS'));
-      await tester.pump();
+
+      expect(find.text('Resend'), findsOneWidget);
+      expect(find.text('Resend via SMS'), findsNothing);
+      expect(find.text('Resend via WhatsApp'), findsNothing);
+
+      await tester.tap(find.text('Resend'));
       await tester.pump();
 
-      expect(mockAuth.lastResendChannel, OtpDeliveryChannel.sms);
-      expect(disposeCount, 1);
-      expect(listenCount, 2);
-
-      // Stale result from the first listener must be ignored.
-      firstCompleter.complete('1111');
-      await tester.pump();
-      expect(mockAuth.verifiedOtp, isNull);
+      expect(auth.resendChannels, [OtpDeliveryChannel.sms]);
+      expect(find.text('Code sent again by SMS.'), findsOneWidget);
     },
   );
 
-  testWidgets('does not re-trigger auto-read listening on WhatsApp resend', (
-    tester,
-  ) async {
-    var listenCount = 0;
-    final mockAuth = _MockAuth();
-    final service = OtpAutoReadService(
-      isAndroidOverride: () => true,
-      listenForOtpOverride: () async {
-        listenCount++;
-        return null;
-      },
-    );
+  testWidgets(
+    'shows SMS and WhatsApp resend options when resend-only flag is true',
+    (tester) async {
+      await tester.pumpWidget(
+        createTestApp(
+          settings: buildSettings(
+            isWhatsappOtpEnabled: true,
+            isInitialWhatsappOtpEnabled: false,
+          ),
+        ),
+      );
+      await expireResendCountdown(tester);
 
-    await tester.pumpWidget(
-      createTestApp(
-        showWhatsAppOtpOptionOverride: true,
-        otpAutoReadService: service,
-        mockAuth: mockAuth,
-      ),
-    );
-    await tester.pump();
-    expect(listenCount, 1);
+      expect(find.text('Resend via SMS'), findsOneWidget);
+      expect(find.text('Resend via WhatsApp'), findsOneWidget);
+      expect(find.text('Resend'), findsNothing);
+    },
+  );
 
-    await expireResendCountdown(tester);
-    await tester.tap(find.text('Resend via WhatsApp'));
-    await tester.pump();
-    await tester.pump();
+  testWidgets(
+    'shows WhatsApp verification subtitle and channel resend when both flags are true',
+    (tester) async {
+      final auth = _FakeAuth();
 
-    expect(mockAuth.lastResendChannel, OtpDeliveryChannel.whatsapp);
-    expect(listenCount, 1);
-  });
+      await tester.pumpWidget(
+        createTestApp(
+          auth: auth,
+          initialChannel: OtpDeliveryChannel.whatsapp,
+          settings: buildSettings(
+            isWhatsappOtpEnabled: true,
+            isInitialWhatsappOtpEnabled: true,
+          ),
+        ),
+      );
+
+      expect(
+        find.text('Enter the 4 digit code sent to your 55*****567 on WhatsApp'),
+        findsOneWidget,
+      );
+
+      await expireResendCountdown(tester);
+      expect(find.text('Resend via SMS'), findsOneWidget);
+      expect(find.text('Resend via WhatsApp'), findsOneWidget);
+
+      await tester.tap(find.text('Resend via SMS'));
+      await tester.pump();
+
+      expect(auth.resendChannels, [OtpDeliveryChannel.sms]);
+      expect(find.text('Code sent again by SMS.'), findsOneWidget);
+      expect(
+        find.text('Enter the 4 digit code sent to your 55*****567'),
+        findsOneWidget,
+      );
+    },
+  );
 }

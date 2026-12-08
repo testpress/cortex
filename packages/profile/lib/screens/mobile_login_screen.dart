@@ -54,6 +54,9 @@ class _MobileLoginScreenState extends ConsumerState<MobileLoginScreen> {
   Widget build(BuildContext context) {
     final design = Design.of(context);
     final l10n = L10n.of(context);
+    final isInitialWhatsappOtpEnabled =
+        ref.watch(instituteSettingsProvider)?.isInitialWhatsappOtpEnabled ??
+        false;
 
     return Scaffold(
       backgroundColor: design.colors.surface,
@@ -148,7 +151,11 @@ class _MobileLoginScreenState extends ConsumerState<MobileLoginScreen> {
                                     ],
                                     textStyle: design.typography.labelBold,
                                     textInputAction: TextInputAction.done,
-                                    onSubmitted: (_) => _handleContinueToOtp(),
+                                    onSubmitted: (_) => _handleContinueToOtp(
+                                      channel: isInitialWhatsappOtpEnabled
+                                          ? OtpDeliveryChannel.sms
+                                          : null,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -165,11 +172,27 @@ class _MobileLoginScreenState extends ConsumerState<MobileLoginScreen> {
                         SizedBox(height: design.spacing.xxl),
                         if (_isBusy)
                           const Center(child: AppLoadingIndicator())
-                        else
+                        else if (isInitialWhatsappOtpEnabled) ...[
+                          AppButton.primary(
+                            label: l10n.loginSendViaSms,
+                            fullWidth: true,
+                            onPressed: () => _handleContinueToOtp(
+                              channel: OtpDeliveryChannel.sms,
+                            ),
+                          ),
+                          SizedBox(height: design.spacing.sm),
+                          AppButton.secondary(
+                            label: l10n.loginSendViaWhatsApp,
+                            fullWidth: true,
+                            onPressed: () => _handleContinueToOtp(
+                              channel: OtpDeliveryChannel.whatsapp,
+                            ),
+                          ),
+                        ] else
                           AppButton.primary(
                             label: l10n.loginContinue,
                             fullWidth: true,
-                            onPressed: _handleContinueToOtp,
+                            onPressed: () => _handleContinueToOtp(),
                           ),
                       ],
                     ),
@@ -183,7 +206,7 @@ class _MobileLoginScreenState extends ConsumerState<MobileLoginScreen> {
     );
   }
 
-  Future<void> _handleContinueToOtp() async {
+  Future<void> _handleContinueToOtp({OtpDeliveryChannel? channel}) async {
     final l10n = L10n.of(context);
     final countryCode = _countryCodeController.text.trim();
     final phoneNumber = _phoneController.text.trim();
@@ -204,7 +227,11 @@ class _MobileLoginScreenState extends ConsumerState<MobileLoginScreen> {
     try {
       await ref
           .read(authProvider.notifier)
-          .generateOtp(phoneNumber: phoneNumber, countryCode: countryCode);
+          .generateOtp(
+            phoneNumber: phoneNumber,
+            countryCode: countryCode,
+            channel: channel,
+          );
       if (mounted) {
         pushWithRedirect(
           context,
@@ -212,6 +239,7 @@ class _MobileLoginScreenState extends ConsumerState<MobileLoginScreen> {
           extra: {
             'phoneNumber': phoneNumber,
             'countryCode': countryCode.trim(),
+            if (channel != null) 'channel': channel.name,
           },
         );
       }
