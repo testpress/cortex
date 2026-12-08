@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -113,9 +113,10 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
         ? l10n.loginOtpVerifyWhatsAppSubtitle(_maskedPhoneNumber)
         : l10n.loginOtpVerifySubtitle(_maskedPhoneNumber);
 
-    return Scaffold(
+    return AppShell(
       backgroundColor: design.colors.surface,
-      body: SafeArea(
+      child: SafeArea(
+        bottom: false,
         child: Stack(
           children: [
             Align(
