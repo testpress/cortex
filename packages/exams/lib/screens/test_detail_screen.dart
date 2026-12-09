@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
@@ -124,6 +126,9 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
   bool _showPalette = false;
   bool _showSubmitConfirmation = false;
   bool _showPauseConfirmation = false;
+  bool _isSavingFileAnswer = false;
+  final _originalFileNames = <String, String>{};
+  final _pendingFileUploads = <String, String>{};
 
   // Removed _dirtyAnswers to fix out-of-order submission drops.
 
@@ -538,7 +543,7 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
+        if (didPop || _isSavingFileAnswer) return;
         setState(() => _showPauseConfirmation = true);
       },
       child: Container(
@@ -561,8 +566,11 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
                         exam: state.exam!,
                         timeFormatted: _formatTime(state.remainingSeconds),
                         isQuizMode: state.isQuizMode,
-                        onExit: () =>
-                            setState(() => _showPauseConfirmation = true),
+                        onExit: () {
+                          if (!_isSavingFileAnswer) {
+                            setState(() => _showPauseConfirmation = true);
+                          }
+                        },
                       ),
                       if (!state.isQuizMode)
                         SectionsTabBar(
@@ -631,6 +639,7 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
                           itemBuilder: (context, index) {
                             final q = allQuestions[index];
                             final a = state.answers[q.id];
+                            final isFileQuestion = q.type == 'fileUpload';
                             final isLast = index == allQuestions.length - 1;
                             final canGoNext = isLast ? !isSectionLocked : true;
 
@@ -638,6 +647,9 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
                               key: ValueKey(q.id),
                               question: q,
                               answer: a,
+                              fileAnswer: isFileQuestion
+                                  ? _buildFileAnswer(state, q)
+                                  : null,
                               isMarked: a?.isMarked ?? false,
                               canGoPrevious: index > 0,
                               canGoNext: canGoNext,
@@ -673,6 +685,7 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
                                 }
                               },
                               onNext: () {
+                                if (_isSavingFileAnswer && isLast) return;
                                 if (index < allQuestions.length - 1) {
                                   if (MotionPreferences.shouldAnimate(
                                     context,
@@ -714,28 +727,35 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
                                 q.id,
                               ),
                               quizReview: state.quizReviews[q.id],
-                              onCheck: () async {
-                                if (a != null) {
-                                  try {
-                                    await ref
-                                        .read(examAttemptProvider.notifier)
-                                        .checkQuizAnswer(q.id, a);
-                                  } catch (e, st) {
-                                    ref
-                                        .read(sentryServiceProvider)
-                                        .captureException(e, stackTrace: st);
-                                    if (context.mounted) {
-                                      AppToast.show(
-                                        context,
-                                        message: L10n.of(
-                                          context,
-                                        ).errorUnknownOccurred,
-                                        isError: true,
-                                      );
-                                    }
-                                  }
-                                }
-                              },
+                              onCheck: isFileQuestion
+                                  ? null
+                                  : () async {
+                                      if (a != null) {
+                                        try {
+                                          await ref
+                                              .read(
+                                                examAttemptProvider.notifier,
+                                              )
+                                              .checkQuizAnswer(q.id, a);
+                                        } catch (e, st) {
+                                          ref
+                                              .read(sentryServiceProvider)
+                                              .captureException(
+                                                e,
+                                                stackTrace: st,
+                                              );
+                                          if (context.mounted) {
+                                            AppToast.show(
+                                              context,
+                                              message: L10n.of(
+                                                context,
+                                              ).errorUnknownOccurred,
+                                              isError: true,
+                                            );
+                                          }
+                                        }
+                                      }
+                                    },
                             );
                           },
                         ),
@@ -770,6 +790,7 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
                 totalCount: displayTotalCount,
                 onCancel: () => setState(() => _showSubmitConfirmation = false),
                 onSubmit: () async {
+                  if (_isSavingFileAnswer) return;
                   setState(() => _showSubmitConfirmation = false);
 
                   // Answers are already queued in the repository; endExam flushes them.
@@ -787,12 +808,14 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
                         false),
                 onCancel: () => setState(() => _showPauseConfirmation = false),
                 onPause: () async {
+                  if (_isSavingFileAnswer) return;
                   setState(() => _showPauseConfirmation = false);
                   await ref.read(examAttemptProvider.notifier).pauseExam();
                   ref.read(examAttemptProvider.notifier).reset();
                   widget.onClose();
                 },
                 onEnd: () async {
+                  if (_isSavingFileAnswer) return;
                   setState(() => _showPauseConfirmation = false);
 
                   // Answers are already queued in the repository; endExam flushes them.
@@ -886,6 +909,184 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
     }
   }
 
+  bool _canEditFileAnswers(ExamAttemptState state) =>
+      !widget.isOfflineMode &&
+      !state.isQuizMode &&
+      state.status == ExamAttemptStatus.inProgress;
+
+  Widget _buildFileAnswer(ExamAttemptState state, QuestionDto question) {
+    final l10n = L10n.of(context);
+    if (widget.isOfflineMode || state.isQuizMode) {
+      return AppText.body(l10n.examFilesOnlineModeOnly);
+    }
+
+    final files = state.answers[question.id]?.files ?? const <String>[];
+    final canEdit = _canEditFileAnswers(state) && !_isSavingFileAnswer;
+    final design = Design.of(context);
+
+    return Stack(
+      children: [
+        Positioned.fill(
+          top: design.spacing.xs,
+          bottom: design.spacing.xs,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: design.colors.surface,
+              borderRadius: design.radius.button,
+              border: Border.all(color: design.colors.border),
+            ),
+          ),
+        ),
+        if (files.isEmpty)
+          AppButton.secondary(
+            label: _pendingFileUploads.containsKey(question.id)
+                ? l10n.labelRetry
+                : l10n.examAttachFile,
+            backgroundColor: design.colors.transparent,
+            borderColor: design.colors.transparent,
+            padding: EdgeInsets.symmetric(horizontal: design.spacing.md),
+            leading: Icon(LucideIcons.paperclip, size: design.iconSize.sm),
+            loading: _isSavingFileAnswer,
+            onPressed: canEdit
+                ? () => _updateFileAnswer(
+                    state,
+                    question,
+                    () => _pickAndUploadExamFile(state, question),
+                  )
+                : null,
+          )
+        else
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: design.spacing.md,
+                vertical: design.spacing.sm,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final (index, path) in files.indexed)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          LucideIcons.paperclip,
+                          size: design.iconSize.sm,
+                          color: design.colors.textPrimary,
+                        ),
+                        SizedBox(width: design.spacing.sm),
+                        Flexible(
+                          child: AppText.label(
+                            _originalFileNames[path] ??
+                                l10n.examFileAttachment(index + 1),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Future<List<String>?> _pickAndUploadExamFile(
+    ExamAttemptState state,
+    QuestionDto question,
+  ) async {
+    if (state.answers[question.id]?.files?.isNotEmpty == true) return null;
+    final pending = _pendingFileUploads[question.id];
+    if (pending != null) return [pending];
+
+    final selection = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png'],
+    );
+    if (selection == null || !mounted) return null;
+    final current = ref.read(examAttemptProvider);
+    if (!_canEditFileAnswers(current) ||
+        current.attempt?.activeId != state.attempt?.activeId ||
+        current.answers[question.id]?.files?.isNotEmpty == true) {
+      return null;
+    }
+
+    final file = selection.files.single;
+    if (file.size > 50 * 1024 * 1024) {
+      AppToast.show(
+        context,
+        message: L10n.of(context).examFileTooLarge,
+        isError: true,
+      );
+      return null;
+    }
+    final localPath = file.path;
+    if (localPath == null) throw StateError('The selected file has no path.');
+
+    final path = await ref
+        .read(examRepositoryProvider)
+        .uploadAnswerFile(File(localPath));
+    _originalFileNames[path] = file.name;
+    _pendingFileUploads[question.id] = path;
+    return [path];
+  }
+
+  Future<void> _updateFileAnswer(
+    ExamAttemptState state,
+    QuestionDto question,
+    Future<List<String>?> Function() prepareFiles, {
+    bool? markForReview,
+  }) async {
+    if (!_canEditFileAnswers(state) ||
+        _isSavingFileAnswer ||
+        state.attempt?.activeId == null) {
+      return;
+    }
+    final sentry = ref.read(sentryServiceProvider);
+    setState(() => _isSavingFileAnswer = true);
+    try {
+      final files = await prepareFiles();
+      if (files == null || !mounted) return;
+      final current = ref.read(examAttemptProvider);
+      if (current.attempt?.activeId != state.attempt?.activeId) return;
+
+      await ref
+          .read(examAttemptProvider.notifier)
+          .submitAnswer(
+            question.id,
+            AnswerDto(
+              questionId: question.id,
+              selectedOptions: const [],
+              review:
+                  markForReview ??
+                  current.answers[question.id]?.review ??
+                  false,
+              files: files,
+            ),
+          );
+      if (files.contains(_pendingFileUploads[question.id])) {
+        _pendingFileUploads.remove(question.id);
+      }
+      if (mounted) _showSavedIndicator();
+    } catch (error, stackTrace) {
+      unawaited(sentry.captureException(error, stackTrace: stackTrace));
+      if (mounted) {
+        AppToast.show(
+          context,
+          message: L10n.of(context).examFileSaveFailed,
+          isError: true,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSavingFileAnswer = false);
+    }
+  }
+
   void _handleOptionSelect(
     ExamAttemptState state,
     QuestionDto question,
@@ -925,6 +1126,16 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
   }
 
   void _handleToggleMark(ExamAttemptState state, QuestionDto question) {
+    if (question.type == 'fileUpload' && _canEditFileAnswers(state)) {
+      final answer = state.answers[question.id];
+      _updateFileAnswer(
+        state,
+        question,
+        () async => answer?.files ?? const [],
+        markForReview: !(answer?.isMarked ?? false),
+      );
+      return;
+    }
     final currentAnswer =
         state.answers[question.id] ??
         AnswerDto(questionId: question.id, selectedOptions: []);
@@ -950,6 +1161,10 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
   void _handleClearResponse(ExamAttemptState state, QuestionDto question) {
     final currentAnswer = state.answers[question.id];
     if (currentAnswer == null || !currentAnswer.hasAnswer) return;
+    if (question.type == 'fileUpload') {
+      _updateFileAnswer(state, question, () async => []);
+      return;
+    }
 
     final newAnswer = AnswerDto(
       questionId: question.id,

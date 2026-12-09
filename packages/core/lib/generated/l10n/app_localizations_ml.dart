@@ -2499,6 +2499,29 @@ class AppLocalizationsMl extends AppLocalizations {
   String get examPreviousAttempts => 'മുൻ ശ്രമങ്ങൾ';
 
   @override
+  String get examAttachFile => 'ഫയൽ ചേർക്കുക';
+
+  @override
+  String get examFilesOnlineModeOnly =>
+      'ഓൺലൈൻ റെഗുലർ പരീക്ഷകളിൽ ഫയൽ ഉത്തരങ്ങൾ നൽകാം.';
+
+  @override
+  String get examFileSaveFailed =>
+      'ഫയൽ ഉത്തരം സംരക്ഷിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.';
+
+  @override
+  String get examFileTooLarge =>
+      '50 MB അല്ലെങ്കിൽ അതിൽ കുറവുള്ള ഫയൽ തിരഞ്ഞെടുക്കുക.';
+
+  @override
+  String examFileAttachment(int number) {
+    return 'ഫയൽ $number';
+  }
+
+  @override
+  String get examFilePreview => 'പ്രിവ്യൂ';
+
+  @override
   String get labelDate => 'തേഴ്വ്';
 
   @override

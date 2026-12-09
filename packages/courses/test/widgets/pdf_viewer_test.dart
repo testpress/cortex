@@ -2,7 +2,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:core/core.dart';
-import 'package:courses/widgets/lesson_detail/pdf_viewer.dart';
 
 void main() {
   group('AppPdfViewer resource identity tests (isSameResource)', () {

@@ -2464,6 +2464,28 @@ class AppLocalizationsAr extends AppLocalizations {
   String get examPreviousAttempts => 'المحاولات السابقة';
 
   @override
+  String get examAttachFile => 'إضافة ملف';
+
+  @override
+  String get examFilesOnlineModeOnly =>
+      'إجابات الملفات متاحة في الاختبارات العادية عبر الإنترنت.';
+
+  @override
+  String get examFileSaveFailed =>
+      'تعذر حفظ الإجابة المرفقة. يُرجى المحاولة مرة أخرى.';
+
+  @override
+  String get examFileTooLarge => 'اختر ملفًا حجمه 50 ميغابايت أو أقل.';
+
+  @override
+  String examFileAttachment(int number) {
+    return 'الملف $number';
+  }
+
+  @override
+  String get examFilePreview => 'معاينة';
+
+  @override
   String get labelDate => 'التاريخ';
 
   @override

@@ -72,7 +72,14 @@ class HttpDataSource implements DataSource {
       fromJson: (json) => json as Map<String, dynamic>,
     );
 
-    return QuestionDto.parseV3List(responseData);
+    final questions = QuestionDto.parseV3List(responseData);
+    return Future.wait(
+      questions.map((question) async {
+        if (question.type != 'fileUpload') return question;
+        final files = await _getExamFilePaths(attemptId, question.id);
+        return question.copyWith(files: files);
+      }),
+    );
   }
 
   @override
@@ -1048,6 +1055,21 @@ class HttpDataSource implements DataSource {
     String questionId,
     AnswerDto answer,
   ) async {
+    final files = answer.files;
+    if (files != null) {
+      final saved = await performNetworkRequest<List<String>>(
+        _dio.put(
+          ApiEndpoints.examFileAnswer(attemptId, questionId),
+          data: answer.toJson(),
+        ),
+        fromJson: _examFilePaths,
+      );
+      if (saved.length != files.length || !saved.toSet().containsAll(files)) {
+        throw StateError('The exam answer did not save the requested files.');
+      }
+      return null;
+    }
+
     return performNetworkRequest(
       _dio.patch(
         ApiEndpoints.submitAnswer(attemptId, questionId),
@@ -1055,6 +1077,21 @@ class HttpDataSource implements DataSource {
       ),
       fromJson: (data) => QuizReviewResultDto.fromJson(data),
     );
+  }
+
+  Future<List<String>> _getExamFilePaths(String attemptId, String answerId) {
+    return performNetworkRequest(
+      _dio.get(ApiEndpoints.examFileAnswer(attemptId, answerId)),
+      fromJson: _examFilePaths,
+    );
+  }
+
+  static List<String> _examFilePaths(Map<String, dynamic> data) {
+    final files = data['files'] as List<dynamic>;
+    return files.map((file) {
+      final url = (file as Map<String, dynamic>)['url'] as String;
+      return AnswerDto.fileStoragePath(url);
+    }).toList();
   }
 
   @override

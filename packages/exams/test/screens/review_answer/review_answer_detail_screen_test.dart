@@ -88,7 +88,10 @@ void main() {
     answerUrl: 'https://example.com/answer/101',
   );
 
-  Widget buildReviewScreen({required InstituteSettings settings}) {
+  Widget buildReviewScreen({
+    required InstituteSettings settings,
+    ReviewItemDto? fileAnswer,
+  }) {
     return ProviderScope(
       overrides: [
         instituteSettingsProvider.overrideWith((ref) => settings),
@@ -102,18 +105,62 @@ void main() {
           textDirection: TextDirection.ltr,
           child: DesignProvider(
             config: DesignConfig.light(),
-            child: ReviewAnswerDetailScreen(
-              assessmentTitle: 'Sample Exam Review',
-              questions: [testQuestion],
-              attemptStates: const {},
-              onBack: () {},
-              skipFetch: true,
+            child: Navigator(
+              onGenerateRoute: (_) => PageRouteBuilder<void>(
+                pageBuilder: (_, _, _) => ReviewAnswerDetailScreen(
+                  assessmentTitle: 'Sample Exam Review',
+                  questions: [fileAnswer?.toQuestionDto() ?? testQuestion],
+                  attemptStates: fileAnswer == null
+                      ? const {}
+                      : {
+                          fileAnswer.question.id.toString(): fileAnswer
+                              .toAnswerDto(),
+                        },
+                  onBack: () {},
+                  skipFetch: true,
+                ),
+              ),
             ),
           ),
         ),
       ),
     );
   }
+
+  testWidgets('opens the submitted image in an in-app preview', (tester) async {
+    const url = 'https://cdn.testpress.example/response.jpg?signature=abc';
+    final item = ReviewItemDto.fromJson({
+      'id': 9774613,
+      'result': 'Pending',
+      'files': [
+        {'url': url},
+      ],
+      'question': {
+        'id': 101,
+        'type': 'F',
+        'question_html': '<p>Upload a file</p>',
+      },
+    });
+
+    await tester.pumpWidget(
+      buildReviewScreen(
+        settings: InstituteSettings.fromJson({}),
+        fileAnswer: item,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('File 1'), findsOneWidget);
+    await tester.tap(find.widgetWithText(AppButton, 'Preview'));
+    await tester.pumpAndSettle();
+
+    final preview = find.byType(InteractiveViewer);
+    expect(preview, findsOneWidget);
+    final image = tester.widget<Image>(
+      find.descendant(of: preview, matching: find.byType(Image)),
+    );
+    expect((image.image as NetworkImage).url, url);
+  });
 
   testWidgets(
     'hides Bookmark icon and Ask Doubt button when disabled in settings',

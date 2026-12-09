@@ -2454,6 +2454,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get examPreviousAttempts => 'Previous Attempts';
 
   @override
+  String get examAttachFile => 'Add file';
+
+  @override
+  String get examFilesOnlineModeOnly =>
+      'File answers are available in regular online exams.';
+
+  @override
+  String get examFileSaveFailed =>
+      'Could not save the file answer. Please try again.';
+
+  @override
+  String get examFileTooLarge => 'Choose a file that is 50 MB or smaller.';
+
+  @override
+  String examFileAttachment(int number) {
+    return 'File $number';
+  }
+
+  @override
+  String get examFilePreview => 'Preview';
+
+  @override
   String get labelDate => 'Date';
 
   @override

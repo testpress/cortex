@@ -19,6 +19,7 @@ class QuestionDto {
   final String? sectionId;
   final String? bookmarkId;
   final String? userSelectedAnswerId;
+  final List<String>? files;
 
   const QuestionDto({
     required this.id,
@@ -40,6 +41,7 @@ class QuestionDto {
     this.sectionId,
     this.bookmarkId,
     this.userSelectedAnswerId,
+    this.files,
   });
 
   QuestionDto copyWith({
@@ -62,6 +64,7 @@ class QuestionDto {
     String? sectionId,
     String? bookmarkId,
     String? userSelectedAnswerId,
+    List<String>? files,
   }) {
     return QuestionDto(
       id: id ?? this.id,
@@ -83,6 +86,7 @@ class QuestionDto {
       sectionId: sectionId ?? this.sectionId,
       bookmarkId: bookmarkId ?? this.bookmarkId,
       userSelectedAnswerId: userSelectedAnswerId ?? this.userSelectedAnswerId,
+      files: files ?? this.files,
     );
   }
 
@@ -93,6 +97,7 @@ class QuestionDto {
       's' || 'shortanswer' || 'short answer' => 'shortAnswer',
       'n' || 'numerical' => 'numerical',
       'e' || 'essay' => 'essay',
+      'f' || 'file type' || 'fileupload' => 'fileUpload',
       final String type
           when type.contains('numerical') || type.contains('nat') =>
         'numerical',

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +16,7 @@ class FakeExamRepository implements ExamRepository {
   final Stream<ExamAttemptState> stateStream;
   @override
   final ExamAttemptState state;
+  AnswerDto? lastSubmittedAnswer;
 
   FakeExamRepository(this.state) : stateStream = Stream.value(state);
 
@@ -60,7 +63,13 @@ class FakeExamRepository implements ExamRepository {
   Future<void> switchSection(int index) async {}
 
   @override
-  Future<void> submitAnswer(String questionId, AnswerDto answer) async {}
+  Future<String> uploadAnswerFile(File file) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> submitAnswer(String questionId, AnswerDto answer) async {
+    lastSubmittedAnswer = answer;
+  }
 
   @override
   void updateLocalAnswer(String questionId, AnswerDto answer) {}
@@ -164,11 +173,14 @@ void main() {
     );
   }
 
-  Widget createWidgetUnderTest(ExamAttemptState attemptState) {
+  Widget createWidgetUnderTest(
+    ExamAttemptState attemptState, {
+    FakeExamRepository? repository,
+  }) {
     return ProviderScope(
       overrides: [
         examRepositoryProvider.overrideWithValue(
-          FakeExamRepository(attemptState),
+          repository ?? FakeExamRepository(attemptState),
         ),
       ],
       child: WidgetsApp(
@@ -185,6 +197,52 @@ void main() {
       ),
     );
   }
+
+  testWidgets('file questions allow an attachment when the answer is empty', (
+    tester,
+  ) async {
+    final state = buildAttemptState(
+      allowPreemptiveSectionEnding: true,
+    ).copyWith(questions: [questions.single.copyWith(type: 'fileUpload')]);
+
+    await tester.pumpWidget(createWidgetUnderTest(state));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add file'), findsOneWidget);
+  });
+
+  testWidgets('a saved file uses Clear Response and hides Add file', (
+    tester,
+  ) async {
+    const key = 'institute/demo/questions/response.pdf';
+    final state = buildAttemptState(allowPreemptiveSectionEnding: true)
+        .copyWith(
+          questions: [questions.single.copyWith(type: 'fileUpload')],
+          answers: {
+            'q1': AnswerDto(
+              questionId: 'q1',
+              selectedOptions: const [],
+              files: const [key],
+            ),
+          },
+        );
+    final repository = FakeExamRepository(state);
+
+    await tester.pumpWidget(
+      createWidgetUnderTest(state, repository: repository),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add file'), findsNothing);
+    expect(find.text('File 1'), findsOneWidget);
+    expect(find.text('Remove'), findsNothing);
+    await tester.tap(find.text('Clear Response'));
+    await tester.pumpAndSettle();
+
+    expect(repository.lastSubmittedAnswer?.questionId, 'q1');
+    expect(repository.lastSubmittedAnswer?.files, isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   group('TestDetailScreen section lockdown wiring', () {
     testWidgets(

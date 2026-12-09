@@ -201,6 +201,22 @@ void main() {
   });
 
   group('ReviewItemDto', () {
+    test('preserves the uploaded file URL on a file question in review', () {
+      const url = 'https://cdn.testpress.example/response.pdf?signature=abc';
+      final item = ReviewItemDto.fromJson({
+        'id': 9774613,
+        'result': 'Pending',
+        'files': [
+          {'url': url},
+        ],
+        'question': {'id': 19586, 'type': 'F'},
+      });
+
+      expect(item.toQuestionDto().type, 'fileUpload');
+      expect(item.toAnswerDto().files, [url]);
+      expect(ReviewItemDto.fromJson(item.toJson()).fileUrls, [url]);
+    });
+
     test('fromJson parses short_text, essay_text, and question types', () {
       final item = ReviewItemDto.fromJson({
         'id': '101',
