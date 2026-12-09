@@ -46,10 +46,26 @@ class PaidActiveHomeScreen extends ConsumerWidget {
   }
 }
 
-class _HomeLayout extends ConsumerWidget {
+class _HomeLayout extends ConsumerStatefulWidget {
   const _HomeLayout();
 
-  Future<void> _refresh(WidgetRef ref) async {
+  @override
+  ConsumerState<_HomeLayout> createState() => _HomeLayoutState();
+}
+
+class _HomeLayoutState extends ConsumerState<_HomeLayout> {
+  Timer? _automaticRefreshCooldown;
+
+  void _refreshOnReturn() {
+    if (_automaticRefreshCooldown != null) return;
+
+    _automaticRefreshCooldown = Timer(const Duration(seconds: 2), () {
+      _automaticRefreshCooldown = null;
+    });
+    unawaited(_refresh());
+  }
+
+  Future<void> _refresh() async {
     if (!ref.read(dashboardLiveClassProvider).isLoading) {
       unawaited(
         ref.refresh(dashboardLiveClassProvider.future).catchError((
@@ -70,8 +86,14 @@ class _HomeLayout extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    listenForAppRouteReturn(context, ref, () => unawaited(_refresh(ref)));
+  void dispose() {
+    _automaticRefreshCooldown?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    listenForAppRouteReturn(context, ref, _refreshOnReturn);
     final design = Design.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -83,7 +105,7 @@ class _HomeLayout extends ConsumerWidget {
             Expanded(
               child: AppRefreshIndicator(
                 semanticsLabel: L10n.of(context).pullToRefresh,
-                onRefresh: () => _refresh(ref),
+                onRefresh: _refresh,
                 child: AppScroll(
                   physics: const AlwaysScrollableScrollPhysics(
                     parent: BouncingScrollPhysics(),
