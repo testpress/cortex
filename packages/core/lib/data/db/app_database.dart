@@ -311,11 +311,16 @@ class AppDatabase extends _$AppDatabase {
     )..where((t) => t.id.equals(courseId))).getSingleOrNull();
     if (course == null) return;
 
+    // Chapters/lessons are lazily cached per-folder, so lessonsTable may be
+    // partial. We adjust the server-seeded completedLessons/totalContents
+    // counters by delta rather than recounting local lesson rows.
     final rawCompleted = course.completedLessons + delta;
     final updatedCompleted = course.totalContents > 0
         ? rawCompleted.clamp(0, course.totalContents)
         : (rawCompleted < 0 ? 0 : rawCompleted);
 
+    // CourseDto.progress and /api/v3/courses/ (course_completion_percentage)
+    // use a 0.0–100.0 percentage scale.
     final updatedProgress = course.totalContents > 0
         ? (updatedCompleted / course.totalContents) * 100.0
         : course.progress;

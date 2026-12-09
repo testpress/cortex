@@ -145,4 +145,58 @@ void main() {
       },
     );
   });
+
+  group('OfflineExamRepository endExam course progress update', () {
+    test(
+      'endExam marks lesson completed and updates course progress',
+      () async {
+        await db.upsertCourses([
+          CoursesTableCompanion.insert(
+            id: 'course_1',
+            title: 'Test Course',
+            colorIndex: 0,
+            chapterCount: 1,
+            totalContents: const drift.Value(4),
+            completedLessons: const drift.Value(1),
+            progress: const drift.Value(25.0),
+          ),
+        ]);
+        await db.upsertLessons([
+          LessonsTableCompanion.insert(
+            id: contentId,
+            chapterId: 'chapter_1',
+            courseId: const drift.Value('course_1'),
+            title: 'Offline Test Exam',
+            type: LessonType.assessment.name,
+            duration: '01:00:00',
+            orderIndex: 0,
+            progressStatus: drift.Value(LessonProgressStatus.notStarted.name),
+          ),
+        ]);
+        await db.upsertDownload(
+          OfflineExamDownloadsTableCompanion(
+            id: const drift.Value(1),
+            contentId: const drift.Value(contentId),
+            examId: const drift.Value('exam_123'),
+            title: const drift.Value('Offline Test Exam'),
+            duration: const drift.Value('01:00:00'),
+            questionCount: const drift.Value(10),
+            questionsJson: const drift.Value('[]'),
+            status: const drift.Value('DOWNLOADED'),
+            downloadedAt: drift.Value(DateTime.now()),
+          ),
+        );
+
+        await repository.endExam();
+
+        expect(repository.state.status, ExamAttemptStatus.completed);
+        final lesson = await db.getLessonById(contentId);
+        expect(lesson?.progressStatus, LessonProgressStatus.completed.name);
+
+        final courses = await db.watchAllCourses().first;
+        expect(courses.single.completedLessons, 2);
+        expect(courses.single.progress, 50.0);
+      },
+    );
+  });
 }

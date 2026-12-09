@@ -105,6 +105,29 @@ void main() {
       },
     );
 
+    test(
+      'decrements course progress (-1 delta) when reverting from completed',
+      () async {
+        await seedCourse(totalContents: 4, completedLessons: 2, progress: 50.0);
+        await seedLesson(
+          id: 'lesson-2',
+          status: LessonProgressStatus.completed,
+        );
+
+        await db.updateLessonProgress(
+          'lesson-2',
+          LessonProgressStatus.inProgress,
+        );
+
+        final lesson = await db.getLessonById('lesson-2');
+        expect(lesson?.progressStatus, LessonProgressStatus.inProgress.name);
+
+        final courses = await db.watchAllCourses().first;
+        expect(courses.single.completedLessons, 1);
+        expect(courses.single.progress, 25.0);
+      },
+    );
+
     test('does not change course progress for non-completion status', () async {
       await seedCourse(totalContents: 4, completedLessons: 1, progress: 25.0);
       await seedLesson(id: 'lesson-2');
