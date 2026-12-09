@@ -30,6 +30,8 @@ final _visibleRouteProvider = StreamProvider.autoDispose
       return changes.stream.distinct();
     });
 
+/// Reports when the current route becomes visible or stops being visible.
+/// Ignores the initial value and does nothing without a GoRouter in scope.
 void listenForAppRouteVisibility(
   BuildContext context,
   WidgetRef ref,

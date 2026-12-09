@@ -19,6 +19,10 @@ import 'widgets/quick_access_section_widget.dart';
 import 'widgets/quick_links_section_widget.dart';
 // import 'widgets/study_momentum_section_widget.dart';
 
+final homeAutomaticRefreshIntervalProvider = Provider<Duration>(
+  (ref) => const Duration(seconds: 2),
+);
+
 class PaidActiveHomeScreen extends ConsumerWidget {
   const PaidActiveHomeScreen({super.key});
 
@@ -66,7 +70,8 @@ class _HomeLayoutState extends ConsumerState<_HomeLayout> {
   }
 
   void _startAutomaticRefresh() {
-    _automaticRefreshCooldown = Timer(const Duration(seconds: 2), () {
+    final interval = ref.read(homeAutomaticRefreshIntervalProvider);
+    _automaticRefreshCooldown = Timer(interval, () {
       _automaticRefreshCooldown = null;
       if (_refreshPending) _startAutomaticRefresh();
     });
@@ -76,22 +81,13 @@ class _HomeLayoutState extends ConsumerState<_HomeLayout> {
   Future<void> _refresh() async {
     _refreshPending = false;
     if (!ref.read(dashboardLiveClassProvider).isLoading) {
-      unawaited(
-        ref.refresh(dashboardLiveClassProvider.future).catchError((
-          Object error,
-        ) {
-          debugPrint('Failed to refresh the Home live class: $error');
-          return null;
-        }),
-      );
+      ref.refresh(dashboardLiveClassProvider.future).ignore();
     }
 
     final dashboard = ref.read(dashboardBootstrapProvider).isLoading
         ? ref.read(dashboardBootstrapProvider.future)
         : ref.refresh(dashboardBootstrapProvider.future);
-    await dashboard.catchError((Object error) {
-      debugPrint('Failed to refresh the Home dashboard: $error');
-    });
+    await dashboard.catchError((Object _) {});
   }
 
   @override

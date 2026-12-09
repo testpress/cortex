@@ -319,6 +319,7 @@ void main() {
   testWidgets('refreshes dashboard data when Home becomes visible again', (
     tester,
   ) async {
+    const refreshInterval = Duration(seconds: 3);
     final pendingRefresh = Completer<void>();
     var dashboardCalls = 0;
     var liveClassCalls = 0;
@@ -372,6 +373,9 @@ void main() {
       wrap(
         Router.withConfig(config: router),
         overrides: [
+          homeAutomaticRefreshIntervalProvider.overrideWithValue(
+            refreshInterval,
+          ),
           dashboardBootstrapProvider.overrideWith((ref) async {
             if (++dashboardCalls == 2) await pendingRefresh.future;
           }),
@@ -397,7 +401,7 @@ void main() {
     expect((dashboardCalls, liveClassCalls), (2, 2));
     expect(find.byType(HeroBannerCarousel), findsNothing);
 
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(refreshInterval);
     backgroundAndResume();
     await tester.pumpAndSettle();
     expect((dashboardCalls, liveClassCalls), (2, 2));
@@ -412,7 +416,7 @@ void main() {
     await tester.pumpAndSettle();
     expect((dashboardCalls, liveClassCalls), (2, 2));
 
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(refreshInterval);
     await tester.pumpAndSettle();
     expect((dashboardCalls, liveClassCalls), (3, 3));
 
@@ -425,7 +429,7 @@ void main() {
     await tester.pumpAndSettle();
     expect((dashboardCalls, liveClassCalls), (4, 4));
 
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(refreshInterval);
     navigationShell.goBranch(0);
     await tester.pumpAndSettle();
     unawaited(router.push<void>('/class'));
@@ -440,7 +444,7 @@ void main() {
     await tester.pumpAndSettle();
     navigationShell.goBranch(1);
     await tester.pumpAndSettle();
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(refreshInterval);
     expect((dashboardCalls, liveClassCalls), (5, 5));
 
     navigationShell.goBranch(0);

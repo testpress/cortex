@@ -1,5 +1,4 @@
 import 'package:drift/drift.dart';
-import 'package:flutter/foundation.dart';
 import '../db/app_database.dart';
 import '../models/paginated_response_dto.dart';
 import '../models/live_class_dto.dart';
@@ -71,8 +70,8 @@ class LiveClassesRepository {
       }
 
       return response.results;
-    } catch (error) {
-      debugPrint('Failed to refresh live classes for $targetDate: $error');
+    } catch (_) {
+      // Fallback to local DB cache when offline
       final cachedRows = await _db.select(_db.liveClassesTable).get();
       final cached = cachedRows.map(_rowToDto).toList();
 
