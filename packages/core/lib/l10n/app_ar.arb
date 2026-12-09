@@ -495,6 +495,7 @@
   "reviewPostComment": "نشر التعليق",
   "reviewReportIssueTitle": "الإبلاغ عن مشكلة",
   "reviewSubmitReport": "إرسال البلاغ",
+  "reviewReportReasonRequired": "يرجى اختيار سبب للمتابعة",
   "reviewReportSuccess": "تم إرسال البلاغ بنجاح",
   "reviewReportFailed": "فشل في إرسال البلاغ",
   "reviewReportIssueWithQuestion": "الإبلاغ عن مشكلة في السؤال {number}",

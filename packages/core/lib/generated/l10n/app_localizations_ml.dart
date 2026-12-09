@@ -1504,6 +1504,9 @@ class AppLocalizationsMl extends AppLocalizations {
   String get reviewSubmitReport => 'റിപ്പോർട്ട് സമർപ്പിക്കുക';
 
   @override
+  String get reviewReportReasonRequired => 'തുടരാൻ ഒരു കാരണം തിരഞ്ഞെടുക്കുക';
+
+  @override
   String get reviewReportSuccess => 'റിപ്പോർട്ട് വിജയകരമായി സമർപ്പിച്ചു';
 
   @override

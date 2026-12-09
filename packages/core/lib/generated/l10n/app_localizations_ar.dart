@@ -1494,6 +1494,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reviewSubmitReport => 'إرسال البلاغ';
 
   @override
+  String get reviewReportReasonRequired => 'يرجى اختيار سبب للمتابعة';
+
+  @override
   String get reviewReportSuccess => 'تم إرسال البلاغ بنجاح';
 
   @override

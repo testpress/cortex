@@ -2771,6 +2771,12 @@ abstract class AppLocalizations {
   /// **'Submit Report'**
   String get reviewSubmitReport;
 
+  /// No description provided for @reviewReportReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please Select Reason to continue'**
+  String get reviewReportReasonRequired;
+
   /// No description provided for @reviewReportSuccess.
   ///
   /// In en, this message translates to:

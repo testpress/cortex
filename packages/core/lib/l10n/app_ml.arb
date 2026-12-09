@@ -495,6 +495,7 @@
   "reviewPostComment": "അഭിപ്രായം പോസ്റ്റ് ചെയ്യുക",
   "reviewReportIssueTitle": "പ്രശ്നം റിപ്പോർട്ട് ചെയ്യുക",
   "reviewSubmitReport": "റിപ്പോർട്ട് സമർപ്പിക്കുക",
+  "reviewReportReasonRequired": "തുടരാൻ ഒരു കാരണം തിരഞ്ഞെടുക്കുക",
   "reviewReportSuccess": "റിപ്പോർട്ട് വിജയകരമായി സമർപ്പിച്ചു",
   "reviewReportFailed": "റിപ്പോർട്ട് സമർപ്പിക്കാനായില്ല",
   "reviewReportIssueWithQuestion": "ചോദ്യം {number}-ലെ പ്രശ്നം റിപ്പോർട്ട് ചെയ്യുക",

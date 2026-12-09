@@ -758,6 +758,7 @@
   "reviewPostComment": "Post Comment",
   "reviewReportIssueTitle": "Report Issue",
   "reviewSubmitReport": "Submit Report",
+  "reviewReportReasonRequired": "Please Select Reason to continue",
   "reviewReportSuccess": "Report submitted successfully",
   "reviewReportFailed": "Failed to submit report",
   "reviewReportIssueWithQuestion": "Report an issue with Question {number}",

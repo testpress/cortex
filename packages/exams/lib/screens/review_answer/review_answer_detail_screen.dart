@@ -449,7 +449,6 @@ class _ReviewAnswerDetailScreenState
       pageBuilder: (dialogContext, anim1, anim2) => ReportReviewDialog(
         questionId: question.id,
         questionNumber: (_questions.indexOf(question) + 1),
-        design: design,
         l10n: l10n,
         parentContext: context,
       ),
