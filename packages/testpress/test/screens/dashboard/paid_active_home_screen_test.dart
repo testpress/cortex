@@ -324,7 +324,7 @@ void main() {
     var liveClassCalls = 0;
     late StatefulNavigationShell navigationShell;
     final router = GoRouter(
-      initialLocation: '/home',
+      initialLocation: '/dashboard/home',
       routes: [
         StatefulShellRoute.indexedStack(
           builder: (_, _, shell) => navigationShell = shell,
@@ -332,9 +332,14 @@ void main() {
             StatefulShellBranch(
               routes: [
                 GoRoute(
-                  name: AppRouteNames.home,
-                  path: '/home',
-                  builder: (_, _) => const PaidActiveHomeScreen(),
+                  path: '/dashboard',
+                  builder: (_, _) => const Text('Dashboard parent'),
+                  routes: [
+                    GoRoute(
+                      path: 'home',
+                      builder: (_, _) => const PaidActiveHomeScreen(),
+                    ),
+                  ],
                 ),
               ],
             ),
