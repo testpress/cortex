@@ -1494,6 +1494,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reviewSubmitReport => 'Submit Report';
 
   @override
+  String get reviewReportReasonRequired => 'Please Select Reason to continue';
+
+  @override
   String get reviewReportSuccess => 'Report submitted successfully';
 
   @override

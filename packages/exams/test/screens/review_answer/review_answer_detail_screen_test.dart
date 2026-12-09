@@ -91,6 +91,7 @@ void main() {
   Widget buildReviewScreen({
     required InstituteSettings settings,
     ReviewItemDto? fileAnswer,
+    DesignConfig? design,
   }) {
     return ProviderScope(
       overrides: [
@@ -104,7 +105,7 @@ void main() {
         builder: (context, _) => Directionality(
           textDirection: TextDirection.ltr,
           child: DesignProvider(
-            config: DesignConfig.light(),
+            config: design ?? DesignConfig.light(),
             child: Navigator(
               onGenerateRoute: (_) => PageRouteBuilder<void>(
                 pageBuilder: (_, _, _) => ReviewAnswerDetailScreen(
@@ -124,6 +125,103 @@ void main() {
           ),
         ),
       ),
+    );
+  }
+
+  for (final isDark in [false, true]) {
+    testWidgets(
+      'Report Issue shows and clears the missing-reason prompt (dark: $isDark)',
+      (tester) async {
+        tester.view.physicalSize = const Size(600, 1000);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final design = isDark ? DesignConfig.dark() : DesignConfig.light();
+
+        await tester.pumpWidget(
+          buildReviewScreen(
+            settings: InstituteSettings.fromJson({}),
+            design: design,
+          ),
+        );
+        await tester.pumpAndSettle();
+        final reportAction = find.text('Report');
+        final reportColor = design.colors.error;
+        expect(tester.widget<Text>(reportAction).style?.color, reportColor);
+        expect(
+          tester.widget<Icon>(find.byIcon(LucideIcons.flag)).color,
+          reportColor,
+        );
+        await tester.tap(reportAction);
+        await tester.pumpAndSettle();
+
+        final title = tester.widget<Text>(find.text('Report Issue'));
+        expect(title.style?.fontSize, design.typography.title.fontSize);
+
+        final submitLabel = find.text('Submit Report');
+        final submitButton = find.widgetWithText(AppButton, 'Submit Report');
+        final cancelButton = find.widgetWithText(AppButton, 'Cancel');
+        expect(tester.getSize(submitButton).height, greaterThanOrEqualTo(48));
+        expect(tester.getSize(cancelButton).height, greaterThanOrEqualTo(48));
+
+        Finder submitBackground(Color color) => find.descendant(
+          of: submitButton,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Container &&
+                widget.decoration is BoxDecoration &&
+                (widget.decoration as BoxDecoration).color == color,
+          ),
+        );
+
+        final reportTint = reportColor.withValues(alpha: isDark ? 0.2 : 0.08);
+        final reasonError = find.text('Please Select Reason to continue');
+        expect(reasonError, findsNothing);
+        expect(tester.widget<AppButton>(submitButton).onPressed, isNotNull);
+        expect(submitBackground(reportColor), findsOneWidget);
+        expect(
+          tester.widget<Text>(submitLabel).style?.color,
+          design.colors.onError,
+        );
+
+        await tester.tap(submitButton);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Report Issue'), findsOneWidget);
+        expect(reasonError, findsOneWidget);
+        expect(tester.widget<Text>(reasonError).style?.color, reportColor);
+
+        final reason = find.text('Error in Question');
+        await tester.tap(reason);
+        await tester.pumpAndSettle();
+
+        expect(reasonError, findsNothing);
+        final selection = find.ancestor(
+          of: reason,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Container &&
+                widget.decoration is BoxDecoration &&
+                (widget.decoration as BoxDecoration).color == reportTint,
+          ),
+        );
+        expect(selection, findsOneWidget);
+        final selectionDecoration =
+            tester.widget<Container>(selection).decoration as BoxDecoration;
+        expect((selectionDecoration.border as Border).top.color, reportColor);
+        final enabledSubmit = tester.widget<AppButton>(submitButton);
+        expect(enabledSubmit.onPressed, isNotNull);
+        expect(enabledSubmit.variant, AppButtonVariant.primary);
+        expect(submitBackground(reportColor), findsOneWidget);
+        expect(
+          tester.widget<Text>(submitLabel).style?.color,
+          design.colors.onError,
+        );
+
+        await tester.tap(cancelButton);
+        await tester.pumpAndSettle();
+        expect(find.text('Report Issue'), findsNothing);
+      },
     );
   }
 

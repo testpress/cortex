@@ -59,11 +59,11 @@ class ReviewFooterActions extends StatelessWidget {
               child: _FooterActionButton(
                 label: isReported ? l10n.labelReported : l10n.labelReport,
                 icon: LucideIcons.flag,
-                bg: design.colors.accent5.withValues(
+                bg: design.colors.error.withValues(
                   alpha: design.isDark ? 0.2 : 0.08,
                 ),
-                textColor: design.colors.accent5,
-                borderColor: design.colors.accent5.withValues(
+                textColor: design.colors.error,
+                borderColor: design.colors.error.withValues(
                   alpha: design.isDark ? 0.4 : 0.2,
                 ),
                 onTap: isReported ? null : onReport,

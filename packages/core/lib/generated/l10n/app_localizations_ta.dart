@@ -1512,6 +1512,10 @@ class AppLocalizationsTa extends AppLocalizations {
   String get reviewSubmitReport => 'புகாரைச் சமர்ப்பி';
 
   @override
+  String get reviewReportReasonRequired =>
+      'தொடர ஒரு காரணத்தைத் தேர்ந்தெடுக்கவும்';
+
+  @override
   String get reviewReportSuccess => 'புகார் வெற்றிகரமாக சமர்ப்பிக்கப்பட்டது';
 
   @override

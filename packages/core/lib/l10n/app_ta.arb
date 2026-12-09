@@ -674,6 +674,7 @@
   "reviewPostComment": "கருத்தைப் பதிவிடு",
   "reviewReportIssueTitle": "சிக்கலைப் புகாரளி",
   "reviewSubmitReport": "புகாரைச் சமர்ப்பி",
+  "reviewReportReasonRequired": "தொடர ஒரு காரணத்தைத் தேர்ந்தெடுக்கவும்",
   "reviewReportSuccess": "புகார் வெற்றிகரமாக சமர்ப்பிக்கப்பட்டது",
   "reviewReportFailed": "புகாரைச் சமர்ப்பிக்க முடியவில்லை",
   "reviewReportIssueWithQuestion": "கேள்வி {number} இல் ஒரு சிக்கலைப் புகாரளி",

@@ -111,7 +111,6 @@ class _BaseReviewDialogState extends State<BaseReviewDialog> {
 class ReportReviewDialog extends ConsumerStatefulWidget {
   final String questionId;
   final int questionNumber;
-  final DesignConfig design;
   final AppLocalizations l10n;
   final BuildContext parentContext;
 
@@ -119,7 +118,6 @@ class ReportReviewDialog extends ConsumerStatefulWidget {
     super.key,
     required this.questionId,
     required this.questionNumber,
-    required this.design,
     required this.l10n,
     required this.parentContext,
   });
@@ -142,6 +140,7 @@ enum QuestionReportType {
 class _ReportReviewDialogState extends ConsumerState<ReportReviewDialog> {
   int _selectedIndex = -1;
   bool _isSubmitting = false;
+  bool _showReasonError = false;
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
 
@@ -153,7 +152,12 @@ class _ReportReviewDialogState extends ConsumerState<ReportReviewDialog> {
   }
 
   Future<void> _submitReport() async {
-    if (_selectedIndex == -1) return;
+    if (_isSubmitting) return;
+    if (_selectedIndex == -1) {
+      setState(() => _showReasonError = true);
+      if (_scrollController.hasClients) _scrollController.jumpTo(0);
+      return;
+    }
 
     setState(() => _isSubmitting = true);
 
@@ -197,6 +201,17 @@ class _ReportReviewDialogState extends ConsumerState<ReportReviewDialog> {
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
+    final spacing = design.spacing;
+    final title = widget.l10n.reviewReportIssueTitle;
+    final reportColor = design.colors.error;
+    final onReportColor = design.colors.onError;
+    final reportTint = reportColor.withValues(
+      alpha: design.isDark ? 0.2 : 0.08,
+    );
+    final buttonPadding = EdgeInsets.symmetric(
+      horizontal: spacing.md,
+      vertical: spacing.sm,
+    );
     final options = [
       widget.l10n.reviewReportOptionErrorInQuestion,
       widget.l10n.reviewReportOptionIncorrectAnswer,
@@ -208,12 +223,12 @@ class _ReportReviewDialogState extends ConsumerState<ReportReviewDialog> {
     return Center(
       child: Container(
         margin: EdgeInsets.symmetric(
-          horizontal: widget.design.spacing.md,
-          vertical: widget.design.spacing.xl,
+          horizontal: spacing.md,
+          vertical: spacing.xl,
         ),
         decoration: BoxDecoration(
           color: design.colors.card,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: design.radius.dialog,
           border: design.isDark
               ? Border.all(color: design.colors.border)
               : null,
@@ -232,18 +247,17 @@ class _ReportReviewDialogState extends ConsumerState<ReportReviewDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.only(
-                left: 24,
-                right: 24,
-                top: 24,
-                bottom: 0,
+              padding: EdgeInsets.only(
+                left: spacing.lg,
+                right: spacing.lg,
+                top: spacing.lg,
               ),
-              child: AppText.headline(
-                widget.l10n.reviewReportIssueTitle,
-                color: design.colors.textPrimary,
+              child: AppSemantics.header(
+                label: title,
+                child: AppText.title(title),
               ),
             ),
-            const SizedBox(height: 20),
+            SizedBox(height: spacing.md),
             ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 320),
               child: RawScrollbar(
@@ -252,45 +266,67 @@ class _ReportReviewDialogState extends ConsumerState<ReportReviewDialog> {
                 thumbColor: design.colors.textSecondary.withValues(
                   alpha: design.isDark ? 0.6 : 0.4,
                 ),
-                radius: const Radius.circular(8),
+                radius: Radius.circular(design.radius.md),
                 thickness: 6,
                 crossAxisMargin: 6,
                 mainAxisMargin: 6,
                 child: SingleChildScrollView(
                   controller: _scrollController,
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  padding: EdgeInsets.symmetric(horizontal: spacing.lg),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      AppText.body(
+                      AppText.bodySmall(
                         widget.l10n.reviewReportIssueWithQuestion(
                           widget.questionNumber,
                         ),
                         color: design.colors.textSecondary,
                       ),
-                      const SizedBox(height: 20),
+                      if (_showReasonError) ...[
+                        SizedBox(height: spacing.sm),
+                        // AppSemantics has no live-region helper to announce this error.
+                        Semantics(
+                          liveRegion: true,
+                          child: AppText.labelSmall(
+                            widget.l10n.reviewReportReasonRequired,
+                            color: reportColor,
+                          ),
+                        ),
+                      ],
+                      SizedBox(height: spacing.md),
                       ...List.generate(options.length, (index) {
                         final isSelected = _selectedIndex == index;
+                        void selectReason() {
+                          setState(() {
+                            _selectedIndex = index;
+                            _showReasonError = false;
+                          });
+                        }
+
                         return Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
+                          padding: EdgeInsets.only(bottom: spacing.sm),
                           child: AppSemantics.button(
                             label: options[index],
-                            onTap: () => setState(() => _selectedIndex = index),
+                            selected: isSelected,
+                            onTap: selectReason,
                             child: GestureDetector(
-                              onTap: () =>
-                                  setState(() => _selectedIndex = index),
+                              onTap: selectReason,
                               child: Container(
-                                padding: const EdgeInsets.all(14),
+                                constraints: const BoxConstraints(
+                                  minHeight: 48,
+                                ),
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: spacing.md,
+                                  vertical: spacing.sm,
+                                ),
                                 decoration: BoxDecoration(
                                   color: isSelected
-                                      ? design.colors.accent5.withValues(
-                                          alpha: design.isDark ? 0.2 : 0.08,
-                                        )
+                                      ? reportTint
                                       : design.colors.card,
                                   border: Border.all(
                                     color: isSelected
-                                        ? design.colors.accent5
+                                        ? reportColor
                                         : design.colors.border,
                                     width: isSelected ? 1.5 : 1,
                                   ),
@@ -299,47 +335,36 @@ class _ReportReviewDialogState extends ConsumerState<ReportReviewDialog> {
                                 child: Row(
                                   children: [
                                     Container(
-                                      width: 20,
-                                      height: 20,
+                                      width: design.iconSize.md,
+                                      height: design.iconSize.md,
                                       decoration: BoxDecoration(
                                         shape: BoxShape.circle,
                                         border: Border.all(
                                           color: isSelected
-                                              ? design.colors.accent5
+                                              ? reportColor
                                               : design.colors.textTertiary,
                                           width: 2,
                                         ),
                                         color: isSelected
-                                            ? design.colors.accent5
+                                            ? reportColor
                                             : design.colors.card,
                                       ),
                                       child: isSelected
                                           ? Center(
                                               child: Container(
-                                                width: 8,
-                                                height: 8,
+                                                width: spacing.sm,
+                                                height: spacing.sm,
                                                 decoration: BoxDecoration(
                                                   shape: BoxShape.circle,
-                                                  color:
-                                                      design.colors.onPrimary,
+                                                  color: onReportColor,
                                                 ),
                                               ),
                                             )
                                           : null,
                                     ),
-                                    const SizedBox(width: 12),
+                                    SizedBox(width: spacing.sm),
                                     Expanded(
-                                      child: AppText.base(
-                                        options[index],
-                                        color: isSelected
-                                            ? design.colors.textPrimary
-                                            : design.colors.textSecondary,
-                                        style: TextStyle(
-                                          fontWeight: isSelected
-                                              ? FontWeight.w600
-                                              : FontWeight.normal,
-                                        ),
-                                      ),
+                                      child: AppText.bodySmall(options[index]),
                                     ),
                                   ],
                                 ),
@@ -350,7 +375,7 @@ class _ReportReviewDialogState extends ConsumerState<ReportReviewDialog> {
                       }),
                       ReviewTextField(
                         hint: widget.l10n.reviewReportDetailsHint,
-                        design: widget.design,
+                        design: design,
                         maxLines: 3,
                         controller: _controller,
                       ),
@@ -360,26 +385,29 @@ class _ReportReviewDialogState extends ConsumerState<ReportReviewDialog> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(24),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  AppButton(
-                    label: L10n.of(context).labelCancel,
-                    onPressed: () => Navigator.pop(context),
-                    variant: AppButtonVariant.secondary,
-                    borderColor: design.colors.border,
-                    foregroundColor: design.colors.textPrimary,
-                  ),
-                  const SizedBox(width: 12),
-                  AppButton(
-                    label: widget.l10n.reviewSubmitReport,
-                    onPressed: _isSubmitting || _selectedIndex == -1
-                        ? null
-                        : _submitReport,
-                    backgroundColor: design.colors.accent5,
-                  ),
-                ],
+              padding: EdgeInsets.all(spacing.lg),
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: spacing.sm,
+                  runSpacing: spacing.sm,
+                  children: [
+                    AppButton.secondary(
+                      label: widget.l10n.labelCancel,
+                      onPressed: () => Navigator.pop(context),
+                      padding: buttonPadding,
+                    ),
+                    AppButton.primary(
+                      label: widget.l10n.reviewSubmitReport,
+                      onPressed: _isSubmitting ? null : _submitReport,
+                      backgroundColor: reportColor,
+                      foregroundColor: onReportColor,
+                      padding: buttonPadding,
+                      loading: _isSubmitting,
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -434,30 +462,30 @@ class _ReviewTextFieldState extends State<ReviewTextField> {
 
   @override
   Widget build(BuildContext context) {
+    final design = widget.design;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: EdgeInsets.symmetric(
+        horizontal: design.spacing.md,
+        vertical: design.spacing.sm,
+      ),
       decoration: BoxDecoration(
-        color: widget.design.colors.card,
-        border: Border.all(color: widget.design.colors.border),
-        borderRadius: BorderRadius.circular(8),
+        color: design.colors.card,
+        border: Border.all(color: design.colors.border),
+        borderRadius: BorderRadius.circular(design.radius.md),
       ),
       child: Stack(
         children: [
           if (_controller.text.isEmpty)
-            AppText.body(widget.hint, color: widget.design.colors.textTertiary),
+            AppText.bodySmall(widget.hint, color: design.colors.textTertiary),
           EditableText(
             controller: _controller,
             focusNode: _focusNode,
-            style: TextStyle(
-              fontSize: 14,
-              color: widget.design.colors.textPrimary,
-              fontWeight: FontWeight.normal,
-            ),
-            cursorColor: widget.design.colors.primary,
-            backgroundCursorColor: widget.design.colors.surfaceVariant,
+            style: design.typography.bodySmall,
+            cursorColor: design.colors.primary,
+            backgroundCursorColor: design.colors.surfaceVariant,
             maxLines: widget.maxLines,
             minLines: widget.maxLines,
-            selectionColor: widget.design.colors.primary.withValues(alpha: 0.3),
+            selectionColor: design.colors.primary.withValues(alpha: 0.3),
           ),
         ],
       ),
