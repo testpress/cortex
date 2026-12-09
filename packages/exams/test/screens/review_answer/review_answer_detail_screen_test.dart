@@ -160,6 +160,10 @@ void main() {
 
         final submitLabel = find.text('Submit Report');
         final submitButton = find.widgetWithText(AppButton, 'Submit Report');
+        final cancelButton = find.widgetWithText(AppButton, 'Cancel');
+        expect(tester.getSize(submitButton).height, greaterThanOrEqualTo(48));
+        expect(tester.getSize(cancelButton).height, greaterThanOrEqualTo(48));
+
         Finder submitBackground(Color color) => find.descendant(
           of: submitButton,
           matching: find.byWidgetPredicate(
@@ -214,7 +218,7 @@ void main() {
           design.colors.onError,
         );
 
-        await tester.tap(find.text('Cancel'));
+        await tester.tap(cancelButton);
         await tester.pumpAndSettle();
         expect(find.text('Report Issue'), findsNothing);
       },

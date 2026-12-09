@@ -285,6 +285,7 @@ class _ReportReviewDialogState extends ConsumerState<ReportReviewDialog> {
                       ),
                       if (_showReasonError) ...[
                         SizedBox(height: spacing.sm),
+                        // AppSemantics has no live-region helper to announce this error.
                         Semantics(
                           liveRegion: true,
                           child: AppText.labelSmall(
