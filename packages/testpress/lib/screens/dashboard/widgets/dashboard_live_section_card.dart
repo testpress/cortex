@@ -52,6 +52,7 @@ class DashboardLiveSectionCard extends ConsumerWidget {
 
     return heroAsync.when(
       skipLoadingOnReload: true,
+      skipError: true,
       loading: () => const SizedBox.shrink(),
       error: (_, _) => const SizedBox.shrink(),
       data: (liveClass) {

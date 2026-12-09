@@ -143,7 +143,7 @@ bool hasCachedDashboard(Ref ref) {
 bool isDashboardInitialLoading(Ref ref) {
   final bootstrapState = ref.watch(dashboardBootstrapProvider);
   final hasCache = ref.watch(hasCachedDashboardProvider);
-  return bootstrapState.isLoading && !hasCache;
+  return bootstrapState.isLoading && !bootstrapState.isRefreshing && !hasCache;
 }
 
 final isHomeDrawerOpenProvider = StateProvider<bool>((ref) => false);

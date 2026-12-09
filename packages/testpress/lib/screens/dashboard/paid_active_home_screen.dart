@@ -6,6 +6,7 @@ import 'package:core/core.dart';
 import 'package:core/data/data.dart' as dto;
 import 'package:courses/courses.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+import '../../navigation/app_route_visibility.dart';
 import 'widgets/dashboard_header_widget.dart';
 import 'widgets/greeting_section_widget.dart';
 import 'widgets/top_carousel_section_widget.dart';
@@ -17,6 +18,10 @@ import 'widgets/top_learners_section_widget.dart';
 import 'widgets/quick_access_section_widget.dart';
 import 'widgets/quick_links_section_widget.dart';
 // import 'widgets/study_momentum_section_widget.dart';
+
+final homeAutomaticRefreshIntervalProvider = Provider<Duration>(
+  (ref) => const Duration(seconds: 2),
+);
 
 class PaidActiveHomeScreen extends ConsumerWidget {
   const PaidActiveHomeScreen({super.key});
@@ -45,11 +50,55 @@ class PaidActiveHomeScreen extends ConsumerWidget {
   }
 }
 
-class _HomeLayout extends ConsumerWidget {
+class _HomeLayout extends ConsumerStatefulWidget {
   const _HomeLayout();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_HomeLayout> createState() => _HomeLayoutState();
+}
+
+class _HomeLayoutState extends ConsumerState<_HomeLayout> {
+  Timer? _automaticRefreshCooldown;
+  bool _refreshPending = false;
+
+  void _onVisibilityChanged(bool isVisible) {
+    if (!isVisible || _automaticRefreshCooldown != null) {
+      _refreshPending = isVisible;
+      return;
+    }
+    _startAutomaticRefresh();
+  }
+
+  void _startAutomaticRefresh() {
+    final interval = ref.read(homeAutomaticRefreshIntervalProvider);
+    _automaticRefreshCooldown = Timer(interval, () {
+      _automaticRefreshCooldown = null;
+      if (_refreshPending) _startAutomaticRefresh();
+    });
+    unawaited(_refresh());
+  }
+
+  Future<void> _refresh() async {
+    _refreshPending = false;
+    if (!ref.read(dashboardLiveClassProvider).isLoading) {
+      ref.refresh(dashboardLiveClassProvider.future).ignore();
+    }
+
+    final dashboard = ref.read(dashboardBootstrapProvider).isLoading
+        ? ref.read(dashboardBootstrapProvider.future)
+        : ref.refresh(dashboardBootstrapProvider.future);
+    await dashboard.catchError((Object _) {});
+  }
+
+  @override
+  void dispose() {
+    _automaticRefreshCooldown?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    listenForAppRouteVisibility(context, ref, _onVisibilityChanged);
     final design = Design.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -61,23 +110,7 @@ class _HomeLayout extends ConsumerWidget {
             Expanded(
               child: AppRefreshIndicator(
                 semanticsLabel: L10n.of(context).pullToRefresh,
-                onRefresh: () async {
-                  try {
-                    // Trigger live classes refresh in the background without blocking
-                    // the screen's pull-to-refresh indicator, which completes as soon
-                    // as the primary dashboard data is updated.
-                    unawaited(
-                      ref
-                          .refresh(dashboardLiveClassProvider.future)
-                          .catchError((_) => null),
-                    );
-
-                    final repo = await ref.read(
-                      dto.dashboardRepositoryProvider.future,
-                    );
-                    await repo.refreshDashboard();
-                  } catch (_) {}
-                },
+                onRefresh: _refresh,
                 child: AppScroll(
                   physics: const AlwaysScrollableScrollPhysics(
                     parent: BouncingScrollPhysics(),

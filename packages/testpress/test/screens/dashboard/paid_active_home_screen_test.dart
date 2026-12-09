@@ -278,4 +278,180 @@ void main() {
       },
     );
   });
+
+  testWidgets('keeps the live card visible when a Home refresh fails', (
+    tester,
+  ) async {
+    var refreshFails = false;
+    const liveClass = LiveClassDto(
+      id: '1',
+      title: 'Physics revision',
+      status: LiveClassStatus.upcoming,
+    );
+
+    await tester.pumpWidget(
+      wrap(
+        const PaidActiveHomeScreen(),
+        overrides: [
+          dashboardBootstrapProvider.overrideWith((ref) async {
+            if (refreshFails) throw StateError('Dashboard unavailable');
+          }),
+          dashboardLiveClassProvider.overrideWith((ref) async {
+            if (refreshFails) throw StateError('Live class unavailable');
+            return liveClass;
+          }),
+          heroBannersProvider.overrideWith((ref) => Stream.value([])),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(liveClass.title), findsOneWidget);
+
+    refreshFails = true;
+    await tester
+        .widget<AppRefreshIndicator>(find.byType(AppRefreshIndicator))
+        .onRefresh();
+    await tester.pumpAndSettle();
+    expect(find.text(liveClass.title), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('refreshes dashboard data when Home becomes visible again', (
+    tester,
+  ) async {
+    const refreshInterval = Duration(seconds: 3);
+    final pendingRefresh = Completer<void>();
+    var dashboardCalls = 0;
+    var liveClassCalls = 0;
+    late StatefulNavigationShell navigationShell;
+    final router = GoRouter(
+      initialLocation: '/dashboard/home',
+      routes: [
+        StatefulShellRoute.indexedStack(
+          builder: (_, _, shell) => navigationShell = shell,
+          branches: [
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/dashboard',
+                  builder: (_, _) => const Text('Dashboard parent'),
+                  routes: [
+                    GoRoute(
+                      path: 'home',
+                      builder: (_, _) => const PaidActiveHomeScreen(),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(path: '/study', builder: (_, _) => const Text('Study')),
+              ],
+            ),
+          ],
+        ),
+        GoRoute(path: '/class', builder: (_, _) => const Text('Class')),
+      ],
+    );
+    addTearDown(router.dispose);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+
+    void backgroundAndResume() {
+      const transitions = [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ];
+      transitions.forEach(tester.binding.handleAppLifecycleStateChanged);
+    }
+
+    await tester.pumpWidget(
+      wrap(
+        Router.withConfig(config: router),
+        overrides: [
+          homeAutomaticRefreshIntervalProvider.overrideWithValue(
+            refreshInterval,
+          ),
+          dashboardBootstrapProvider.overrideWith((ref) async {
+            if (++dashboardCalls == 2) await pendingRefresh.future;
+          }),
+          dashboardLiveClassProvider.overrideWith((ref) async {
+            if (++liveClassCalls == 2) await pendingRefresh.future;
+            return null;
+          }),
+          heroBannersProvider.overrideWith((ref) => Stream.value([])),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect((dashboardCalls, liveClassCalls), (1, 1));
+
+    navigationShell.goBranch(1);
+    await tester.pumpAndSettle();
+    backgroundAndResume();
+    await tester.pumpAndSettle();
+    expect((dashboardCalls, liveClassCalls), (1, 1));
+
+    navigationShell.goBranch(0);
+    await tester.pumpAndSettle();
+    expect((dashboardCalls, liveClassCalls), (2, 2));
+    expect(find.byType(HeroBannerCarousel), findsNothing);
+
+    await tester.pump(refreshInterval);
+    backgroundAndResume();
+    await tester.pumpAndSettle();
+    expect((dashboardCalls, liveClassCalls), (2, 2));
+    pendingRefresh.complete();
+    await tester.pumpAndSettle();
+
+    navigationShell.goBranch(1);
+    await tester.pumpAndSettle();
+    navigationShell.goBranch(0);
+    await tester.pumpAndSettle();
+    backgroundAndResume();
+    await tester.pumpAndSettle();
+    expect((dashboardCalls, liveClassCalls), (2, 2));
+
+    await tester.pump(refreshInterval);
+    await tester.pumpAndSettle();
+    expect((dashboardCalls, liveClassCalls), (3, 3));
+
+    backgroundAndResume();
+    await tester.pumpAndSettle();
+    expect((dashboardCalls, liveClassCalls), (3, 3));
+    await tester
+        .widget<AppRefreshIndicator>(find.byType(AppRefreshIndicator))
+        .onRefresh();
+    await tester.pumpAndSettle();
+    expect((dashboardCalls, liveClassCalls), (4, 4));
+
+    await tester.pump(refreshInterval);
+    navigationShell.goBranch(0);
+    await tester.pumpAndSettle();
+    unawaited(router.push<void>('/class'));
+    await tester.pumpAndSettle();
+    expect((dashboardCalls, liveClassCalls), (4, 4));
+
+    router.pop();
+    await tester.pumpAndSettle();
+    expect((dashboardCalls, liveClassCalls), (5, 5));
+
+    backgroundAndResume();
+    await tester.pumpAndSettle();
+    navigationShell.goBranch(1);
+    await tester.pumpAndSettle();
+    await tester.pump(refreshInterval);
+    expect((dashboardCalls, liveClassCalls), (5, 5));
+
+    navigationShell.goBranch(0);
+    await tester.pumpAndSettle();
+    expect((dashboardCalls, liveClassCalls), (6, 6));
+
+    // Unmount Home to dispose its visibility listeners and refresh timer.
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }
