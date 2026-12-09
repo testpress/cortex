@@ -30,20 +30,20 @@ final _visibleRouteProvider = StreamProvider.autoDispose
       return changes.stream.distinct();
     });
 
-void listenForAppRouteReturn(
+void listenForAppRouteVisibility(
   BuildContext context,
   WidgetRef ref,
-  VoidCallback onReturn,
+  ValueChanged<bool> onChanged,
 ) {
   final router = GoRouter.maybeOf(context);
   if (router == null) return;
 
   final pageKey = GoRouterState.of(context).pageKey;
   ref.listen(_visibleRouteProvider(router), (previous, next) {
-    if (previous?.hasValue == true &&
-        previous?.valueOrNull != pageKey &&
-        next.valueOrNull == pageKey) {
-      onReturn();
+    final wasVisible = previous?.valueOrNull == pageKey;
+    final isVisible = next.valueOrNull == pageKey;
+    if (previous?.hasValue == true && wasVisible != isVisible) {
+      onChanged(isVisible);
     }
   });
 }

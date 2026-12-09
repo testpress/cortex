@@ -408,29 +408,44 @@ void main() {
     await tester.pumpAndSettle();
     navigationShell.goBranch(0);
     await tester.pumpAndSettle();
+    backgroundAndResume();
+    await tester.pumpAndSettle();
     expect((dashboardCalls, liveClassCalls), (2, 2));
 
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect((dashboardCalls, liveClassCalls), (3, 3));
+
+    backgroundAndResume();
+    await tester.pumpAndSettle();
+    expect((dashboardCalls, liveClassCalls), (3, 3));
     await tester
         .widget<AppRefreshIndicator>(find.byType(AppRefreshIndicator))
         .onRefresh();
     await tester.pumpAndSettle();
-    expect((dashboardCalls, liveClassCalls), (3, 3));
+    expect((dashboardCalls, liveClassCalls), (4, 4));
 
     await tester.pump(const Duration(seconds: 2));
     navigationShell.goBranch(0);
     await tester.pumpAndSettle();
     unawaited(router.push<void>('/class'));
     await tester.pumpAndSettle();
-    expect((dashboardCalls, liveClassCalls), (3, 3));
+    expect((dashboardCalls, liveClassCalls), (4, 4));
 
     router.pop();
     await tester.pumpAndSettle();
-    expect((dashboardCalls, liveClassCalls), (4, 4));
+    expect((dashboardCalls, liveClassCalls), (5, 5));
 
-    await tester.pump(const Duration(seconds: 2));
     backgroundAndResume();
     await tester.pumpAndSettle();
+    navigationShell.goBranch(1);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 2));
     expect((dashboardCalls, liveClassCalls), (5, 5));
+
+    navigationShell.goBranch(0);
+    await tester.pumpAndSettle();
+    expect((dashboardCalls, liveClassCalls), (6, 6));
 
     // Unmount Home to dispose its visibility listeners and refresh timer.
     await tester.pumpWidget(const SizedBox.shrink());

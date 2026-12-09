@@ -55,17 +55,26 @@ class _HomeLayout extends ConsumerStatefulWidget {
 
 class _HomeLayoutState extends ConsumerState<_HomeLayout> {
   Timer? _automaticRefreshCooldown;
+  bool _refreshPending = false;
 
-  void _refreshOnReturn() {
-    if (_automaticRefreshCooldown != null) return;
+  void _onVisibilityChanged(bool isVisible) {
+    if (!isVisible || _automaticRefreshCooldown != null) {
+      _refreshPending = isVisible;
+      return;
+    }
+    _startAutomaticRefresh();
+  }
 
+  void _startAutomaticRefresh() {
     _automaticRefreshCooldown = Timer(const Duration(seconds: 2), () {
       _automaticRefreshCooldown = null;
+      if (_refreshPending) _startAutomaticRefresh();
     });
     unawaited(_refresh());
   }
 
   Future<void> _refresh() async {
+    _refreshPending = false;
     if (!ref.read(dashboardLiveClassProvider).isLoading) {
       unawaited(
         ref.refresh(dashboardLiveClassProvider.future).catchError((
@@ -93,7 +102,7 @@ class _HomeLayoutState extends ConsumerState<_HomeLayout> {
 
   @override
   Widget build(BuildContext context) {
-    listenForAppRouteReturn(context, ref, _refreshOnReturn);
+    listenForAppRouteVisibility(context, ref, _onVisibilityChanged);
     final design = Design.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
