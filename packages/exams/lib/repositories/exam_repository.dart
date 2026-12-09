@@ -118,6 +118,7 @@ abstract class ExamRepository {
   void stopHeartbeat();
 
   Future<void> switchSection(int index);
+  Future<void> reloadAnswerFiles(QuestionDto question);
   Future<String> uploadAnswerFile(File file);
   Future<void> submitAnswer(String questionId, AnswerDto answer);
   void updateLocalAnswer(String questionId, AnswerDto answer);
@@ -996,6 +997,36 @@ class OnlineExamRepository implements ExamRepository {
   }
 
   @override
+  Future<void> reloadAnswerFiles(QuestionDto question) async {
+    final attemptId = _currentState.attempt?.activeId;
+    if (attemptId == null ||
+        _currentState.status != ExamAttemptStatus.inProgress ||
+        _currentState.answers[question.id]?.files != null) {
+      return;
+    }
+
+    final files = await _dataSource.getExamFilePaths(
+      attemptId.toString(),
+      question.id,
+    );
+    if (_currentState.attempt?.activeId != attemptId ||
+        _currentState.status != ExamAttemptStatus.inProgress ||
+        _currentState.answers[question.id]?.files != null) {
+      return;
+    }
+
+    updateLocalAnswer(
+      question.id,
+      AnswerDto(
+        questionId: question.id,
+        selectedOptions: const [],
+        review: _currentState.answers[question.id]?.review ?? question.isMarked,
+        files: files,
+      ),
+    );
+  }
+
+  @override
   Future<String> uploadAnswerFile(File file) async {
     final url = await _dataSource.uploadFile(file);
     return AnswerDto.fileStoragePath(url);
@@ -1011,6 +1042,9 @@ class OnlineExamRepository implements ExamRepository {
     if (answer.files != null) {
       if (_currentState.status != ExamAttemptStatus.inProgress) {
         throw StateError('This exam attempt is no longer in progress.');
+      }
+      if (_currentState.answers[questionId]?.files == null) {
+        throw StateError('Load saved attachments before updating the answer.');
       }
       await _dataSource.submitAnswer(attemptId.toString(), questionId, answer);
       if (_currentState.attempt?.activeId == attemptId &&

@@ -8,7 +8,7 @@ class TestNavigationActions extends StatelessWidget {
   final bool canGoNext;
   final bool isLastQuestion;
   final String? finishLabel;
-  final VoidCallback onToggleMark;
+  final VoidCallback? onToggleMark;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
   final bool isQuizMode;
@@ -94,40 +94,54 @@ class TestNavigationActions extends StatelessWidget {
     final design = Design.of(context);
     final l10n = L10n.of(context);
     final markColor = design.colors.accent1;
-    return GestureDetector(
+    final label = isMarked ? l10n.testMarked : l10n.testMarkForReview;
+    final enabled = onToggleMark != null;
+    return AppSemantics.button(
+      label: label,
       onTap: onToggleMark,
-      child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: design.spacing.md,
-          vertical: design.spacing.sm,
-        ),
-        decoration: BoxDecoration(
-          color: isMarked
-              ? (design.isDark
-                    ? markColor.withValues(alpha: 0.15)
-                    : markColor.withValues(alpha: 0.05))
-              : design.colors.card,
-          borderRadius: BorderRadius.circular(design.radius.md),
-          border: Border.all(
-            color: isMarked ? markColor : design.colors.border,
-            width: 1.0,
+      enabled: enabled,
+      selected: isMarked,
+      child: GestureDetector(
+        onTap: onToggleMark,
+        child: Opacity(
+          opacity: enabled ? 1 : 0.5,
+          child: Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: design.spacing.md,
+              vertical: design.spacing.sm,
+            ),
+            decoration: BoxDecoration(
+              color: isMarked
+                  ? (design.isDark
+                        ? markColor.withValues(alpha: 0.15)
+                        : markColor.withValues(alpha: 0.05))
+                  : design.colors.card,
+              borderRadius: BorderRadius.circular(design.radius.md),
+              border: Border.all(
+                color: isMarked ? markColor : design.colors.border,
+                width: 1.0,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  LucideIcons.flag,
+                  color: isMarked ? markColor : design.colors.textSecondary,
+                  size: 18,
+                ),
+                const SizedBox(width: 8),
+                AppText.body(
+                  label,
+                  color: isMarked ? markColor : design.colors.textPrimary,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              LucideIcons.flag,
-              color: isMarked ? markColor : design.colors.textSecondary,
-              size: 18,
-            ),
-            const SizedBox(width: 8),
-            AppText.body(
-              isMarked ? l10n.testMarked : l10n.testMarkForReview,
-              color: isMarked ? markColor : design.colors.textPrimary,
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-            ),
-          ],
         ),
       ),
     );

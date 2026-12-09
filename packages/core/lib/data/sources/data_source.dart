@@ -229,6 +229,10 @@ abstract class DataSource {
   /// Fetch all questions for an attempt using v3 unified endpoint.
   Future<List<QuestionDto>> getQuestions(String attemptId);
 
+  /// Fetches the storage paths for a saved file answer.
+  /// Throws [ApiException] when the lookup fails.
+  Future<List<String>> getExamFilePaths(String attemptId, String answerId);
+
   /// Fetch all questions directly for an offline exam using v2.4 endpoint without creating an attempt.
   Future<List<QuestionDto>> getOfflineExamQuestions(String examId);
 

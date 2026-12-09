@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
@@ -17,8 +18,11 @@ class FakeExamRepository implements ExamRepository {
   @override
   final ExamAttemptState state;
   AnswerDto? lastSubmittedAnswer;
+  String? reloadedAnswerId;
+  Future<void>? pendingSave;
 
-  FakeExamRepository(this.state) : stateStream = Stream.value(state);
+  FakeExamRepository(this.state, {Stream<ExamAttemptState>? updates})
+    : stateStream = updates ?? Stream.value(state);
 
   @override
   Stream<ExamAttemptState> watchState() => stateStream;
@@ -63,12 +67,18 @@ class FakeExamRepository implements ExamRepository {
   Future<void> switchSection(int index) async {}
 
   @override
+  Future<void> reloadAnswerFiles(QuestionDto question) async {
+    reloadedAnswerId = question.id;
+  }
+
+  @override
   Future<String> uploadAnswerFile(File file) async =>
       throw UnimplementedError();
 
   @override
   Future<void> submitAnswer(String questionId, AnswerDto answer) async {
     lastSubmittedAnswer = answer;
+    await pendingSave;
   }
 
   @override
@@ -201,14 +211,77 @@ void main() {
   testWidgets('file questions allow an attachment when the answer is empty', (
     tester,
   ) async {
-    final state = buildAttemptState(
-      allowPreemptiveSectionEnding: true,
-    ).copyWith(questions: [questions.single.copyWith(type: 'fileUpload')]);
+    final state = buildAttemptState(allowPreemptiveSectionEnding: true)
+        .copyWith(
+          questions: [questions.single.copyWith(type: 'fileUpload', files: [])],
+          answers: {
+            'q1': AnswerDto(questionId: 'q1', selectedOptions: [], files: []),
+          },
+        );
 
     await tester.pumpWidget(createWidgetUnderTest(state));
     await tester.pumpAndSettle();
 
     expect(find.text('Add file'), findsOneWidget);
+  });
+
+  testWidgets('unknown attachments allow retry but block edits', (
+    tester,
+  ) async {
+    final state = buildAttemptState(
+      allowPreemptiveSectionEnding: true,
+    ).copyWith(questions: [questions.single.copyWith(type: 'fileUpload')]);
+    final updates = StreamController<ExamAttemptState>.broadcast();
+    addTearDown(updates.close);
+    final repository = FakeExamRepository(state, updates: updates.stream);
+
+    await tester.pumpWidget(
+      createWidgetUnderTest(state, repository: repository),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add file'), findsNothing);
+    final markButton = find.ancestor(
+      of: find.text('Mark for Review'),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is Semantics && widget.properties.button == true,
+      ),
+    );
+    expect(tester.widget<Semantics>(markButton).properties.enabled, isFalse);
+    expect(
+      find.ancestor(
+        of: find.text(
+          'Failed to load data. Please check your connection and try again.',
+        ),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics && widget.properties.liveRegion == true,
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Finish'), findsOneWidget);
+    await tester.tap(find.widgetWithText(AppButton, 'Retry'));
+    await tester.pumpAndSettle();
+    expect(repository.reloadedAnswerId, 'q1');
+    expect(repository.lastSubmittedAnswer, isNull);
+
+    updates.add(
+      state.copyWith(
+        answers: {
+          'q1': AnswerDto(
+            questionId: 'q1',
+            selectedOptions: [],
+            files: ['institute/demo/questions/saved.pdf'],
+          ),
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('File 1'), findsOneWidget);
+    expect(find.text('Clear Response'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
   });
 
   testWidgets('a saved file uses Clear Response and hides Add file', (
@@ -241,6 +314,45 @@ void main() {
 
     expect(repository.lastSubmittedAnswer?.questionId, 'q1');
     expect(repository.lastSubmittedAnswer?.files, isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('attachment lookup can retry while another answer saves', (
+    tester,
+  ) async {
+    final state = buildAttemptState(allowPreemptiveSectionEnding: true)
+        .copyWith(
+          questions: [
+            questions.single.copyWith(type: 'fileUpload'),
+            questions.single.copyWith(id: 'q2', type: 'fileUpload'),
+          ],
+          answers: {
+            'q1': AnswerDto(
+              questionId: 'q1',
+              selectedOptions: [],
+              files: ['institute/demo/questions/saved.pdf'],
+            ),
+          },
+        );
+    final save = Completer<void>();
+    final repository = FakeExamRepository(state)..pendingSave = save.future;
+
+    await tester.pumpWidget(
+      createWidgetUnderTest(state, repository: repository),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Clear Response'));
+    await tester.pump();
+    expect(repository.lastSubmittedAnswer?.questionId, 'q1');
+    await tester.tap(find.widgetWithText(NavButton, 'Next'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(AppButton, 'Retry'));
+    await tester.pumpAndSettle();
+
+    expect(repository.reloadedAnswerId, 'q2');
+    save.complete();
+    await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

@@ -76,8 +76,13 @@ class HttpDataSource implements DataSource {
     return Future.wait(
       questions.map((question) async {
         if (question.type != 'fileUpload') return question;
-        final files = await _getExamFilePaths(attemptId, question.id);
-        return question.copyWith(files: files);
+        try {
+          final files = await getExamFilePaths(attemptId, question.id);
+          return question.copyWith(files: files);
+        } on ApiException {
+          // A null file list means the saved attachments are still unknown.
+          return question;
+        }
       }),
     );
   }
@@ -1079,7 +1084,8 @@ class HttpDataSource implements DataSource {
     );
   }
 
-  Future<List<String>> _getExamFilePaths(String attemptId, String answerId) {
+  @override
+  Future<List<String>> getExamFilePaths(String attemptId, String answerId) {
     return performNetworkRequest(
       _dio.get(ApiEndpoints.examFileAnswer(attemptId, answerId)),
       fromJson: _examFilePaths,
