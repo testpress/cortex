@@ -258,17 +258,72 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
-  /// Updates the progress status of a lesson.
+  /// Updates the progress status of a lesson and keeps the parent course's
+  /// [CoursesTable.completedLessons] and [CoursesTable.progress] in sync.
   Future<void> updateLessonProgress(
     String id,
     LessonProgressStatus status,
   ) async {
-    await (update(lessonsTable)..where((t) => t.id.equals(id))).write(
-      LessonsTableCompanion(
-        progressStatus: Value(status.name),
-        hasAttempts: status == LessonProgressStatus.completed
-            ? const Value(true)
-            : const Value.absent(),
+    await transaction(() async {
+      final lesson = await getLessonById(id);
+      if (lesson == null) return;
+
+      final wasCompleted =
+          lesson.progressStatus == LessonProgressStatus.completed.name;
+      final isNowCompleted = status == LessonProgressStatus.completed;
+      final delta = (isNowCompleted ? 1 : 0) - (wasCompleted ? 1 : 0);
+
+      await (update(lessonsTable)..where((t) => t.id.equals(id))).write(
+        LessonsTableCompanion(
+          progressStatus: Value(status.name),
+          hasAttempts: isNowCompleted
+              ? const Value(true)
+              : const Value.absent(),
+        ),
+      );
+
+      if (delta == 0) return;
+
+      final courseId = await _resolveCourseIdForLesson(lesson);
+      if (courseId == null) return;
+
+      await _applyCourseProgressDelta(courseId, delta);
+    });
+  }
+
+  Future<String?> _resolveCourseIdForLesson(LessonsTableData lesson) async {
+    final directCourseId = lesson.courseId;
+    if (directCourseId != null && directCourseId.isNotEmpty) {
+      return directCourseId;
+    }
+
+    final chapter = await (select(
+      chaptersTable,
+    )..where((t) => t.id.equals(lesson.chapterId))).getSingleOrNull();
+    final chapterCourseId = chapter?.courseId;
+    if (chapterCourseId == null || chapterCourseId.isEmpty) return null;
+    return chapterCourseId;
+  }
+
+  Future<void> _applyCourseProgressDelta(String courseId, int delta) async {
+    final course = await (select(
+      coursesTable,
+    )..where((t) => t.id.equals(courseId))).getSingleOrNull();
+    if (course == null) return;
+
+    final rawCompleted = course.completedLessons + delta;
+    final updatedCompleted = course.totalContents > 0
+        ? rawCompleted.clamp(0, course.totalContents)
+        : (rawCompleted < 0 ? 0 : rawCompleted);
+
+    final updatedProgress = course.totalContents > 0
+        ? (updatedCompleted / course.totalContents) * 100.0
+        : course.progress;
+
+    await (update(coursesTable)..where((t) => t.id.equals(courseId))).write(
+      CoursesTableCompanion(
+        completedLessons: Value(updatedCompleted),
+        progress: Value(updatedProgress),
       ),
     );
   }
