@@ -57,6 +57,7 @@ class _HomeLayoutState extends ConsumerState<_HomeLayout> {
   late final AppLifecycleListener _lifecycleListener;
   bool _wasVisible = false;
 
+  // Checking the top route also detects returns from screens pushed over Home.
   bool get _isVisible {
     final route = _router?.routerDelegate.currentConfiguration.lastOrNull;
     return route?.route.name == AppRouteNames.home &&
@@ -90,20 +91,29 @@ class _HomeLayoutState extends ConsumerState<_HomeLayout> {
     _wasVisible = isVisible;
     if (becameVisible) {
       scheduleMicrotask(() {
-        if (mounted && _isVisible) _refresh().ignore();
+        if (mounted && _isVisible) unawaited(_refresh());
       });
     }
   }
 
   Future<void> _refresh() async {
     if (!ref.read(dashboardLiveClassProvider).isLoading) {
-      ref.refresh(dashboardLiveClassProvider.future).ignore();
+      unawaited(
+        ref.refresh(dashboardLiveClassProvider.future).catchError((
+          Object error,
+        ) {
+          debugPrint('Failed to refresh the Home live class: $error');
+          return null;
+        }),
+      );
     }
 
     final dashboard = ref.read(dashboardBootstrapProvider).isLoading
         ? ref.read(dashboardBootstrapProvider.future)
         : ref.refresh(dashboardBootstrapProvider.future);
-    await dashboard.catchError((Object _) {});
+    await dashboard.catchError((Object error) {
+      debugPrint('Failed to refresh the Home dashboard: $error');
+    });
   }
 
   @override

@@ -279,6 +279,43 @@ void main() {
     );
   });
 
+  testWidgets('keeps the live card visible when a Home refresh fails', (
+    tester,
+  ) async {
+    var refreshFails = false;
+    const liveClass = LiveClassDto(
+      id: '1',
+      title: 'Physics revision',
+      status: LiveClassStatus.upcoming,
+    );
+
+    await tester.pumpWidget(
+      wrap(
+        const PaidActiveHomeScreen(),
+        overrides: [
+          dashboardBootstrapProvider.overrideWith((ref) async {
+            if (refreshFails) throw StateError('Dashboard unavailable');
+          }),
+          dashboardLiveClassProvider.overrideWith((ref) async {
+            if (refreshFails) throw StateError('Live class unavailable');
+            return liveClass;
+          }),
+          heroBannersProvider.overrideWith((ref) => Stream.value([])),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(liveClass.title), findsOneWidget);
+
+    refreshFails = true;
+    await tester
+        .widget<AppRefreshIndicator>(find.byType(AppRefreshIndicator))
+        .onRefresh();
+    await tester.pumpAndSettle();
+    expect(find.text(liveClass.title), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('refreshes dashboard data when Home becomes visible again', (
     tester,
   ) async {
