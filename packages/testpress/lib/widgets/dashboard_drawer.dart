@@ -196,7 +196,7 @@ class DashboardDrawer extends ConsumerWidget {
                 label: l10n.drawerProfile,
                 action: () {
                   ref.read(isHomeDrawerOpenProvider.notifier).state = false;
-                  context.go('/profile');
+                  context.push('/profile');
                 },
               ),
             AppDrawerItem(
