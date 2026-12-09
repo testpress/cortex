@@ -6,6 +6,35 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:testpress/navigation/routes/study_routes.dart';
 
+class _RecordingExamRepository extends Fake implements ExamRepository {
+  final starts = <({bool isQuizMode, bool isPartial})>[];
+
+  @override
+  ExamAttemptState get state => const ExamAttemptState();
+
+  @override
+  Stream<ExamAttemptState> get stateStream => const Stream.empty();
+
+  @override
+  void reset() {}
+
+  @override
+  Future<List<AttemptDto>> getAttempts(String attemptsUrl) async => const [
+    AttemptDto(id: 1, state: 'Completed'),
+  ];
+
+  @override
+  Future<void> startCourseLinkedExam(
+    ExamDto exam,
+    String contentAttemptsUrl, {
+    bool isQuizMode = false,
+    bool isPartial = false,
+    bool isCustomTest = false,
+  }) async {
+    starts.add((isQuizMode: isQuizMode, isPartial: isPartial));
+  }
+}
+
 void main() {
   Widget createTestApp({
     required GoRouter router,
@@ -138,6 +167,50 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
 
         expect(find.byType(AssessmentDetailScreen), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'starts a partial quiz from the assessment Retake Incorrect button',
+      (tester) async {
+        final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+        final router = GoRouter(
+          navigatorKey: rootNavigatorKey,
+          initialLocation: '/study/assessment/456',
+          routes: StudyRoutes.routes(rootNavigatorKey),
+        );
+        final repository = _RecordingExamRepository();
+        const lesson = LessonDto(
+          id: '456',
+          chapterId: 'chap-1',
+          title: 'Sample Assessment Lesson',
+          type: LessonType.assessment,
+          duration: '00:30:00',
+          progressStatus: LessonProgressStatus.notStarted,
+          isLocked: false,
+          orderIndex: 1,
+          isDetailFetched: true,
+        );
+
+        await tester.pumpWidget(
+          createTestApp(
+            router: router,
+            overrides: [
+              examRepositoryProvider.overrideWithValue(repository),
+              lessonDetailProvider(
+                '456',
+              ).overrideWith((ref) => Stream.value(lesson)),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Retake Incorrect'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(find.byType(AssessmentDetailScreen), findsOneWidget);
+        expect(repository.starts, [(isQuizMode: true, isPartial: true)]);
       },
     );
 
