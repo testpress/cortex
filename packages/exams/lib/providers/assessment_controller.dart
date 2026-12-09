@@ -107,18 +107,24 @@ class AssessmentState {
 class AssessmentParam {
   final String assessmentId;
   final LessonDto? lesson;
+  final bool isPartial;
 
-  const AssessmentParam({required this.assessmentId, this.lesson});
+  const AssessmentParam({
+    required this.assessmentId,
+    this.lesson,
+    this.isPartial = false,
+  });
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is AssessmentParam &&
           runtimeType == other.runtimeType &&
-          assessmentId == other.assessmentId;
+          assessmentId == other.assessmentId &&
+          isPartial == other.isPartial;
 
   @override
-  int get hashCode => assessmentId.hashCode;
+  int get hashCode => Object.hash(assessmentId, isPartial);
 }
 
 /// Controller managing business logic, state mutations, and network interactions for assessments.
@@ -230,7 +236,12 @@ class AssessmentController extends _$AssessmentController {
     if (exam != null && attemptsUrl.isNotEmpty) {
       ref
           .read(examAttemptProvider.notifier)
-          .startCourseLinkedExam(exam, attemptsUrl, isQuizMode: true);
+          .startCourseLinkedExam(
+            exam,
+            attemptsUrl,
+            isQuizMode: true,
+            isPartial: _param.isPartial,
+          );
     } else if (lesson == null && !lessonDetailAsync.isLoading) {
       state = state.copyWith(
         status: ExamAttemptStatus.error,
