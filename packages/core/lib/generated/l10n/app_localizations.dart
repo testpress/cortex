@@ -1856,7 +1856,7 @@ abstract class AppLocalizations {
   /// No description provided for @lessonBookmarkAdd.
   ///
   /// In en, this message translates to:
-  /// **'Bookmark lesson'**
+  /// **'Add bookmark'**
   String get lessonBookmarkAdd;
 
   /// No description provided for @lessonBookmarkRemove.
@@ -1868,8 +1868,20 @@ abstract class AppLocalizations {
   /// No description provided for @lessonDownload.
   ///
   /// In en, this message translates to:
-  /// **'Download lesson'**
+  /// **'Download'**
   String get lessonDownload;
+
+  /// No description provided for @lessonMarkCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as completed'**
+  String get lessonMarkCompleted;
+
+  /// No description provided for @lessonMoreActions.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get lessonMoreActions;
 
   /// No description provided for @navigationPrevious.
   ///
