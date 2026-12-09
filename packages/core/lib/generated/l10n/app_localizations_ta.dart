@@ -993,13 +993,19 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
-  String get lessonBookmarkAdd => 'பாடத்தை புக்மார்க் செய்';
+  String get lessonBookmarkAdd => 'புக்மார்க்கைச் சேர்';
 
   @override
   String get lessonBookmarkRemove => 'புக்மார்க்கை அகற்று';
 
   @override
-  String get lessonDownload => 'பாடத்தைப் பதிவிறக்கு';
+  String get lessonDownload => 'பதிவிறக்கு';
+
+  @override
+  String get lessonMarkCompleted => 'முடிந்ததாகக் குறிக்கவும்';
+
+  @override
+  String get lessonMoreActions => 'கூடுதல் செயல்கள்';
 
   @override
   String get navigationPrevious => 'முந்தையது';

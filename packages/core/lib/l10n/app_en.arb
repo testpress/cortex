@@ -492,9 +492,11 @@
       }
     }
   },
-  "lessonBookmarkAdd": "Bookmark lesson",
-  "lessonBookmarkRemove": "Remove bookmark",
-  "lessonDownload": "Download lesson",
+  "lessonBookmarkAdd": "Add Bookmark",
+  "lessonBookmarkRemove": "Remove Bookmark",
+  "lessonDownload": "Download",
+  "lessonMarkCompleted": "Mark as completed",
+  "lessonMoreActions": "More actions",
   "navigationPrevious": "Previous",
   "navigationNext": "Next",
   "openDetailedLesson": "Open lesson: {title}",

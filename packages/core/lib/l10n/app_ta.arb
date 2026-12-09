@@ -460,9 +460,11 @@
       }
     }
   },
-  "lessonBookmarkAdd": "பாடத்தை புக்மார்க் செய்",
+  "lessonBookmarkAdd": "புக்மார்க்கைச் சேர்",
   "lessonBookmarkRemove": "புக்மார்க்கை அகற்று",
-  "lessonDownload": "பாடத்தைப் பதிவிறக்கு",
+  "lessonDownload": "பதிவிறக்கு",
+  "lessonMarkCompleted": "முடிந்ததாகக் குறிக்கவும்",
+  "lessonMoreActions": "கூடுதல் செயல்கள்",
   "navigationPrevious": "முந்தையது",
   "navigationNext": "அடுத்தது",
   "openDetailedLesson": "பாடத்தைத் திற: {title}",

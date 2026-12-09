@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../design/design_provider.dart';
 import '../design/design_config.dart';
 import '../accessibility/app_semantics.dart';
+import '../motion/accessibility_motion.dart';
 import 'app_text.dart';
 import 'app_bottom_surface.dart';
 import '../localization/l10n_helper.dart';
@@ -243,8 +244,47 @@ class LessonDetailShell extends StatelessWidget {
   }
 
   Widget _buildHeader(BuildContext context, DesignConfig design) {
-    final padding = MediaQuery.of(context).padding;
+    final topInset = MediaQuery.paddingOf(context).top;
     final l10n = L10n.of(context);
+    final actions = [
+      if (onMarkAsCompleted != null)
+        _LessonHeaderAction(
+          icon: LucideIcons.check,
+          label: isCompleted ? l10n.statusCompleted : l10n.lessonMarkCompleted,
+          onTap: onMarkAsCompleted,
+          showLabel: true,
+          color: isCompleted ? design.colors.success : null,
+        ),
+      if (onBookmarkToggle != null)
+        _LessonHeaderAction(
+          icon: isBookmarked ? LucideIcons.bookmarkOff : LucideIcons.bookmark,
+          label: isBookmarked
+              ? l10n.lessonBookmarkRemove
+              : l10n.lessonBookmarkAdd,
+          onTap: onBookmarkToggle,
+          color: isBookmarked ? design.colors.primary : null,
+        ),
+      if (isDownloaded)
+        _LessonHeaderAction(
+          icon: LucideIcons.circleCheck,
+          label: l10n.downloadedStatus,
+          color: design.colors.success,
+        )
+      else if (isDownloading)
+        _LessonHeaderAction(
+          icon: LucideIcons.download,
+          label: l10n.labelDownloading,
+        )
+      else if (onDownload != null)
+        _LessonHeaderAction(
+          icon: LucideIcons.download,
+          label: l10n.lessonDownload,
+          onTap: onDownload,
+        ),
+    ];
+    final extraActions = headerActions ?? const <Widget>[];
+    final actionCount = actions.length + extraActions.length;
+    final back = onBack;
 
     return Container(
       width: double.infinity,
@@ -254,153 +294,147 @@ class LessonDetailShell extends StatelessWidget {
           bottom: BorderSide(color: design.colors.divider, width: 1),
         ),
       ),
-      padding: EdgeInsets.fromLTRB(16, padding.top + 12, 16, 12),
-      child: Stack(
-        clipBehavior: Clip.none,
+      padding: EdgeInsetsDirectional.only(
+        start: design.spacing.md,
+        top: topInset + design.spacing.xs,
+        end: actionCount > 1 ? design.spacing.sm : design.spacing.md,
+        bottom: design.spacing.sm,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              // Row 1: Back Button
-              Row(
-                children: [
-                  if (onBack != null)
-                    AppSemantics.button(
-                      label: l10n.curriculumBackButton,
-                      onTap: onBack ?? () {},
-                      child: AppFocusable(
-                        onTap: onBack,
-                        borderRadius: design.radius.button,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              LucideIcons.chevronLeft,
-                              size: 20,
-                              color: design.colors.textPrimary,
-                            ),
-                            const SizedBox(width: 8),
-                            AppText.label(
-                              l10n.curriculumBackButton,
-                              style: const TextStyle(fontSize: 16),
-                            ),
-                          ],
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: back == null
+                      ? const SizedBox(height: 20)
+                      : _LessonHeaderAction(
+                          icon: LucideIcons.chevronLeft,
+                          label: l10n.curriculumBackButton,
+                          onTap: back,
+                          showLabel: true,
                         ),
-                      ),
-                    )
-                  else
-                    const SizedBox(height: 20),
-                ],
-              ),
-              if (showTitle) ...[
-                const SizedBox(height: 12),
-                // Row 2: Lesson Title
-                AppText.headline(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 4),
-                  AppText.cardCaption(subtitle!),
-                ],
-              ],
+              ),
+              if (actionCount == 1)
+                Flexible(
+                  flex: 2,
+                  child: actions.isEmpty ? extraActions.single : actions.single,
+                ),
+              if (actionCount > 1)
+                Builder(
+                  builder: (buttonContext) => _LessonHeaderAction(
+                    icon: LucideIcons.moreVertical,
+                    label: l10n.lessonMoreActions,
+                    onTap: () => _showActionsMenu(
+                      buttonContext,
+                      design,
+                      actions,
+                      extraActions,
+                    ),
+                  ),
+                ),
             ],
           ),
-          Positioned(
-            right: 0,
-            top:
-                -8, // Centers taller action buttons relative to the 20px tall back button
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (onMarkAsCompleted != null)
-                  Padding(
-                    padding: EdgeInsetsDirectional.only(
-                      start: design.spacing.sm,
-                    ),
-                    child: AppFocusable(
-                      onTap: onMarkAsCompleted!,
-                      borderRadius: BorderRadius.circular(design.radius.sm),
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: design.spacing.md,
-                          vertical: design.spacing.xs,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isCompleted
-                              ? design.colors.success.withValues(alpha: 0.1)
-                              : design.colors.surfaceVariant,
-                          borderRadius: BorderRadius.circular(design.radius.md),
-                          border: Border.all(
-                            color: isCompleted
-                                ? design.colors.success.withValues(alpha: 0.2)
-                                : design.colors.divider,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            AppText.label(
-                              isCompleted ? 'Completed' : 'Mark as completed',
-                              color: isCompleted
-                                  ? design.colors.success
-                                  : design.colors.textPrimary,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Icon(
-                              LucideIcons.check,
-                              size: 16,
-                              color: isCompleted
-                                  ? design.colors.success
-                                  : design.colors.textPrimary,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                if (onBookmarkToggle != null)
-                  _HeaderButton(
-                    icon: isBookmarked
-                        ? LucideIcons.bookmarkOff
-                        : LucideIcons.bookmark,
-                    label: isBookmarked ? 'Remove bookmark' : 'Bookmark lesson',
-                    onTap: onBookmarkToggle!,
-                    iconColor: isBookmarked ? design.colors.primary : null,
-                  ),
-                if (isDownloaded)
-                  _HeaderButton(
-                    icon: LucideIcons.circleCheck,
-                    label: l10n.downloadedStatus,
-                    onTap: null,
-                    iconColor: design.colors.success,
-                  )
-                else if (isDownloading)
-                  _HeaderButton(
-                    icon: LucideIcons.download,
-                    label: l10n.labelDownloading,
-                    onTap: null,
-                    iconColor: design.colors.textPrimary.withValues(
-                      alpha: 0.35,
-                    ),
-                  )
-                else if (onDownload != null)
-                  _HeaderButton(
-                    icon: LucideIcons.download,
-                    label: 'Download content',
-                    onTap: onDownload,
-                  ),
-                ...?headerActions,
-              ],
+          if (showTitle) ...[
+            SizedBox(height: design.spacing.xs),
+            AppText.headline(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
-          ),
+            if (subtitle != null) ...[
+              SizedBox(height: design.spacing.xs),
+              AppText.cardCaption(subtitle!),
+            ],
+          ],
         ],
       ),
     );
+  }
+
+  Future<void> _showActionsMenu(
+    BuildContext context,
+    DesignConfig design,
+    List<_LessonHeaderAction> actions,
+    List<Widget> extraActions,
+  ) async {
+    final navigator = Navigator.of(context);
+    final overlay = navigator.overlay!.context.findRenderObject()! as RenderBox;
+    final button = context.findRenderObject()! as RenderBox;
+    final bottom = button
+        .localToGlobal(Offset(0, button.size.height), ancestor: overlay)
+        .dy;
+    final l10n = L10n.of(context);
+
+    final selected = await showGeneralDialog<VoidCallback>(
+      context: context,
+      useRootNavigator: false,
+      barrierDismissible: true,
+      barrierLabel: l10n.labelClose,
+      barrierColor: design.colors.transparent,
+      transitionDuration: MotionPreferences.duration(
+        context,
+        design.motion.fast,
+      ),
+      pageBuilder: (menuContext, animation, secondaryAnimation) {
+        return DesignProvider(
+          config: design,
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: EdgeInsetsDirectional.only(
+                top: bottom + design.spacing.xs,
+                start: design.spacing.md,
+                end: design.spacing.sm,
+                bottom: design.spacing.md,
+              ),
+              child: Align(
+                alignment: AlignmentDirectional.topEnd,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 280),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: design.colors.card,
+                      borderRadius: BorderRadius.circular(design.radius.md),
+                      border: Border.all(color: design.colors.border),
+                      boxShadow: design.shadows.floating,
+                    ),
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.all(design.spacing.xs),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final action in actions)
+                            _LessonHeaderAction(
+                              icon: action.icon,
+                              label: action.label,
+                              color: action.color,
+                              showLabel: true,
+                              inMenu: true,
+                              onTap: action.onTap == null
+                                  ? null
+                                  : () => Navigator.of(
+                                      menuContext,
+                                    ).pop(action.onTap),
+                            ),
+                          ...extraActions,
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+    if (context.mounted) selected?.call();
   }
 
   Widget _buildProgressBar(DesignConfig design, double value) {
@@ -429,38 +463,79 @@ class LessonDetailShell extends StatelessWidget {
   }
 }
 
-class _HeaderButton extends StatelessWidget {
-  const _HeaderButton({
+class _LessonHeaderAction extends StatelessWidget {
+  const _LessonHeaderAction({
     required this.icon,
     required this.label,
-    // nullable — passing null disables the button
-    required this.onTap,
-    this.iconColor,
+    this.onTap,
+    this.color,
+    this.showLabel = false,
+    this.inMenu = false,
   });
+
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
-  final Color? iconColor;
+  final Color? color;
+  final bool showLabel;
+  final bool inMenu;
 
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
-    final disabled = onTap == null;
-    final resolvedColor = disabled
-        ? design.colors.textPrimary.withValues(alpha: 0.35)
-        : (iconColor ?? design.colors.textPrimary);
-
-    return Padding(
-      padding: EdgeInsetsDirectional.only(start: design.spacing.sm),
-      child: AppFocusable(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(design.radius.md),
-        child: SizedBox(
-          width: 36,
-          height: 36,
-          child: Center(child: Icon(icon, size: 20, color: resolvedColor)),
-        ),
+    final foreground =
+        color ??
+        (onTap == null
+            ? design.colors.textSecondary
+            : design.colors.textPrimary);
+    final content = showLabel
+        ? Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: inMenu ? design.spacing.sm : 0,
+              vertical: design.spacing.xs,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: design.iconSize.md, color: foreground),
+                SizedBox(width: design.spacing.xs),
+                Flexible(
+                  child: AppText.label(
+                    label,
+                    color: foreground,
+                    maxLines: inMenu ? null : 1,
+                    overflow: inMenu ? null : TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          )
+        : Center(
+            widthFactor: 1,
+            child: Icon(icon, size: design.iconSize.md, color: foreground),
+          );
+    final target = ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      child: Align(
+        alignment: showLabel
+            ? AlignmentDirectional.centerStart
+            : Alignment.center,
+        widthFactor: 1,
+        heightFactor: 1,
+        child: ExcludeSemantics(child: content),
       ),
+    );
+    return AppSemantics.button(
+      label: label,
+      enabled: onTap != null,
+      onTap: onTap,
+      child: onTap == null
+          ? target
+          : AppFocusable(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(design.radius.md),
+              child: target,
+            ),
     );
   }
 }

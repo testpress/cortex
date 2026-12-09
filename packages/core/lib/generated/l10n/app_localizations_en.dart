@@ -978,13 +978,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get lessonBookmarkAdd => 'Bookmark lesson';
+  String get lessonBookmarkAdd => 'Add Bookmark';
 
   @override
-  String get lessonBookmarkRemove => 'Remove bookmark';
+  String get lessonBookmarkRemove => 'Remove Bookmark';
 
   @override
-  String get lessonDownload => 'Download lesson';
+  String get lessonDownload => 'Download';
+
+  @override
+  String get lessonMarkCompleted => 'Mark as completed';
+
+  @override
+  String get lessonMoreActions => 'More actions';
 
   @override
   String get navigationPrevious => 'Previous';

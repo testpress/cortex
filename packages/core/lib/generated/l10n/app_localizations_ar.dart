@@ -982,7 +982,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get lessonBookmarkRemove => 'إزالة الإشارة المرجعية';
 
   @override
-  String get lessonDownload => 'تحميل الدرس';
+  String get lessonDownload => 'تحميل';
+
+  @override
+  String get lessonMarkCompleted => 'وضع علامة كمكتمل';
+
+  @override
+  String get lessonMoreActions => 'المزيد من الإجراءات';
 
   @override
   String get navigationPrevious => 'السابق';

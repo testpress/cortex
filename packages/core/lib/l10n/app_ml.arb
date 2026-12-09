@@ -328,6 +328,8 @@
   "lessonBookmarkAdd": "ബുക്ക്മാർക്ക് ചെയ്യുക",
   "lessonBookmarkRemove": "ബുക്ക്മാർക്ക് മാറ്റുക",
   "lessonDownload": "ഡൗൺലോഡ് ചെയ്യുക",
+  "lessonMarkCompleted": "പൂർത്തിയായതായി അടയാളപ്പെടുത്തുക",
+  "lessonMoreActions": "കൂടുതൽ പ്രവർത്തനങ്ങൾ",
   "navigationPrevious": "മുൻപത്തേത്",
   "navigationNext": "അടുത്തത്",
   "openDetailedLesson": "പാഠം തുറക്കുക: {title}",

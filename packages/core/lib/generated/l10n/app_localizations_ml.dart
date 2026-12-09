@@ -996,6 +996,12 @@ class AppLocalizationsMl extends AppLocalizations {
   String get lessonDownload => 'ഡൗൺലോഡ് ചെയ്യുക';
 
   @override
+  String get lessonMarkCompleted => 'പൂർത്തിയായതായി അടയാളപ്പെടുത്തുക';
+
+  @override
+  String get lessonMoreActions => 'കൂടുതൽ പ്രവർത്തനങ്ങൾ';
+
+  @override
   String get navigationPrevious => 'മുൻപത്തേത്';
 
   @override
