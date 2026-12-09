@@ -315,6 +315,11 @@ class OfflineExamRepository implements ExamRepository {
   }
 
   @override
+  Future<void> reloadAnswerFiles(QuestionDto question) async {
+    throw UnsupportedError('File answers require an online exam.');
+  }
+
+  @override
   Future<String> uploadAnswerFile(File file) async {
     throw UnsupportedError('File answers require an online exam.');
   }

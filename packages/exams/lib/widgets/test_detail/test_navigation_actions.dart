@@ -8,7 +8,7 @@ class TestNavigationActions extends StatelessWidget {
   final bool canGoNext;
   final bool isLastQuestion;
   final String? finishLabel;
-  final VoidCallback onToggleMark;
+  final VoidCallback? onToggleMark;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
   final bool isQuizMode;
@@ -46,7 +46,7 @@ class TestNavigationActions extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            _buildMarkButton(context),
+            if (onToggleMark != null) _buildMarkButton(context),
             if (hasAnswer &&
                 onClearResponse != null &&
                 (!isQuizMode || !isQuizChecked))

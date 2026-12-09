@@ -129,6 +129,7 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
   bool _isSavingFileAnswer = false;
   final _originalFileNames = <String, String>{};
   final _pendingFileUploads = <String, String>{};
+  final _loadingFileAnswers = <String>{};
 
   // Removed _dirtyAnswers to fix out-of-order submission drops.
 
@@ -640,6 +641,10 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
                             final q = allQuestions[index];
                             final a = state.answers[q.id];
                             final isFileQuestion = q.type == 'fileUpload';
+                            final isFileLookupIncomplete =
+                                isFileQuestion &&
+                                _canEditFileAnswers(state) &&
+                                a?.files == null;
                             final isLast = index == allQuestions.length - 1;
                             final canGoNext = isLast ? !isSectionLocked : true;
 
@@ -661,9 +666,12 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
                               totalQuestions: allQuestions.length,
                               onPaletteTap: () =>
                                   setState(() => _showPalette = true),
-                              onToggleMark: () => _handleToggleMark(state, q),
-                              onClearResponse: () =>
-                                  _handleClearResponse(state, q),
+                              onToggleMark: isFileLookupIncomplete
+                                  ? null
+                                  : () => _handleToggleMark(state, q),
+                              onClearResponse: isFileLookupIncomplete
+                                  ? null
+                                  : () => _handleClearResponse(state, q),
                               onPrevious: () {
                                 if (index > 0) {
                                   if (MotionPreferences.shouldAnimate(
@@ -920,9 +928,23 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
       return AppText.body(l10n.examFilesOnlineModeOnly);
     }
 
-    final files = state.answers[question.id]?.files ?? const <String>[];
     final canEdit = _canEditFileAnswers(state) && !_isSavingFileAnswer;
     final design = Design.of(context);
+    final files = state.answers[question.id]?.files;
+    if (files == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppText.bodySmall(l10n.errorGenericMessage),
+          SizedBox(height: design.spacing.sm),
+          AppButton.secondary(
+            label: l10n.labelRetry,
+            loading: _loadingFileAnswers.contains(question.id),
+            onPressed: canEdit ? () => _reloadFileAnswer(question) : null,
+          ),
+        ],
+      );
+    }
 
     return Stack(
       children: [
@@ -996,6 +1018,27 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
     );
   }
 
+  Future<void> _reloadFileAnswer(QuestionDto question) async {
+    if (_loadingFileAnswers.contains(question.id)) return;
+    final repository = ref.read(examRepositoryProvider);
+    final sentry = ref.read(sentryServiceProvider);
+    setState(() => _loadingFileAnswers.add(question.id));
+    try {
+      await repository.reloadAnswerFiles(question);
+    } catch (error, stackTrace) {
+      unawaited(sentry.captureException(error, stackTrace: stackTrace));
+      if (mounted) {
+        AppToast.show(
+          context,
+          message: L10n.of(context).errorGenericMessage,
+          isError: true,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loadingFileAnswers.remove(question.id));
+    }
+  }
+
   Future<List<String>?> _pickAndUploadExamFile(
     ExamAttemptState state,
     QuestionDto question,
@@ -1044,7 +1087,8 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
   }) async {
     if (!_canEditFileAnswers(state) ||
         _isSavingFileAnswer ||
-        state.attempt?.activeId == null) {
+        state.attempt?.activeId == null ||
+        state.answers[question.id]?.files == null) {
       return;
     }
     final sentry = ref.read(sentryServiceProvider);
@@ -1128,10 +1172,12 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
   void _handleToggleMark(ExamAttemptState state, QuestionDto question) {
     if (question.type == 'fileUpload' && _canEditFileAnswers(state)) {
       final answer = state.answers[question.id];
+      final files = answer?.files;
+      if (files == null) return;
       _updateFileAnswer(
         state,
         question,
-        () async => answer?.files ?? const [],
+        () async => files,
         markForReview: !(answer?.isMarked ?? false),
       );
       return;

@@ -229,6 +229,8 @@ abstract class DataSource {
   /// Fetch all questions for an attempt using v3 unified endpoint.
   Future<List<QuestionDto>> getQuestions(String attemptId);
 
+  Future<List<String>> getExamFilePaths(String attemptId, String answerId);
+
   /// Fetch all questions directly for an offline exam using v2.4 endpoint without creating an attempt.
   Future<List<QuestionDto>> getOfflineExamQuestions(String examId);
 

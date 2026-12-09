@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
@@ -17,8 +18,10 @@ class FakeExamRepository implements ExamRepository {
   @override
   final ExamAttemptState state;
   AnswerDto? lastSubmittedAnswer;
+  String? reloadedAnswerId;
 
-  FakeExamRepository(this.state) : stateStream = Stream.value(state);
+  FakeExamRepository(this.state, {Stream<ExamAttemptState>? updates})
+    : stateStream = updates ?? Stream.value(state);
 
   @override
   Stream<ExamAttemptState> watchState() => stateStream;
@@ -61,6 +64,11 @@ class FakeExamRepository implements ExamRepository {
 
   @override
   Future<void> switchSection(int index) async {}
+
+  @override
+  Future<void> reloadAnswerFiles(QuestionDto question) async {
+    reloadedAnswerId = question.id;
+  }
 
   @override
   Future<String> uploadAnswerFile(File file) async =>
@@ -201,14 +209,59 @@ void main() {
   testWidgets('file questions allow an attachment when the answer is empty', (
     tester,
   ) async {
-    final state = buildAttemptState(
-      allowPreemptiveSectionEnding: true,
-    ).copyWith(questions: [questions.single.copyWith(type: 'fileUpload')]);
+    final state = buildAttemptState(allowPreemptiveSectionEnding: true)
+        .copyWith(
+          questions: [questions.single.copyWith(type: 'fileUpload', files: [])],
+          answers: {
+            'q1': AnswerDto(questionId: 'q1', selectedOptions: [], files: []),
+          },
+        );
 
     await tester.pumpWidget(createWidgetUnderTest(state));
     await tester.pumpAndSettle();
 
     expect(find.text('Add file'), findsOneWidget);
+  });
+
+  testWidgets('unknown attachments allow retry but block edits', (
+    tester,
+  ) async {
+    final state = buildAttemptState(
+      allowPreemptiveSectionEnding: true,
+    ).copyWith(questions: [questions.single.copyWith(type: 'fileUpload')]);
+    final updates = StreamController<ExamAttemptState>.broadcast();
+    addTearDown(updates.close);
+    final repository = FakeExamRepository(state, updates: updates.stream);
+
+    await tester.pumpWidget(
+      createWidgetUnderTest(state, repository: repository),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add file'), findsNothing);
+    expect(find.text('Mark for Review'), findsNothing);
+    expect(find.text('Finish'), findsOneWidget);
+    await tester.tap(find.widgetWithText(AppButton, 'Retry'));
+    await tester.pumpAndSettle();
+    expect(repository.reloadedAnswerId, 'q1');
+    expect(repository.lastSubmittedAnswer, isNull);
+
+    updates.add(
+      state.copyWith(
+        answers: {
+          'q1': AnswerDto(
+            questionId: 'q1',
+            selectedOptions: [],
+            files: ['institute/demo/questions/saved.pdf'],
+          ),
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('File 1'), findsOneWidget);
+    expect(find.text('Clear Response'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
   });
 
   testWidgets('a saved file uses Clear Response and hides Add file', (

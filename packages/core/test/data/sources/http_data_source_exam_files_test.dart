@@ -17,19 +17,32 @@ void main() {
   };
 
   HttpDataSource sourceWith(
-    Map<String, dynamic> Function(RequestOptions) respond,
-  ) {
+    Map<String, dynamic> Function(RequestOptions) respond, {
+    bool Function(RequestOptions)? shouldFail,
+  }) {
     final dio = Dio(BaseOptions(baseUrl: 'https://testpress.example'));
     addTearDown(() => dio.close(force: true));
     dio.interceptors.add(
       InterceptorsWrapper(
-        onRequest: (request, handler) => handler.resolve(
-          Response(
-            requestOptions: request,
-            statusCode: 200,
-            data: respond(request),
-          ),
-        ),
+        onRequest: (request, handler) {
+          if (shouldFail?.call(request) ?? false) {
+            handler.reject(
+              DioException.badResponse(
+                statusCode: 503,
+                requestOptions: request,
+                response: Response(requestOptions: request, statusCode: 503),
+              ),
+            );
+            return;
+          }
+          handler.resolve(
+            Response(
+              requestOptions: request,
+              statusCode: 200,
+              data: respond(request),
+            ),
+          );
+        },
       ),
     );
     return HttpDataSource(dio: dio);
@@ -62,6 +75,49 @@ void main() {
         '/api/v3/attempts/118688/user_answers/?page_size=1000',
         answerUrl,
       ]);
+    },
+  );
+
+  test(
+    'an attachment lookup can fail without losing the question list',
+    () async {
+      const otherAnswer = '/api/v2.3/attempts/118688/questions/9774606/';
+      var attachmentUnavailable = true;
+      final source = sourceWith(
+        (request) {
+          if (request.path == answerUrl) return answerDetails([oldFile]);
+          if (request.path == otherAnswer) return answerDetails([]);
+          return {
+            'results': {
+              'user_answers': [
+                {'id': 9774605, 'exam_question_id': 1},
+                {'id': 9774606, 'exam_question_id': 2},
+                {'id': 9774607, 'exam_question_id': 3},
+              ],
+              'exam_questions': [
+                {'id': 1, 'order': 1, 'type': 'File Type'},
+                {'id': 2, 'order': 2, 'type': 'File Type'},
+                {'id': 3, 'order': 3, 'type': 'Essay'},
+              ],
+            },
+          };
+        },
+        shouldFail: (request) =>
+            request.path == answerUrl && attachmentUnavailable,
+      );
+
+      final questions = await source.getQuestions('118688');
+      expect(questions.map((question) => question.id), [
+        '9774605',
+        '9774606',
+        '9774607',
+      ]);
+      expect(questions[0].files, isNull);
+      expect(questions[1].files, isEmpty);
+      expect(questions[2].type, 'essay');
+
+      attachmentUnavailable = false;
+      expect(await source.getExamFilePaths('118688', '9774605'), [oldFile]);
     },
   );
 

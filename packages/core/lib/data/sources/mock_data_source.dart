@@ -1696,6 +1696,12 @@ class MockDataSource implements DataSource {
   }
 
   @override
+  Future<List<String>> getExamFilePaths(
+    String attemptId,
+    String answerId,
+  ) async => const [];
+
+  @override
   Future<QuizReviewResultDto?> submitAnswer(
     String attemptId,
     String questionId,

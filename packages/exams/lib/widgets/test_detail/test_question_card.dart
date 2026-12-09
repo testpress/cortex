@@ -22,7 +22,7 @@ class TestQuestionCard extends StatefulWidget {
   final bool canGoNext;
   final bool isLastQuestion;
   final String? finishLabel;
-  final VoidCallback onToggleMark;
+  final VoidCallback? onToggleMark;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
   final bool isQuizMode;
