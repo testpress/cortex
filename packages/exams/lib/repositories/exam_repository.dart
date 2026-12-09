@@ -1000,7 +1000,8 @@ class OnlineExamRepository implements ExamRepository {
   Future<void> reloadAnswerFiles(QuestionDto question) async {
     final attemptId = _currentState.attempt?.activeId;
     if (attemptId == null ||
-        _currentState.status != ExamAttemptStatus.inProgress) {
+        _currentState.status != ExamAttemptStatus.inProgress ||
+        _currentState.answers[question.id]?.files != null) {
       return;
     }
 

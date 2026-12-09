@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:core/data/data.dart';
 import 'package:drift/native.dart';
@@ -8,6 +10,7 @@ class FakeDataSource extends Fake implements DataSource {
   final List<QuestionDto> questions;
   final SectionDto? endedSectionResult;
   final SectionDto? startedSectionResult;
+  Future<List<String>> Function(String, String)? onLoadFiles;
 
   FakeDataSource({
     this.attempts = const [],
@@ -21,6 +24,10 @@ class FakeDataSource extends Fake implements DataSource {
 
   @override
   Future<List<QuestionDto>> getQuestions(String attemptId) async => questions;
+
+  @override
+  Future<List<String>> getExamFilePaths(String attemptId, String answerId) =>
+      onLoadFiles!(attemptId, answerId);
 
   @override
   Future<AttemptDto> sendHeartbeat(String attemptId) async => attempts.first;
@@ -74,6 +81,97 @@ void main() {
 
   tearDown(() async {
     await db.close();
+  });
+
+  group('OnlineExamRepository attachment lookup retry', () {
+    const question = QuestionDto(
+      id: 'answer-1',
+      text: 'Upload your answer',
+      type: 'fileUpload',
+      options: [],
+      answerUrl: '',
+    );
+    const exam = ExamDto(
+      id: 'exam-1',
+      title: 'File answers',
+      duration: '0:20:00',
+      questionCount: 1,
+      attemptsUrl: '/attempts/',
+      pausedAttemptsCount: 1,
+    );
+    late FakeDataSource api;
+    late OnlineExamRepository repository;
+    late Completer<List<String>> lookup;
+    late int requests;
+
+    setUp(() async {
+      requests = 0;
+      lookup = Completer<List<String>>();
+      api =
+          FakeDataSource(
+              attempts: [
+                const AttemptDto(
+                  id: 10,
+                  state: 'Running',
+                  remainingTime: '0:20:00',
+                ),
+              ],
+              questions: const [question],
+            )
+            ..onLoadFiles = (attemptId, answerId) {
+              expect(attemptId, '10');
+              expect(answerId, question.id);
+              requests++;
+              return lookup.future;
+            };
+      repository = OnlineExamRepository(
+        dataSource: api,
+        dbFuture: Future.value(db),
+        sentryService: fakeSentry,
+      );
+      addTearDown(repository.reset);
+      await repository.startCourseLinkedExam(exam, exam.attemptsUrl);
+      expect(repository.state.status, ExamAttemptStatus.inProgress);
+    });
+
+    test('ignores a retry response after switching attempts', () async {
+      final retry = repository.reloadAnswerFiles(question);
+      expect(requests, 1);
+      repository.reset();
+      api.attempts[0] = const AttemptDto(
+        id: 20,
+        state: 'Running',
+        remainingTime: '0:20:00',
+      );
+      await repository.startCourseLinkedExam(exam, exam.attemptsUrl);
+
+      lookup.complete(['institute/demo/questions/stale.pdf']);
+      await retry;
+
+      expect(repository.state.attempt?.activeId, 20);
+      expect(repository.state.answers[question.id]?.files, isNull);
+    });
+
+    test('keeps files loaded while a retry was in flight', () async {
+      final retry = repository.reloadAnswerFiles(question);
+      expect(requests, 1);
+      const currentFile = 'institute/demo/questions/current.pdf';
+      repository.updateLocalAnswer(
+        question.id,
+        AnswerDto(
+          questionId: question.id,
+          selectedOptions: [],
+          files: [currentFile],
+        ),
+      );
+
+      lookup.complete(['institute/demo/questions/stale.pdf']);
+      await retry;
+      await repository.reloadAnswerFiles(question);
+
+      expect(repository.state.answers[question.id]?.files, [currentFile]);
+      expect(requests, 1);
+    });
   });
 
   test(

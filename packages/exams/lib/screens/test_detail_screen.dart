@@ -932,15 +932,23 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
     final design = Design.of(context);
     final files = state.answers[question.id]?.files;
     if (files == null) {
+      final isLoading = _loadingFileAnswers.contains(question.id);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AppText.bodySmall(l10n.errorGenericMessage),
+          Semantics(
+            liveRegion: true,
+            child: AppText.bodySmall(
+              isLoading ? l10n.labelLoading : l10n.errorGenericMessage,
+            ),
+          ),
           SizedBox(height: design.spacing.sm),
           AppButton.secondary(
             label: l10n.labelRetry,
-            loading: _loadingFileAnswers.contains(question.id),
-            onPressed: canEdit ? () => _reloadFileAnswer(question) : null,
+            loading: isLoading,
+            onPressed: _canEditFileAnswers(state)
+                ? () => _reloadFileAnswer(question)
+                : null,
           ),
         ],
       );
@@ -1027,13 +1035,6 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
       await repository.reloadAnswerFiles(question);
     } catch (error, stackTrace) {
       unawaited(sentry.captureException(error, stackTrace: stackTrace));
-      if (mounted) {
-        AppToast.show(
-          context,
-          message: L10n.of(context).errorGenericMessage,
-          isError: true,
-        );
-      }
     } finally {
       if (mounted) setState(() => _loadingFileAnswers.remove(question.id));
     }

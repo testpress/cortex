@@ -83,9 +83,18 @@ void main() {
     () async {
       const otherAnswer = '/api/v2.3/attempts/118688/questions/9774606/';
       var attachmentUnavailable = true;
+      var attachmentMalformed = false;
       final source = sourceWith(
         (request) {
-          if (request.path == answerUrl) return answerDetails([oldFile]);
+          if (request.path == answerUrl) {
+            return attachmentMalformed
+                ? {
+                    'files': [
+                      {'url': 'https://cdn.testpress.example/bad.pdf'},
+                    ],
+                  }
+                : answerDetails([oldFile]);
+          }
           if (request.path == otherAnswer) return answerDetails([]);
           return {
             'results': {
@@ -117,6 +126,14 @@ void main() {
       expect(questions[2].type, 'essay');
 
       attachmentUnavailable = false;
+      attachmentMalformed = true;
+      final questionsWithMalformedAttachment = await source.getQuestions(
+        '118688',
+      );
+      expect(questionsWithMalformedAttachment.first.files, isNull);
+      expect(questionsWithMalformedAttachment, hasLength(3));
+
+      attachmentMalformed = false;
       expect(await source.getExamFilePaths('118688', '9774605'), [oldFile]);
     },
   );

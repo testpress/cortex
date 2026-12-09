@@ -316,6 +316,7 @@ class OfflineExamRepository implements ExamRepository {
 
   @override
   Future<void> reloadAnswerFiles(QuestionDto question) async {
+    // The exam player only offers attachment retry in online mode.
     throw UnsupportedError('File answers require an online exam.');
   }
 
