@@ -45,11 +45,76 @@ class PaidActiveHomeScreen extends ConsumerWidget {
   }
 }
 
-class _HomeLayout extends ConsumerWidget {
+class _HomeLayout extends ConsumerStatefulWidget {
   const _HomeLayout();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_HomeLayout> createState() => _HomeLayoutState();
+}
+
+class _HomeLayoutState extends ConsumerState<_HomeLayout> {
+  GoRouter? _router;
+  late final AppLifecycleListener _lifecycleListener;
+  bool _wasVisible = false;
+
+  bool get _isVisible {
+    final route = _router?.routerDelegate.currentConfiguration.lastOrNull;
+    return route?.route.name == AppRouteNames.home &&
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycleListener = AppLifecycleListener(
+      onStateChange: (_) => _onVisibilityChanged(),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final router = GoRouter.maybeOf(context);
+    if (identical(router, _router)) return;
+
+    _router?.routerDelegate.removeListener(_onVisibilityChanged);
+    _router = router;
+    // The providers already fetch when Home first builds.
+    _wasVisible = _isVisible;
+    _router?.routerDelegate.addListener(_onVisibilityChanged);
+  }
+
+  void _onVisibilityChanged() {
+    final isVisible = _isVisible;
+    final becameVisible = isVisible && !_wasVisible;
+    _wasVisible = isVisible;
+    if (becameVisible) {
+      scheduleMicrotask(() {
+        if (mounted && _isVisible) _refresh().ignore();
+      });
+    }
+  }
+
+  Future<void> _refresh() async {
+    if (!ref.read(dashboardLiveClassProvider).isLoading) {
+      ref.refresh(dashboardLiveClassProvider.future).ignore();
+    }
+
+    final dashboard = ref.read(dashboardBootstrapProvider).isLoading
+        ? ref.read(dashboardBootstrapProvider.future)
+        : ref.refresh(dashboardBootstrapProvider.future);
+    await dashboard.catchError((Object _) {});
+  }
+
+  @override
+  void dispose() {
+    _router?.routerDelegate.removeListener(_onVisibilityChanged);
+    _lifecycleListener.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final design = Design.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -61,23 +126,7 @@ class _HomeLayout extends ConsumerWidget {
             Expanded(
               child: AppRefreshIndicator(
                 semanticsLabel: L10n.of(context).pullToRefresh,
-                onRefresh: () async {
-                  try {
-                    // Trigger live classes refresh in the background without blocking
-                    // the screen's pull-to-refresh indicator, which completes as soon
-                    // as the primary dashboard data is updated.
-                    unawaited(
-                      ref
-                          .refresh(dashboardLiveClassProvider.future)
-                          .catchError((_) => null),
-                    );
-
-                    final repo = await ref.read(
-                      dto.dashboardRepositoryProvider.future,
-                    );
-                    await repo.refreshDashboard();
-                  } catch (_) {}
-                },
+                onRefresh: _refresh,
                 child: AppScroll(
                   physics: const AlwaysScrollableScrollPhysics(
                     parent: BouncingScrollPhysics(),

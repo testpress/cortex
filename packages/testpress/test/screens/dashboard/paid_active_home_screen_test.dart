@@ -278,4 +278,102 @@ void main() {
       },
     );
   });
+
+  testWidgets('refreshes dashboard data when Home becomes visible again', (
+    tester,
+  ) async {
+    final pendingRefresh = Completer<void>();
+    var dashboardCalls = 0;
+    var liveClassCalls = 0;
+    late StatefulNavigationShell navigationShell;
+    final router = GoRouter(
+      initialLocation: '/home',
+      routes: [
+        StatefulShellRoute.indexedStack(
+          builder: (_, _, shell) => navigationShell = shell,
+          branches: [
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  name: AppRouteNames.home,
+                  path: '/home',
+                  builder: (_, _) => const PaidActiveHomeScreen(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(path: '/study', builder: (_, _) => const Text('Study')),
+              ],
+            ),
+          ],
+        ),
+        GoRoute(path: '/class', builder: (_, _) => const Text('Class')),
+      ],
+    );
+    addTearDown(router.dispose);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+
+    void backgroundAndResume() {
+      const transitions = [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ];
+      transitions.forEach(tester.binding.handleAppLifecycleStateChanged);
+    }
+
+    await tester.pumpWidget(
+      wrap(
+        Router.withConfig(config: router),
+        overrides: [
+          dashboardBootstrapProvider.overrideWith((ref) async {
+            if (++dashboardCalls == 2) await pendingRefresh.future;
+          }),
+          dashboardLiveClassProvider.overrideWith((ref) async {
+            if (++liveClassCalls == 2) await pendingRefresh.future;
+            return null;
+          }),
+          heroBannersProvider.overrideWith((ref) => Stream.value([])),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect((dashboardCalls, liveClassCalls), (1, 1));
+
+    navigationShell.goBranch(1);
+    await tester.pumpAndSettle();
+    backgroundAndResume();
+    await tester.pumpAndSettle();
+    expect((dashboardCalls, liveClassCalls), (1, 1));
+
+    navigationShell.goBranch(0);
+    await tester.pumpAndSettle();
+    expect((dashboardCalls, liveClassCalls), (2, 2));
+    expect(find.byType(HeroBannerCarousel), findsNothing);
+
+    backgroundAndResume();
+    await tester.pumpAndSettle();
+    expect((dashboardCalls, liveClassCalls), (2, 2));
+    pendingRefresh.complete();
+    await tester.pumpAndSettle();
+
+    navigationShell.goBranch(0);
+    await tester.pumpAndSettle();
+    unawaited(router.push<void>('/class'));
+    await tester.pumpAndSettle();
+    expect((dashboardCalls, liveClassCalls), (2, 2));
+
+    router.pop();
+    await tester.pumpAndSettle();
+    expect((dashboardCalls, liveClassCalls), (3, 3));
+
+    backgroundAndResume();
+    await tester.pumpAndSettle();
+    expect((dashboardCalls, liveClassCalls), (4, 4));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }
