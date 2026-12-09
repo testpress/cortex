@@ -97,6 +97,17 @@ class AppSemantics {
     return Semantics(container: true, label: label, child: child);
   }
 
+  /// Names content within a route that already provides a semantics scope.
+  static Widget routeName({required String label, required Widget child}) {
+    return Semantics(
+      container: true,
+      namesRoute: true,
+      explicitChildNodes: true,
+      label: label,
+      child: child,
+    );
+  }
+
   /// Wraps a list with scrollable semantics.
   ///
   /// Screen readers will announce "scrollable list" and item count.

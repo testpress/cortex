@@ -1856,13 +1856,13 @@ abstract class AppLocalizations {
   /// No description provided for @lessonBookmarkAdd.
   ///
   /// In en, this message translates to:
-  /// **'Add Bookmark'**
+  /// **'Add bookmark'**
   String get lessonBookmarkAdd;
 
   /// No description provided for @lessonBookmarkRemove.
   ///
   /// In en, this message translates to:
-  /// **'Remove Bookmark'**
+  /// **'Remove bookmark'**
   String get lessonBookmarkRemove;
 
   /// No description provided for @lessonDownload.

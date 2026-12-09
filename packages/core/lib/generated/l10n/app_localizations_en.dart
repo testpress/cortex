@@ -978,10 +978,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get lessonBookmarkAdd => 'Add Bookmark';
+  String get lessonBookmarkAdd => 'Add bookmark';
 
   @override
-  String get lessonBookmarkRemove => 'Remove Bookmark';
+  String get lessonBookmarkRemove => 'Remove bookmark';
 
   @override
   String get lessonDownload => 'Download';

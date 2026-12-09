@@ -68,7 +68,8 @@ class _AppFocusableState extends State<AppFocusable> {
       focusNode: _focusNode,
       autofocus: widget.autofocus,
       onKeyEvent: (node, event) {
-        if (widget.onTap != null &&
+        if (event is KeyDownEvent &&
+            widget.onTap != null &&
             (event.logicalKey == LogicalKeyboardKey.enter ||
                 event.logicalKey == LogicalKeyboardKey.space)) {
           widget.onTap!();

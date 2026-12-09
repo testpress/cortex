@@ -80,7 +80,7 @@ class LessonDetailShell extends StatelessWidget {
   /// Optional callback for content download.
   final VoidCallback? onDownload;
 
-  /// Optional list of extra actions for the header.
+  /// Optional host-provided widgets that stay inline in the header.
   final List<Widget>? headerActions;
 
   /// Optional custom bottom bar (replaces the default navigation footer).
@@ -283,7 +283,11 @@ class LessonDetailShell extends StatelessWidget {
         ),
     ];
     final extraActions = headerActions ?? const <Widget>[];
-    final actionCount = actions.length + extraActions.length;
+    final showMore = actions.length > 1;
+    final inlineActions = [
+      if (actions.length == 1) actions.single,
+      ...extraActions,
+    ];
     final back = onBack;
 
     return Container(
@@ -297,7 +301,7 @@ class LessonDetailShell extends StatelessWidget {
       padding: EdgeInsetsDirectional.only(
         start: design.spacing.md,
         top: topInset + design.spacing.xs,
-        end: actionCount > 1 ? design.spacing.sm : design.spacing.md,
+        end: showMore ? design.spacing.sm : design.spacing.md,
         bottom: design.spacing.sm,
       ),
       child: Column(
@@ -319,24 +323,19 @@ class LessonDetailShell extends StatelessWidget {
                         ),
                 ),
               ),
-              if (actionCount == 1)
+              if (inlineActions.isNotEmpty)
                 Flexible(
                   flex: 2,
-                  child: actions.isEmpty ? extraActions.single : actions.single,
-                ),
-              if (actionCount > 1)
-                Builder(
-                  builder: (buttonContext) => _LessonHeaderAction(
-                    icon: LucideIcons.moreVertical,
-                    label: l10n.lessonMoreActions,
-                    onTap: () => _showActionsMenu(
-                      buttonContext,
-                      design,
-                      actions,
-                      extraActions,
-                    ),
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: design.spacing.xs,
+                    runSpacing: design.spacing.xs,
+                    children: inlineActions,
                   ),
                 ),
+              if (showMore)
+                _LessonActionsMenu(actions: actions, lessonContext: context),
             ],
           ),
           if (showTitle) ...[
@@ -354,87 +353,6 @@ class LessonDetailShell extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  Future<void> _showActionsMenu(
-    BuildContext context,
-    DesignConfig design,
-    List<_LessonHeaderAction> actions,
-    List<Widget> extraActions,
-  ) async {
-    final navigator = Navigator.of(context);
-    final overlay = navigator.overlay!.context.findRenderObject()! as RenderBox;
-    final button = context.findRenderObject()! as RenderBox;
-    final bottom = button
-        .localToGlobal(Offset(0, button.size.height), ancestor: overlay)
-        .dy;
-    final l10n = L10n.of(context);
-
-    final selected = await showGeneralDialog<VoidCallback>(
-      context: context,
-      useRootNavigator: false,
-      barrierDismissible: true,
-      barrierLabel: l10n.labelClose,
-      barrierColor: design.colors.transparent,
-      transitionDuration: MotionPreferences.duration(
-        context,
-        design.motion.fast,
-      ),
-      pageBuilder: (menuContext, animation, secondaryAnimation) {
-        return DesignProvider(
-          config: design,
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: EdgeInsetsDirectional.only(
-                top: bottom + design.spacing.xs,
-                start: design.spacing.md,
-                end: design.spacing.sm,
-                bottom: design.spacing.md,
-              ),
-              child: Align(
-                alignment: AlignmentDirectional.topEnd,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 280),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: design.colors.card,
-                      borderRadius: BorderRadius.circular(design.radius.md),
-                      border: Border.all(color: design.colors.border),
-                      boxShadow: design.shadows.floating,
-                    ),
-                    child: SingleChildScrollView(
-                      padding: EdgeInsets.all(design.spacing.xs),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final action in actions)
-                            _LessonHeaderAction(
-                              icon: action.icon,
-                              label: action.label,
-                              color: action.color,
-                              showLabel: true,
-                              inMenu: true,
-                              onTap: action.onTap == null
-                                  ? null
-                                  : () => Navigator.of(
-                                      menuContext,
-                                    ).pop(action.onTap),
-                            ),
-                          ...extraActions,
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-    if (context.mounted) selected?.call();
   }
 
   Widget _buildProgressBar(DesignConfig design, double value) {
@@ -463,6 +381,136 @@ class LessonDetailShell extends StatelessWidget {
   }
 }
 
+class _LessonActionsMenu extends StatefulWidget {
+  const _LessonActionsMenu({
+    required this.actions,
+    required this.lessonContext,
+  });
+
+  final List<_LessonHeaderAction> actions;
+  final BuildContext lessonContext;
+
+  @override
+  State<_LessonActionsMenu> createState() => _LessonActionsMenuState();
+}
+
+class _LessonActionsMenuState extends State<_LessonActionsMenu> {
+  static const _maxMenuWidth = 280.0;
+  final _anchor = LayerLink();
+
+  Future<void> _openMenu() async {
+    final navigator = Navigator.of(context);
+    final design = Design.of(context);
+    final l10n = L10n.of(context);
+    final lessonContext = widget.lessonContext;
+    final actions = widget.actions;
+    final firstEnabled = actions.indexWhere((action) => action.onTap != null);
+
+    final selected = await navigator.push(
+      RawDialogRoute<VoidCallback>(
+        barrierLabel: l10n.labelClose,
+        barrierColor: design.colors.transparent,
+        requestFocus: true,
+        traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
+        directionalTraversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
+        transitionDuration: MotionPreferences.duration(
+          context,
+          design.motion.fast,
+        ),
+        pageBuilder: (menuContext, _, _) {
+          final trailing = Directionality.of(menuContext) == TextDirection.rtl
+              ? -1.0
+              : 1.0;
+          return DesignProvider(
+            config: design,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final spacing = design.spacing;
+                final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+                final safeArea = MediaQuery.viewPaddingOf(context);
+                final maxHeight =
+                    constraints.maxHeight -
+                    safeArea.top -
+                    spacing.xs -
+                    _LessonHeaderAction.minTouchTarget -
+                    spacing.xs -
+                    (keyboard > safeArea.bottom ? keyboard : safeArea.bottom) -
+                    spacing.sm;
+
+                return Align(
+                  alignment: Alignment.topLeft,
+                  child: CompositedTransformFollower(
+                    link: _anchor,
+                    showWhenUnlinked: false,
+                    targetAnchor: Alignment(trailing, 1),
+                    followerAnchor: Alignment(trailing, -1),
+                    offset: Offset(0, spacing.xs),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth:
+                            (constraints.maxWidth - spacing.md - spacing.sm)
+                                .clamp(0.0, _maxMenuWidth),
+                        maxHeight: maxHeight.clamp(0.0, constraints.maxHeight),
+                      ),
+                      child: AppSemantics.routeName(
+                        label: l10n.lessonMoreActions,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: design.colors.card,
+                            borderRadius: BorderRadius.circular(
+                              design.radius.md,
+                            ),
+                            border: Border.all(color: design.colors.border),
+                            boxShadow: design.shadows.floating,
+                          ),
+                          child: SingleChildScrollView(
+                            padding: EdgeInsets.all(spacing.xs),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                for (final (index, action) in actions.indexed)
+                                  _LessonHeaderAction(
+                                    icon: action.icon,
+                                    label: action.label,
+                                    color: action.color,
+                                    showLabel: true,
+                                    inMenu: true,
+                                    autofocus: index == firstEnabled,
+                                    onTap: action.onTap == null
+                                        ? null
+                                        : () => navigator.pop(action.onTap),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
+    if (lessonContext.mounted) selected?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CompositedTransformTarget(
+      link: _anchor,
+      child: _LessonHeaderAction(
+        icon: LucideIcons.moreVertical,
+        label: L10n.of(context).lessonMoreActions,
+        onTap: _openMenu,
+      ),
+    );
+  }
+}
+
 class _LessonHeaderAction extends StatelessWidget {
   const _LessonHeaderAction({
     required this.icon,
@@ -471,7 +519,10 @@ class _LessonHeaderAction extends StatelessWidget {
     this.color,
     this.showLabel = false,
     this.inMenu = false,
+    this.autofocus = false,
   });
+
+  static const minTouchTarget = 48.0;
 
   final IconData icon;
   final String label;
@@ -479,6 +530,7 @@ class _LessonHeaderAction extends StatelessWidget {
   final Color? color;
   final bool showLabel;
   final bool inMenu;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -515,7 +567,10 @@ class _LessonHeaderAction extends StatelessWidget {
             child: Icon(icon, size: design.iconSize.md, color: foreground),
           );
     final target = ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      constraints: const BoxConstraints(
+        minWidth: minTouchTarget,
+        minHeight: minTouchTarget,
+      ),
       child: Align(
         alignment: showLabel
             ? AlignmentDirectional.centerStart
@@ -533,6 +588,7 @@ class _LessonHeaderAction extends StatelessWidget {
           ? target
           : AppFocusable(
               onTap: onTap,
+              autofocus: autofocus,
               borderRadius: BorderRadius.circular(design.radius.md),
               child: target,
             ),

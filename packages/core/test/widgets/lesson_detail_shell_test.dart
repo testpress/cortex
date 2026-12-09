@@ -1,4 +1,5 @@
 import 'package:core/core.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -7,6 +8,7 @@ void main() {
     WidgetTester tester,
     LessonDetailShell shell, {
     double textScale = 1,
+    TextDirection direction = TextDirection.ltr,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 640);
@@ -27,7 +29,13 @@ void main() {
           data: MediaQuery.of(
             context,
           ).copyWith(textScaler: TextScaler.linear(textScale)),
-          child: DesignProvider(config: DesignConfig.defaults(), child: child!),
+          child: Directionality(
+            textDirection: direction,
+            child: DesignProvider(
+              config: DesignConfig.defaults(),
+              child: child!,
+            ),
+          ),
         ),
         home: shell,
       ),
@@ -40,6 +48,13 @@ void main() {
         widget is Semantics &&
         widget.properties.button == true &&
         widget.properties.label == label,
+  );
+
+  final menuName = find.byWidgetPredicate(
+    (widget) =>
+        widget is Semantics &&
+        widget.properties.namesRoute == true &&
+        widget.properties.label == 'More actions',
   );
 
   testWidgets('shows Back alone when there are no lesson actions', (
@@ -109,10 +124,10 @@ void main() {
     expect(tester.getSize(more), const Size(48, 48));
     expect(tester.getRect(more).right, 320 - DesignSpacing.defaults().sm);
     expect(action('Mark as completed'), findsNothing);
-    expect(action('Add Bookmark'), findsNothing);
+    expect(action('Add bookmark'), findsNothing);
     expect(action('Download'), findsNothing);
 
-    for (final label in ['Mark as completed', 'Add Bookmark', 'Download']) {
+    for (final label in ['Mark as completed', 'Add bookmark', 'Download']) {
       await tester.tap(more);
       await tester.pumpAndSettle();
       final item = action(label);
@@ -149,11 +164,156 @@ void main() {
 
     await tester.tap(action('More actions'));
     await tester.pumpAndSettle();
-    expect(action('Remove Bookmark'), findsOneWidget);
+    expect(action('Remove bookmark'), findsOneWidget);
     final status = action('Downloading');
     expect(tester.widget<Semantics>(status).properties.enabled, isFalse);
     await tester.tap(status, warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(status, findsOneWidget);
+  });
+
+  testWidgets('host actions remain in the header alongside More', (
+    tester,
+  ) async {
+    var didTap = false;
+    const extraKey = ValueKey('host action');
+    await pumpLesson(
+      tester,
+      LessonDetailShell(
+        title: 'Lesson',
+        onBack: () {},
+        onBookmarkToggle: () {},
+        onDownload: () {},
+        headerActions: [
+          GestureDetector(
+            key: extraKey,
+            onTap: () => didTap = true,
+            child: const Text('Custom action'),
+          ),
+        ],
+        child: const SizedBox(),
+      ),
+    );
+
+    final extra = find.byKey(extraKey);
+    final more = action('More actions');
+    expect(tester.getRect(extra).overlaps(tester.getRect(more)), isFalse);
+    await tester.tap(extra);
+    expect(didTap, isTrue);
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(CompositedTransformFollower),
+        matching: extra,
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets('a downloaded lesson shows its status directly', (tester) async {
+    await pumpLesson(
+      tester,
+      const LessonDetailShell(
+        title: 'Lesson',
+        isDownloaded: true,
+        child: SizedBox(),
+      ),
+    );
+
+    final downloaded = action('Downloaded');
+    expect(action('More actions'), findsNothing);
+    expect(tester.widget<Semantics>(downloaded).properties.enabled, isFalse);
+  });
+
+  testWidgets('RTL menu follows More when the viewport changes', (
+    tester,
+  ) async {
+    await pumpLesson(
+      tester,
+      LessonDetailShell(
+        title: 'Lesson',
+        onBack: () {},
+        onBookmarkToggle: () {},
+        onDownload: () {},
+        child: const SizedBox(),
+      ),
+      direction: TextDirection.rtl,
+    );
+
+    final more = action('More actions');
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+
+    expect(tester.getRect(more).left, DesignSpacing.defaults().sm);
+    expect(tester.getRect(menuName).left, tester.getRect(more).left);
+    expect(
+      tester.getRect(menuName).top,
+      tester.getRect(more).bottom + DesignSpacing.defaults().xs,
+    );
+
+    tester.view.physicalSize = const Size(640, 320);
+    tester.view.padding = const FakeViewPadding(top: 24);
+    tester.view.viewPadding = const FakeViewPadding(top: 24);
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
+    await tester.pumpAndSettle();
+
+    expect(tester.getRect(menuName).left, tester.getRect(more).left);
+    expect(
+      tester.getRect(menuName).top,
+      tester.getRect(more).bottom + DesignSpacing.defaults().xs,
+    );
+    expect(tester.getRect(menuName).bottom, lessThan(320));
+  });
+
+  testWidgets('menu names its route, traps Tab, and dismisses with Escape', (
+    tester,
+  ) async {
+    var bookmarkTaps = 0;
+    await pumpLesson(
+      tester,
+      LessonDetailShell(
+        title: 'Lesson',
+        onBack: () {},
+        onBookmarkToggle: () => bookmarkTaps++,
+        onDownload: () {},
+        child: const SizedBox(),
+      ),
+    );
+    bool isFocused(String label) =>
+        Focus.of(tester.element(find.text(label))).hasPrimaryFocus;
+
+    final more = action('More actions');
+    final moreFocus = find.descendant(of: more, matching: find.byType(Focus));
+    tester.widget<Focus>(moreFocus).focusNode!.requestFocus();
+    await tester.pumpAndSettle();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+
+    expect(menuName, findsOneWidget);
+    expect(isFocused('Add bookmark'), isTrue);
+    expect(bookmarkTaps, 0);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    expect(isFocused('Download'), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    expect(isFocused('Add bookmark'), isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(menuName, findsNothing);
+    expect(tester.widget<Focus>(moreFocus).focusNode!.hasPrimaryFocus, isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(menuName, findsNothing);
+    expect(bookmarkTaps, 1);
   });
 }
