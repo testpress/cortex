@@ -294,9 +294,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(menuName, findsOneWidget);
-    expect(isFocused('Add bookmark'), isTrue);
+    expect(isFocused('Add bookmark'), isFalse);
     expect(bookmarkTaps, 0);
 
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    expect(isFocused('Add bookmark'), isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pumpAndSettle();
     expect(isFocused('Download'), isTrue);
@@ -311,9 +314,55 @@ void main() {
 
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(menuName, findsNothing);
     expect(bookmarkTaps, 1);
   });
+
+  testWidgets(
+    'touch open hides focus ring on first menu item, keyboard shows it',
+    (tester) async {
+      await pumpLesson(
+        tester,
+        LessonDetailShell(
+          title: 'Lesson',
+          onBack: () {},
+          onBookmarkToggle: () {},
+          onDownload: () {},
+          child: const SizedBox(),
+        ),
+      );
+
+      final focusColor = DesignConfig.defaults().colors.focus;
+      Finder focusRingFor(String label) {
+        final item = find.ancestor(
+          of: find.text(label),
+          matching: find.byType(AppFocusable),
+        );
+        return find.descendant(
+          of: item,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Container &&
+                widget.decoration is BoxDecoration &&
+                (widget.decoration as BoxDecoration).border?.top.color ==
+                    focusColor,
+          ),
+        );
+      }
+
+      await tester.tap(action('More actions'));
+      await tester.pumpAndSettle();
+
+      expect(menuName, findsOneWidget);
+      expect(focusRingFor('Add bookmark'), findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(focusRingFor('Add bookmark'), findsOneWidget);
+    },
+  );
 }

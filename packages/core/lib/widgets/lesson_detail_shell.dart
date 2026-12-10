@@ -404,7 +404,6 @@ class _LessonActionsMenuState extends State<_LessonActionsMenu> {
     final l10n = L10n.of(context);
     final lessonContext = widget.lessonContext;
     final actions = widget.actions;
-    final firstEnabled = actions.indexWhere((action) => action.onTap != null);
 
     final selected = await navigator.push(
       RawDialogRoute<VoidCallback>(
@@ -469,14 +468,14 @@ class _LessonActionsMenuState extends State<_LessonActionsMenu> {
                               mainAxisSize: MainAxisSize.min,
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                for (final (index, action) in actions.indexed)
+                                for (final action in actions)
                                   _LessonHeaderAction(
                                     icon: action.icon,
                                     label: action.label,
                                     color: action.color,
                                     showLabel: true,
                                     inMenu: true,
-                                    autofocus: index == firstEnabled,
+                                    autofocus: false,
                                     onTap: action.onTap == null
                                         ? null
                                         : () => navigator.pop(action.onTap),
