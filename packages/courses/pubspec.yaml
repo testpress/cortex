@@ -19,7 +19,7 @@ dependencies:
   drift: ^2.21.0
   intl: ^0.20.2
   cached_network_image: ^3.4.1
-  tpstreams_player_sdk: 2.2.38
+  tpstreams_player_sdk: 2.2.44
   package_info_plus: ^8.2.1
   webview_flutter: ^4.10.0
   open_filex: ^4.5.0

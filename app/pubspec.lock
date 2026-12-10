@@ -1712,10 +1712,10 @@ packages:
     dependency: transitive
     description:
       name: tpstreams_player_sdk
-      sha256: "188e680a6576fdad9d56f56ba8a50b1b270b96f1ae4833ea05276d0a0d9e3a8f"
+      sha256: "790986a36e0c2954aac3126edcc81b3db22d8082c48f89d9e4899d60ca02a658"
       url: "https://pub.dev"
     source: hosted
-    version: "2.2.38"
+    version: "2.2.44"
   tuple:
     dependency: transitive
     description:
