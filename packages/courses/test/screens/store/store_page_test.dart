@@ -36,6 +36,7 @@ class FakeStoreRepository extends StoreRepository {
     String? search,
     String? category,
     int? page,
+    bool appleIap = false,
   }) async {
     fetchProductsCalls++;
     return PaginatedResponseDto(

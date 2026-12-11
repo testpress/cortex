@@ -1,5 +1,55 @@
 import 'paginated_response_dto.dart';
 
+String? _extractAppleProductId(Map<String, dynamic> json) {
+  final appleIap = json['apple_iap'];
+  if (appleIap is Map) {
+    final nestedId = appleIap['apple_product_id'] as String?;
+    if (nestedId != null && nestedId.isNotEmpty) return nestedId;
+  }
+  final directId = json['apple_product_id'] as String?;
+  return (directId != null && directId.isNotEmpty) ? directId : null;
+}
+
+String? _extractAppleIapFormattedPrice(Map<String, dynamic> json) {
+  final appleIap = json['apple_iap'];
+  if (appleIap is Map) {
+    final formatted = appleIap['formatted_price']?.toString().trim();
+    if (formatted != null && formatted.isNotEmpty) return formatted;
+    final selling = appleIap['selling_price']?.toString().trim();
+    if (selling != null && selling.isNotEmpty) {
+      final currency = appleIap['currency']?.toString().trim();
+      if (currency == null || currency.isEmpty || currency == 'INR') {
+        return '₹$selling';
+      }
+      return '$currency $selling';
+    }
+  }
+  final legacyFormatted = json['apple_formatted_price']?.toString().trim();
+  return (legacyFormatted != null && legacyFormatted.isNotEmpty)
+      ? legacyFormatted
+      : null;
+}
+
+Map<String, dynamic>? _appleIapJson({
+  String? appleProductId,
+  String? appleFormattedPrice,
+}) {
+  if (appleProductId == null && appleFormattedPrice == null) return null;
+  return {
+    'apple_product_id': ?appleProductId,
+    'formatted_price': ?appleFormattedPrice,
+  };
+}
+
+bool _hasAppleProductIdInList(dynamic rawList) {
+  if (rawList is! List) return false;
+  return rawList.any(
+    (e) =>
+        e is Map &&
+        _extractAppleProductId(Map<String, dynamic>.from(e)) != null,
+  );
+}
+
 /// DTO for product categories — from /api/v2.5/products/categories/.
 class ProductCategoryDto {
   final int id;
@@ -31,6 +81,8 @@ class PriceDto {
   final int? validity;
   final String? startDate;
   final String? endDate;
+  final String? appleProductId;
+  final String? appleFormattedPrice;
 
   const PriceDto({
     required this.id,
@@ -39,6 +91,8 @@ class PriceDto {
     this.validity,
     this.startDate,
     this.endDate,
+    this.appleProductId,
+    this.appleFormattedPrice,
   });
 
   factory PriceDto.fromJson(Map<String, dynamic> json) {
@@ -49,17 +103,26 @@ class PriceDto {
       validity: json['validity'] as int?,
       startDate: json['start_date'] as String?,
       endDate: json['end_date'] as String?,
+      appleProductId: _extractAppleProductId(json),
+      appleFormattedPrice: _extractAppleIapFormattedPrice(json),
     );
   }
 
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'name': name,
-    'price': price,
-    'validity': validity,
-    'start_date': startDate,
-    'end_date': endDate,
-  };
+  Map<String, dynamic> toJson() {
+    final appleIap = _appleIapJson(
+      appleProductId: appleProductId,
+      appleFormattedPrice: appleFormattedPrice,
+    );
+    return {
+      'id': id,
+      'name': name,
+      'price': price,
+      'validity': validity,
+      'start_date': startDate,
+      'end_date': endDate,
+      'apple_iap': ?appleIap,
+    };
+  }
 }
 
 class ProductCourseDto {
@@ -122,12 +185,16 @@ class PlanDetailDto {
   final int durationInDays;
   final String price;
   final String? strikeThroughPrice;
+  final String? appleProductId;
+  final String? appleFormattedPrice;
 
   const PlanDetailDto({
     required this.id,
     required this.durationInDays,
     required this.price,
     this.strikeThroughPrice,
+    this.appleProductId,
+    this.appleFormattedPrice,
   });
 
   factory PlanDetailDto.fromJson(Map<String, dynamic> json) {
@@ -136,15 +203,25 @@ class PlanDetailDto {
       durationInDays: (json['duration_in_days'] as num?)?.toInt() ?? 0,
       price: json['price']?.toString() ?? '',
       strikeThroughPrice: json['strike_through_price']?.toString(),
+      appleProductId: _extractAppleProductId(json),
+      appleFormattedPrice: _extractAppleIapFormattedPrice(json),
     );
   }
 
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'duration_in_days': durationInDays,
-    'price': price,
-    if (strikeThroughPrice != null) 'strike_through_price': strikeThroughPrice,
-  };
+  Map<String, dynamic> toJson() {
+    final appleIap = _appleIapJson(
+      appleProductId: appleProductId,
+      appleFormattedPrice: appleFormattedPrice,
+    );
+    return {
+      'id': id,
+      'duration_in_days': durationInDays,
+      'price': price,
+      if (strikeThroughPrice != null)
+        'strike_through_price': strikeThroughPrice,
+      'apple_iap': ?appleIap,
+    };
+  }
 }
 
 class ProductBenefitDto {
@@ -390,6 +467,9 @@ class ProductDto {
   final List<ProductFacultyDto> faculty;
   final List<ProductBenefitDto> benefits;
   final bool hasProductSubscriptionPlans;
+  final String? appleProductId;
+  final String? appleFormattedPrice;
+  final bool appleIapEnabled;
 
   const ProductDto({
     required this.id,
@@ -410,11 +490,71 @@ class ProductDto {
     this.faculty = const [],
     this.benefits = const [],
     this.hasProductSubscriptionPlans = false,
+    this.appleProductId,
+    this.appleFormattedPrice,
+    this.appleIapEnabled = false,
   });
 
   bool get isFree => double.tryParse(price.replaceAll(',', '')) == 0;
 
   String? get thumbnailUrl => image;
+
+  /// Best available Apple IAP product ID for catalog cards/queries.
+  String? get defaultAppleProductId {
+    if (appleProductId != null && appleProductId!.isNotEmpty) {
+      return appleProductId;
+    }
+    for (final p in prices) {
+      if (p.appleProductId != null && p.appleProductId!.isNotEmpty) {
+        return p.appleProductId;
+      }
+    }
+    for (final plan in plans) {
+      for (final detail in plan.planDetails) {
+        if (detail.appleProductId != null &&
+            detail.appleProductId!.isNotEmpty) {
+          return detail.appleProductId;
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Collects all non-empty Apple IAP product IDs on this product.
+  Set<String> collectAppleProductIds() {
+    return {
+      if (appleProductId != null && appleProductId!.isNotEmpty) appleProductId!,
+      for (final p in prices)
+        if (p.appleProductId != null && p.appleProductId!.isNotEmpty)
+          p.appleProductId!,
+      for (final plan in plans)
+        for (final detail in plan.planDetails)
+          if (detail.appleProductId != null &&
+              detail.appleProductId!.isNotEmpty)
+            detail.appleProductId!,
+    };
+  }
+
+  /// Best available Apple IAP formatted price for catalog cards/fallback display.
+  String? get defaultAppleFormattedPrice {
+    if (appleFormattedPrice != null && appleFormattedPrice!.isNotEmpty) {
+      return appleFormattedPrice;
+    }
+    for (final p in prices) {
+      if (p.appleFormattedPrice != null && p.appleFormattedPrice!.isNotEmpty) {
+        return p.appleFormattedPrice;
+      }
+    }
+    for (final plan in plans) {
+      for (final detail in plan.planDetails) {
+        if (detail.appleFormattedPrice != null &&
+            detail.appleFormattedPrice!.isNotEmpty) {
+          return detail.appleFormattedPrice;
+        }
+      }
+    }
+    return null;
+  }
 
   factory ProductDto.fromJson(
     Map<String, dynamic> json, {
@@ -552,30 +692,49 @@ class ProductDto {
           (json['plans'] as List<dynamic>?)?.isNotEmpty ??
           (json['plan_ids'] as List<dynamic>?)?.isNotEmpty ??
           false,
+      appleProductId: _extractAppleProductId(json),
+      appleFormattedPrice: _extractAppleIapFormattedPrice(json),
+      appleIapEnabled:
+          (json['apple_iap_enabled'] as bool?) ??
+          (_extractAppleProductId(json) != null ||
+              parsedPrices.any((p) => p.appleProductId != null) ||
+              parsedPlans.any(
+                (p) => p.planDetails.any((d) => d.appleProductId != null),
+              ) ||
+              _hasAppleProductIdInList(json['prices']) ||
+              _hasAppleProductIdInList(json['plan_details'])),
     );
   }
 
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'title': title,
-    'slug': slug,
-    'description_html': descriptionHtml,
-    'short_description': shortDescription,
-    'price': price,
-    'current_price': price,
-    'courses': courses,
-    'image': image,
-    'plan_ids': planIds,
-    'plans': plans.map((p) => p.toJson()).toList(),
-    'strike_through_price': strikeThroughPrice,
-    'buy_now_text': buyNowText,
-    'category': category,
-    'prices': prices.map((p) => p.toJson()).toList(),
-    'courses_details': coursesDetails.map((c) => c.toJson()).toList(),
-    'faculty': faculty.map((f) => f.toJson()).toList(),
-    'benefits': benefits.map((b) => b.toJson()).toList(),
-    'has_product_subscription_plans': hasProductSubscriptionPlans,
-  };
+  Map<String, dynamic> toJson() {
+    final appleIap = _appleIapJson(
+      appleProductId: appleProductId,
+      appleFormattedPrice: appleFormattedPrice,
+    );
+    return {
+      'id': id,
+      'title': title,
+      'slug': slug,
+      'description_html': descriptionHtml,
+      'short_description': shortDescription,
+      'price': price,
+      'current_price': price,
+      'courses': courses,
+      'image': image,
+      'plan_ids': planIds,
+      'plans': plans.map((p) => p.toJson()).toList(),
+      'strike_through_price': strikeThroughPrice,
+      'buy_now_text': buyNowText,
+      'category': category,
+      'prices': prices.map((p) => p.toJson()).toList(),
+      'courses_details': coursesDetails.map((c) => c.toJson()).toList(),
+      'faculty': faculty.map((f) => f.toJson()).toList(),
+      'benefits': benefits.map((b) => b.toJson()).toList(),
+      'has_product_subscription_plans': hasProductSubscriptionPlans,
+      'apple_iap_enabled': appleIapEnabled,
+      'apple_iap': ?appleIap,
+    };
+  }
 }
 
 /// DTO for an order line item in v3, containing price details and discounts.
@@ -624,6 +783,7 @@ class OrderDto {
   final String? email;
   final String? phone;
   final String? pgUrl;
+  final String? appAccountToken;
   final List<OrderItemDto> orderItems;
 
   bool get isQuote => id == 0 && status == quoteStatus;
@@ -640,6 +800,7 @@ class OrderDto {
     this.email,
     this.phone,
     this.pgUrl,
+    this.appAccountToken,
     this.orderItems = const [],
   });
 
@@ -665,6 +826,10 @@ class OrderDto {
 
   factory OrderDto.fromJson(Map<String, dynamic> json) {
     final rawOrderItems = json['order_items'] as List<dynamic>? ?? [];
+    final appleIap = json['apple_iap'];
+    final nestedToken = appleIap is Map
+        ? appleIap['app_account_token'] as String?
+        : null;
     return OrderDto(
       id: (json['id'] as num?)?.toInt() ?? 0,
       status: json['status'] as String? ?? '',
@@ -677,6 +842,9 @@ class OrderDto {
       email: json['email'] as String?,
       phone: json['phone'] as String?,
       pgUrl: json['pg_url'] as String?,
+      appAccountToken: (nestedToken != null && nestedToken.isNotEmpty)
+          ? nestedToken
+          : json['app_account_token'] as String?,
       orderItems: rawOrderItems
           .whereType<Map<String, dynamic>>()
           .map((e) => OrderItemDto.fromJson(e))
@@ -697,6 +865,8 @@ class OrderDto {
       'email': email,
       'phone': phone,
       'pg_url': pgUrl,
+      if (appAccountToken != null)
+        'apple_iap': {'app_account_token': appAccountToken},
       'order_items': orderItems.map((item) => item.toJson()).toList(),
     };
   }
