@@ -329,5 +329,132 @@ void main() {
       expect(navigatedPath, '/store/product/brahmos-all-ssc');
       expect(navigatedExtra, testProductWithStrikethrough);
     });
+
+    testWidgets(
+        'shows Apple IAP price and hides web strikethrough on iOS when IAP enabled',
+        (tester) async {
+      const iapProduct = ProductDto(
+        id: 3,
+        title: 'Test',
+        slug: 'test',
+        price: '1000.00',
+        strikeThroughPrice: '5000.00',
+        courses: [101],
+        appleIapEnabled: true,
+        prices: [
+          PriceDto(
+            id: 12,
+            name: '',
+            price: '1000.00',
+            appleProductId: 'in.testpress.staging.demo.price_12',
+            appleFormattedPrice: '₹2000.0',
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        wrap(
+          const ProductCard(
+            product: iapProduct,
+            isIosOverride: true,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('₹2000.0'), findsOneWidget);
+      expect(find.text('₹1000.00'), findsNothing);
+      expect(find.text('₹5000.00'), findsNothing);
+    });
+
+    testWidgets('keeps regular web price on non-iOS even when IAP enabled',
+        (tester) async {
+      const iapProduct = ProductDto(
+        id: 3,
+        title: 'Test',
+        slug: 'test',
+        price: '1000.00',
+        strikeThroughPrice: '5000.00',
+        courses: [101],
+        appleIapEnabled: true,
+        prices: [
+          PriceDto(
+            id: 12,
+            name: '',
+            price: '1000.00',
+            appleProductId: 'in.testpress.staging.demo.price_12',
+            appleFormattedPrice: '₹2000.0',
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        wrap(
+          const ProductCard(
+            product: iapProduct,
+            isIosOverride: false,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('₹1000.00'), findsOneWidget);
+      expect(find.text('₹5000.00'), findsOneWidget);
+      expect(find.text('₹2000.0'), findsNothing);
+    });
+
+    testWidgets(
+        'prefers StoreKit localizedPriceOverride on iOS and ignores it on non-iOS',
+        (tester) async {
+      const iapProduct = ProductDto(
+        id: 3,
+        title: 'Test',
+        slug: 'test',
+        price: '1000.00',
+        strikeThroughPrice: '5000.00',
+        courses: [101],
+        appleIapEnabled: true,
+        prices: [
+          PriceDto(
+            id: 12,
+            name: '',
+            price: '1000.00',
+            appleProductId: 'in.testpress.staging.demo.price_12',
+            appleFormattedPrice: '₹2000.0',
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        wrap(
+          const ProductCard(
+            product: iapProduct,
+            isIosOverride: true,
+            localizedPriceOverride: '₹ 2,499',
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('₹ 2,499'), findsOneWidget);
+      expect(find.text('₹2000.0'), findsNothing);
+      expect(find.text('₹1000.00'), findsNothing);
+      expect(find.text('₹5000.00'), findsNothing);
+
+      await tester.pumpWidget(
+        wrap(
+          const ProductCard(
+            product: iapProduct,
+            isIosOverride: false,
+            localizedPriceOverride: '₹ 2,499',
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('₹1000.00'), findsOneWidget);
+      expect(find.text('₹5000.00'), findsOneWidget);
+      expect(find.text('₹ 2,499'), findsNothing);
+    });
   });
 }

@@ -78,6 +78,7 @@ class InstituteSettings {
   final bool storeEnabled;
   final String storeLabel;
   final String currentPaymentApp;
+  final bool appleIapEnabled;
 
   //LearnLens AI
   final bool learnlensEnabled;
@@ -136,6 +137,7 @@ class InstituteSettings {
     this.studentNotesLabel,
     this.isWhatsappOtpEnabled = false,
     this.isInitialWhatsappOtpEnabled = false,
+    this.appleIapEnabled = false,
   });
 
   factory InstituteSettings.fromJson(Map<String, dynamic> json) {
@@ -210,6 +212,7 @@ class InstituteSettings {
       storeEnabled: json['store_enabled'] as bool? ?? false,
       storeLabel: json['store_label'] as String? ?? 'Store',
       currentPaymentApp: json['current_payment_app'] as String? ?? '',
+      appleIapEnabled: json['apple_iap_enabled'] as bool? ?? false,
       learnlensEnabled: json['learnlens_enabled'] as bool? ?? false,
       learnlensOrgID: json['learnlens_organization_id'] as String?,
       enableAiChatbot: json['enable_ai_chatbot'] as bool? ?? false,
@@ -282,6 +285,7 @@ class InstituteSettings {
       'store_enabled': storeEnabled,
       'store_label': storeLabel,
       'current_payment_app': currentPaymentApp,
+      'apple_iap_enabled': appleIapEnabled,
       'learnlens_enabled': learnlensEnabled,
       'learnlens_organization_id': learnlensOrgID,
       'enable_ai_chatbot': enableAiChatbot,

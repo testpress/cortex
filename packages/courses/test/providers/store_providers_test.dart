@@ -13,14 +13,18 @@ class _TrackingDataSource extends MockDataSource {
   @override
   Future<OrderDto> createOrder(
     String productSlug, {
+    int? priceId,
     int? planDetailId,
     int? installmentPlanId,
+    String? paymentMethod,
   }) async {
     createOrderCalls++;
     return super.createOrder(
       productSlug,
+      priceId: priceId,
       planDetailId: planDetailId,
       installmentPlanId: installmentPlanId,
+      paymentMethod: paymentMethod,
     );
   }
 

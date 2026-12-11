@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:core/data/data.dart';
 import '../repositories/store_repository.dart';
 import 'course_list_provider.dart';
+
+export 'apple_iap_providers.dart';
 
 part 'store_providers.g.dart';
 
@@ -46,6 +49,14 @@ Future<List<ProductCategoryDto>> storeCategories(StoreCategoriesRef ref) {
 
 @riverpod
 class StoreProducts extends _$StoreProducts {
+  bool _isAppleIapActive({required bool watch}) {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return false;
+    final settings = watch
+        ? ref.watch(instituteSettingsProvider)
+        : ref.read(instituteSettingsProvider);
+    return settings?.appleIapEnabled ?? false;
+  }
+
   @override
   Future<PaginatedResponseDto<ProductDto>> build() async {
     final query = ref.watch(storeSearchQueryProvider);
@@ -56,6 +67,7 @@ class StoreProducts extends _$StoreProducts {
       search: query.isNotEmpty ? query : null,
       category: category,
       page: 1,
+      appleIap: _isAppleIapActive(watch: true),
     );
   }
 
@@ -87,6 +99,7 @@ class StoreProducts extends _$StoreProducts {
         search: query.isNotEmpty ? query : null,
         category: category,
         page: nextPage,
+        appleIap: _isAppleIapActive(watch: false),
       );
 
       state = AsyncData(PaginatedResponseDto(

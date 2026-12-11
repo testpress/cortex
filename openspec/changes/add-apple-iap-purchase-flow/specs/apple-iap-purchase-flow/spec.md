@@ -1,0 +1,50 @@
+## ADDED Requirements
+
+### Requirement: Core StoreKit Service Abstraction
+`packages/core` SHALL provide an `AppleIapService` wrapping `in_app_purchase` to query StoreKit product details, listen to `purchaseStream`, initiate purchases with `applicationUsername`, and complete verified transactions.
+
+#### Scenario: Query localized product details from StoreKit
+- **WHEN** `AppleIapService` queries StoreKit with a set of Apple product IDs and StoreKit is available
+- **THEN** it SHALL return the matching localized `ProductDetails` (including formatted localized price and currency) keyed by product ID
+
+#### Scenario: Initiate purchase with student account token
+- **WHEN** a purchase is initiated for a StoreKit `ProductDetails` with a student account token
+- **THEN** `AppleIapService` SHALL call `buyNonConsumable` passing `applicationUsername` set to the student account token
+
+### Requirement: iOS Apple IAP Purchase UI and Localized Pricing
+When Apple IAP is enabled on iOS, `ProductDetailScreen` and plan selection widgets SHALL display localized prices returned by StoreKit, hide unsupported checkout options (coupons, discounts, installments, external payment gateways), and show **Start Learning** for already-entitled products.
+
+#### Scenario: Localized StoreKit price displayed on iOS when Apple IAP is enabled
+- **WHEN** `ProductDetailScreen` loads an eligible product with an Apple Product ID on iOS while Apple IAP is enabled
+- **THEN** the UI SHALL display the localized price returned by StoreKit (or fall back to the option's `apple_iap` formatted/selling price from the backend if StoreKit `ProductDetails` is not yet loaded, rather than the regular web price), SHALL hide the web strikethrough price when an Apple IAP price is shown, and SHALL NOT render coupon, discount, or installment buttons
+
+#### Scenario: Store list and dashboard cards show Apple IAP price on iOS
+- **WHEN** `StoreProducts` fetches products on iOS while Apple IAP is enabled, or `ProductList` / `PaidActiveHomeScreen` / `ProductCard` renders Apple IAP-enabled products on iOS
+- **THEN** `StoreProducts` SHALL pass `apple_iap=true` to the products API on iOS, the app SHALL batch-query StoreKit `ProductDetails` for the list's `appleProductId`s on iOS, and `ProductCard` SHALL display StoreKit's localized price (or `defaultAppleFormattedPrice` fallback, hiding the web strikethrough price) when available, while Android and web continue showing regular prices
+
+#### Scenario: Start Learning shown for already-entitled product
+- **WHEN** a student already has valid access to the product
+- **THEN** `ProductDetailScreen` SHALL display the **Start Learning** action instead of **Buy Now** or **Proceed to Buy**
+
+#### Scenario: Unavailable IAP blocks external gateway fallback
+- **WHEN** Apple IAP is enabled on iOS and a paid product has no valid/available StoreKit product configuration
+- **THEN** `ProductDetailScreen` SHALL NOT fall back to Razorpay, PayU, or any external payment gateway
+
+### Requirement: End-to-End Purchase State Handling and Verification
+Tapping the purchase action on iOS when Apple IAP is enabled SHALL initiate a pending Order (passing `plan_detail_id` for plan-based options or `order_items[0].price` for price-based options), launch the StoreKit sheet, submit completed transactions for backend verification, complete the StoreKit transaction, and update UI states while leaving Android and web flows unchanged.
+
+#### Scenario: Successful purchase verification completes Order and grants access
+- **WHEN** StoreKit emits a `PurchaseStatus.purchased` update for an initiated Apple IAP purchase
+- **THEN** the app SHALL submit the transaction details for backend verification, call `completePurchase` after verification succeeds, refresh store/course entitlements, and display the success state
+
+#### Scenario: Cancelled or failed purchase does not grant access
+- **WHEN** StoreKit emits `PurchaseStatus.canceled` or `PurchaseStatus.error`
+- **THEN** the app SHALL clear the loading state, display an appropriate cancelled or error message, and SHALL NOT grant product access
+
+#### Scenario: Pending StoreKit transaction recovers instead of deadlocking
+- **WHEN** `buyNonConsumable` fails with `storekit_duplicate_product_object` because an unfinished transaction is already in StoreKit's queue
+- **THEN** the app SHALL trigger `restorePurchases` so StoreKit re-delivers the pending transaction for backend verification and `completePurchase`
+
+#### Scenario: Android and web purchase flows remain unchanged
+- **WHEN** `ProductDetailScreen` is used on Android or web
+- **THEN** existing payment gateway checkout, coupons, discounts, and installment flows SHALL continue functioning unchanged

@@ -53,11 +53,13 @@ class StoreRepository {
     String? category,
     String? search,
     int page = 1,
+    bool appleIap = false,
   }) async {
     final cacheKey = _productCacheKey(
       category: category,
       search: search,
       page: page,
+      appleIap: appleIap,
     );
 
     try {
@@ -65,6 +67,7 @@ class StoreRepository {
         category: category,
         search: search,
         page: page,
+        appleIap: appleIap,
       );
 
       // Wipe stale cache then write the fresh results.
@@ -99,13 +102,17 @@ class StoreRepository {
 
   Future<OrderDto> createOrder(
     String productSlug, {
+    int? priceId,
     int? planDetailId,
     int? installmentPlanId,
+    String? paymentMethod,
   }) async {
     return _source.createOrder(
       productSlug,
+      priceId: priceId,
       planDetailId: planDetailId,
       installmentPlanId: installmentPlanId,
+      paymentMethod: paymentMethod,
     );
   }
 
@@ -128,6 +135,39 @@ class StoreRepository {
   Future<OrderDto> confirmOrder(int orderId,
       [Map<String, dynamic> data = const {}]) async {
     return _source.confirmOrder(orderId, data);
+  }
+
+  /// Initiates a pending Testpress Order for an Apple In-App Purchase and
+  /// returns the Order together with the student account token passed to StoreKit.
+  Future<AppleIapOrderInitiation> initiateAppleIapOrder(
+    String productSlug, {
+    int? priceId,
+    int? planDetailId,
+  }) async {
+    final order = await createOrder(
+      productSlug,
+      priceId: priceId,
+      planDetailId: planDetailId,
+      paymentMethod: 'apple_iap',
+    );
+    return AppleIapOrderInitiation(
+      order: order,
+      appAccountToken: order.appAccountToken ?? 'order-${order.id}',
+    );
+  }
+
+  /// Submits a StoreKit JWS transaction to the backend for verification and
+  /// Order completion.
+  Future<OrderDto> verifyAppleIapTransaction({
+    required int orderId,
+    required String appleProductId,
+    required String transactionData,
+    String? transactionId,
+  }) {
+    return _source.verifyAppleIap(
+      orderId,
+      signedTransactionInfo: transactionData,
+    );
   }
 
   Future<OrderDto> applyCoupon(int orderId, String couponCode) async {
@@ -285,8 +325,24 @@ class StoreRepository {
 
   // ── Key builders ──────────────────────────────────────────────────────────
 
-  String _productCacheKey({String? category, String? search, int page = 1}) =>
-      'products:${category ?? ''}:${search ?? ''}:$page';
+  String _productCacheKey({
+    String? category,
+    String? search,
+    int page = 1,
+    bool appleIap = false,
+  }) =>
+      'products:${category ?? ''}:${search ?? ''}:$page:$appleIap';
 
   String _categoryCacheKey({String? search}) => 'categories:${search ?? ''}';
+}
+
+/// Pending Order and student token returned when initiating an Apple IAP flow.
+class AppleIapOrderInitiation {
+  final OrderDto order;
+  final String appAccountToken;
+
+  const AppleIapOrderInitiation({
+    required this.order,
+    required this.appAccountToken,
+  });
 }

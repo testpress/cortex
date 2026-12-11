@@ -1100,6 +1100,7 @@ class MockDataSource implements DataSource {
     String? categoryName,
     String? tag,
     String? search,
+    bool appleIap = false,
   }) async {
     return PaginatedResponseDto(
       count: 2,
@@ -1110,6 +1111,8 @@ class MockDataSource implements DataSource {
           slug: 'course-c',
           price: '300.00',
           courses: const [372],
+          appleProductId: 'com.testpress.cortex.course_c',
+          appleIapEnabled: true,
         ),
         ProductDto(
           id: 326,
@@ -1118,6 +1121,8 @@ class MockDataSource implements DataSource {
           price: '3000.00',
           strikeThroughPrice: '5000.00',
           courses: const [],
+          appleProductId: 'com.testpress.cortex.subscription_pass',
+          appleIapEnabled: true,
         ),
       ],
     );
@@ -1132,6 +1137,8 @@ class MockDataSource implements DataSource {
       price: '300.00',
       courses: const [372],
       hasProductSubscriptionPlans: true,
+      appleProductId: 'com.testpress.cortex.course_c',
+      appleIapEnabled: true,
       benefits: const [
         ProductBenefitDto(id: 1, name: 'Recorded Video Lectures', order: 0),
         ProductBenefitDto(id: 2, name: 'Weekly Live Doubt Clearing', order: 1),
@@ -1146,8 +1153,18 @@ class MockDataSource implements DataSource {
           courseIds: [372],
           benefitIds: [1, 2],
           planDetails: [
-            PlanDetailDto(id: 101, durationInDays: 90, price: '300.00'),
-            PlanDetailDto(id: 102, durationInDays: 180, price: '500.00'),
+            PlanDetailDto(
+              id: 101,
+              durationInDays: 90,
+              price: '300.00',
+              appleProductId: 'com.testpress.cortex.basic_90',
+            ),
+            PlanDetailDto(
+              id: 102,
+              durationInDays: 180,
+              price: '500.00',
+              appleProductId: 'com.testpress.cortex.basic_180',
+            ),
           ],
         ),
         SubscriptionPlanDto(
@@ -1157,8 +1174,18 @@ class MockDataSource implements DataSource {
           courseIds: [372],
           benefitIds: [1, 2, 3, 4],
           planDetails: [
-            PlanDetailDto(id: 201, durationInDays: 180, price: '800.00'),
-            PlanDetailDto(id: 202, durationInDays: 365, price: '1200.00'),
+            PlanDetailDto(
+              id: 201,
+              durationInDays: 180,
+              price: '800.00',
+              appleProductId: 'com.testpress.cortex.pro_180',
+            ),
+            PlanDetailDto(
+              id: 202,
+              durationInDays: 365,
+              price: '1200.00',
+              appleProductId: 'com.testpress.cortex.pro_365',
+            ),
           ],
         ),
       ],
@@ -1168,9 +1195,20 @@ class MockDataSource implements DataSource {
   @override
   Future<OrderDto> createOrder(
     String productSlug, {
+    int? priceId,
     int? planDetailId,
     int? installmentPlanId,
+    String? paymentMethod,
   }) async {
+    if (paymentMethod == 'apple_iap') {
+      return const OrderDto(
+        id: 101,
+        status: 'Confirmed',
+        total: '300.00',
+        subtotal: '300.00',
+        appAccountToken: '00000000-0000-4000-8000-000000000101',
+      );
+    }
     return const OrderDto(
       id: 101,
       status: 'Draft',
@@ -1180,10 +1218,33 @@ class MockDataSource implements DataSource {
   }
 
   @override
+  Future<OrderDto> verifyAppleIap(
+    int orderId, {
+    required String signedTransactionInfo,
+  }) async {
+    return OrderDto(
+      id: orderId,
+      status: 'Completed',
+      total: '300.00',
+      subtotal: '300.00',
+      productInfo: 'Course Access',
+    );
+  }
+
+  @override
   Future<OrderDto> confirmOrder(
     int orderId,
     Map<String, dynamic> billingDetails,
   ) async {
+    if (billingDetails['payment_gateway'] == 'apple_iap') {
+      return OrderDto(
+        id: orderId,
+        status: 'Completed',
+        total: '300.00',
+        subtotal: '300.00',
+        productInfo: 'Course Access',
+      );
+    }
     return const OrderDto(
       id: 101,
       status: 'Confirmed',

@@ -131,6 +131,7 @@ abstract class DataSource {
     String? categoryName,
     String? tag,
     String? search,
+    bool appleIap = false,
   });
 
   Future<ProductDto> getProduct(String slug);
@@ -138,8 +139,10 @@ abstract class DataSource {
   /// Create a draft order for a product
   Future<OrderDto> createOrder(
     String productSlug, {
+    int? priceId,
     int? planDetailId,
     int? installmentPlanId,
+    String? paymentMethod,
   });
 
   /// Confirm an order to get payment gateway keys
@@ -147,6 +150,12 @@ abstract class DataSource {
     int orderId,
     Map<String, dynamic> billingDetails,
   );
+
+  /// Verify an Apple StoreKit 2 JWS transaction and complete the pending order
+  Future<OrderDto> verifyAppleIap(
+    int orderId, {
+    required String signedTransactionInfo,
+  });
 
   /// Refresh order status after payment completion
   Future<OrderDto> refreshOrderStatus(String orderId);

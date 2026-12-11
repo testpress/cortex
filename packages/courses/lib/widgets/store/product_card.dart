@@ -1,4 +1,5 @@
 import 'package:skeletonizer/skeletonizer.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:core/core.dart';
@@ -9,14 +10,26 @@ class ProductCard extends StatelessWidget {
     super.key,
     required this.product,
     this.isSkeleton = false,
+    this.isIosOverride,
+    this.localizedPriceOverride,
   });
 
   final ProductDto product;
   final bool isSkeleton;
+  final bool? isIosOverride;
+  final String? localizedPriceOverride;
 
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
+    final isIos = isIosOverride ??
+        (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS);
+    final applePrice = isIos
+        ? (localizedPriceOverride ??
+            (product.appleIapEnabled
+                ? product.defaultAppleFormattedPrice
+                : null))
+        : null;
     final isInteractive = !isSkeleton && product.slug.isNotEmpty;
     final handleTap = isInteractive
         ? () => context.push('/store/product/${product.slug}', extra: product)
@@ -85,11 +98,12 @@ class ProductCard extends StatelessWidget {
                             AppText.title(
                               product.isFree
                                   ? L10n.of(context).free
-                                  : '₹${product.price}',
+                                  : (applePrice ?? '₹${product.price}'),
                               style:
                                   const TextStyle(fontWeight: FontWeight.w700),
                             ),
                             if (!product.isFree &&
+                                applePrice == null &&
                                 product.strikeThroughPrice != null &&
                                 product.strikeThroughPrice!.isNotEmpty) ...[
                               SizedBox(width: design.spacing.xs),

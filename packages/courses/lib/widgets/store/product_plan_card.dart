@@ -11,6 +11,7 @@ class ProductPlanCard extends StatelessWidget {
   final int totalBenefitsCount;
   final bool isSelected;
   final VoidCallback onSelect;
+  final String? localizedPriceOverride;
 
   const ProductPlanCard({
     super.key,
@@ -20,6 +21,7 @@ class ProductPlanCard extends StatelessWidget {
     required this.totalBenefitsCount,
     required this.isSelected,
     required this.onSelect,
+    this.localizedPriceOverride,
   });
 
   @override
@@ -43,13 +45,17 @@ class ProductPlanCard extends StatelessWidget {
         availableDurations.map((d) => formatPlanDuration(l10n, d)).join(', ');
 
     final priceStr = isAvailable ? activePlanDetail!.price : '';
-    final strikeStr = activePlanDetail?.strikeThroughPrice;
+    final displayPrice =
+        localizedPriceOverride ?? (priceStr.isNotEmpty ? '₹$priceStr' : '');
+    final strikeStr = localizedPriceOverride == null
+        ? activePlanDetail?.strikeThroughPrice
+        : null;
 
     final semanticLabel = !isAvailable
         ? '${plan.name}: ${l10n.storePlanNotAvailableForDuration(selectedDurationText)}'
         : (isSelected
-            ? l10n.storePlanSelected(plan.name, priceStr)
-            : l10n.storePlanUnselected(plan.name, priceStr));
+            ? l10n.storePlanSelected(plan.name, displayPrice)
+            : l10n.storePlanUnselected(plan.name, displayPrice));
 
     return AppSemantics.button(
       label: semanticLabel,
@@ -105,9 +111,9 @@ class ProductPlanCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
                     children: [
-                      if (priceStr.isNotEmpty)
+                      if (displayPrice.isNotEmpty)
                         AppText.body(
-                          '₹$priceStr',
+                          displayPrice,
                           color: design.colors.textPrimary,
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
