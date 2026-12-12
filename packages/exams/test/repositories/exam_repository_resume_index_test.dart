@@ -170,4 +170,63 @@ void main() {
       expect(state.questions[state.currentQuestionIndex].id, '103');
     },
   );
+
+  test(
+    'falls back to index 0 on non-sectioned resume when lastViewedQuestionId is unknown or null',
+    () async {
+      const questions = [
+        QuestionDto(
+          id: '201',
+          text: 'Q1',
+          type: 'single',
+          options: [],
+          answerUrl: '',
+          order: 1,
+        ),
+        QuestionDto(
+          id: '202',
+          text: 'Q2',
+          type: 'single',
+          options: [],
+          answerUrl: '',
+          order: 2,
+        ),
+      ];
+
+      for (final lastViewedId in [999999, null]) {
+        final repo = OnlineExamRepository(
+          dataSource: _FakeDataSource(
+            attempts: [
+              AttemptDto(
+                id: 2,
+                state: 'Running',
+                remainingTime: '0:20:00',
+                totalQuestions: 2,
+                lastViewedQuestionId: lastViewedId,
+              ),
+            ],
+            questions: questions,
+          ),
+          dbFuture: Future.value(db),
+          sentryService: fakeSentry,
+        );
+        addTearDown(repo.dispose);
+
+        await repo.startCourseLinkedExam(
+          const ExamDto(
+            id: 'exam-2',
+            title: 'Normal Exam',
+            duration: '0:20:00',
+            questionCount: 2,
+            attemptsUrl: '/attempts/',
+            pausedAttemptsCount: 1,
+          ),
+          '/attempts/',
+        );
+
+        expect(repo.state.status, ExamAttemptStatus.inProgress);
+        expect(repo.state.currentQuestionIndex, 0);
+      }
+    },
+  );
 }
