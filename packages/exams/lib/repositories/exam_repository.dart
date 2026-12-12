@@ -626,16 +626,6 @@ class OnlineExamRepository implements ExamRepository {
         }
       }
 
-      int initialQuestionIndex = 0;
-      if (updatedAttempt.lastViewedQuestionId != null) {
-        final index = questions.indexWhere(
-          (q) => q.id == updatedAttempt.lastViewedQuestionId.toString(),
-        );
-        if (index != -1) {
-          initialQuestionIndex = index;
-        }
-      }
-
       final baseSections = updatedSections.isNotEmpty
           ? updatedSections
           : sections;
@@ -664,7 +654,13 @@ class OnlineExamRepository implements ExamRepository {
           .values
           .toList();
 
+      // Sort before resolving the resume index so the position matches the UI order.
       _sortQuestions(questions, initializedSections);
+
+      final initialQuestionIndex = _resolveInitialQuestionIndex(
+        questions,
+        updatedAttempt.lastViewedQuestionId,
+      );
 
       final state = ExamAttemptState(
         status: ExamAttemptStatus.inProgress,
@@ -725,15 +721,10 @@ class OnlineExamRepository implements ExamRepository {
         }
       }
 
-      int initialQuestionIndex = 0;
-      if (updatedAttempt.lastViewedQuestionId != null) {
-        final index = questions.indexWhere(
-          (q) => q.id == updatedAttempt.lastViewedQuestionId.toString(),
-        );
-        if (index != -1) {
-          initialQuestionIndex = index;
-        }
-      }
+      final initialQuestionIndex = _resolveInitialQuestionIndex(
+        questions,
+        updatedAttempt.lastViewedQuestionId,
+      );
 
       final state = ExamAttemptState(
         status: ExamAttemptStatus.inProgress,
@@ -1392,6 +1383,17 @@ class OnlineExamRepository implements ExamRepository {
         ? section.infoId!
         : section.id;
     return question.sectionId == targetSectionId;
+  }
+
+  int _resolveInitialQuestionIndex(
+    List<QuestionDto> questions,
+    int? lastViewedQuestionId,
+  ) {
+    if (lastViewedQuestionId == null) return 0;
+    final index = questions.indexWhere(
+      (q) => q.id == lastViewedQuestionId.toString(),
+    );
+    return index != -1 ? index : 0;
   }
 
   void _sortQuestions(List<QuestionDto> questions, List<SectionDto>? sections) {
