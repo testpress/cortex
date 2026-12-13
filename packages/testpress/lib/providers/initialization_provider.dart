@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:core/data/data.dart';
 import 'package:core/core.dart';
+import 'package:courses/courses.dart';
 import 'push_notification_service.dart';
 import 'download_notification_router.dart';
 
@@ -111,6 +113,25 @@ Future<void> appInitialization(AppInitializationRef ref) async {
 
   final isLoggedIn = ref.watch(authProvider).asData?.value ?? false;
   if (!isLoggedIn) return;
+
+  final isIosAppleIap =
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.iOS &&
+      (ref.read(instituteSettingsProvider)?.appleIapEnabled ?? false);
+  if (isIosAppleIap) {
+    ref.read(appleIapRecoveryControllerProvider.notifier).startListening();
+    ref.listen<AppleIapRecoveryState>(appleIapRecoveryControllerProvider, (
+      prev,
+      next,
+    ) {
+      if (next.restoredEpoch > (prev?.restoredEpoch ?? 0)) {
+        ref.read(storeRepositoryProvider).clearAll();
+        ref.invalidate(storeProductsProvider);
+        ref.invalidate(storeCategoriesProvider);
+        ref.read(courseListProvider.notifier).refresh();
+      }
+    });
+  }
 
   // Initialize core data in background
   try {

@@ -28,6 +28,7 @@ class ApiEndpoints {
       '/api/v2.4/orders/$orderId/confirm/';
   static String verifyAppleIap(int orderId) =>
       '/api/v3/orders/$orderId/verify-apple-iap/';
+  static const String restoreAppleIap = '/api/v3/orders/restore-apple-iap/';
   static String refreshOrder(String orderId) =>
       '/api/v2.5/orders/$orderId/refresh/';
   static const String payuDynamicHash = '/api/v2.5/payu/dynamic_hash/';

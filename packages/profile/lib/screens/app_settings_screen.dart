@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
@@ -5,14 +6,27 @@ import 'package:core/data/data.dart';
 import '../providers/settings_providers.dart';
 
 class AppSettingsScreen extends ConsumerWidget {
-  const AppSettingsScreen({super.key, required this.onBack});
+  const AppSettingsScreen({
+    super.key,
+    required this.onBack,
+    this.isIosOverride,
+    this.appleIapEnabledOverride,
+  });
 
   final VoidCallback onBack;
+  final bool? isIosOverride;
+  final bool? appleIapEnabledOverride;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final design = Design.of(context);
     final l10n = L10n.of(context);
+    final isIos =
+        isIosOverride ??
+        (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS);
+    final appleIapEnabled =
+        appleIapEnabledOverride ??
+        (ref.watch(instituteSettingsProvider)?.appleIapEnabled ?? false);
 
     return AppShell(
       backgroundColor: design.colors.canvas,
@@ -39,6 +53,10 @@ class AppSettingsScreen extends ConsumerWidget {
                 _AccessibilitySection(),
                 SizedBox(height: design.spacing.xl),
                 _LanguageSection(),
+                if (isIos && appleIapEnabled) ...[
+                  SizedBox(height: design.spacing.xl),
+                  _AppleIapRestoreSection(),
+                ],
               ],
             ),
           ),
@@ -780,4 +798,101 @@ Widget _buildToggleOption({
       ),
     ),
   );
+}
+
+class _AppleIapRestoreSection extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final design = Design.of(context);
+    final recoveryState = ref.watch(appleIapRecoveryControllerProvider);
+    final isRestoring =
+        recoveryState.status == AppleIapRecoveryStatus.restoring;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionHeader(title: 'Purchases'),
+        SizedBox(height: design.spacing.md),
+        AppCard(
+          showShadow: true,
+          padding: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppSemantics.button(
+                label: 'Restore Purchases',
+                onTap: isRestoring
+                    ? null
+                    : () => ref
+                          .read(appleIapRecoveryControllerProvider.notifier)
+                          .restorePurchases(),
+                child: GestureDetector(
+                  onTap: isRestoring
+                      ? null
+                      : () => ref
+                            .read(appleIapRecoveryControllerProvider.notifier)
+                            .restorePurchases(),
+                  behavior: HitTestBehavior.opaque,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: design.spacing.md,
+                      vertical: design.spacing.md,
+                    ),
+                    child: Row(
+                      children: [
+                        _IconContainer(
+                          icon: LucideIcons.rotateCcw,
+                          color: design.colors.primary,
+                        ),
+                        SizedBox(
+                          width: (design.spacing.md + design.spacing.sm) / 2,
+                        ),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              AppText.cardTitle('Restore Purchases'),
+                              SizedBox(height: design.spacing.xs),
+                              AppText.cardSubtitle(
+                                isRestoring
+                                    ? 'Checking App Store purchases...'
+                                    : 'Recover previous Apple In-App Purchases',
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (isRestoring)
+                          const AppLoadingIndicator(size: 18)
+                        else
+                          Icon(
+                            LucideIcons.chevronRight,
+                            size: design.iconSize.sm,
+                            color: design.colors.textTertiary,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              if (recoveryState.message != null &&
+                  recoveryState.message!.isNotEmpty) ...[
+                _Divider(),
+                Padding(
+                  padding: EdgeInsets.all(design.spacing.md),
+                  child: AppText.caption(
+                    recoveryState.message!,
+                    color: switch (recoveryState.status) {
+                      AppleIapRecoveryStatus.success => design.colors.success,
+                      AppleIapRecoveryStatus.error => design.colors.error,
+                      _ => design.colors.textSecondary,
+                    },
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }

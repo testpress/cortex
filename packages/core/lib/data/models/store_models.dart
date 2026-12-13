@@ -1242,3 +1242,42 @@ class InstallmentPlansResponseDto {
     );
   }
 }
+
+/// Result of restoring/recovering Apple IAP transactions on the backend.
+class AppleIapRestoreResultDto {
+  final int restoredCount;
+  final int alreadyActiveCount;
+  final int expiredCount;
+  final int rejectedCount;
+  final String? message;
+
+  const AppleIapRestoreResultDto({
+    this.restoredCount = 0,
+    this.alreadyActiveCount = 0,
+    this.expiredCount = 0,
+    this.rejectedCount = 0,
+    this.message,
+  });
+
+  bool get hasRestored => restoredCount > 0;
+
+  bool get hasAlreadyActive => alreadyActiveCount > 0;
+
+  factory AppleIapRestoreResultDto.fromJson(Map<String, dynamic> json) {
+    return AppleIapRestoreResultDto(
+      restoredCount: (json['restored_count'] as num?)?.toInt() ?? 0,
+      alreadyActiveCount: (json['already_active_count'] as num?)?.toInt() ?? 0,
+      expiredCount: (json['expired_count'] as num?)?.toInt() ?? 0,
+      rejectedCount: (json['rejected_count'] as num?)?.toInt() ?? 0,
+      message: json['message'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'restored_count': restoredCount,
+    'already_active_count': alreadyActiveCount,
+    'expired_count': expiredCount,
+    'rejected_count': rejectedCount,
+    'message': ?message,
+  };
+}

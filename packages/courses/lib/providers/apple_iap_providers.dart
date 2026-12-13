@@ -77,6 +77,7 @@ class AppleIapPurchaseState {
 class AppleIapPurchaseController extends _$AppleIapPurchaseController {
   late AppleIapService _iapService;
   late StoreRepository _storeRepository;
+  AppleIapRecoveryController? _recoveryController;
 
   StreamSubscription<List<PurchaseDetails>>? _purchaseSubscription;
   Timer? _duplicateRestoreTimer;
@@ -94,11 +95,11 @@ class AppleIapPurchaseController extends _$AppleIapPurchaseController {
   AppleIapPurchaseState build(String productSlug) {
     _iapService = ref.watch(appleIapServiceProvider);
     _storeRepository = ref.watch(storeRepositoryProvider);
+    _recoveryController = ref.watch(appleIapRecoveryControllerProvider.notifier);
     _isDisposed = false;
     ref.onDispose(() {
       _isDisposed = true;
-      _duplicateRestoreTimer?.cancel();
-      _duplicateRestoreTimer = null;
+      _clearActivePurchase();
       _purchaseSubscription?.cancel();
       _purchaseSubscription = null;
     });
@@ -203,6 +204,7 @@ class AppleIapPurchaseController extends _$AppleIapPurchaseController {
       _activeOrderId = initiation.order.id;
       _activeAppleProductId = appleProductId;
       _activeAppAccountToken = initiation.appAccountToken;
+      _recoveryController?.markInteractivePurchaseActive(appleProductId);
 
       try {
         final started = await _iapService.buyProduct(
@@ -227,6 +229,9 @@ class AppleIapPurchaseController extends _$AppleIapPurchaseController {
           _duplicateRestoreTimer = Timer(duplicateRestoreTimeout, () {
             if (!_isDisposed &&
                 state.status == AppleIapPurchaseStatus.loading) {
+              _recoveryController?.clearInteractivePurchaseActive(
+                appleProductId,
+              );
               state = state.copyWith(
                 status: AppleIapPurchaseStatus.error,
                 clearMessage: true,
@@ -398,6 +403,11 @@ class AppleIapPurchaseController extends _$AppleIapPurchaseController {
   void _clearActivePurchase() {
     _duplicateRestoreTimer?.cancel();
     _duplicateRestoreTimer = null;
+    if (_activeAppleProductId != null) {
+      _recoveryController?.clearInteractivePurchaseActive(
+        _activeAppleProductId!,
+      );
+    }
     _activeOrderId = null;
     _activeAppleProductId = null;
     _activeAppAccountToken = null;
@@ -452,7 +462,6 @@ class AppleIapPurchaseController extends _$AppleIapPurchaseController {
     return null;
   }
 }
-
 /// Caches localized StoreKit [ProductDetails] across Store and Dashboard lists.
 @Riverpod(keepAlive: true)
 class AppleIapCatalog extends _$AppleIapCatalog {
