@@ -19,7 +19,7 @@
 ## Decisions
 
 1. **Submit-time validation with always-enabled Next button**:
-   - *Decision*: Keep the **Next** button in `_actionBar` enabled (except while `_isSubmitting` or `_isProcessingImage` is true) and run `_validateForm()` on tap before proceeding to `_submitDoubt` or opening `_SubmitOptionsSheet`.
+   - *Decision*: Keep the **Next** button in `_actionBar` enabled (with no visual disabled cue for incomplete fields; disabled only while `_isSubmitting` or `_isProcessingImage` is true) and run `_validateForm()` on tap before proceeding to `_submitDoubt` or opening `_SubmitOptionsSheet`.
    - *Rationale*: Matches `EditProfileScreen` and web form behavior; gives users immediate feedback on why submission cannot proceed instead of a silent disabled button.
    - *Alternative considered*: Validating on `FocusNode` blur. Rejected because tapping `ForumEditorToolbar` buttons shifts focus and would prematurely trigger errors on the rich-text editor.
 

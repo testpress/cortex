@@ -239,7 +239,7 @@ class _AskDoubtFormScreenState extends ConsumerState<AskDoubtFormScreen> {
                                 },
                           ),
                           if (_topicError != null) ...[
-                            SizedBox(height: design.spacing.xs),
+                            SizedBox(height: design.spacing.sm),
                             Semantics(
                               liveRegion: true,
                               child: AppText.labelSmall(
