@@ -70,6 +70,7 @@ class ForumEditorField extends StatelessWidget {
   final double maxHeight;
   final bool expands;
   final Color? backgroundColor;
+  final String? errorText;
 
   const ForumEditorField({
     super.key,
@@ -82,62 +83,78 @@ class ForumEditorField extends StatelessWidget {
     this.maxHeight = 120,
     this.expands = true,
     this.backgroundColor,
+    this.errorText,
   });
 
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
 
-    return GestureDetector(
-      onTap: () {
-        if (!focusNode.hasFocus) {
-          focusNode.requestFocus();
-        }
-      },
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        decoration: BoxDecoration(
-          color: backgroundColor ?? design.colors.card,
-          borderRadius: BorderRadius.circular(design.radius.lg),
-          border: Border.all(color: design.colors.border),
-        ),
-        clipBehavior: Clip.hardEdge,
-        padding: EdgeInsets.symmetric(
-          horizontal: design.spacing.md,
-          vertical: design.spacing.sm,
-        ),
-        child: ListenableBuilder(
-          listenable: controller,
-          builder: (context, _) => ClipRect(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: minHeight,
-                maxHeight: maxHeight,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        GestureDetector(
+          onTap: () {
+            if (!focusNode.hasFocus) {
+              focusNode.requestFocus();
+            }
+          },
+          behavior: HitTestBehavior.opaque,
+          child: Container(
+            decoration: BoxDecoration(
+              color: backgroundColor ?? design.colors.card,
+              borderRadius: BorderRadius.circular(design.radius.lg),
+              border: Border.all(
+                color: errorText != null
+                    ? design.colors.error
+                    : design.colors.border,
               ),
-              child: RawScrollbar(
-                controller: scrollController,
-                thumbColor: design.colors.textTertiary.withValues(alpha: 0.3),
-                radius: const Radius.circular(2),
-                thickness: 3,
-                thumbVisibility: true,
-                padding: EdgeInsets.zero,
-                child: quill.QuillEditor.basic(
-                  controller: controller,
-                  focusNode: focusNode,
-                  scrollController: scrollController,
-                  config: quill.QuillEditorConfig(
-                    autoFocus: false,
-                    expands: expands,
-                    padding: const EdgeInsets.only(right: 6),
-                    placeholder: showPlaceholder ? placeholder : '',
-                    customStyles: _buildEditorStyles(design),
+            ),
+            clipBehavior: Clip.hardEdge,
+            padding: EdgeInsets.symmetric(
+              horizontal: design.spacing.md,
+              vertical: design.spacing.sm,
+            ),
+            child: ListenableBuilder(
+              listenable: controller,
+              builder: (context, _) => ClipRect(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: minHeight,
+                    maxHeight: maxHeight,
+                  ),
+                  child: RawScrollbar(
+                    controller: scrollController,
+                    thumbColor: design.colors.textTertiary.withValues(
+                      alpha: 0.3,
+                    ),
+                    radius: const Radius.circular(2),
+                    thickness: 3,
+                    thumbVisibility: true,
+                    padding: EdgeInsets.zero,
+                    child: quill.QuillEditor.basic(
+                      controller: controller,
+                      focusNode: focusNode,
+                      scrollController: scrollController,
+                      config: quill.QuillEditorConfig(
+                        autoFocus: false,
+                        expands: expands,
+                        padding: const EdgeInsets.only(right: 6),
+                        placeholder: showPlaceholder ? placeholder : '',
+                        customStyles: _buildEditorStyles(design),
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
           ),
         ),
-      ),
+        if (errorText != null) ...[
+          SizedBox(height: design.spacing.xs),
+          AppText.labelSmall(errorText!, color: design.colors.error),
+        ],
+      ],
     );
   }
 

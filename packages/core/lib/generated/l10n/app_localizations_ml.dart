@@ -2039,11 +2039,23 @@ class AppLocalizationsMl extends AppLocalizations {
       'ഉദാഹരണത്തിന്, ഈ ചോദ്യം എനിക്ക് മനസ്സിലാകുന്നില്ല';
 
   @override
+  String get doubtsFormTitleError =>
+      'ഈ ഫീൽഡ് ആവശ്യമാണ്. നിങ്ങളുടെ സംശയം വിവരിക്കുന്ന ഒരു തലക്കെട്ട് നൽകുക.';
+
+  @override
   String get doubtsFormDescriptionLabel =>
       'നിങ്ങളുടെ സംശയത്തെക്കുറിച്ച് വിശദമായി വിവരിക്കുക';
 
   @override
+  String get doubtsFormDescriptionError =>
+      'ഈ ഫീൽഡ് ആവശ്യമാണ്. നിങ്ങളുടെ സംശയത്തെക്കുറിച്ച് വിശദമായ വിവരണം നൽകുക.';
+
+  @override
   String get doubtsFormCategoryLabel => 'വിഷയം തിരഞ്ഞെടുക്കുക';
+
+  @override
+  String get doubtsFormCategoryError =>
+      'ഈ ഫീൽഡ് ആവശ്യമാണ്. ദയവായി ഒരു വിഷയം തിരഞ്ഞെടുക്കുക.';
 
   @override
   String get doubtsFormAttachmentsLabel => 'അറ്റാച്ച്‌മെന്റുകൾ (നിർബന്ധമില്ല)';

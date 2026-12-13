@@ -2023,10 +2023,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get doubtsFormTitleHint => 'على سبيل المثال، لا أستطيع فهم هذا السؤال';
 
   @override
+  String get doubtsFormTitleError =>
+      'هذا الحقل مطلوب. يرجى إدخال عنوان يصف سؤالك.';
+
+  @override
   String get doubtsFormDescriptionLabel => 'اشرح سؤالك بالتفصيل';
 
   @override
+  String get doubtsFormDescriptionError =>
+      'هذا الحقل مطلوب. يرجى إدخال وصف تفصيلي لسؤالك.';
+
+  @override
   String get doubtsFormCategoryLabel => 'حدد الموضوع';
+
+  @override
+  String get doubtsFormCategoryError => 'هذا الحقل مطلوب. يرجى تحديد موضوع.';
 
   @override
   String get doubtsFormAttachmentsLabel => 'المرفقات (اختياري)';

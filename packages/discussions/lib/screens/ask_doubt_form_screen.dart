@@ -72,6 +72,7 @@ class _AskDoubtFormScreenState extends ConsumerState<AskDoubtFormScreen> {
           if (mounted) {
             setState(() {
               _attachments.add(croppedPath);
+              _descriptionError = null;
             });
           }
         }
@@ -97,6 +98,7 @@ class _AskDoubtFormScreenState extends ConsumerState<AskDoubtFormScreen> {
         if (croppedPath != null && mounted) {
           setState(() {
             _attachments.add(croppedPath);
+            _descriptionError = null;
           });
         }
       }
@@ -115,6 +117,9 @@ class _AskDoubtFormScreenState extends ConsumerState<AskDoubtFormScreen> {
   bool _isSubmitSheetOpen = false;
   bool _isSubmitting = false;
   bool _isProcessingImage = false;
+  String? _titleError;
+  String? _descriptionError;
+  String? _topicError;
 
   Future<
     ({
@@ -130,8 +135,8 @@ class _AskDoubtFormScreenState extends ConsumerState<AskDoubtFormScreen> {
   void initState() {
     super.initState();
     _quillController = quill.QuillController.basic();
-    _titleController.addListener(() => setState(() {}));
-    _quillController.addListener(() => setState(() {}));
+    _titleController.addListener(_onTitleChanged);
+    _quillController.addListener(_onDescriptionChanged);
 
     if (widget.chapterContentId != null) {
       _lessonDetailsFuture = ref
@@ -190,6 +195,7 @@ class _AskDoubtFormScreenState extends ConsumerState<AskDoubtFormScreen> {
                             hintText: l10n.doubtsFormTitleHint,
                             controller: _titleController,
                             textStyle: design.typography.bodySmall,
+                            errorText: _titleError,
                           ),
                           const SizedBox(height: 24),
                           _sectionLabel(l10n.doubtsFormDescriptionLabel),
@@ -208,6 +214,7 @@ class _AskDoubtFormScreenState extends ConsumerState<AskDoubtFormScreen> {
                             placeholder: l10n.doubtsFormDescriptionLabel,
                             minHeight: 160,
                             maxHeight: 240,
+                            errorText: _descriptionError,
                           ),
                           if (_attachments.isNotEmpty) ...[
                             const SizedBox(height: 12),
@@ -225,9 +232,19 @@ class _AskDoubtFormScreenState extends ConsumerState<AskDoubtFormScreen> {
                                   setState(() {
                                     _finalizedTopicId = topicId;
                                     _isTopicFinalized = isFinalized;
+                                    if (isFinalized) {
+                                      _topicError = null;
+                                    }
                                   });
                                 },
                           ),
+                          if (_topicError != null) ...[
+                            SizedBox(height: design.spacing.xs),
+                            AppText.labelSmall(
+                              _topicError!,
+                              color: design.colors.error,
+                            ),
+                          ],
                           const SizedBox(height: 32),
                         ],
                       ),
@@ -322,11 +339,7 @@ class _AskDoubtFormScreenState extends ConsumerState<AskDoubtFormScreen> {
   }
 
   Widget _actionBar(DesignConfig design, AppLocalizations l10n) {
-    final canSubmit =
-        _titleController.text.trim().isNotEmpty &&
-        (_quillController.document.toPlainText().trim().isNotEmpty ||
-            _attachments.isNotEmpty) &&
-        _isTopicFinalized;
+    final isBusy = _isSubmitting || _isProcessingImage;
 
     return AppBottomSurface.footer(
       child: Padding(
@@ -356,29 +369,13 @@ class _AskDoubtFormScreenState extends ConsumerState<AskDoubtFormScreen> {
                 trailing: Icon(
                   LucideIcons.arrowRight,
                   size: 18,
-                  color: canSubmit
-                      ? design.colors.textInverse
-                      : design.colors.textInverse.withValues(alpha: 0.9),
+                  color: design.colors.textInverse,
                 ),
                 fullWidth: true,
-                onPressed: canSubmit
-                    ? () {
-                        if (!AppConfig.enableAiDoubt) {
-                          _submitDoubt(DoubtQueryType.mentor);
-                        } else if (widget.isAskAi) {
-                          _submitDoubt(DoubtQueryType.ai);
-                        } else {
-                          setState(() => _isSubmitSheetOpen = true);
-                        }
-                      }
-                    : null,
+                onPressed: isBusy ? null : () => _handleNextPressed(l10n),
                 height: 52,
-                backgroundColor: canSubmit
-                    ? design.colors.accent2
-                    : design.colors.accent2.withValues(alpha: 0.5),
-                foregroundColor: canSubmit
-                    ? design.colors.textInverse
-                    : design.colors.textInverse.withValues(alpha: 0.9),
+                backgroundColor: design.colors.accent2,
+                foregroundColor: design.colors.textInverse,
               ),
             ),
           ],
@@ -388,6 +385,59 @@ class _AskDoubtFormScreenState extends ConsumerState<AskDoubtFormScreen> {
   }
 
   // --- Logic ---
+
+  bool get _hasDescriptionContent =>
+      _quillController.document.toPlainText().trim().isNotEmpty ||
+      _attachments.isNotEmpty;
+
+  void _onTitleChanged() {
+    setState(() {
+      if (_titleError != null && _titleController.text.trim().isNotEmpty) {
+        _titleError = null;
+      }
+    });
+  }
+
+  void _onDescriptionChanged() {
+    setState(() {
+      if (_descriptionError != null && _hasDescriptionContent) {
+        _descriptionError = null;
+      }
+    });
+  }
+
+  void _handleNextPressed(AppLocalizations l10n) {
+    if (!_validateForm(l10n)) return;
+
+    if (!AppConfig.enableAiDoubt) {
+      _submitDoubt(DoubtQueryType.mentor);
+    } else if (widget.isAskAi) {
+      _submitDoubt(DoubtQueryType.ai);
+    } else {
+      setState(() => _isSubmitSheetOpen = true);
+    }
+  }
+
+  bool _validateForm(AppLocalizations l10n) {
+    final titleError = _titleController.text.trim().isEmpty
+        ? l10n.doubtsFormTitleError
+        : null;
+    final descriptionError = !_hasDescriptionContent
+        ? l10n.doubtsFormDescriptionError
+        : null;
+    final topicError = !_isTopicFinalized ? l10n.doubtsFormCategoryError : null;
+
+    if (titleError != null || descriptionError != null || topicError != null) {
+      setState(() {
+        _titleError = titleError;
+        _descriptionError = descriptionError;
+        _topicError = topicError;
+      });
+      return false;
+    }
+
+    return true;
+  }
 
   Future<void> _submitDoubt(DoubtQueryType queryType) async {
     final title = _titleController.text.trim();

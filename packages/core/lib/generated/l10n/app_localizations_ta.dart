@@ -2039,11 +2039,23 @@ class AppLocalizationsTa extends AppLocalizations {
       'உதாரணமாக, இந்த கேள்வியை என்னால் புரிந்து கொள்ள முடியவில்லை';
 
   @override
+  String get doubtsFormTitleError =>
+      'இந்தப் புலம் தேவையானது. உங்கள் சந்தேகத்தை விவரிக்கும் தலைப்பை உள்ளிடவும்.';
+
+  @override
   String get doubtsFormDescriptionLabel =>
       'உங்கள் சந்தேகம் பற்றி விரிவாக விளக்கவும்';
 
   @override
+  String get doubtsFormDescriptionError =>
+      'இந்தப் புலம் தேவையானது. உங்கள் சந்தேகம் பற்றிய விரிவான விளக்கத்தை உள்ளிடவும்.';
+
+  @override
   String get doubtsFormCategoryLabel => 'தலைப்பைத் தேர்ந்தெடுக்கவும்';
+
+  @override
+  String get doubtsFormCategoryError =>
+      'இந்தப் புலம் தேவையானது. தயவுசெய்து ஒரு தலைப்பைத் தேர்ந்தெடுக்கவும்.';
 
   @override
   String get doubtsFormAttachmentsLabel => 'இணைப்புகள் (விருப்பத்திற்குரியது)';

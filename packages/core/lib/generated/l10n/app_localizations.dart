@@ -3707,17 +3707,35 @@ abstract class AppLocalizations {
   /// **'e.g I\'m unable to understand this question'**
   String get doubtsFormTitleHint;
 
+  /// No description provided for @doubtsFormTitleError.
+  ///
+  /// In en, this message translates to:
+  /// **'This field is required. Please enter a title describing your doubt.'**
+  String get doubtsFormTitleError;
+
   /// No description provided for @doubtsFormDescriptionLabel.
   ///
   /// In en, this message translates to:
   /// **'Explain in detail about your doubt'**
   String get doubtsFormDescriptionLabel;
 
+  /// No description provided for @doubtsFormDescriptionError.
+  ///
+  /// In en, this message translates to:
+  /// **'This field is required. Please enter a detailed description of your doubt.'**
+  String get doubtsFormDescriptionError;
+
   /// No description provided for @doubtsFormCategoryLabel.
   ///
   /// In en, this message translates to:
   /// **'Select Topic'**
   String get doubtsFormCategoryLabel;
+
+  /// No description provided for @doubtsFormCategoryError.
+  ///
+  /// In en, this message translates to:
+  /// **'This field is required. Please select a topic.'**
+  String get doubtsFormCategoryError;
 
   /// No description provided for @doubtsFormAttachmentsLabel.
   ///
