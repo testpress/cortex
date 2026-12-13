@@ -2011,10 +2011,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'e.g I\'m unable to understand this question';
 
   @override
+  String get doubtsFormTitleError =>
+      'This field is required. Please enter a title describing your doubt.';
+
+  @override
   String get doubtsFormDescriptionLabel => 'Explain in detail about your doubt';
 
   @override
+  String get doubtsFormDescriptionError =>
+      'This field is required. Please enter a detailed description of your doubt.';
+
+  @override
   String get doubtsFormCategoryLabel => 'Select Topic';
+
+  @override
+  String get doubtsFormCategoryError =>
+      'This field is required. Please select a topic.';
 
   @override
   String get doubtsFormAttachmentsLabel => 'Attachments (Optional)';

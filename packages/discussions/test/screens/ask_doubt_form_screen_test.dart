@@ -574,4 +574,127 @@ void main() {
       },
     );
   });
+
+  group('AskDoubtFormScreen submit-time validation', () {
+    testWidgets(
+      'shows inline errors only on Next tap and clears each error on input',
+      (tester) async {
+        tester.view.physicalSize = const Size(800, 1600);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        AppConfig.enableAiDoubtOverride = true;
+
+        await tester.pumpWidget(buildScreen());
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Open Form'));
+        await tester.pumpAndSettle();
+
+        const titleError =
+            'This field is required. Please enter a title describing your doubt.';
+        const descError =
+            'This field is required. Please enter a detailed description of your doubt.';
+        const topicError = 'This field is required. Please select a topic.';
+
+        // Moving focus from title to description without typing does not show errors
+        await tester.tap(find.byType(AppTextField));
+        await tester.pump();
+        await tester.tap(find.byType(ForumEditorField));
+        await tester.pump();
+
+        expect(find.text(titleError), findsNothing);
+        expect(find.text(descError), findsNothing);
+        expect(find.text(topicError), findsNothing);
+
+        // Tapping Next validates all required fields
+        await tester.tap(find.widgetWithText(AppButton, 'Next'));
+        await tester.pumpAndSettle();
+
+        expect(find.text(titleError), findsOneWidget);
+        expect(find.text(descError), findsOneWidget);
+        expect(find.text(topicError), findsOneWidget);
+        expect(find.text('How would you like to ask?'), findsNothing);
+
+        // Entering title clears title error only
+        await tester.enterText(find.byType(AppTextField), 'My doubt');
+        await tester.pumpAndSettle();
+        expect(find.text(titleError), findsNothing);
+        expect(find.text(descError), findsOneWidget);
+        expect(find.text(topicError), findsOneWidget);
+
+        // Entering description clears description error only
+        final editorField = tester.widget<ForumEditorField>(
+          find.byType(ForumEditorField),
+        );
+        editorField.controller.replaceText(
+          0,
+          0,
+          'Details here',
+          const TextSelection.collapsed(offset: 12),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(descError), findsNothing);
+        expect(find.text(topicError), findsOneWidget);
+
+        // Selecting topic clears topic error
+        await tester.tap(find.text('General'));
+        await tester.pumpAndSettle();
+        expect(find.text(topicError), findsNothing);
+
+        // Tapping Next now opens the submit options sheet
+        await tester.tap(find.widgetWithText(AppButton, 'Next'));
+        await tester.pumpAndSettle();
+        expect(find.text('How would you like to ask?'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'attaching an image clears description error and passes validation without text',
+      (tester) async {
+        tester.view.physicalSize = const Size(800, 1600);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        AppConfig.enableAiDoubtOverride = true;
+        final fakePicker = _FakeImagePicker()..multiImages = [XFile('1.png')];
+        final fakeCropper = _FakeAppImageCropper();
+
+        await tester.pumpWidget(
+          buildScreen(picker: fakePicker, cropper: fakeCropper),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Open Form'));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(find.byType(AppTextField), 'Image doubt');
+        await tester.tap(find.text('General'));
+        await tester.pumpAndSettle();
+
+        // Tap Next without description or image -> shows description error
+        await tester.tap(find.widgetWithText(AppButton, 'Next'));
+        await tester.pumpAndSettle();
+        const descError =
+            'This field is required. Please enter a detailed description of your doubt.';
+        expect(find.text(descError), findsOneWidget);
+
+        // Attach an image -> clears description error
+        await tester.tap(find.byIcon(LucideIcons.image));
+        await tester.pumpAndSettle();
+        expect(find.text(descError), findsNothing);
+
+        // Tapping Next now opens the submit options sheet
+        await tester.tap(find.widgetWithText(AppButton, 'Next'));
+        await tester.pumpAndSettle();
+        expect(find.text('How would you like to ask?'), findsOneWidget);
+      },
+    );
+  });
 }
