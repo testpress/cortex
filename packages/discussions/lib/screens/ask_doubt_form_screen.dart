@@ -240,9 +240,12 @@ class _AskDoubtFormScreenState extends ConsumerState<AskDoubtFormScreen> {
                           ),
                           if (_topicError != null) ...[
                             SizedBox(height: design.spacing.xs),
-                            AppText.labelSmall(
-                              _topicError!,
-                              color: design.colors.error,
+                            Semantics(
+                              liveRegion: true,
+                              child: AppText.labelSmall(
+                                _topicError!,
+                                color: design.colors.error,
+                              ),
                             ),
                           ],
                           const SizedBox(height: 32),
@@ -391,19 +394,15 @@ class _AskDoubtFormScreenState extends ConsumerState<AskDoubtFormScreen> {
       _attachments.isNotEmpty;
 
   void _onTitleChanged() {
-    setState(() {
-      if (_titleError != null && _titleController.text.trim().isNotEmpty) {
-        _titleError = null;
-      }
-    });
+    if (_titleError != null && _titleController.text.trim().isNotEmpty) {
+      setState(() => _titleError = null);
+    }
   }
 
   void _onDescriptionChanged() {
-    setState(() {
-      if (_descriptionError != null && _hasDescriptionContent) {
-        _descriptionError = null;
-      }
-    });
+    if (_descriptionError != null && _hasDescriptionContent) {
+      setState(() => _descriptionError = null);
+    }
   }
 
   void _handleNextPressed(AppLocalizations l10n) {

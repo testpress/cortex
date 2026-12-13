@@ -152,7 +152,10 @@ class ForumEditorField extends StatelessWidget {
         ),
         if (errorText != null) ...[
           SizedBox(height: design.spacing.xs),
-          AppText.labelSmall(errorText!, color: design.colors.error),
+          Semantics(
+            liveRegion: true,
+            child: AppText.labelSmall(errorText!, color: design.colors.error),
+          ),
         ],
       ],
     );
