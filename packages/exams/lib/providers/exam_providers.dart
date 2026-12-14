@@ -13,10 +13,10 @@ const _onlineExamSettingsTimeout = Duration(seconds: 10);
 
 /// Waits for current settings so a stale timer mode cannot change a resume.
 @riverpod
-Future<LessonDto?> onlineExamLesson(Ref ref, String lessonId) => ref
-    .watch(dataSourceProvider)
-    .getLessonDetail(lessonId)
-    .timeout(_onlineExamSettingsTimeout);
+Future<LessonDto?> onlineExamLesson(Ref ref, String lessonId) async {
+  final repository = await ref.watch(courseRepositoryProvider.future);
+  return repository.refreshLesson(lessonId).timeout(_onlineExamSettingsTimeout);
+}
 
 /// Repository provider for exam-specific operations.
 /// Repository provider for exam-specific operations.

@@ -10,6 +10,7 @@ class _FakeDataSource extends Fake implements DataSource {
   final AttemptDto? resumedAttempt;
   final AttemptDto? createdAttempt;
   final List<String> timingCalls = [];
+  bool throwOnHeartbeat = false;
 
   _FakeDataSource({
     required this.attempts,
@@ -34,6 +35,9 @@ class _FakeDataSource extends Fake implements DataSource {
   @override
   Future<AttemptDto> sendHeartbeat(String attemptId) async {
     timingCalls.add('heartbeat:$attemptId');
+    if (throwOnHeartbeat) {
+      throw Exception('heartbeat failed');
+    }
     return heartbeatAttempt ?? attempts.first;
   }
 
@@ -356,6 +360,49 @@ void main() {
         expect(repo.state.status, ExamAttemptStatus.inProgress);
         expect(repo.state.currentQuestionIndex, 0);
       }
+    },
+  );
+
+  test(
+    'pauseExam restarts countdown and rethrows when heartbeat fails',
+    () async {
+      const attempt = AttemptDto(
+        id: 123,
+        contentAttemptId: 456,
+        state: 'Running',
+        remainingTime: '0:10:00',
+      );
+      final source = _FakeDataSource(
+        attempts: [],
+        questions: [],
+        createdAttempt: attempt,
+      );
+      final repo = OnlineExamRepository(
+        dataSource: source,
+        dbFuture: Future.value(db),
+        sentryService: fakeSentry,
+      );
+      addTearDown(repo.dispose);
+
+      await repo.startCourseLinkedExam(
+        const ExamDto(
+          id: 'course-exam',
+          title: 'Course exam',
+          duration: '0:10:00',
+          questionCount: 0,
+          attemptsUrl: '/attempts/',
+        ),
+        '/attempts/',
+      );
+
+      final initialSeconds = repo.state.remainingSeconds;
+      source.throwOnHeartbeat = true;
+
+      await expectLater(repo.pauseExam(), throwsException);
+
+      // Countdown should be active again after pause failure.
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      expect(repo.state.remainingSeconds, lessThan(initialSeconds));
     },
   );
 }

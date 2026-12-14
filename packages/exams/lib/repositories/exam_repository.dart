@@ -151,6 +151,7 @@ class OnlineExamRepository implements ExamRepository {
 
   final Map<String, Timer> _submitTimers = {};
   final Map<String, AnswerDto> _pendingAnswers = {};
+  // Tracks active answer requests so pauseExam can await them before the final heartbeat.
   final Set<Future<void>> _inFlightAnswers = {};
   final Map<String, List<QuestionDto>> _sectionQuestionsCache = {};
 
@@ -233,6 +234,15 @@ class OnlineExamRepository implements ExamRepository {
 
   // ─── Real-time Attempt Management ──────────────────────────────────────────
 
+  bool _shouldCheckExistingAttempts(
+    ExamDto exam, {
+    required bool isQuizMode,
+    required bool isCustomTest,
+    required bool isPartial,
+  }) =>
+      exam.pausedAttemptsCount > 0 ||
+      (exam.pausesTimer && !isQuizMode && !isCustomTest && !isPartial);
+
   @override
   Future<void> startStandaloneExam(
     ExamDto exam, {
@@ -242,8 +252,12 @@ class OnlineExamRepository implements ExamRepository {
   }) async {
     _emit(ExamAttemptState(status: ExamAttemptStatus.loading, exam: exam));
     try {
-      if (exam.pausedAttemptsCount > 0 ||
-          (exam.pausesTimer && !isQuizMode && !isCustomTest && !isPartial)) {
+      if (_shouldCheckExistingAttempts(
+        exam,
+        isQuizMode: isQuizMode,
+        isCustomTest: isCustomTest,
+        isPartial: isPartial,
+      )) {
         final attempts = await _dataSource.getAttempts(exam.attemptsUrl);
         if (attempts.isEmpty) {
           final attempt = await _dataSource.createAttempt(
@@ -343,8 +357,12 @@ class OnlineExamRepository implements ExamRepository {
     _emit(ExamAttemptState(status: ExamAttemptStatus.loading, exam: exam));
     try {
       // The attempts POST can reuse a running attempt even if the count is stale.
-      if (exam.pausedAttemptsCount > 0 ||
-          (exam.pausesTimer && !isQuizMode && !isCustomTest && !isPartial)) {
+      if (_shouldCheckExistingAttempts(
+        exam,
+        isQuizMode: isQuizMode,
+        isCustomTest: isCustomTest,
+        isPartial: isPartial,
+      )) {
         final attempts = await _dataSource.getAttempts(contentAttemptsUrl);
         if (attempts.isEmpty) {
           final attempt = await _dataSource.createContentAttempt(

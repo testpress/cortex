@@ -181,6 +181,8 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
     final fetchedLesson = widget.isCustomTest
         ? null
         : ref.read(_lessonProvider).valueOrNull;
+    // Intentionally fail closed: a stale cached lesson can carry an outdated
+    // enforceContinuousTimer or pausedAttemptsCount and start in the wrong timer mode.
     if (_requiresFreshExamSettings && fetchedLesson == null) return;
 
     var didReset = false;
