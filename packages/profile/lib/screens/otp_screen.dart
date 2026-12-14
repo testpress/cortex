@@ -11,12 +11,10 @@ class OtpScreen extends ConsumerStatefulWidget {
     super.key,
     required this.phoneNumber,
     required this.countryCode,
-    this.initialChannel = OtpDeliveryChannel.sms,
   });
 
   final String phoneNumber;
   final String countryCode;
-  final OtpDeliveryChannel initialChannel;
 
   @override
   ConsumerState<OtpScreen> createState() => _OtpScreenState();
@@ -40,7 +38,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   void initState() {
     super.initState();
     _otpAutoReadService = ref.read(otpAutoReadServiceProvider);
-    _activeChannel = widget.initialChannel;
+    _activeChannel = OtpDeliveryChannel.sms;
     _startTimer();
     WidgetsBinding.instance.addPostFrameCallback((_) => _listenForOtp());
   }

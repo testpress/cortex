@@ -25,31 +25,20 @@ class _FakeAuth extends Auth {
 }
 
 void main() {
-  InstituteSettings buildSettings({
-    bool isWhatsappOtpEnabled = false,
-    bool isInitialWhatsappOtpEnabled = false,
-  }) {
+  InstituteSettings buildSettings({bool isWhatsappOtpEnabled = false}) {
     return InstituteSettings.fromJson({
       'is_whatsapp_otp_enabled': isWhatsappOtpEnabled,
-      'is_initial_whatsapp_otp_enabled': isInitialWhatsappOtpEnabled,
     });
   }
 
-  Widget createTestApp({
-    InstituteSettings? settings,
-    OtpDeliveryChannel initialChannel = OtpDeliveryChannel.sms,
-    _FakeAuth? auth,
-  }) {
+  Widget createTestApp({InstituteSettings? settings, _FakeAuth? auth}) {
     final router = GoRouter(
       initialLocation: '/otp',
       routes: [
         GoRoute(
           path: '/otp',
-          builder: (context, state) => OtpScreen(
-            phoneNumber: '5551234567',
-            countryCode: '+1',
-            initialChannel: initialChannel,
-          ),
+          builder: (context, state) =>
+              const OtpScreen(phoneNumber: '5551234567', countryCode: '+1'),
         ),
         GoRoute(
           path: '/home',
@@ -81,17 +70,14 @@ void main() {
   }
 
   testWidgets(
-    'shows inline SMS-only resend when both WhatsApp OTP flags are false',
+    'shows inline SMS-only resend when isWhatsappOtpEnabled is false',
     (tester) async {
       final auth = _FakeAuth();
 
       await tester.pumpWidget(
         createTestApp(
           auth: auth,
-          settings: buildSettings(
-            isWhatsappOtpEnabled: false,
-            isInitialWhatsappOtpEnabled: false,
-          ),
+          settings: buildSettings(isWhatsappOtpEnabled: false),
         ),
       );
       await expireResendCountdown(tester);
@@ -109,53 +95,45 @@ void main() {
   );
 
   testWidgets(
-    'shows SMS and WhatsApp resend options when resend-only flag is true',
-    (tester) async {
-      await tester.pumpWidget(
-        createTestApp(
-          settings: buildSettings(
-            isWhatsappOtpEnabled: true,
-            isInitialWhatsappOtpEnabled: false,
-          ),
-        ),
-      );
-      await expireResendCountdown(tester);
-
-      expect(find.text('Resend via SMS'), findsOneWidget);
-      expect(find.text('Resend via WhatsApp'), findsOneWidget);
-      expect(find.text('Resend'), findsNothing);
-    },
-  );
-
-  testWidgets(
-    'shows WhatsApp verification subtitle and channel resend when both flags are true',
+    'shows SMS and WhatsApp resend options when isWhatsappOtpEnabled is true',
     (tester) async {
       final auth = _FakeAuth();
 
       await tester.pumpWidget(
         createTestApp(
           auth: auth,
-          initialChannel: OtpDeliveryChannel.whatsapp,
-          settings: buildSettings(
-            isWhatsappOtpEnabled: true,
-            isInitialWhatsappOtpEnabled: true,
-          ),
+          settings: buildSettings(isWhatsappOtpEnabled: true),
         ),
       );
 
       expect(
-        find.text('Enter the 4 digit code sent to your 55*****567 on WhatsApp'),
+        find.text('Enter the 4 digit code sent to your 55*****567'),
         findsOneWidget,
       );
 
       await expireResendCountdown(tester);
       expect(find.text('Resend via SMS'), findsOneWidget);
       expect(find.text('Resend via WhatsApp'), findsOneWidget);
+      expect(find.text('Resend'), findsNothing);
 
+      await tester.tap(find.text('Resend via WhatsApp'));
+      await tester.pump();
+
+      expect(auth.resendChannels, [OtpDeliveryChannel.whatsapp]);
+      expect(find.text('Code sent again by WhatsApp.'), findsOneWidget);
+      expect(
+        find.text('Enter the 4 digit code sent to your 55*****567 on WhatsApp'),
+        findsOneWidget,
+      );
+
+      await expireResendCountdown(tester);
       await tester.tap(find.text('Resend via SMS'));
       await tester.pump();
 
-      expect(auth.resendChannels, [OtpDeliveryChannel.sms]);
+      expect(auth.resendChannels, [
+        OtpDeliveryChannel.whatsapp,
+        OtpDeliveryChannel.sms,
+      ]);
       expect(find.text('Code sent again by SMS.'), findsOneWidget);
       expect(
         find.text('Enter the 4 digit code sent to your 55*****567'),
