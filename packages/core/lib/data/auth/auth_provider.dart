@@ -29,7 +29,7 @@ final authApiServiceProvider = Provider((ref) {
 
 final registrationFormProvider =
     FutureProvider.autoDispose<List<RegistrationField>>((ref) {
-      return ref.watch(authApiServiceProvider).fetchRegistrationForm();
+      return ref.watch(authRepositoryProvider).fetchRegistrationForm();
     });
 
 final authLocalDataSourceProvider = Provider<AuthLocalDataSource>((ref) {
@@ -185,9 +185,7 @@ class Auth extends _$Auth {
   Future<void> verifyRegistration({
     required String username,
     required String code,
-  }) => ref
-      .read(authApiServiceProvider)
-      .verifyRegistration(username: username, code: code);
+  }) => _repository.verifyRegistration(username: username, code: code);
 
   Future<void> generateOtp({
     required String phoneNumber,

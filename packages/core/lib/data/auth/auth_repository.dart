@@ -73,6 +73,10 @@ class AuthRepository {
     await verifyLogin();
   }
 
+  Future<List<RegistrationField>> fetchRegistrationForm() {
+    return _apiService.fetchRegistrationForm();
+  }
+
   Future<void> register({
     required String username,
     required String email,
@@ -100,6 +104,13 @@ class AuthRepository {
     } catch (_) {
       throw const RegistrationSignInException();
     }
+  }
+
+  Future<void> verifyRegistration({
+    required String username,
+    required String code,
+  }) {
+    return _apiService.verifyRegistration(username: username, code: code);
   }
 
   Future<void> generateOtp({
