@@ -499,6 +499,57 @@ class ProductDto {
 
   String? get thumbnailUrl => image;
 
+  /// Returns a copy of this product keeping only plans and plan details that
+  /// have a non-empty [PlanDetailDto.appleProductId].
+  ProductDto withAppleIapPlansOnly() {
+    if (plans.isEmpty) return this;
+    final filteredPlans = <SubscriptionPlanDto>[];
+    for (final plan in plans) {
+      final eligibleDetails = plan.planDetails
+          .where(
+            (d) =>
+                d.appleProductId != null && d.appleProductId!.trim().isNotEmpty,
+          )
+          .toList();
+      if (eligibleDetails.isEmpty) continue;
+      filteredPlans.add(
+        SubscriptionPlanDto(
+          id: plan.id,
+          productId: plan.productId,
+          name: plan.name,
+          description: plan.description,
+          planDetailIds: eligibleDetails.map((d) => d.id).toList(),
+          courseIds: plan.courseIds,
+          benefitIds: plan.benefitIds,
+          planDetails: eligibleDetails,
+        ),
+      );
+    }
+    return ProductDto(
+      id: id,
+      title: title,
+      slug: slug,
+      descriptionHtml: descriptionHtml,
+      shortDescription: shortDescription,
+      price: price,
+      courses: courses,
+      image: image,
+      planIds: filteredPlans.map((p) => p.id).toList(),
+      plans: filteredPlans,
+      strikeThroughPrice: strikeThroughPrice,
+      buyNowText: buyNowText,
+      category: category,
+      prices: prices,
+      coursesDetails: coursesDetails,
+      faculty: faculty,
+      benefits: benefits,
+      hasProductSubscriptionPlans: hasProductSubscriptionPlans,
+      appleProductId: appleProductId,
+      appleFormattedPrice: appleFormattedPrice,
+      appleIapEnabled: appleIapEnabled,
+    );
+  }
+
   /// Best available Apple IAP product ID for catalog cards/queries.
   String? get defaultAppleProductId {
     if (appleProductId != null && appleProductId!.isNotEmpty) {

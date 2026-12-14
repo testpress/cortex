@@ -13,6 +13,7 @@ class ProductPlanSection extends StatelessWidget {
   final ValueChanged<int> onSelectDuration;
   final Map<String, ProductDetails> localizedProductsById;
   final bool isAppleIapActive;
+  final bool isApplePriceLoading;
 
   const ProductPlanSection({
     super.key,
@@ -23,6 +24,7 @@ class ProductPlanSection extends StatelessWidget {
     required this.onSelectDuration,
     this.localizedProductsById = const {},
     this.isAppleIapActive = false,
+    this.isApplePriceLoading = false,
   });
 
   @override
@@ -96,6 +98,9 @@ class ProductPlanSection extends StatelessWidget {
             totalBenefitsCount: product.benefits.length,
             isSelected: isSelected,
             localizedPriceOverride: localizedPriceOverride,
+            isPriceLoading: isApplePriceLoading &&
+                activeDetail?.appleProductId != null &&
+                localizedPriceOverride == null,
             onSelect: () => onSelectPlan(plan.id),
           );
         }),

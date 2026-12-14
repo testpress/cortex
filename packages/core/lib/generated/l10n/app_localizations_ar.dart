@@ -3966,4 +3966,44 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get enterYourAnswerHint => 'يرجى إدخال إجابتك';
+
+  @override
+  String get appleIapUnavailableOnDevice =>
+      'عمليات الشراء داخل التطبيق غير متوفرة على هذا الجهاز.';
+
+  @override
+  String get appleIapLoadProductsFailed =>
+      'تعذر تحميل منتجات App Store. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get appleIapNotConfigured =>
+      'الشراء داخل التطبيق من Apple غير مهيأ لهذا المنتج.';
+
+  @override
+  String get appleIapProductUnavailable =>
+      'هذا المنتج غير متوفر حالياً على App Store.';
+
+  @override
+  String get appleIapStartFailed => 'تعذر بدء الشراء داخل التطبيق من Apple.';
+
+  @override
+  String get appleIapPurchaseFailed =>
+      'فشلت عملية الشراء داخل التطبيق من Apple.';
+
+  @override
+  String get appleIapCompleteFailed =>
+      'تعذر إكمال الشراء داخل التطبيق من Apple. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get appleIapPendingApproval => 'الشراء بانتظار الموافقة.';
+
+  @override
+  String get appleIapCancelled => 'تم إلغاء الشراء.';
+
+  @override
+  String get appleIapSuccess => 'تم إكمال الشراء بنجاح.';
+
+  @override
+  String get appleIapVerifyFailed =>
+      'تعذر التحقق من عملية الشراء. يرجى المحاولة مرة أخرى.';
 }

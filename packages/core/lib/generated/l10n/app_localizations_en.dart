@@ -3962,4 +3962,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get enterYourAnswerHint => 'Please enter your answer';
+
+  @override
+  String get appleIapUnavailableOnDevice =>
+      'In-App Purchases are unavailable on this device.';
+
+  @override
+  String get appleIapLoadProductsFailed =>
+      'Unable to load App Store products. Please try again.';
+
+  @override
+  String get appleIapNotConfigured =>
+      'Apple In-App Purchase is not configured for this product.';
+
+  @override
+  String get appleIapProductUnavailable =>
+      'This product is currently unavailable on the App Store.';
+
+  @override
+  String get appleIapStartFailed => 'Unable to start Apple In-App Purchase.';
+
+  @override
+  String get appleIapPurchaseFailed => 'Apple In-App Purchase failed.';
+
+  @override
+  String get appleIapCompleteFailed =>
+      'Unable to complete Apple In-App Purchase. Please try again.';
+
+  @override
+  String get appleIapPendingApproval => 'Purchase is pending approval.';
+
+  @override
+  String get appleIapCancelled => 'Purchase was cancelled.';
+
+  @override
+  String get appleIapSuccess => 'Purchase completed successfully.';
+
+  @override
+  String get appleIapVerifyFailed =>
+      'Could not verify your purchase. Please try again.';
 }

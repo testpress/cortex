@@ -266,6 +266,19 @@ class _DashboardProductsSection extends ConsumerWidget {
                                           .defaultAppleProductId!]
                                       ?.price
                                 : null,
+                            isPriceLoading:
+                                isIos &&
+                                displayItems[i].appleIapEnabled &&
+                                !displayItems[i].isFree &&
+                                displayItems[i].defaultAppleProductId != null &&
+                                catalog[displayItems[i]
+                                        .defaultAppleProductId!] ==
+                                    null &&
+                                ref
+                                    .read(appleIapCatalogProvider.notifier)
+                                    .isPendingFor(
+                                      displayItems[i].defaultAppleProductId,
+                                    ),
                           ),
                         ),
                       ),

@@ -1468,5 +1468,16 @@
   "cropImage": "قص الصورة",
   "heroBannerPageIndicator": "صفحة {current} من {total}",
   "heroBannerFallbackTitle": "إعلان {index}",
-  "enterYourAnswerHint": "يرجى إدخال إجابتك"
+  "enterYourAnswerHint": "يرجى إدخال إجابتك",
+  "appleIapUnavailableOnDevice": "عمليات الشراء داخل التطبيق غير متوفرة على هذا الجهاز.",
+  "appleIapLoadProductsFailed": "تعذر تحميل منتجات App Store. يرجى المحاولة مرة أخرى.",
+  "appleIapNotConfigured": "الشراء داخل التطبيق من Apple غير مهيأ لهذا المنتج.",
+  "appleIapProductUnavailable": "هذا المنتج غير متوفر حالياً على App Store.",
+  "appleIapStartFailed": "تعذر بدء الشراء داخل التطبيق من Apple.",
+  "appleIapPurchaseFailed": "فشلت عملية الشراء داخل التطبيق من Apple.",
+  "appleIapCompleteFailed": "تعذر إكمال الشراء داخل التطبيق من Apple. يرجى المحاولة مرة أخرى.",
+  "appleIapPendingApproval": "الشراء بانتظار الموافقة.",
+  "appleIapCancelled": "تم إلغاء الشراء.",
+  "appleIapSuccess": "تم إكمال الشراء بنجاح.",
+  "appleIapVerifyFailed": "تعذر التحقق من عملية الشراء. يرجى المحاولة مرة أخرى."
 }

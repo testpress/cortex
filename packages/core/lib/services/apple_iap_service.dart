@@ -60,18 +60,35 @@ class StoreKitIapClient implements AppleIapClient {
   }
 }
 
+/// Localization keys for user-facing Apple IAP status and error messages.
+enum AppleIapMessageCode {
+  unavailableOnDevice,
+  loadProductsFailed,
+  notConfigured,
+  productUnavailable,
+  startFailed,
+  purchaseFailed,
+  completeFailed,
+  pendingApproval,
+  cancelled,
+  success,
+  verifyFailed,
+}
+
 /// Result of querying StoreKit for localized product details.
 class AppleIapQueryResult {
   final bool isAvailable;
   final Map<String, ProductDetails> productsById;
   final List<String> notFoundIds;
   final String? errorMessage;
+  final AppleIapMessageCode? errorCode;
 
   const AppleIapQueryResult({
     required this.isAvailable,
     this.productsById = const {},
     this.notFoundIds = const [],
     this.errorMessage,
+    this.errorCode,
   });
 }
 
@@ -97,7 +114,7 @@ class AppleIapService {
     if (!available) {
       return const AppleIapQueryResult(
         isAvailable: false,
-        errorMessage: 'In-App Purchases are unavailable on this device.',
+        errorCode: AppleIapMessageCode.unavailableOnDevice,
       );
     }
 

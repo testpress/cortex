@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/native.dart';
 import 'package:core/core.dart';
@@ -1092,6 +1093,9 @@ void main() {
     testWidgets(
         'shows Start Learning instead of Buy Now when student already has access',
         (tester) async {
+      final iapClient = _FakeAppleIapClient();
+      addTearDown(iapClient.dispose);
+
       final product = ProductDto(
         id: 702,
         title: 'Enrolled Course Product',
@@ -1114,6 +1118,9 @@ void main() {
             isIosOverride: true,
           ),
           overrides: [
+            appleIapServiceProvider.overrideWithValue(
+              AppleIapService(client: iapClient),
+            ),
             storeRepositoryProvider.overrideWithValue(fakeRepo),
             courseRepositoryProvider
                 .overrideWith((ref) async => fakeCourseRepo),
@@ -1182,6 +1189,7 @@ void main() {
       await tester.tap(find.text('Buy Now'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump();
 
       expect(fakeRepo.createOrderCalls, 0);
       expect(fakeRepo.createAndConfirmOrderCalls, 0);
@@ -1189,6 +1197,7 @@ void main() {
         find.text('This product is currently unavailable on the App Store.'),
         findsOneWidget,
       );
+      await tester.pump(const Duration(seconds: 3));
     });
 
     testWidgets(
@@ -1269,11 +1278,17 @@ void main() {
           status: PurchaseStatus.canceled,
         ),
       ]);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('Purchase was cancelled.'), findsOneWidget);
       expect(fakeRepo.verifyAppleIapCalls, 0);
+      await tester.pump(const Duration(seconds: 3));
 
-      // Emit purchased -> verifies and completes
+      // Emit purchased after initiating a new purchase -> verifies and completes
+      await tester.tap(find.text('Buy Now'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
       iapClient.controller.add([
         PurchaseDetails(
           purchaseID: 'txn-999',
@@ -1287,12 +1302,14 @@ void main() {
           status: PurchaseStatus.purchased,
         )..pendingCompletePurchase = true,
       ]);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
 
       expect(fakeRepo.verifyAppleIapCalls, 1);
       expect(fakeRepo.lastSignedTransactionInfo, 'jws-token');
       expect(iapClient.lastCompletedPurchase?.purchaseID, 'txn-999');
       expect(find.text('Purchase completed successfully.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
     });
 
     testWidgets('preserves existing checkout UI on Android', (tester) async {
@@ -1389,6 +1406,283 @@ void main() {
       expect(find.text('₹1000.00'), findsNothing);
       expect(find.text('₹5000.00'), findsNothing);
     });
+
+    testWidgets(
+        'shows price Skeletonizer while StoreKit query is in flight on iOS then replaces it with localized price',
+        (tester) async {
+      final queryCompleter = Completer<ProductDetailsResponse>();
+      final iapClient = _FakeAppleIapClient()
+        ..onQueryProductDetails = (_) => queryCompleter.future;
+      addTearDown(iapClient.dispose);
+
+      const product = ProductDto(
+        id: 710,
+        title: 'Skeleton Price Course',
+        slug: 'skeleton-price-course',
+        price: '100.00',
+        courses: [101],
+        appleProductId: 'com.test.skeleton',
+        appleIapEnabled: true,
+      );
+      final fakeRepo = FakeStoreRepository(
+        source: const MockDataSource(),
+        product: product,
+      );
+      final fakeCourseRepo = FakeCourseRepository();
+
+      await tester.pumpWidget(
+        wrapRouter(
+          ProductDetailScreen(
+            product: product,
+            isIosOverride: true,
+            appleIapEnabledOverride: true,
+          ),
+          overrides: [
+            appleIapServiceProvider
+                .overrideWithValue(AppleIapService(client: iapClient)),
+            storeRepositoryProvider.overrideWithValue(fakeRepo),
+            courseRepositoryProvider
+                .overrideWith((ref) async => fakeCourseRepo),
+            dataSourceProvider.overrideWithValue(const MockDataSource()),
+          ],
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final enabledSkeletonizer = find.byWidgetPredicate(
+        (w) => w is Skeletonizer && w.enabled,
+      );
+      expect(enabledSkeletonizer, findsOneWidget);
+
+      queryCompleter.complete(
+        ProductDetailsResponse(
+          productDetails: [
+            ProductDetails(
+              id: 'com.test.skeleton',
+              title: 'Skeleton Price Course',
+              description: 'Desc',
+              price: r'$1.99',
+              rawPrice: 1.99,
+              currencyCode: 'USD',
+            ),
+          ],
+          notFoundIDs: const [],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(enabledSkeletonizer, findsNothing);
+      expect(find.text(r'$1.99'), findsOneWidget);
+      expect(find.text('₹100.00'), findsNothing);
+    });
+
+    testWidgets(
+        'hides plans and plan details without apple_iap on iOS while keeping them on Android',
+        (tester) async {
+      final iapClient = _FakeAppleIapClient()
+        ..nextQueryResponse = ProductDetailsResponse(
+          productDetails: [
+            ProductDetails(
+              id: 'com.test.plan_30',
+              title: 'IAP Plan 30d',
+              description: 'Desc',
+              price: r'$2.99',
+              rawPrice: 2.99,
+              currencyCode: 'USD',
+            ),
+          ],
+          notFoundIDs: const [],
+        );
+      addTearDown(iapClient.dispose);
+
+      const product = ProductDto(
+        id: 711,
+        title: 'Mixed Plan Product',
+        slug: 'mixed-plan-product',
+        price: '300.00',
+        courses: [101],
+        appleIapEnabled: true,
+        plans: [
+          SubscriptionPlanDto(
+            id: 1,
+            productId: 711,
+            name: 'Web Only Plan',
+            planDetailIds: [101],
+            planDetails: [
+              PlanDetailDto(
+                id: 101,
+                durationInDays: 90,
+                price: '500.00',
+                appleProductId: null,
+              ),
+            ],
+          ),
+          SubscriptionPlanDto(
+            id: 2,
+            productId: 711,
+            name: 'IAP Plan',
+            planDetailIds: [102, 103],
+            planDetails: [
+              PlanDetailDto(
+                id: 102,
+                durationInDays: 180,
+                price: '900.00',
+                appleProductId: null,
+              ),
+              PlanDetailDto(
+                id: 103,
+                durationInDays: 30,
+                price: '300.00',
+                appleProductId: 'com.test.plan_30',
+              ),
+            ],
+          ),
+        ],
+      );
+
+      final fakeRepo = FakeStoreRepository(
+        source: const MockDataSource(),
+        product: product,
+      );
+      final fakeCourseRepo = FakeCourseRepository();
+
+      await tester.pumpWidget(
+        wrapRouter(
+          ProductDetailScreen(
+            product: product,
+            isIosOverride: true,
+            appleIapEnabledOverride: true,
+          ),
+          overrides: [
+            appleIapServiceProvider
+                .overrideWithValue(AppleIapService(client: iapClient)),
+            storeRepositoryProvider.overrideWithValue(fakeRepo),
+            courseRepositoryProvider
+                .overrideWith((ref) async => fakeCourseRepo),
+            dataSourceProvider.overrideWithValue(const MockDataSource()),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Web Only Plan'), findsNothing);
+      expect(find.text('IAP Plan'), findsWidgets);
+      expect(find.text('90 days'), findsNothing);
+      expect(find.text('180 days'), findsNothing);
+      expect(find.text('30 days'), findsNothing);
+      expect(find.text(r'$2.99'), findsWidgets);
+
+      await tester.pumpWidget(
+        wrapRouter(
+          ProductDetailScreen(
+            product: product,
+            isIosOverride: false,
+            appleIapEnabledOverride: false,
+          ),
+          overrides: [
+            appleIapServiceProvider
+                .overrideWithValue(AppleIapService(client: iapClient)),
+            storeRepositoryProvider.overrideWithValue(fakeRepo),
+            courseRepositoryProvider
+                .overrideWith((ref) async => fakeCourseRepo),
+            dataSourceProvider.overrideWithValue(const MockDataSource()),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Web Only Plan'), findsWidgets);
+      expect(find.text('IAP Plan'), findsWidgets);
+      expect(find.text('90 days'), findsWidgets);
+      expect(find.text('180 days'), findsWidgets);
+      expect(find.text('30 days'), findsWidgets);
+    });
+
+    testWidgets(
+        'shows Start Learning immediately after Apple IAP verification succeeds before courseList refreshes',
+        (tester) async {
+      final iapClient = _FakeAppleIapClient()
+        ..nextQueryResponse = ProductDetailsResponse(
+          productDetails: [
+            ProductDetails(
+              id: 'com.test.buy_instant',
+              title: 'Instant Access Course',
+              description: 'Desc',
+              price: r'$4.99',
+              rawPrice: 4.99,
+              currencyCode: 'USD',
+            ),
+          ],
+          notFoundIDs: const [],
+        );
+      addTearDown(iapClient.dispose);
+
+      const product = ProductDto(
+        id: 712,
+        title: 'Instant Access Course',
+        slug: 'instant-access-course',
+        price: '499.00',
+        courses: [101],
+        appleProductId: 'com.test.buy_instant',
+        appleIapEnabled: true,
+      );
+      final fakeRepo = FakeStoreRepository(
+        source: const MockDataSource(),
+        product: product,
+      );
+      final fakeCourseRepo = FakeCourseRepository();
+
+      await tester.pumpWidget(
+        wrapRouter(
+          ProductDetailScreen(
+            product: product,
+            isIosOverride: true,
+            appleIapEnabledOverride: true,
+          ),
+          overrides: [
+            storeRepositoryProvider.overrideWithValue(fakeRepo),
+            courseRepositoryProvider
+                .overrideWith((ref) async => fakeCourseRepo),
+            dataSourceProvider.overrideWithValue(const MockDataSource()),
+            isAuthenticatedProvider.overrideWithValue(true),
+            courseListProvider.overrideWith(
+              () => _FakeEnrolledCourseList(const []),
+            ),
+            appleIapServiceProvider
+                .overrideWithValue(AppleIapService(client: iapClient)),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Buy Now'), findsOneWidget);
+      expect(find.text('Start Learning'), findsNothing);
+
+      await tester.tap(find.text('Buy Now'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      iapClient.controller.add([
+        PurchaseDetails(
+          purchaseID: 'txn-instant',
+          productID: 'com.test.buy_instant',
+          verificationData: PurchaseVerificationData(
+            localVerificationData: 'local',
+            serverVerificationData: 'jws-instant',
+            source: 'app_store',
+          ),
+          transactionDate: '1700000002',
+          status: PurchaseStatus.purchased,
+        )..pendingCompletePurchase = true,
+      ]);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Start Learning'), findsOneWidget);
+      expect(find.text('Buy Now'), findsNothing);
+      await tester.pump(const Duration(seconds: 3));
+    });
   });
 }
 
@@ -1405,6 +1699,7 @@ class _FakeAppleIapClient implements AppleIapClient {
   final StreamController<List<PurchaseDetails>> controller =
       StreamController<List<PurchaseDetails>>.broadcast();
   ProductDetailsResponse? nextQueryResponse;
+  Future<ProductDetailsResponse> Function(Set<String>)? onQueryProductDetails;
   PurchaseParam? lastPurchaseParam;
   PurchaseDetails? lastCompletedPurchase;
 
@@ -1418,6 +1713,9 @@ class _FakeAppleIapClient implements AppleIapClient {
   Future<ProductDetailsResponse> queryProductDetails(
     Set<String> identifiers,
   ) async {
+    if (onQueryProductDetails != null) {
+      return onQueryProductDetails!(identifiers);
+    }
     return nextQueryResponse ??
         ProductDetailsResponse(productDetails: const [], notFoundIDs: const []);
   }

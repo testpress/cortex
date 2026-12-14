@@ -117,6 +117,7 @@ export 'generated/l10n/app_localizations.dart';
 
 // Payment
 export 'payment/payment.dart';
+export 'data/models/store_models.dart';
 
 // User State
 export 'data/providers/user_provider.dart';

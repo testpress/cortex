@@ -4024,4 +4024,44 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get enterYourAnswerHint => 'தயவுசெய்து உங்கள் பதிலை உள்ளிடவும்';
+
+  @override
+  String get appleIapUnavailableOnDevice =>
+      'இந்த சாதனத்தில் App Store கொள்முதல்கள் கிடைக்கவில்லை.';
+
+  @override
+  String get appleIapLoadProductsFailed =>
+      'App Store தயாரிப்புகளை ஏற்ற முடியவில்லை. மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get appleIapNotConfigured =>
+      'இந்த தயாரிப்பிற்கு Apple In-App Purchase கட்டமைக்கப்படவில்லை.';
+
+  @override
+  String get appleIapProductUnavailable =>
+      'இந்த தயாரிப்பு தற்போது App Store-இல் கிடைக்கவில்லை.';
+
+  @override
+  String get appleIapStartFailed => 'Apple In-App Purchase தொடங்க முடியவில்லை.';
+
+  @override
+  String get appleIapPurchaseFailed => 'Apple In-App Purchase தோல்வியடைந்தது.';
+
+  @override
+  String get appleIapCompleteFailed =>
+      'Apple In-App Purchase முடிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get appleIapPendingApproval =>
+      'கொள்முதல் ஒப்புதலுக்காக நிலுவையில் உள்ளது.';
+
+  @override
+  String get appleIapCancelled => 'கொள்முதல் ரத்து செய்யப்பட்டது.';
+
+  @override
+  String get appleIapSuccess => 'கொள்முதல் வெற்றிகரமாக முடிந்தது.';
+
+  @override
+  String get appleIapVerifyFailed =>
+      'உங்கள் கொள்முதலைச் சரிபார்க்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.';
 }

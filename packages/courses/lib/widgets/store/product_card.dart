@@ -12,12 +12,14 @@ class ProductCard extends StatelessWidget {
     this.isSkeleton = false,
     this.isIosOverride,
     this.localizedPriceOverride,
+    this.isPriceLoading = false,
   });
 
   final ProductDto product;
   final bool isSkeleton;
   final bool? isIosOverride;
   final String? localizedPriceOverride;
+  final bool isPriceLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +32,8 @@ class ProductCard extends StatelessWidget {
                 ? product.defaultAppleFormattedPrice
                 : null))
         : null;
+    final showPriceSkeleton =
+        !isSkeleton && !product.isFree && applePrice == null && isPriceLoading;
     final isInteractive = !isSkeleton && product.slug.isNotEmpty;
     final handleTap = isInteractive
         ? () => context.push('/store/product/${product.slug}', extra: product)
@@ -95,14 +99,31 @@ class ProductCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.baseline,
                           textBaseline: TextBaseline.alphabetic,
                           children: [
-                            AppText.title(
-                              product.isFree
-                                  ? L10n.of(context).free
-                                  : (applePrice ?? '₹${product.price}'),
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w700),
-                            ),
+                            if (showPriceSkeleton)
+                              Skeletonizer(
+                                enabled: true,
+                                ignoreContainers: true,
+                                effect: ShimmerEffect(
+                                  baseColor: design.colors.skeleton,
+                                  highlightColor: design.colors.onSkeleton,
+                                ),
+                                child: AppText.title(
+                                  '₹${product.price}',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              )
+                            else
+                              AppText.title(
+                                product.isFree
+                                    ? L10n.of(context).free
+                                    : (applePrice ?? '₹${product.price}'),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w700),
+                              ),
                             if (!product.isFree &&
+                                !showPriceSkeleton &&
                                 applePrice == null &&
                                 product.strikeThroughPrice != null &&
                                 product.strikeThroughPrice!.isNotEmpty) ...[

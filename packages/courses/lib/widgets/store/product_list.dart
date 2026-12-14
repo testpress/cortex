@@ -69,6 +69,10 @@ class ProductList extends ConsumerWidget {
           displayList,
           isLoading: false,
           catalog: catalog,
+          isIos: isIos,
+          isPricePending: isIos
+              ? ref.read(appleIapCatalogProvider.notifier).isPendingFor
+              : null,
         );
       },
     );
@@ -79,6 +83,8 @@ class ProductList extends ConsumerWidget {
     List<ProductDto> products, {
     required bool isLoading,
     Map<String, ProductDetails> catalog = const {},
+    bool isIos = false,
+    bool Function(String?)? isPricePending,
   }) {
     final design = Design.of(context);
 
@@ -105,6 +111,11 @@ class ProductList extends ConsumerWidget {
                       product: p,
                       isSkeleton: isLoading || p.id == 0,
                       localizedPriceOverride: localizedPrice,
+                      isPriceLoading: isIos &&
+                          p.appleIapEnabled &&
+                          !p.isFree &&
+                          localizedPrice == null &&
+                          (isPricePending?.call(appleId) ?? false),
                     ),
                   );
                 }).toList(),

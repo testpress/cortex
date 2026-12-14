@@ -7078,6 +7078,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please enter your answer'**
   String get enterYourAnswerHint;
+
+  /// Message shown when Apple StoreKit In-App Purchases are disabled or unavailable on the device
+  ///
+  /// In en, this message translates to:
+  /// **'In-App Purchases are unavailable on this device.'**
+  String get appleIapUnavailableOnDevice;
+
+  /// Error message when loading StoreKit product details fails
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load App Store products. Please try again.'**
+  String get appleIapLoadProductsFailed;
+
+  /// Error message when a product has no Apple product ID configured
+  ///
+  /// In en, this message translates to:
+  /// **'Apple In-App Purchase is not configured for this product.'**
+  String get appleIapNotConfigured;
+
+  /// Error message when the App Store product details could not be loaded
+  ///
+  /// In en, this message translates to:
+  /// **'This product is currently unavailable on the App Store.'**
+  String get appleIapProductUnavailable;
+
+  /// Error message when StoreKit fails to start the purchase sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to start Apple In-App Purchase.'**
+  String get appleIapStartFailed;
+
+  /// Generic error message when an Apple In-App Purchase fails
+  ///
+  /// In en, this message translates to:
+  /// **'Apple In-App Purchase failed.'**
+  String get appleIapPurchaseFailed;
+
+  /// Error message when initiating or completing an Apple In-App Purchase fails
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to complete Apple In-App Purchase. Please try again.'**
+  String get appleIapCompleteFailed;
+
+  /// Status message when an Apple In-App Purchase is awaiting approval such as Ask to Buy
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase is pending approval.'**
+  String get appleIapPendingApproval;
+
+  /// Message shown when the user cancels an Apple In-App Purchase
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase was cancelled.'**
+  String get appleIapCancelled;
+
+  /// Success message shown after an Apple In-App Purchase is verified
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase completed successfully.'**
+  String get appleIapSuccess;
+
+  /// Error message shown when backend verification of an Apple In-App Purchase fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify your purchase. Please try again.'**
+  String get appleIapVerifyFailed;
 }
 
 class _AppLocalizationsDelegate

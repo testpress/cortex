@@ -1,13 +1,15 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:developer' as dev;
 
 import 'package:core/core.dart';
-import 'package:core/data/data.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../repositories/store_repository.dart';
 import 'store_providers.dart';
+
+part 'apple_iap_providers.g.dart';
 
 enum AppleIapPurchaseStatus {
   idle,
@@ -22,6 +24,7 @@ enum AppleIapPurchaseStatus {
 class AppleIapPurchaseState {
   final AppleIapPurchaseStatus status;
   final String? message;
+  final AppleIapMessageCode? messageCode;
   final bool isStoreAvailable;
   final bool isQueryingProducts;
   final Map<String, ProductDetails> localizedProductsById;
@@ -30,6 +33,7 @@ class AppleIapPurchaseState {
   const AppleIapPurchaseState({
     this.status = AppleIapPurchaseStatus.idle,
     this.message,
+    this.messageCode,
     this.isStoreAvailable = true,
     this.isQueryingProducts = false,
     this.localizedProductsById = const {},
@@ -39,6 +43,7 @@ class AppleIapPurchaseState {
   AppleIapPurchaseState copyWith({
     AppleIapPurchaseStatus? status,
     String? message,
+    AppleIapMessageCode? messageCode,
     bool clearMessage = false,
     bool? isStoreAvailable,
     bool? isQueryingProducts,
@@ -48,7 +53,9 @@ class AppleIapPurchaseState {
   }) {
     return AppleIapPurchaseState(
       status: status ?? this.status,
-      message: clearMessage ? null : (message ?? this.message),
+      message: clearMessage ? message : (message ?? this.message),
+      messageCode:
+          clearMessage ? messageCode : (messageCode ?? this.messageCode),
       isStoreAvailable: isStoreAvailable ?? this.isStoreAvailable,
       isQueryingProducts: isQueryingProducts ?? this.isQueryingProducts,
       localizedProductsById:
@@ -59,20 +66,31 @@ class AppleIapPurchaseState {
   }
 }
 
-class AppleIapPurchaseController extends StateNotifier<AppleIapPurchaseState> {
-  AppleIapPurchaseController({
-    required AppleIapService iapService,
-    required StoreRepository storeRepository,
-  })  : _iapService = iapService,
-        _storeRepository = storeRepository,
-        super(const AppleIapPurchaseState());
-
-  final AppleIapService _iapService;
-  final StoreRepository _storeRepository;
+@riverpod
+class AppleIapPurchaseController extends _$AppleIapPurchaseController {
+  late AppleIapService _iapService;
+  late StoreRepository _storeRepository;
 
   StreamSubscription<List<PurchaseDetails>>? _purchaseSubscription;
   int? _activeOrderId;
   String? _activeAppleProductId;
+  String? _activeAppAccountToken;
+  PurchaseDetails? _pendingVerificationPurchase;
+  int? _pendingVerificationOrderId;
+  bool _isDisposed = false;
+
+  @override
+  AppleIapPurchaseState build(String productSlug) {
+    _iapService = ref.watch(appleIapServiceProvider);
+    _storeRepository = ref.watch(storeRepositoryProvider);
+    _isDisposed = false;
+    ref.onDispose(() {
+      _isDisposed = true;
+      _purchaseSubscription?.cancel();
+      _purchaseSubscription = null;
+    });
+    return const AppleIapPurchaseState();
+  }
 
   Future<void> loadProducts(Set<String> appleProductIds) async {
     _ensureListening();
@@ -83,7 +101,7 @@ class AppleIapPurchaseController extends StateNotifier<AppleIapPurchaseState> {
     state = state.copyWith(isQueryingProducts: true, clearMessage: true);
     try {
       final result = await _iapService.queryProducts(cleanedIds);
-      if (!mounted) return;
+      if (_isDisposed) return;
       state = state.copyWith(
         isQueryingProducts: false,
         isStoreAvailable: result.isAvailable,
@@ -92,6 +110,7 @@ class AppleIapPurchaseController extends StateNotifier<AppleIapPurchaseState> {
           ...result.productsById,
         },
         message: result.errorMessage,
+        messageCode: result.errorCode,
       );
     } catch (e, st) {
       dev.log(
@@ -100,11 +119,11 @@ class AppleIapPurchaseController extends StateNotifier<AppleIapPurchaseState> {
         error: e,
         stackTrace: st,
       );
-      if (!mounted) return;
+      if (_isDisposed) return;
       state = state.copyWith(
         isQueryingProducts: false,
         isStoreAvailable: false,
-        message: 'Unable to load App Store products. Please try again.',
+        messageCode: AppleIapMessageCode.loadProductsFailed,
       );
     }
   }
@@ -118,7 +137,8 @@ class AppleIapPurchaseController extends StateNotifier<AppleIapPurchaseState> {
     if (appleProductId == null || appleProductId.trim().isEmpty) {
       state = state.copyWith(
         status: AppleIapPurchaseStatus.error,
-        message: 'Apple In-App Purchase is not configured for this product.',
+        clearMessage: true,
+        messageCode: AppleIapMessageCode.notConfigured,
       );
       return;
     }
@@ -127,8 +147,16 @@ class AppleIapPurchaseController extends StateNotifier<AppleIapPurchaseState> {
     if (!state.isStoreAvailable || productDetails == null) {
       state = state.copyWith(
         status: AppleIapPurchaseStatus.error,
-        message: 'This product is currently unavailable on the App Store.',
+        clearMessage: true,
+        messageCode: AppleIapMessageCode.productUnavailable,
       );
+      return;
+    }
+
+    if (_pendingVerificationPurchase != null &&
+        _pendingVerificationPurchase!.productID == appleProductId &&
+        _pendingVerificationOrderId != null) {
+      await retryVerification();
       return;
     }
 
@@ -145,20 +173,23 @@ class AppleIapPurchaseController extends StateNotifier<AppleIapPurchaseState> {
         priceId: priceId,
         planDetailId: planDetailId,
       );
-      if (!mounted) return;
+      if (_isDisposed) return;
 
       _activeOrderId = initiation.order.id;
       _activeAppleProductId = appleProductId;
+      _activeAppAccountToken = initiation.appAccountToken;
 
       try {
         final started = await _iapService.buyProduct(
           productDetails: productDetails,
           applicationUserName: initiation.appAccountToken,
         );
-        if (!started && mounted) {
+        if (!started && !_isDisposed) {
+          _clearActivePurchase();
           state = state.copyWith(
             status: AppleIapPurchaseStatus.error,
-            message: 'Unable to start Apple In-App Purchase.',
+            clearMessage: true,
+            messageCode: AppleIapMessageCode.startFailed,
           );
         }
       } on PlatformException catch (e) {
@@ -171,25 +202,34 @@ class AppleIapPurchaseController extends StateNotifier<AppleIapPurchaseState> {
         rethrow;
       }
     } catch (e, st) {
+      _clearActivePurchase();
       dev.log(
         'Apple IAP purchase failed',
         name: 'AppleIAP',
         error: e,
         stackTrace: st,
       );
-      if (!mounted) return;
+      if (_isDisposed) return;
       state = state.copyWith(
         status: AppleIapPurchaseStatus.error,
-        message: _friendlyErrorMessage(
-          e,
-          fallback:
-              'Unable to complete Apple In-App Purchase. Please try again.',
-        ),
+        message: _dynamicApiErrorMessage(e),
+        messageCode: AppleIapMessageCode.completeFailed,
       );
     }
   }
 
+  /// Retries backend verification for the last unverified StoreKit transaction.
+  Future<void> retryVerification() async {
+    final purchase = _pendingVerificationPurchase;
+    final orderId = _pendingVerificationOrderId;
+    if (purchase == null || orderId == null) return;
+    await _verifyAndComplete(purchase, orderId: orderId);
+  }
+
   void resetStatus() {
+    _clearActivePurchase();
+    _pendingVerificationPurchase = null;
+    _pendingVerificationOrderId = null;
     state = state.copyWith(
       status: AppleIapPurchaseStatus.idle,
       clearMessage: true,
@@ -204,17 +244,20 @@ class AppleIapPurchaseController extends StateNotifier<AppleIapPurchaseState> {
 
   Future<void> _onPurchaseUpdates(List<PurchaseDetails> purchases) async {
     for (final purchase in purchases) {
-      if (_activeAppleProductId != null &&
+      final activeOrderId = _activeOrderId;
+      if (activeOrderId == null ||
+          _activeAppleProductId == null ||
           purchase.productID != _activeAppleProductId) {
         continue;
       }
 
       switch (purchase.status) {
         case PurchaseStatus.pending:
-          if (mounted) {
+          if (!_isDisposed) {
             state = state.copyWith(
               status: AppleIapPurchaseStatus.pending,
-              message: 'Purchase is pending approval.',
+              clearMessage: true,
+              messageCode: AppleIapMessageCode.pendingApproval,
             );
           }
           break;
@@ -223,10 +266,12 @@ class AppleIapPurchaseController extends StateNotifier<AppleIapPurchaseState> {
           if (purchase.pendingCompletePurchase) {
             await _iapService.completePurchase(purchase);
           }
-          if (mounted) {
+          _clearActivePurchase();
+          if (!_isDisposed) {
             state = state.copyWith(
               status: AppleIapPurchaseStatus.cancelled,
-              message: 'Purchase was cancelled.',
+              clearMessage: true,
+              messageCode: AppleIapMessageCode.cancelled,
             );
           }
           break;
@@ -235,36 +280,36 @@ class AppleIapPurchaseController extends StateNotifier<AppleIapPurchaseState> {
           if (purchase.pendingCompletePurchase) {
             await _iapService.completePurchase(purchase);
           }
-          if (mounted) {
+          _clearActivePurchase();
+          if (!_isDisposed) {
             state = state.copyWith(
               status: AppleIapPurchaseStatus.error,
-              message:
-                  purchase.error?.message ?? 'Apple In-App Purchase failed.',
+              message: purchase.error?.message,
+              messageCode: AppleIapMessageCode.purchaseFailed,
             );
           }
           break;
 
         case PurchaseStatus.purchased:
+          await _verifyAndComplete(purchase, orderId: activeOrderId);
+          break;
+
         case PurchaseStatus.restored:
-          await _verifyAndComplete(purchase);
+          if (!_matchesActiveAccountToken(purchase)) {
+            continue;
+          }
+          await _verifyAndComplete(purchase, orderId: activeOrderId);
           break;
       }
     }
   }
 
-  Future<void> _verifyAndComplete(PurchaseDetails purchase) async {
-    final orderId = _activeOrderId;
-    if (orderId == null) {
-      if (mounted) {
-        state = state.copyWith(
-          status: AppleIapPurchaseStatus.error,
-          message: 'No active order found for verification.',
-        );
-      }
-      return;
-    }
-
-    if (mounted) {
+  /// Complete only after backend verification so StoreKit keeps failed transactions for retry.
+  Future<void> _verifyAndComplete(
+    PurchaseDetails purchase, {
+    required int orderId,
+  }) async {
+    if (!_isDisposed) {
       state = state.copyWith(
         status: AppleIapPurchaseStatus.verifying,
         clearMessage: true,
@@ -281,85 +326,236 @@ class AppleIapPurchaseController extends StateNotifier<AppleIapPurchaseState> {
       if (purchase.pendingCompletePurchase) {
         await _iapService.completePurchase(purchase);
       }
-      if (!mounted) return;
+      _pendingVerificationPurchase = null;
+      _pendingVerificationOrderId = null;
+      _clearActivePurchase();
+      if (_isDisposed) return;
       state = state.copyWith(
         status: AppleIapPurchaseStatus.success,
         completedOrder: completedOrder,
-        message: 'Purchase completed successfully.',
+        clearMessage: true,
+        messageCode: AppleIapMessageCode.success,
       );
     } catch (e, st) {
+      _pendingVerificationPurchase = purchase;
+      _pendingVerificationOrderId = orderId;
+      _clearActivePurchase();
       dev.log(
         'Apple IAP verification failed',
         name: 'AppleIAP',
         error: e,
         stackTrace: st,
       );
-      if (!mounted) return;
+      if (_isDisposed) return;
       state = state.copyWith(
         status: AppleIapPurchaseStatus.error,
-        message: _friendlyErrorMessage(
-          e,
-          fallback: 'Could not verify your purchase. Please try again.',
-        ),
+        message: _dynamicApiErrorMessage(e),
+        messageCode: AppleIapMessageCode.verifyFailed,
       );
     }
   }
 
-  String _friendlyErrorMessage(Object error, {required String fallback}) {
+  void _clearActivePurchase() {
+    _activeOrderId = null;
+    _activeAppleProductId = null;
+    _activeAppAccountToken = null;
+  }
+
+  bool _matchesActiveAccountToken(PurchaseDetails purchase) {
+    final expectedToken = _activeAppAccountToken?.trim();
+    if (expectedToken == null || expectedToken.isEmpty) return false;
+    final transactionToken = _extractAppAccountToken(
+      purchase.verificationData.serverVerificationData,
+    );
+    if (transactionToken == null || transactionToken.isEmpty) return false;
+    return transactionToken.toLowerCase() == expectedToken.toLowerCase();
+  }
+
+  String? _extractAppAccountToken(String serverVerificationData) {
+    final parts = serverVerificationData.split('.');
+    if (parts.length != 3) return null;
+    try {
+      final normalized = base64Url.normalize(parts[1]);
+      final decoded = utf8.decode(base64Url.decode(normalized));
+      final payload = jsonDecode(decoded);
+      if (payload is Map<String, dynamic>) {
+        final token = payload['appAccountToken'];
+        if (token is String && token.trim().isNotEmpty) {
+          return token.trim();
+        }
+      }
+    } catch (_) {
+      return null;
+    }
+    return null;
+  }
+
+  String? _dynamicApiErrorMessage(Object error) {
     if (error is ApiException && error.message.trim().isNotEmpty) {
       return error.message;
     }
-    return fallback;
-  }
-
-  @override
-  void dispose() {
-    _purchaseSubscription?.cancel();
-    super.dispose();
+    return null;
   }
 }
 
-final appleIapPurchaseControllerProvider = StateNotifierProvider.autoDispose
-    .family<AppleIapPurchaseController, AppleIapPurchaseState, String>(
-  (ref, productSlug) {
-    return AppleIapPurchaseController(
-      iapService: ref.watch(appleIapServiceProvider),
-      storeRepository: ref.watch(storeRepositoryProvider),
-    );
-  },
-);
-
 /// Caches localized StoreKit [ProductDetails] across Store and Dashboard lists.
-class AppleIapCatalogNotifier
-    extends StateNotifier<Map<String, ProductDetails>> {
-  AppleIapCatalogNotifier(this._iapService) : super(const {});
-
-  final AppleIapService _iapService;
+@Riverpod(keepAlive: true)
+class AppleIapCatalog extends _$AppleIapCatalog {
   final Set<String> _queriedIds = {};
+  final Set<String> _pendingIds = {};
   bool _isQuerying = false;
+
+  @override
+  Map<String, ProductDetails> build() => const {};
+
+  bool isPendingFor(String? appleProductId) =>
+      appleProductId != null &&
+      !state.containsKey(appleProductId) &&
+      (_isQuerying ||
+          _pendingIds.contains(appleProductId) ||
+          !_queriedIds.contains(appleProductId));
 
   Future<void> loadForProducts(Iterable<ProductDto> products) async {
     final ids = <String>{
       for (final product in products) ...product.collectAppleProductIds(),
-    }..removeWhere((id) => state.containsKey(id) || _queriedIds.contains(id));
+    }..removeWhere(
+        (id) =>
+            state.containsKey(id) ||
+            _queriedIds.contains(id) ||
+            _pendingIds.contains(id),
+      );
 
-    if (ids.isEmpty || _isQuerying) return;
+    if (ids.isEmpty) return;
+    _pendingIds.addAll(ids);
+    if (_isQuerying) return;
 
     _isQuerying = true;
-    _queriedIds.addAll(ids);
+    var updated = false;
     try {
-      final result = await _iapService.queryProducts(ids);
-      if (!mounted || result.productsById.isEmpty) return;
-      state = {...state, ...result.productsById};
-    } catch (_) {
-      _queriedIds.removeAll(ids);
+      while (_pendingIds.isNotEmpty) {
+        final batch = Set<String>.from(_pendingIds);
+        _pendingIds.clear();
+        _queriedIds.addAll(batch);
+        try {
+          final result =
+              await ref.read(appleIapServiceProvider).queryProducts(batch);
+          if (!result.isAvailable ||
+              result.errorCode != null ||
+              result.errorMessage != null) {
+            _queriedIds.removeAll(batch);
+          }
+          if (result.productsById.isNotEmpty) {
+            state = {...state, ...result.productsById};
+            updated = true;
+          }
+        } catch (_) {
+          _queriedIds.removeAll(batch);
+        }
+      }
     } finally {
       _isQuerying = false;
+      if (!updated) {
+        state = {...state};
+      }
     }
   }
 }
 
-final appleIapCatalogProvider =
-    StateNotifierProvider<AppleIapCatalogNotifier, Map<String, ProductDetails>>(
-  (ref) => AppleIapCatalogNotifier(ref.watch(appleIapServiceProvider)),
-);
+/// Collects all non-empty Apple IAP product IDs configured on [product].
+Set<String> collectAppleProductIds(ProductDto product) {
+  return {
+    if (product.appleProductId != null && product.appleProductId!.isNotEmpty)
+      product.appleProductId!,
+    for (final price in product.prices)
+      if (price.appleProductId != null && price.appleProductId!.isNotEmpty)
+        price.appleProductId!,
+    for (final plan in product.plans)
+      for (final detail in plan.planDetails)
+        if (detail.appleProductId != null && detail.appleProductId!.isNotEmpty)
+          detail.appleProductId!,
+  };
+}
+
+/// Resolves localized Apple IAP status/error messages for [AppleIapPurchaseState].
+String? resolveAppleIapMessage(
+  AppLocalizations l10n,
+  AppleIapPurchaseState state,
+) {
+  final raw = state.message?.trim();
+  if (raw != null && raw.isNotEmpty) {
+    return raw;
+  }
+  return switch (state.messageCode) {
+    AppleIapMessageCode.unavailableOnDevice => l10n.appleIapUnavailableOnDevice,
+    AppleIapMessageCode.loadProductsFailed => l10n.appleIapLoadProductsFailed,
+    AppleIapMessageCode.notConfigured => l10n.appleIapNotConfigured,
+    AppleIapMessageCode.productUnavailable => l10n.appleIapProductUnavailable,
+    AppleIapMessageCode.startFailed => l10n.appleIapStartFailed,
+    AppleIapMessageCode.purchaseFailed => l10n.appleIapPurchaseFailed,
+    AppleIapMessageCode.completeFailed => l10n.appleIapCompleteFailed,
+    AppleIapMessageCode.pendingApproval => l10n.appleIapPendingApproval,
+    AppleIapMessageCode.cancelled => l10n.appleIapCancelled,
+    AppleIapMessageCode.success => l10n.appleIapSuccess,
+    AppleIapMessageCode.verifyFailed => l10n.appleIapVerifyFailed,
+    null => null,
+  };
+}
+
+/// Resolved Apple IAP pricing & identifier state for a [ProductDto] selection.
+class AppleIapProductSummary {
+  const AppleIapProductSummary({
+    required this.activeAppleProductId,
+    required this.activePriceId,
+    required this.effectiveApplePrice,
+    required this.showPriceSkeleton,
+  });
+
+  final String? activeAppleProductId;
+  final int? activePriceId;
+  final String? effectiveApplePrice;
+  final bool showPriceSkeleton;
+
+  factory AppleIapProductSummary.resolve({
+    required ProductDto product,
+    required PlanDetailDto? selectedPlanDetail,
+    required List<PriceDto> matchingPrices,
+    required bool isAppleIapActive,
+    required AppleIapPurchaseState iapState,
+  }) {
+    final activeAppleProductId = selectedPlanDetail?.appleProductId ??
+        (matchingPrices.length == 1
+            ? matchingPrices.first.appleProductId
+            : null) ??
+        product.appleProductId;
+    final activePriceId = selectedPlanDetail == null
+        ? (matchingPrices.length == 1
+            ? matchingPrices.first.id
+            : product.prices
+                .where((p) => p.appleProductId != null)
+                .firstOrNull
+                ?.id)
+        : null;
+    final localizedStoreKitProduct = activeAppleProductId != null
+        ? iapState.localizedProductsById[activeAppleProductId]
+        : null;
+    final activeAppleFormattedPrice = selectedPlanDetail?.appleFormattedPrice ??
+        (matchingPrices.length == 1
+            ? matchingPrices.first.appleFormattedPrice
+            : null) ??
+        product.appleFormattedPrice;
+    final effectiveApplePrice =
+        localizedStoreKitProduct?.price ?? activeAppleFormattedPrice;
+    final isApplePriceLoading = isAppleIapActive && iapState.isQueryingProducts;
+    final showPriceSkeleton = isApplePriceLoading &&
+        !product.isFree &&
+        effectiveApplePrice == null &&
+        activeAppleProductId != null;
+
+    return AppleIapProductSummary(
+      activeAppleProductId: activeAppleProductId,
+      activePriceId: activePriceId,
+      effectiveApplePrice: effectiveApplePrice,
+      showPriceSkeleton: showPriceSkeleton,
+    );
+  }
+}

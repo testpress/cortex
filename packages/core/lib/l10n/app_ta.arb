@@ -1709,5 +1709,16 @@
   "cropImage": "படத்தை செதுக்குக",
   "heroBannerPageIndicator": "பக்கம் {current} / {total}",
   "heroBannerFallbackTitle": "பேனர் {index}",
-  "enterYourAnswerHint": "தயவுசெய்து உங்கள் பதிலை உள்ளிடவும்"
+  "enterYourAnswerHint": "தயவுசெய்து உங்கள் பதிலை உள்ளிடவும்",
+  "appleIapUnavailableOnDevice": "இந்த சாதனத்தில் App Store கொள்முதல்கள் கிடைக்கவில்லை.",
+  "appleIapLoadProductsFailed": "App Store தயாரிப்புகளை ஏற்ற முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
+  "appleIapNotConfigured": "இந்த தயாரிப்பிற்கு Apple In-App Purchase கட்டமைக்கப்படவில்லை.",
+  "appleIapProductUnavailable": "இந்த தயாரிப்பு தற்போது App Store-இல் கிடைக்கவில்லை.",
+  "appleIapStartFailed": "Apple In-App Purchase தொடங்க முடியவில்லை.",
+  "appleIapPurchaseFailed": "Apple In-App Purchase தோல்வியடைந்தது.",
+  "appleIapCompleteFailed": "Apple In-App Purchase முடிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
+  "appleIapPendingApproval": "கொள்முதல் ஒப்புதலுக்காக நிலுவையில் உள்ளது.",
+  "appleIapCancelled": "கொள்முதல் ரத்து செய்யப்பட்டது.",
+  "appleIapSuccess": "கொள்முதல் வெற்றிகரமாக முடிந்தது.",
+  "appleIapVerifyFailed": "உங்கள் கொள்முதலைச் சரிபார்க்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
 }
