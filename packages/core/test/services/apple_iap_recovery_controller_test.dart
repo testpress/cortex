@@ -240,5 +240,24 @@ void main() {
         expect(controller.state.message, 'No recoverable purchases found.');
       },
     );
+
+    test(
+      'AppleIapRestoreResultDto.fromJson parses backend restore response keys',
+      () {
+        final dto = AppleIapRestoreResultDto.fromJson({
+          'recovered_count': 2,
+          'already_available_count': 1,
+          'expired_count': 0,
+          'failed_count': 2,
+        });
+
+        expect(dto.restoredCount, 2);
+        expect(dto.alreadyActiveCount, 1);
+        expect(dto.expiredCount, 0);
+        expect(dto.rejectedCount, 2);
+        expect(dto.hasRestored, isTrue);
+        expect(dto.hasAlreadyActive, isTrue);
+      },
+    );
   });
 }

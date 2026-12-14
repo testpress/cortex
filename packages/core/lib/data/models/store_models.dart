@@ -1265,10 +1265,19 @@ class AppleIapRestoreResultDto {
 
   factory AppleIapRestoreResultDto.fromJson(Map<String, dynamic> json) {
     return AppleIapRestoreResultDto(
-      restoredCount: (json['restored_count'] as num?)?.toInt() ?? 0,
-      alreadyActiveCount: (json['already_active_count'] as num?)?.toInt() ?? 0,
+      restoredCount:
+          (json['recovered_count'] as num?)?.toInt() ??
+          (json['restored_count'] as num?)?.toInt() ??
+          0,
+      alreadyActiveCount:
+          (json['already_available_count'] as num?)?.toInt() ??
+          (json['already_active_count'] as num?)?.toInt() ??
+          0,
       expiredCount: (json['expired_count'] as num?)?.toInt() ?? 0,
-      rejectedCount: (json['rejected_count'] as num?)?.toInt() ?? 0,
+      rejectedCount:
+          (json['failed_count'] as num?)?.toInt() ??
+          (json['rejected_count'] as num?)?.toInt() ??
+          0,
       message: json['message'] as String?,
     );
   }
