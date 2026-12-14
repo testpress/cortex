@@ -1049,7 +1049,7 @@ class HttpDataSource implements DataSource {
   @override
   Future<AttemptDto> startAttempt(String attemptId) async {
     return performNetworkRequest(
-      _dio.post(ApiEndpoints.startAttempt(attemptId)),
+      _dio.patch(ApiEndpoints.startAttempt(attemptId)),
       fromJson: AttemptDto.fromJson,
     );
   }

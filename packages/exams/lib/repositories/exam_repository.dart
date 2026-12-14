@@ -145,11 +145,13 @@ class OnlineExamRepository implements ExamRepository {
   final Future<AppDatabase> _dbFuture;
   final SentryService _sentryService;
   Timer? _heartbeatTimer;
+  Future<void>? _heartbeatRequest;
   final _stateController = StreamController<ExamAttemptState>.broadcast();
   ExamAttemptState _currentState = const ExamAttemptState();
 
   final Map<String, Timer> _submitTimers = {};
   final Map<String, AnswerDto> _pendingAnswers = {};
+  final Set<Future<void>> _inFlightAnswers = {};
   final Map<String, List<QuestionDto>> _sectionQuestionsCache = {};
 
   OnlineExamRepository({
@@ -240,7 +242,8 @@ class OnlineExamRepository implements ExamRepository {
   }) async {
     _emit(ExamAttemptState(status: ExamAttemptStatus.loading, exam: exam));
     try {
-      if (exam.pausedAttemptsCount > 0) {
+      if (exam.pausedAttemptsCount > 0 ||
+          (exam.pausesTimer && !isQuizMode && !isCustomTest && !isPartial)) {
         final attempts = await _dataSource.getAttempts(exam.attemptsUrl);
         if (attempts.isEmpty) {
           final attempt = await _dataSource.createAttempt(
@@ -339,7 +342,8 @@ class OnlineExamRepository implements ExamRepository {
   }) async {
     _emit(ExamAttemptState(status: ExamAttemptStatus.loading, exam: exam));
     try {
-      if (exam.pausedAttemptsCount > 0) {
+      if (exam.pausedAttemptsCount > 0 ||
+          (exam.pausesTimer && !isQuizMode && !isCustomTest && !isPartial)) {
         final attempts = await _dataSource.getAttempts(contentAttemptsUrl);
         if (attempts.isEmpty) {
           final attempt = await _dataSource.createContentAttempt(
@@ -499,16 +503,33 @@ class OnlineExamRepository implements ExamRepository {
       final db = await _dbFuture;
       await db.setQuizModeAttempt(attempt.activeId!.toString());
     }
-    bool heartbeatFetched = false;
+    final resumePausedTimer =
+        isResume && !isCustomTest && !effectiveQuizMode && exam.pausesTimer;
+    if (resumePausedTimer) {
+      final resumed = await _dataSource.startAttempt(
+        attempt.activeId!.toString(),
+      );
+      currentAttempt = resumed.copyWith(
+        contentAttemptId: attempt.contentAttemptId,
+        remainingTime: resumed.remainingTime ?? attempt.remainingTime,
+        sections: resumed.sections ?? attempt.sections,
+      );
+    }
 
+    bool heartbeatFetched = resumePausedTimer;
     // If we are resuming and sections are missing, fetch the full details via heartbeat first.
-    if (!isCustomTest &&
+    if (!heartbeatFetched &&
+        !isCustomTest &&
         isResume &&
         (attempt.sections == null || attempt.sections!.isEmpty)) {
       try {
-        currentAttempt = (await _dataSource.sendHeartbeat(
+        final refreshed = await _dataSource.sendHeartbeat(
           attempt.activeId!.toString(),
-        )).copyWith(contentAttemptId: attempt.contentAttemptId);
+        );
+        currentAttempt = refreshed.copyWith(
+          contentAttemptId: attempt.contentAttemptId,
+          remainingTime: refreshed.remainingTime ?? attempt.remainingTime,
+        );
         heartbeatFetched = true;
       } catch (e, st) {
         _sentryService.captureException(
@@ -554,9 +575,6 @@ class OnlineExamRepository implements ExamRepository {
       if (activeIndex == -1) activeIndex = 0;
 
       final activeSection = sections[activeIndex];
-      remainingSeconds = _parseDuration(
-        activeSection.remainingTime ?? activeSection.duration ?? exam.duration,
-      );
 
       final attemptIdStr = currentAttempt.activeId!.toString();
 
@@ -605,7 +623,10 @@ class OnlineExamRepository implements ExamRepository {
           ? updatedSections[activeIndex]
           : activeSection;
       remainingSeconds = _parseDuration(
-        syncSection.remainingTime ?? syncSection.duration ?? exam.duration,
+        syncSection.remainingTime ??
+            syncSection.duration ??
+            updatedAttempt.remainingTime ??
+            exam.duration,
       );
 
       final initialAnswers = Map<String, AnswerDto>.from(_currentState.answers);
@@ -691,10 +712,13 @@ class OnlineExamRepository implements ExamRepository {
         heartbeatFuture,
         questionsFuture,
       ]);
-      final AttemptDto heartbeatAttempt = results[0] as AttemptDto? ?? attempt;
+      final AttemptDto heartbeatAttempt =
+          results[0] as AttemptDto? ?? currentAttempt;
       final AttemptDto updatedAttempt = heartbeatAttempt.copyWith(
         contentAttemptId:
             currentAttempt.contentAttemptId ?? attempt.contentAttemptId,
+        remainingTime:
+            heartbeatAttempt.remainingTime ?? currentAttempt.remainingTime,
       );
       questions = List<QuestionDto>.from(results[1] as List<QuestionDto>);
       _sortQuestions(questions, updatedAttempt.sections);
@@ -952,33 +976,35 @@ class OnlineExamRepository implements ExamRepository {
     }
   }
 
-  void _startHeartbeat(String url) {
+  void _startHeartbeat(String attemptId) {
     if (_currentState.isQuizMode) return;
     _heartbeatTimer?.cancel();
-    _heartbeatTimer = Timer.periodic(const Duration(seconds: 30), (
-      timer,
-    ) async {
-      try {
-        await _dataSource.sendHeartbeat(url);
-        // We no longer sync the local timer with the server's heartbeat remaining_time
-        // because the V3 API heartbeat endpoint dynamically returns 0:00:00 or static times,
-        // which incorrectly overrides our local ticking timer.
-      } catch (e, stackTrace) {
-        _sentryService.captureException(
-          e,
-          stackTrace: stackTrace,
-          level: AppErrorLevel.warning,
-        );
-        if (kDebugMode) {
-          dev.log(
-            'Heartbeat failure',
-            name: 'ExamRepository',
-            error: e,
-            stackTrace: stackTrace,
-          );
-        }
-      }
+    _heartbeatTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      _heartbeatRequest ??= _sendPeriodicHeartbeat(attemptId).whenComplete(() {
+        _heartbeatRequest = null;
+      });
     });
+  }
+
+  Future<void> _sendPeriodicHeartbeat(String attemptId) async {
+    try {
+      // Periodic heartbeat values can be static for V3 attempts.
+      await _dataSource.sendHeartbeat(attemptId);
+    } catch (e, stackTrace) {
+      _sentryService.captureException(
+        e,
+        stackTrace: stackTrace,
+        level: AppErrorLevel.warning,
+      );
+      if (kDebugMode) {
+        dev.log(
+          'Heartbeat failure',
+          name: 'ExamRepository',
+          error: e,
+          stackTrace: stackTrace,
+        );
+      }
+    }
   }
 
   @override
@@ -1071,8 +1097,15 @@ class OnlineExamRepository implements ExamRepository {
         final pendingAns = _pendingAnswers.remove(questionId);
 
         if (pendingAns != null) {
+          final request = _dataSource.submitAnswer(
+            attemptId,
+            questionId,
+            pendingAns,
+          );
+          final completion = request.then<void>((_) {}, onError: (Object _) {});
+          _inFlightAnswers.add(completion);
           try {
-            await _dataSource.submitAnswer(attemptId, questionId, pendingAns);
+            await request;
           } catch (e, stackTrace) {
             _sentryService.captureException(e, stackTrace: stackTrace);
             // Rollback on failure
@@ -1089,6 +1122,8 @@ class OnlineExamRepository implements ExamRepository {
                 stackTrace: stackTrace,
               );
             }
+          } finally {
+            _inFlightAnswers.remove(completion);
           }
         }
       },
@@ -1315,6 +1350,28 @@ class OnlineExamRepository implements ExamRepository {
 
   @override
   Future<void> pauseExam() async {
+    final attemptId = _currentState.attempt?.activeId?.toString();
+    if (attemptId != null &&
+        _currentState.exam?.pausesTimer == true &&
+        _countdownTimer?.isActive == true) {
+      stopHeartbeat();
+      await stopCountdown();
+      try {
+        await _heartbeatRequest;
+        await _flushPendingAnswers();
+        await Future.wait(_inFlightAnswers.toList());
+        await _dataSource.sendHeartbeat(attemptId);
+      } catch (e, st) {
+        _sentryService.captureException(e, stackTrace: st);
+        if (_currentState.attempt?.activeId?.toString() == attemptId &&
+            _currentState.status == ExamAttemptStatus.inProgress) {
+          _startCountdown();
+          _startHeartbeat(attemptId);
+        }
+        rethrow;
+      }
+      return;
+    }
     await _flushPendingAnswers();
     stopCountdown();
     stopHeartbeat();

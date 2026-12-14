@@ -126,6 +126,7 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
   bool _showPalette = false;
   bool _showSubmitConfirmation = false;
   bool _showPauseConfirmation = false;
+  bool _isPausing = false;
   bool _isSavingFileAnswer = false;
   final _originalFileNames = <String, String>{};
   final _pendingFileUploads = <String, String>{};
@@ -156,6 +157,17 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
     });
   }
 
+  bool get _requiresFreshExamSettings =>
+      !widget.isOfflineMode &&
+      !widget.isCustomTest &&
+      !widget.isQuizMode &&
+      widget.attempt == null;
+
+  ProviderBase<AsyncValue<LessonDto?>> get _lessonProvider =>
+      _requiresFreshExamSettings
+      ? onlineExamLessonProvider(widget.testId)
+      : lessonDetailProvider(widget.testId);
+
   void _initializeExam() {
     var state = ref.read(examAttemptProvider);
     var status = state.status;
@@ -165,6 +177,11 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
         state.exam?.id == widget.testId) {
       return;
     }
+
+    final fetchedLesson = widget.isCustomTest
+        ? null
+        : ref.read(_lessonProvider).valueOrNull;
+    if (_requiresFreshExamSettings && fetchedLesson == null) return;
 
     var didReset = false;
     if (state.exam != null && state.exam?.id != widget.testId) {
@@ -187,12 +204,10 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
         return;
       }
 
-      final lessonDetailAsync = ref.read(lessonDetailProvider(widget.testId));
-      final fetchedLesson = lessonDetailAsync.valueOrNull;
       final lesson = fetchedLesson?.mergeWith(widget.lesson) ?? widget.lesson;
 
       final attemptsUrl =
-          widget.lesson?.attemptsUrl ?? fetchedLesson?.attemptsUrl;
+          fetchedLesson?.attemptsUrl ?? widget.lesson?.attemptsUrl;
 
       final embeddedExam = lesson?.exam;
 
@@ -214,6 +229,7 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
                 disableAttemptResume:
                     lesson.disableAttemptResume ||
                     (embeddedExam?.disableAttemptResume ?? false),
+                enforceContinuousTimer: embeddedExam?.enforceContinuousTimer,
                 allowRetake:
                     lesson.allowRetake && (embeddedExam?.allowRetake ?? true),
                 maxRetakes: lesson.maxRetakes != -1
@@ -259,15 +275,18 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
     final design = Design.of(context);
     final l10n = L10n.of(context);
     final state = ref.watch(examAttemptProvider);
-    final lessonDetailAsync = widget.isCustomTest
-        ? const AsyncValue<LessonDto?>.data(null)
-        : ref.watch(lessonDetailProvider(widget.testId));
+    final needsLesson =
+        !widget.isCustomTest &&
+        (!_requiresFreshExamSettings ||
+            state.status == ExamAttemptStatus.idle ||
+            state.status == ExamAttemptStatus.loading ||
+            state.exam?.id != widget.testId);
+    final lessonDetailAsync = needsLesson
+        ? ref.watch(_lessonProvider)
+        : const AsyncValue<LessonDto?>.data(null);
 
-    if (!widget.isCustomTest) {
-      ref.listen<AsyncValue<LessonDto?>>(lessonDetailProvider(widget.testId), (
-        previous,
-        next,
-      ) {
+    if (needsLesson) {
+      ref.listen<AsyncValue<LessonDto?>>(_lessonProvider, (previous, next) {
         next.whenData((lesson) {
           if (lesson != null) {
             _initializeExam();
@@ -304,7 +323,7 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
     if (state.status == ExamAttemptStatus.idle ||
         state.status == ExamAttemptStatus.loading) {
       final lesson = lessonDetailAsync.valueOrNull;
-      final attemptsUrl = widget.lesson?.attemptsUrl ?? lesson?.attemptsUrl;
+      final attemptsUrl = lesson?.attemptsUrl ?? widget.lesson?.attemptsUrl;
       if (lesson != null && (attemptsUrl == null || attemptsUrl.isEmpty)) {
         if (lesson.isScheduled) {
           final scheduledMsg = lesson.scheduledMessage;
@@ -354,7 +373,7 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
         error: (err, stack) {
           return AppErrorView(
             error: err,
-            onRetry: () => ref.invalidate(lessonDetailProvider(widget.testId)),
+            onRetry: () => ref.invalidate(_lessonProvider),
           );
         },
       );
@@ -814,16 +833,31 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
                     (state.exam?.disableAttemptResume ??
                         widget.lesson?.disableAttemptResume ??
                         false),
-                onCancel: () => setState(() => _showPauseConfirmation = false),
+                onCancel: () {
+                  if (!_isPausing) {
+                    setState(() => _showPauseConfirmation = false);
+                  }
+                },
                 onPause: () async {
-                  if (_isSavingFileAnswer) return;
+                  if (_isSavingFileAnswer || _isPausing) return;
+                  _isPausing = true;
+                  try {
+                    await ref.read(examAttemptProvider.notifier).pauseExam();
+                  } catch (_) {
+                    if (mounted) {
+                      AppToast.show(context, message: l10n.errorGenericMessage);
+                    }
+                    return;
+                  } finally {
+                    _isPausing = false;
+                  }
+                  if (!mounted) return;
                   setState(() => _showPauseConfirmation = false);
-                  await ref.read(examAttemptProvider.notifier).pauseExam();
                   ref.read(examAttemptProvider.notifier).reset();
                   widget.onClose();
                 },
                 onEnd: () async {
-                  if (_isSavingFileAnswer) return;
+                  if (_isSavingFileAnswer || _isPausing) return;
                   setState(() => _showPauseConfirmation = false);
 
                   // Answers are already queued in the repository; endExam flushes them.

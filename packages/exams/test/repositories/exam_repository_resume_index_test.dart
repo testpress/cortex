@@ -6,8 +6,18 @@ import 'package:flutter_test/flutter_test.dart';
 class _FakeDataSource extends Fake implements DataSource {
   final List<AttemptDto> attempts;
   final List<QuestionDto> questions;
+  final AttemptDto? heartbeatAttempt;
+  final AttemptDto? resumedAttempt;
+  final AttemptDto? createdAttempt;
+  final List<String> timingCalls = [];
 
-  _FakeDataSource({required this.attempts, required this.questions});
+  _FakeDataSource({
+    required this.attempts,
+    required this.questions,
+    this.heartbeatAttempt,
+    this.resumedAttempt,
+    this.createdAttempt,
+  });
 
   @override
   Future<List<AttemptDto>> getAttempts(String attemptsUrl) async => attempts;
@@ -16,7 +26,22 @@ class _FakeDataSource extends Fake implements DataSource {
   Future<List<QuestionDto>> getQuestions(String attemptId) async => questions;
 
   @override
-  Future<AttemptDto> sendHeartbeat(String attemptId) async => attempts.first;
+  Future<AttemptDto> createContentAttempt(
+    String contentAttemptsUrl, {
+    Map<String, dynamic>? data,
+  }) async => createdAttempt ?? attempts.first;
+
+  @override
+  Future<AttemptDto> sendHeartbeat(String attemptId) async {
+    timingCalls.add('heartbeat:$attemptId');
+    return heartbeatAttempt ?? attempts.first;
+  }
+
+  @override
+  Future<AttemptDto> startAttempt(String attemptId) async {
+    timingCalls.add('start:$attemptId');
+    return resumedAttempt ?? attempts.first;
+  }
 }
 
 class _FakeSentryService extends Fake implements SentryService {
@@ -43,6 +68,111 @@ void main() {
   tearDown(() async {
     await db.close();
   });
+
+  for (final continuousTimer in [true, false, null]) {
+    test('pauses and resumes with continuous timer $continuousTimer', () async {
+      ExamDto exam({required int pausedAttemptsCount}) => ExamDto(
+        id: 'course-exam',
+        title: 'Course exam',
+        duration: '2:00:00',
+        questionCount: 0,
+        attemptsUrl: '/attempts/',
+        pausedAttemptsCount: pausedAttemptsCount,
+        enforceContinuousTimer: continuousTimer,
+      );
+      const attempt = AttemptDto(
+        id: 123,
+        contentAttemptId: 456,
+        state: 'Running',
+        remainingTime: '1:52:00',
+      );
+      final source = _FakeDataSource(
+        attempts: [],
+        questions: [],
+        createdAttempt: attempt,
+        heartbeatAttempt: attempt.copyWith(remainingTime: '1:40:00'),
+        resumedAttempt: const AttemptDto(
+          id: 123,
+          state: 'Running',
+          remainingTime: '1:52:00',
+        ),
+      );
+      final repo = OnlineExamRepository(
+        dataSource: source,
+        dbFuture: Future.value(db),
+        sentryService: fakeSentry,
+      );
+      addTearDown(repo.dispose);
+
+      await repo.startCourseLinkedExam(
+        exam(pausedAttemptsCount: 0),
+        '/attempts/',
+      );
+      await repo.pauseExam();
+      repo.reset();
+      source.attempts.add(attempt);
+      await repo.startCourseLinkedExam(
+        exam(pausedAttemptsCount: continuousTimer == false ? 0 : 1),
+        '/attempts/',
+      );
+
+      expect(repo.state.status, ExamAttemptStatus.inProgress);
+      expect(repo.state.attempt?.contentAttemptId, 456);
+      if (continuousTimer == false) {
+        expect(source.timingCalls, ['heartbeat:123', 'start:123']);
+        expect(
+          repo.state.remainingSeconds,
+          const Duration(minutes: 112).inSeconds,
+        );
+      } else {
+        expect(source.timingCalls, ['heartbeat:123']);
+        expect(
+          repo.state.remainingSeconds,
+          const Duration(minutes: 100).inSeconds,
+        );
+      }
+    });
+  }
+
+  test(
+    'resumes with attempt time when the active section has no timer',
+    () async {
+      const exam = ExamDto(
+        id: 'exam-1',
+        title: 'Sectioned Exam',
+        duration: '2:00:00',
+        questionCount: 0,
+        attemptsUrl: '/attempts/',
+        pausedAttemptsCount: 1,
+      );
+      const attempt = AttemptDto(
+        id: 1,
+        state: 'Running',
+        remainingTime: '1:57:25',
+        sections: [
+          SectionDto(id: '0', name: 'General', state: 'Running', order: 0),
+        ],
+      );
+      final repo = OnlineExamRepository(
+        dataSource: _FakeDataSource(
+          attempts: [attempt],
+          questions: [],
+          heartbeatAttempt: attempt.copyWith(remainingTime: '1:57:12'),
+        ),
+        dbFuture: Future.value(db),
+        sentryService: fakeSentry,
+      );
+      addTearDown(repo.dispose);
+
+      await repo.startCourseLinkedExam(exam, exam.attemptsUrl);
+
+      expect(repo.state.status, ExamAttemptStatus.inProgress);
+      expect(
+        repo.state.remainingSeconds,
+        const Duration(hours: 1, minutes: 57, seconds: 12).inSeconds,
+      );
+    },
+  );
 
   test(
     'resumes at the sorted index of lastViewedQuestionId when API questions are interleaved across sections',
