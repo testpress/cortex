@@ -162,4 +162,9 @@ class AppSemantics {
       child: child,
     );
   }
+
+  /// Marks content as an accessibility live region for dynamic status updates.
+  static Widget liveRegion({String? label, required Widget child}) {
+    return Semantics(label: label, liveRegion: true, child: child);
+  }
 }

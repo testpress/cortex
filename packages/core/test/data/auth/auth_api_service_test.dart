@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:core/data/auth/auth_api_service.dart';
+import 'package:core/data/auth/types/auth_exception.dart';
 import 'package:core/data/auth/types/otp_delivery_channel.dart';
 import 'package:core/data/auth/types/registration_field.dart';
 import 'package:core/data/exceptions/api_exception.dart';
@@ -146,6 +147,24 @@ void main() {
       expect(payload.files.single.key, 'custom_field_files[51]');
       expect(payload.files.single.value.filename, 'photo.png');
     });
+
+    test(
+      'fetchRegistrationForm throws AuthException on malformed body',
+      () async {
+        responsePayload = {'fields': 'not-a-list'};
+
+        await expectLater(
+          () => service.fetchRegistrationForm(),
+          throwsA(
+            isA<AuthException>().having(
+              (e) => e.type,
+              'type',
+              ApiErrorType.malformedResponse,
+            ),
+          ),
+        );
+      },
+    );
   });
 
   group('OTP generation delivery channel', () {

@@ -394,9 +394,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
 
   Widget _buildLoadingForm() {
     final colors = Design.of(context).colors;
-    return Semantics(
+    return AppSemantics.liveRegion(
       label: L10n.of(context).labelLoading,
-      liveRegion: true,
       child: ExcludeSemantics(
         child: ExcludeFocus(
           child: Skeletonizer(
@@ -430,8 +429,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             Padding(
               key: _noticeKey,
               padding: EdgeInsets.only(bottom: design.spacing.md),
-              child: Semantics(
-                liveRegion: true,
+              child: AppSemantics.liveRegion(
                 child: Container(
                   padding: EdgeInsets.all(design.spacing.sm),
                   decoration: BoxDecoration(

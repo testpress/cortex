@@ -101,8 +101,9 @@ class AuthRepository {
     if (!signInAfterRegistration) return;
     try {
       await loginWithPassword(username: username, password: password);
-    } catch (_) {
-      throw const RegistrationSignInException();
+    } catch (error, stackTrace) {
+      debugPrint('Post-registration sign-in failed: $error\n$stackTrace');
+      throw RegistrationSignInException(error);
     }
   }
 

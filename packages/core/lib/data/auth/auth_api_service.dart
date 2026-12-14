@@ -63,8 +63,12 @@ class AuthApiService {
         throw const FormatException('Incomplete registration form');
       }
       return fields;
-    } on DioException catch (error) {
+    } on DioException catch (error, stackTrace) {
+      _sentryService.captureException(error, stackTrace: stackTrace);
       throw ApiException.fromDioException(error);
+    } catch (error, stackTrace) {
+      _sentryService.captureException(error, stackTrace: stackTrace);
+      throw AuthException.malformedResponse();
     }
   }
 
@@ -105,7 +109,8 @@ class AuthApiService {
                   ),
               }),
       );
-    } on DioException catch (error) {
+    } on DioException catch (error, stackTrace) {
+      _sentryService.captureException(error, stackTrace: stackTrace);
       throw ApiException.fromDioException(error);
     }
   }
@@ -119,7 +124,8 @@ class AuthApiService {
         ApiEndpoints.verifyRegistration,
         data: {'username': username, 'code': code},
       );
-    } on DioException catch (error) {
+    } on DioException catch (error, stackTrace) {
+      _sentryService.captureException(error, stackTrace: stackTrace);
       throw ApiException.fromDioException(error);
     }
   }

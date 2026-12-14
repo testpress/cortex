@@ -96,5 +96,7 @@ class GoogleSignInTokenFailedException extends AuthException {
 
 /// The registration succeeded but automatic sign-in did not.
 class RegistrationSignInException implements Exception {
-  const RegistrationSignInException();
+  const RegistrationSignInException([this.cause]);
+
+  final Object? cause;
 }
