@@ -35,12 +35,15 @@ void main() {
     expect(attempt.remainingTime, '1:52:00');
   });
 
-  test('mock resume returns the same attempt and timer checkpoint', () async {
-    const source = MockDataSource();
-    final checkpoint = await source.sendHeartbeat('123');
-    final resumed = await source.startAttempt('123');
+  for (final entry in {'123': 123, 'mock-attempt': 999}.entries) {
+    test('mock resume uses the timer checkpoint for ${entry.key}', () async {
+      const source = MockDataSource();
+      final checkpoint = await source.sendHeartbeat(entry.key);
+      final resumed = await source.startAttempt(entry.key);
 
-    expect(resumed.activeId, 123);
-    expect(resumed.remainingTime, checkpoint.remainingTime);
-  });
+      expect(resumed.activeId, entry.value);
+      expect(checkpoint.activeId, resumed.activeId);
+      expect(resumed.remainingTime, checkpoint.remainingTime);
+    });
+  }
 }

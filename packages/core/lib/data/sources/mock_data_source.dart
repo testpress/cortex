@@ -1664,7 +1664,7 @@ class MockDataSource implements DataSource {
   @override
   Future<AttemptDto> startAttempt(String attemptId) async {
     return AttemptDto(
-      id: int.parse(attemptId),
+      id: int.tryParse(attemptId) ?? 999,
       state: 'Running',
       remainingTime: _mockExamCheckpoint,
     );
@@ -1743,7 +1743,7 @@ class MockDataSource implements DataSource {
   Future<AttemptDto> sendHeartbeat(String attemptId) async {
     await Future.delayed(const Duration(milliseconds: 200));
     return AttemptDto(
-      id: int.parse(attemptId),
+      id: int.tryParse(attemptId) ?? 999,
       state: 'Running',
       remainingTime: _mockExamCheckpoint,
     );

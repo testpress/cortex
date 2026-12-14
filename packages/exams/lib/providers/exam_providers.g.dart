@@ -6,7 +6,7 @@ part of 'exam_providers.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$onlineExamLessonHash() => r'71d383fc1b994ac6c2ffd5c5a5d97cdfb8aaf975';
+String _$onlineExamLessonHash() => r'8b4efd5f5ea23fef06431bfb808dc6dcae788025';
 
 /// Copied from Dart SDK
 class _SystemHash {
@@ -29,16 +29,24 @@ class _SystemHash {
   }
 }
 
-/// See also [onlineExamLesson].
+/// Waits for current settings so a stale timer mode cannot change a resume.
+///
+/// Copied from [onlineExamLesson].
 @ProviderFor(onlineExamLesson)
 const onlineExamLessonProvider = OnlineExamLessonFamily();
 
-/// See also [onlineExamLesson].
+/// Waits for current settings so a stale timer mode cannot change a resume.
+///
+/// Copied from [onlineExamLesson].
 class OnlineExamLessonFamily extends Family<AsyncValue<LessonDto?>> {
-  /// See also [onlineExamLesson].
+  /// Waits for current settings so a stale timer mode cannot change a resume.
+  ///
+  /// Copied from [onlineExamLesson].
   const OnlineExamLessonFamily();
 
-  /// See also [onlineExamLesson].
+  /// Waits for current settings so a stale timer mode cannot change a resume.
+  ///
+  /// Copied from [onlineExamLesson].
   OnlineExamLessonProvider call(String lessonId) {
     return OnlineExamLessonProvider(lessonId);
   }
@@ -65,9 +73,13 @@ class OnlineExamLessonFamily extends Family<AsyncValue<LessonDto?>> {
   String? get name => r'onlineExamLessonProvider';
 }
 
-/// See also [onlineExamLesson].
+/// Waits for current settings so a stale timer mode cannot change a resume.
+///
+/// Copied from [onlineExamLesson].
 class OnlineExamLessonProvider extends AutoDisposeFutureProvider<LessonDto?> {
-  /// See also [onlineExamLesson].
+  /// Waits for current settings so a stale timer mode cannot change a resume.
+  ///
+  /// Copied from [onlineExamLesson].
   OnlineExamLessonProvider(String lessonId)
     : this._internal(
         (ref) => onlineExamLesson(ref as OnlineExamLessonRef, lessonId),

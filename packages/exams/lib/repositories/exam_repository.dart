@@ -342,6 +342,7 @@ class OnlineExamRepository implements ExamRepository {
   }) async {
     _emit(ExamAttemptState(status: ExamAttemptStatus.loading, exam: exam));
     try {
+      // The attempts POST can reuse a running attempt even if the count is stale.
       if (exam.pausedAttemptsCount > 0 ||
           (exam.pausesTimer && !isQuizMode && !isCustomTest && !isPartial)) {
         final attempts = await _dataSource.getAttempts(contentAttemptsUrl);
