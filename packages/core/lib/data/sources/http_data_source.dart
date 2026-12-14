@@ -1048,8 +1048,9 @@ class HttpDataSource implements DataSource {
 
   @override
   Future<AttemptDto> startAttempt(String attemptId) async {
+    // The v2.3 StartAttemptView updates an existing attempt. New attempts use POST.
     return performNetworkRequest(
-      _dio.post(ApiEndpoints.startAttempt(attemptId)),
+      _dio.patch(ApiEndpoints.startAttempt(attemptId)),
       fromJson: AttemptDto.fromJson,
     );
   }

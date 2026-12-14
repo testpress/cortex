@@ -33,6 +33,10 @@ class FakeDataSource extends Fake implements DataSource {
   Future<AttemptDto> sendHeartbeat(String attemptId) async => attempts.first;
 
   @override
+  Future<AttemptDto> startAttempt(String attemptId) async => attempts
+      .singleWhere((attempt) => attempt.activeId.toString() == attemptId);
+
+  @override
   Future<SectionDto> endSection(String attemptId, String sectionOrder) async =>
       endedSectionResult ??
       const SectionDto(

@@ -21,6 +21,9 @@ class _FakeDataSource extends Fake implements DataSource {
   });
 
   @override
+  Future<List<AttemptDto>> getAttempts(String attemptsUrl) async => const [];
+
+  @override
   Future<AttemptDto> createAttempt(
     String attemptsUrl, {
     Map<String, dynamic>? data,

@@ -38,6 +38,8 @@ final List<BookmarkDto> _mockBookmarks = [
 class MockDataSource implements DataSource {
   const MockDataSource();
 
+  static const _mockExamCheckpoint = '0:29:30';
+
   // ─────────────────────────────────────────────────────────────────────────
   // Courses
   // ─────────────────────────────────────────────────────────────────────────
@@ -1661,7 +1663,11 @@ class MockDataSource implements DataSource {
 
   @override
   Future<AttemptDto> startAttempt(String attemptId) async {
-    return createAttempt('dummy-url');
+    return AttemptDto(
+      id: int.tryParse(attemptId) ?? 999,
+      state: 'Running',
+      remainingTime: _mockExamCheckpoint,
+    );
   }
 
   @override
@@ -1736,7 +1742,11 @@ class MockDataSource implements DataSource {
   @override
   Future<AttemptDto> sendHeartbeat(String attemptId) async {
     await Future.delayed(const Duration(milliseconds: 200));
-    return const AttemptDto(id: 999, remainingTime: '00:59:30');
+    return AttemptDto(
+      id: int.tryParse(attemptId) ?? 999,
+      state: 'Running',
+      remainingTime: _mockExamCheckpoint,
+    );
   }
 
   @override

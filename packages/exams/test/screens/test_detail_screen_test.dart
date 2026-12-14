@@ -20,6 +20,7 @@ class FakeExamRepository implements ExamRepository {
   AnswerDto? lastSubmittedAnswer;
   String? reloadedAnswerId;
   Future<void>? pendingSave;
+  final startedCourseExams = <ExamDto>[];
 
   FakeExamRepository(this.state, {Stream<ExamAttemptState>? updates})
     : stateStream = updates ?? Stream.value(state);
@@ -48,7 +49,9 @@ class FakeExamRepository implements ExamRepository {
     bool isQuizMode = false,
     bool isPartial = false,
     bool isCustomTest = false,
-  }) async {}
+  }) async {
+    startedCourseExams.add(exam);
+  }
 
   @override
   Future<void> startCustomExam(
@@ -186,12 +189,16 @@ void main() {
   Widget createWidgetUnderTest(
     ExamAttemptState attemptState, {
     FakeExamRepository? repository,
+    LessonDto? cachedLesson,
+    Future<LessonDto?>? freshLesson,
   }) {
     return ProviderScope(
       overrides: [
         examRepositoryProvider.overrideWithValue(
           repository ?? FakeExamRepository(attemptState),
         ),
+        if (freshLesson != null)
+          onlineExamLessonProvider(testId).overrideWith((ref) => freshLesson),
       ],
       child: WidgetsApp(
         color: const Color(0xFF000000),
@@ -201,12 +208,52 @@ void main() {
           textDirection: TextDirection.ltr,
           child: DesignProvider(
             config: DesignConfig.light(),
-            child: TestDetailScreen(testId: testId, onClose: () {}),
+            child: TestDetailScreen(
+              testId: testId,
+              lesson: cachedLesson,
+              onClose: () {},
+            ),
           ),
         ),
       ),
     );
   }
+
+  testWidgets('waits for fresh timer settings before opening an online exam', (
+    tester,
+  ) async {
+    const state = ExamAttemptState();
+    final repository = FakeExamRepository(state);
+    final freshLesson = Completer<LessonDto?>();
+
+    LessonDto lesson(bool continuousTimer) => LessonDto.fromJson({
+      'id': testId,
+      'attempts_url': '/attempts/',
+      'exam': {
+        'id': 1,
+        'title': 'Timer settings exam',
+        'enforce_continuous_timer': continuousTimer,
+      },
+    });
+
+    await tester.pumpWidget(
+      createWidgetUnderTest(
+        state,
+        repository: repository,
+        cachedLesson: lesson(true),
+        freshLesson: freshLesson.future,
+      ),
+    );
+    expect(repository.startedCourseExams, isEmpty);
+
+    freshLesson.complete(lesson(false));
+    await tester.pump();
+
+    expect(
+      repository.startedCourseExams.single.enforceContinuousTimer,
+      isFalse,
+    );
+  });
 
   testWidgets('file questions allow an attachment when the answer is empty', (
     tester,
