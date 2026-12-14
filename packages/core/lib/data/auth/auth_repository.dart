@@ -6,6 +6,7 @@ import 'auth_local_data_source.dart';
 import 'types/otp_delivery_channel.dart';
 import 'types/registration_field.dart';
 import '../exceptions/api_exception.dart';
+import '../services/sentry_service.dart';
 import '../sources/data_source.dart';
 import 'types/auth_exception.dart';
 
@@ -14,16 +15,19 @@ class AuthRepository {
   final AuthLocalDataSource _localDataSource;
   final DataSource _dataSource;
   final GoogleSignIn _googleSignIn;
+  final SentryService _sentryService;
 
   AuthRepository({
     required AuthApiService apiService,
     required AuthLocalDataSource localDataSource,
     required DataSource dataSource,
     GoogleSignIn? googleSignIn,
+    SentryService? sentryService,
   }) : _apiService = apiService,
        _localDataSource = localDataSource,
        _dataSource = dataSource,
-       _googleSignIn = googleSignIn ?? GoogleSignIn();
+       _googleSignIn = googleSignIn ?? GoogleSignIn(),
+       _sentryService = sentryService ?? SentryService();
 
   Future<bool> isUserLoggedIn() async {
     return _localDataSource.isUserLoggedIn();
@@ -102,7 +106,7 @@ class AuthRepository {
     try {
       await loginWithPassword(username: username, password: password);
     } catch (error, stackTrace) {
-      debugPrint('Post-registration sign-in failed: $error\n$stackTrace');
+      _sentryService.captureException(error, stackTrace: stackTrace);
       throw RegistrationSignInException(error);
     }
   }

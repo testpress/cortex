@@ -165,6 +165,28 @@ void main() {
         );
       },
     );
+
+    test('register preserves 400 field error data on ApiException', () async {
+      statusCode = 400;
+      responsePayload = {
+        'username': ['Already taken'],
+      };
+
+      await expectLater(
+        () => service.register(
+          username: 'taken',
+          email: 'a@example.com',
+          password: 'pass',
+        ),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.type, 'type', ApiErrorType.badRequest)
+              .having((e) => e.data, 'data', {
+                'username': ['Already taken'],
+              }),
+        ),
+      );
+    });
   });
 
   group('OTP generation delivery channel', () {

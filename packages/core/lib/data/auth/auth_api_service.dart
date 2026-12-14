@@ -64,9 +64,12 @@ class AuthApiService {
       }
       return fields;
     } on DioException catch (error, stackTrace) {
-      _sentryService.captureException(error, stackTrace: stackTrace);
+      _captureIfServerOrNetworkError(error, stackTrace);
       throw ApiException.fromDioException(error);
-    } catch (error, stackTrace) {
+    } on FormatException catch (error, stackTrace) {
+      _sentryService.captureException(error, stackTrace: stackTrace);
+      throw AuthException.malformedResponse();
+    } on TypeError catch (error, stackTrace) {
       _sentryService.captureException(error, stackTrace: stackTrace);
       throw AuthException.malformedResponse();
     }
@@ -110,7 +113,8 @@ class AuthApiService {
               }),
       );
     } on DioException catch (error, stackTrace) {
-      _sentryService.captureException(error, stackTrace: stackTrace);
+      _captureIfServerOrNetworkError(error, stackTrace);
+      // Keep ApiException so 400 response data reaches _applyServerErrors.
       throw ApiException.fromDioException(error);
     }
   }
@@ -125,8 +129,19 @@ class AuthApiService {
         data: {'username': username, 'code': code},
       );
     } on DioException catch (error, stackTrace) {
-      _sentryService.captureException(error, stackTrace: stackTrace);
+      _captureIfServerOrNetworkError(error, stackTrace);
+      // Keep ApiException so 4xx error details reach the caller.
       throw ApiException.fromDioException(error);
+    }
+  }
+
+  void _captureIfServerOrNetworkError(
+    DioException error,
+    StackTrace stackTrace,
+  ) {
+    final status = error.response?.statusCode;
+    if (status == null || status >= 500) {
+      _sentryService.captureException(error, stackTrace: stackTrace);
     }
   }
 

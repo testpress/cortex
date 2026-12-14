@@ -49,6 +49,7 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
     localDataSource: ref.watch(authLocalDataSourceProvider),
     dataSource: ref.watch(dataSourceProvider),
     googleSignIn: ref.watch(googleSignInProvider),
+    sentryService: ref.watch(sentryServiceProvider),
   );
 });
 
