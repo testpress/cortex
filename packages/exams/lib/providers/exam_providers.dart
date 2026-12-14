@@ -9,11 +9,13 @@ import 'package:core/network/file_downloader.dart';
 
 part 'exam_providers.g.dart';
 
-final onlineExamLessonProvider = FutureProvider.autoDispose
-    .family<LessonDto?, String>((ref, lessonId) async {
-      final repository = await ref.watch(courseRepositoryProvider.future);
-      return repository.refreshLesson(lessonId);
-    });
+@riverpod
+Future<LessonDto?> onlineExamLesson(Ref ref, String lessonId) async {
+  final repository = await ref.watch(courseRepositoryProvider.future);
+  return repository
+      .refreshLesson(lessonId)
+      .timeout(const Duration(seconds: 10));
+}
 
 /// Repository provider for exam-specific operations.
 /// Repository provider for exam-specific operations.

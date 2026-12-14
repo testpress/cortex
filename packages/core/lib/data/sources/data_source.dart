@@ -223,7 +223,7 @@ abstract class DataSource {
     Map<String, dynamic>? data,
   });
 
-  /// Resume or start an attempt via its start URL.
+  /// Resume an existing attempt through its v2.3 start endpoint.
   Future<AttemptDto> startAttempt(String attemptId);
 
   /// Fetch all questions for an attempt using v3 unified endpoint.

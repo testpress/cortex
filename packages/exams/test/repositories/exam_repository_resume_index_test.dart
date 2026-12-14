@@ -71,15 +71,14 @@ void main() {
 
   for (final continuousTimer in [true, false, null]) {
     test('pauses and resumes with continuous timer $continuousTimer', () async {
-      ExamDto exam({required int pausedAttemptsCount}) => ExamDto(
-        id: 'course-exam',
-        title: 'Course exam',
-        duration: '2:00:00',
-        questionCount: 0,
-        attemptsUrl: '/attempts/',
-        pausedAttemptsCount: pausedAttemptsCount,
-        enforceContinuousTimer: continuousTimer,
-      );
+      ExamDto exam({required int pausedAttemptsCount}) => ExamDto.fromJson({
+        'id': 'course-exam',
+        'title': 'Course exam',
+        'duration': '2:00:00',
+        'attempts_url': '/attempts/',
+        'paused_attempts_count': pausedAttemptsCount,
+        'enforce_continuous_timer': ?continuousTimer,
+      });
       const attempt = AttemptDto(
         id: 123,
         contentAttemptId: 456,
@@ -112,13 +111,13 @@ void main() {
       repo.reset();
       source.attempts.add(attempt);
       await repo.startCourseLinkedExam(
-        exam(pausedAttemptsCount: continuousTimer == false ? 0 : 1),
+        exam(pausedAttemptsCount: continuousTimer == true ? 1 : 0),
         '/attempts/',
       );
 
       expect(repo.state.status, ExamAttemptStatus.inProgress);
       expect(repo.state.attempt?.contentAttemptId, 456);
-      if (continuousTimer == false) {
+      if (continuousTimer != true) {
         expect(source.timingCalls, ['heartbeat:123', 'start:123']);
         expect(
           repo.state.remainingSeconds,
@@ -157,7 +156,7 @@ void main() {
         dataSource: _FakeDataSource(
           attempts: [attempt],
           questions: [],
-          heartbeatAttempt: attempt.copyWith(remainingTime: '1:57:12'),
+          resumedAttempt: attempt.copyWith(remainingTime: '1:57:12'),
         ),
         dbFuture: Future.value(db),
         sentryService: fakeSentry,

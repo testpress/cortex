@@ -229,7 +229,8 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
                 disableAttemptResume:
                     lesson.disableAttemptResume ||
                     (embeddedExam?.disableAttemptResume ?? false),
-                enforceContinuousTimer: embeddedExam?.enforceContinuousTimer,
+                enforceContinuousTimer:
+                    embeddedExam?.enforceContinuousTimer ?? false,
                 allowRetake:
                     lesson.allowRetake && (embeddedExam?.allowRetake ?? true),
                 maxRetakes: lesson.maxRetakes != -1
@@ -844,7 +845,7 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
                   try {
                     await ref.read(examAttemptProvider.notifier).pauseExam();
                   } catch (_) {
-                    if (mounted) {
+                    if (context.mounted) {
                       AppToast.show(context, message: l10n.errorGenericMessage);
                     }
                     return;

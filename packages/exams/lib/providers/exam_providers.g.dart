@@ -6,6 +6,147 @@ part of 'exam_providers.dart';
 // RiverpodGenerator
 // **************************************************************************
 
+String _$onlineExamLessonHash() => r'71d383fc1b994ac6c2ffd5c5a5d97cdfb8aaf975';
+
+/// Copied from Dart SDK
+class _SystemHash {
+  _SystemHash._();
+
+  static int combine(int hash, int value) {
+    // ignore: parameter_assignments
+    hash = 0x1fffffff & (hash + value);
+    // ignore: parameter_assignments
+    hash = 0x1fffffff & (hash + ((0x0007ffff & hash) << 10));
+    return hash ^ (hash >> 6);
+  }
+
+  static int finish(int hash) {
+    // ignore: parameter_assignments
+    hash = 0x1fffffff & (hash + ((0x03ffffff & hash) << 3));
+    // ignore: parameter_assignments
+    hash = hash ^ (hash >> 11);
+    return 0x1fffffff & (hash + ((0x00003fff & hash) << 15));
+  }
+}
+
+/// See also [onlineExamLesson].
+@ProviderFor(onlineExamLesson)
+const onlineExamLessonProvider = OnlineExamLessonFamily();
+
+/// See also [onlineExamLesson].
+class OnlineExamLessonFamily extends Family<AsyncValue<LessonDto?>> {
+  /// See also [onlineExamLesson].
+  const OnlineExamLessonFamily();
+
+  /// See also [onlineExamLesson].
+  OnlineExamLessonProvider call(String lessonId) {
+    return OnlineExamLessonProvider(lessonId);
+  }
+
+  @override
+  OnlineExamLessonProvider getProviderOverride(
+    covariant OnlineExamLessonProvider provider,
+  ) {
+    return call(provider.lessonId);
+  }
+
+  static const Iterable<ProviderOrFamily>? _dependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
+
+  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
+      _allTransitiveDependencies;
+
+  @override
+  String? get name => r'onlineExamLessonProvider';
+}
+
+/// See also [onlineExamLesson].
+class OnlineExamLessonProvider extends AutoDisposeFutureProvider<LessonDto?> {
+  /// See also [onlineExamLesson].
+  OnlineExamLessonProvider(String lessonId)
+    : this._internal(
+        (ref) => onlineExamLesson(ref as OnlineExamLessonRef, lessonId),
+        from: onlineExamLessonProvider,
+        name: r'onlineExamLessonProvider',
+        debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+            ? null
+            : _$onlineExamLessonHash,
+        dependencies: OnlineExamLessonFamily._dependencies,
+        allTransitiveDependencies:
+            OnlineExamLessonFamily._allTransitiveDependencies,
+        lessonId: lessonId,
+      );
+
+  OnlineExamLessonProvider._internal(
+    super._createNotifier, {
+    required super.name,
+    required super.dependencies,
+    required super.allTransitiveDependencies,
+    required super.debugGetCreateSourceHash,
+    required super.from,
+    required this.lessonId,
+  }) : super.internal();
+
+  final String lessonId;
+
+  @override
+  Override overrideWith(
+    FutureOr<LessonDto?> Function(OnlineExamLessonRef provider) create,
+  ) {
+    return ProviderOverride(
+      origin: this,
+      override: OnlineExamLessonProvider._internal(
+        (ref) => create(ref as OnlineExamLessonRef),
+        from: from,
+        name: null,
+        dependencies: null,
+        allTransitiveDependencies: null,
+        debugGetCreateSourceHash: null,
+        lessonId: lessonId,
+      ),
+    );
+  }
+
+  @override
+  AutoDisposeFutureProviderElement<LessonDto?> createElement() {
+    return _OnlineExamLessonProviderElement(this);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is OnlineExamLessonProvider && other.lessonId == lessonId;
+  }
+
+  @override
+  int get hashCode {
+    var hash = _SystemHash.combine(0, runtimeType.hashCode);
+    hash = _SystemHash.combine(hash, lessonId.hashCode);
+
+    return _SystemHash.finish(hash);
+  }
+}
+
+@Deprecated('Will be removed in 3.0. Use Ref instead')
+// ignore: unused_element
+mixin OnlineExamLessonRef on AutoDisposeFutureProviderRef<LessonDto?> {
+  /// The parameter `lessonId` of this provider.
+  String get lessonId;
+}
+
+class _OnlineExamLessonProviderElement
+    extends AutoDisposeFutureProviderElement<LessonDto?>
+    with OnlineExamLessonRef {
+  _OnlineExamLessonProviderElement(super.provider);
+
+  @override
+  String get lessonId => (origin as OnlineExamLessonProvider).lessonId;
+}
+
 String _$examRepositoryHash() => r'cdab22c65e3e9bc890d35caf1d4f19ff1bb8ee65';
 
 /// Repository provider for exam-specific operations.
@@ -28,27 +169,6 @@ final examRepositoryProvider = Provider<ExamRepository>.internal(
 typedef ExamRepositoryRef = ProviderRef<ExamRepository>;
 String _$offlineExamRepositoryFactoryHash() =>
     r'7b944c436c596a49ad8f95abc4b4faea83abe9d3';
-
-/// Copied from Dart SDK
-class _SystemHash {
-  _SystemHash._();
-
-  static int combine(int hash, int value) {
-    // ignore: parameter_assignments
-    hash = 0x1fffffff & (hash + value);
-    // ignore: parameter_assignments
-    hash = 0x1fffffff & (hash + ((0x0007ffff & hash) << 10));
-    return hash ^ (hash >> 6);
-  }
-
-  static int finish(int hash) {
-    // ignore: parameter_assignments
-    hash = 0x1fffffff & (hash + ((0x03ffffff & hash) << 3));
-    // ignore: parameter_assignments
-    hash = hash ^ (hash >> 11);
-    return 0x1fffffff & (hash + ((0x00003fff & hash) << 15));
-  }
-}
 
 /// See also [offlineExamRepositoryFactory].
 @ProviderFor(offlineExamRepositoryFactory)
