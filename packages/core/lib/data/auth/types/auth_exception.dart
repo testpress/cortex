@@ -93,3 +93,8 @@ class GoogleSignInTokenFailedException extends AuthException {
         type: ApiErrorType.unknown,
       );
 }
+
+/// The registration succeeded but automatic sign-in did not.
+class RegistrationSignInException implements Exception {
+  const RegistrationSignInException();
+}

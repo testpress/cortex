@@ -1,30 +1,151 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:core/data/auth/auth_api_service.dart';
 import 'package:core/data/auth/types/otp_delivery_channel.dart';
+import 'package:core/data/auth/types/registration_field.dart';
+import 'package:core/data/exceptions/api_exception.dart';
+import 'package:core/network/auth_interceptor.dart';
 import 'package:core/data/services/sentry_service.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   late AuthApiService service;
-  late Map<String, dynamic> requestPayload;
+  late Object? requestPayload;
+  late Map<String, dynamic> responsePayload;
+  late RequestOptions request;
+  late int statusCode;
 
   setUp(() {
     final dio = Dio(BaseOptions(baseUrl: 'https://example.test'));
+    responsePayload = {};
+    statusCode = 200;
+    dio.interceptors.add(AuthInterceptor(getToken: () async => 'stored-token'));
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
-          requestPayload = Map<String, dynamic>.from(options.data as Map);
-          handler.resolve(
-            Response<Map<String, dynamic>>(
-              requestOptions: options,
-              statusCode: 200,
-              data: <String, dynamic>{},
-            ),
+          request = options;
+          requestPayload = options.data;
+          final response = Response<Map<String, dynamic>>(
+            requestOptions: options,
+            statusCode: statusCode,
+            data: responsePayload,
           );
+          if (statusCode >= 400) {
+            handler.reject(
+              DioException.badResponse(
+                requestOptions: options,
+                statusCode: statusCode,
+                response: response,
+              ),
+            );
+          } else {
+            handler.resolve(response);
+          }
         },
       ),
     );
     service = AuthApiService(dio: dio, sentryService: SentryService());
+  });
+
+  group('Native registration', () {
+    test('fetches ordered mixed field types without an auth header', () async {
+      responsePayload = {
+        'fields': [
+          for (final (id, type, order) in [
+            ('677', 15, 3),
+            ('username', 'text', 0),
+            ('email', 'email', 1),
+            ('password', 'password', 2),
+          ])
+            {
+              'id': id,
+              'label': id,
+              'type': type,
+              'required': true,
+              'order': order,
+              'options': [],
+            },
+        ],
+      };
+      final fields = await service.fetchRegistrationForm();
+      expect(request.method, 'GET');
+      expect(request.path, '/api/v2.3/registration-form/');
+      expect(request.headers['Authorization'], isNull);
+      expect(fields.map((field) => field.id), [
+        'username',
+        'email',
+        'password',
+        '677',
+      ]);
+      expect(fields.last.type, RegistrationFieldType.decision);
+    });
+
+    test(
+      'preserves custom field errors and sends boolean consent as JSON',
+      () async {
+        statusCode = 400;
+        responsePayload = {
+          'custom_fields': {
+            '677': ['This field is required.'],
+          },
+        };
+        await expectLater(
+          service.register(
+            username: 'student',
+            email: 'student@example.test',
+            password: 'password123',
+            firstName: 'Student',
+            customFields: {'677': false},
+          ),
+          throwsA(
+            isA<ApiException>().having(
+              (error) => error.data,
+              'data',
+              responsePayload,
+            ),
+          ),
+        );
+        expect(request.path, '/api/v2.3/register/');
+        expect(requestPayload, {
+          'username': 'student',
+          'email': 'student@example.test',
+          'password': 'password123',
+          'first_name': 'Student',
+          'custom_fields': {'677': false},
+        });
+      },
+    );
+
+    test('verifies a signup code without an auth header', () async {
+      await service.verifyRegistration(username: 'student', code: '0123456');
+      expect(request.path, '/api/v2.3/verify/');
+      expect(request.headers['Authorization'], isNull);
+      expect(requestPayload, {'username': 'student', 'code': '0123456'});
+    });
+
+    test('sends uploads alongside JSON-encoded custom answers', () async {
+      await service.register(
+        username: 'student',
+        email: 'student@example.test',
+        password: 'password123',
+        customFields: {
+          '677': true,
+          '41': ['A', 'B'],
+        },
+        uploads: {
+          '51': (name: 'photo.png', bytes: Uint8List.fromList([1, 2, 3])),
+        },
+      );
+      final payload = requestPayload as FormData;
+      expect(jsonDecode(Map.fromEntries(payload.fields)['custom_fields']!), {
+        '677': true,
+        '41': ['A', 'B'],
+      });
+      expect(payload.files.single.key, 'custom_field_files[51]');
+      expect(payload.files.single.value.filename, 'photo.png');
+    });
   });
 
   group('OTP generation delivery channel', () {

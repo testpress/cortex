@@ -233,6 +233,35 @@ class AppLocalizationsAr extends AppLocalizations {
   String get loginEmailRequired => 'يرجى إدخال عنوان بريدك الإلكتروني.';
 
   @override
+  String get signupSelectOption => 'اختر خيارًا';
+
+  @override
+  String get signupNoOptions => 'لم يتم العثور على خيارات.';
+
+  @override
+  String get signupSearchOptions => 'ابحث في الخيارات';
+
+  @override
+  String get signupChooseFile => 'اختر ملفًا';
+
+  @override
+  String get signupFileSize => 'اختر ملفًا حجمه بين 1 بايت و10 ميغابايت.';
+
+  @override
+  String get signupAccountCreated =>
+      'تم إنشاء حسابك. أكمل أي تحقق تطلبه مؤسستك، ثم سجّل الدخول.';
+
+  @override
+  String get signupSmsInstructions => 'أدخل رمز التحقق المرسل إلى هاتفك.';
+
+  @override
+  String get signupSmsCode => 'رمز التحقق';
+
+  @override
+  String get signupPhoneVerified =>
+      'تم التحقق من رقم هاتفك. إذا كانت مؤسستك تتطلب الموافقة، فانتظرها قبل تسجيل الدخول.';
+
+  @override
   String get loginSignUpTitle => 'إنشاء حساب';
 
   @override

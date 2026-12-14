@@ -1,9 +1,13 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 import '../../network/api_endpoints.dart';
 import '../services/sentry_service.dart';
+import '../exceptions/api_exception.dart';
 import 'types/auth_exception.dart';
 import 'types/otp_delivery_channel.dart';
+import 'types/registration_field.dart';
 
 class AuthApiResult {
   final String authToken;
@@ -44,25 +48,80 @@ class AuthApiService {
     return _parseSession(response);
   }
 
+  Future<List<RegistrationField>> fetchRegistrationForm() async {
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        ApiEndpoints.registrationForm,
+      );
+      final fields = [
+        for (final field in response.data!['fields'] as List<dynamic>)
+          RegistrationField.fromJson(field as Map<String, dynamic>),
+      ]..sort((a, b) => a.order.compareTo(b.order));
+      final ids = fields.map((field) => field.id).toSet();
+      if (ids.length != fields.length ||
+          !ids.containsAll(['username', 'email', 'password'])) {
+        throw const FormatException('Incomplete registration form');
+      }
+      return fields;
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+  }
+
   Future<void> register({
     required String username,
     required String email,
     required String password,
     String? phone,
     String? countryCode,
+    String? firstName,
+    Map<String, Object> customFields = const {},
+    Map<String, RegistrationUpload> uploads = const {},
   }) async {
     final payload = <String, dynamic>{
       'username': username,
       'email': email,
       'password': password,
+      if (phone != null && phone.isNotEmpty) 'phone': phone,
+      if (countryCode != null && countryCode.isNotEmpty)
+        'country_code': countryCode,
+      if (firstName != null && firstName.isNotEmpty) 'first_name': firstName,
     };
-    if (phone != null && phone.isNotEmpty) {
-      payload['phone'] = phone;
+    try {
+      await _dio.post<void>(
+        ApiEndpoints.register,
+        data: uploads.isEmpty
+            ? {
+                ...payload,
+                if (customFields.isNotEmpty) 'custom_fields': customFields,
+              }
+            : FormData.fromMap({
+                ...payload,
+                'custom_fields': jsonEncode(customFields),
+                for (final entry in uploads.entries)
+                  'custom_field_files[${entry.key}]': MultipartFile.fromBytes(
+                    entry.value.bytes,
+                    filename: entry.value.name,
+                  ),
+              }),
+      );
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
     }
-    if (countryCode != null && countryCode.isNotEmpty) {
-      payload['country_code'] = countryCode;
+  }
+
+  Future<void> verifyRegistration({
+    required String username,
+    required String code,
+  }) async {
+    try {
+      await _dio.post<void>(
+        ApiEndpoints.verifyRegistration,
+        data: {'username': username, 'code': code},
+      );
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
     }
-    await _post(ApiEndpoints.register, payload);
   }
 
   Future<void> generateOtp({

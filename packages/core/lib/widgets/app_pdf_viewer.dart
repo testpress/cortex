@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:no_screenshot/overlay_mode.dart';
@@ -35,6 +37,13 @@ class AppPdfViewer extends ConsumerStatefulWidget {
     required File this.file,
     this.onProgressChanged,
   }) : url = null;
+
+  /// Clears protection restored by Android from an interrupted app session.
+  /// Call before mounting the app, when no protected PDF is visible.
+  static Future<void> resetProtectionOnStartup() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    await applyOverlayMode(OverlayMode.none);
+  }
 
   @visibleForTesting
   static bool isSameResource(AppPdfViewer oldW, AppPdfViewer newW) {

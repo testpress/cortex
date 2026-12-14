@@ -17,6 +17,7 @@ class AppFocusable extends StatefulWidget {
     this.focusNode,
     this.autofocus = false,
     this.borderRadius,
+    this.focusColor,
     this.padding = EdgeInsets.zero,
   });
 
@@ -25,6 +26,7 @@ class AppFocusable extends StatefulWidget {
   final FocusNode? focusNode;
   final bool autofocus;
   final BorderRadius? borderRadius;
+  final Color? focusColor;
   final EdgeInsets padding;
 
   @override
@@ -96,7 +98,7 @@ class _AppFocusableState extends State<AppFocusable> {
                       borderRadius: (widget.borderRadius ?? BorderRadius.zero)
                           .add(const BorderRadius.all(Radius.circular(2))),
                       border: Border.all(
-                        color: design.colors.focus,
+                        color: widget.focusColor ?? design.colors.focus,
                         width: 3.0,
                       ),
                     ),

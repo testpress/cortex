@@ -5,6 +5,7 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _i6;
 
+import 'package:core/data/auth/types/registration_field.dart' as _registration;
 import 'package:core/data/auth/auth_api_service.dart' as _i2;
 import 'package:core/data/data.dart' as _i4;
 import 'package:drift/drift.dart' as _i3;
@@ -387,12 +388,26 @@ class MockAuthApiService extends _i1.Mock implements _i2.AuthApiService {
           as _i6.Future<_i2.AuthApiResult>);
 
   @override
+  _i6.Future<List<_registration.RegistrationField>> fetchRegistrationForm() =>
+      (super.noSuchMethod(
+            Invocation.method(#fetchRegistrationForm, []),
+            returnValue:
+                _i6.Future<List<_registration.RegistrationField>>.value([]),
+            returnValueForMissingStub:
+                _i6.Future<List<_registration.RegistrationField>>.value([]),
+          )
+          as _i6.Future<List<_registration.RegistrationField>>);
+
+  @override
   _i6.Future<void> register({
     required String? username,
     required String? email,
     required String? password,
     String? phone,
     String? countryCode,
+    String? firstName,
+    Map<String, Object>? customFields = const {},
+    Map<String, _registration.RegistrationUpload>? uploads = const {},
   }) =>
       (super.noSuchMethod(
             Invocation.method(#register, [], {
@@ -401,6 +416,24 @@ class MockAuthApiService extends _i1.Mock implements _i2.AuthApiService {
               #password: password,
               #phone: phone,
               #countryCode: countryCode,
+              #firstName: firstName,
+              #customFields: customFields,
+              #uploads: uploads,
+            }),
+            returnValue: _i6.Future<void>.value(),
+            returnValueForMissingStub: _i6.Future<void>.value(),
+          )
+          as _i6.Future<void>);
+
+  @override
+  _i6.Future<void> verifyRegistration({
+    required String? username,
+    required String? code,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(#verifyRegistration, [], {
+              #username: username,
+              #code: code,
             }),
             returnValue: _i6.Future<void>.value(),
             returnValueForMissingStub: _i6.Future<void>.value(),

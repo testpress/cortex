@@ -522,6 +522,60 @@ abstract class AppLocalizations {
   /// **'Please enter your email address.'**
   String get loginEmailRequired;
 
+  /// No description provided for @signupSelectOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an option'**
+  String get signupSelectOption;
+
+  /// No description provided for @signupNoOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'No options found.'**
+  String get signupNoOptions;
+
+  /// No description provided for @signupSearchOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Search options'**
+  String get signupSearchOptions;
+
+  /// No description provided for @signupChooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose file'**
+  String get signupChooseFile;
+
+  /// No description provided for @signupFileSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file between 1 byte and 10 MB.'**
+  String get signupFileSize;
+
+  /// No description provided for @signupAccountCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account was created. Complete any verification required by your institute, then sign in.'**
+  String get signupAccountCreated;
+
+  /// No description provided for @signupSmsInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the verification code sent to your phone.'**
+  String get signupSmsInstructions;
+
+  /// No description provided for @signupSmsCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification code'**
+  String get signupSmsCode;
+
+  /// No description provided for @signupPhoneVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone number is verified. If your institute requires approval, wait for it before signing in.'**
+  String get signupPhoneVerified;
+
   /// No description provided for @loginSignUpTitle.
   ///
   /// In en, this message translates to:

@@ -29,6 +29,7 @@ class InstituteSettings {
   //Login settings
   final List<LoginMethod> allowedLoginMethods;
   final bool allowSignup;
+  final bool signupRequiresSmsVerification;
   final String loginIdLabel;
   final String loginPasswordLabel;
   final bool disableForgotPassword;
@@ -126,6 +127,7 @@ class InstituteSettings {
     required this.disableStudentReport,
     required this.qotdEnabled,
     this.forceStudentData = false,
+    this.signupRequiresSmsVerification = false,
     this.learnlensOrgID,
     this.enableAiChatbot = false,
     this.videoWatermarkType,
@@ -171,6 +173,7 @@ class InstituteSettings {
             : parsed;
       }(),
       allowSignup: json['allow_signup'] as bool? ?? false,
+      signupRequiresSmsVerification: json['verification_method'] == 'M',
       enableUserPhoto: json['enable_user_photo'] as bool? ?? false,
       allowProfileEdit: json['allow_profile_edit'] as bool? ?? false,
       forceStudentData: json['force_student_data'] as bool? ?? false,
@@ -251,6 +254,7 @@ class InstituteSettings {
         }
       }).toList(),
       'allow_signup': allowSignup,
+      if (signupRequiresSmsVerification) 'verification_method': 'M',
       'enable_user_photo': enableUserPhoto,
       'allow_profile_edit': allowProfileEdit,
       'login_label': loginIdLabel,

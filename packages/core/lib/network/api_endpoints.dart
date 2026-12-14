@@ -8,6 +8,8 @@ class ApiEndpoints {
   static const String login = '/api/v2.5/auth-token/';
   static const String socialAuth = '/api/v2.2/social-auth/';
   static const String register = '/api/v2.3/register/';
+  static const String registrationForm = '/api/v2.3/registration-form/';
+  static const String verifyRegistration = '/api/v2.3/verify/';
   static const String generateOtp = '/api/v2.5/auth/generate-otp/';
   static const String verifyOtp = '/api/v2.5/auth/otp-login/';
   static const String logout = '/api/v2.4/auth/logout/';

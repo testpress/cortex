@@ -22,6 +22,8 @@ class AuthInterceptor extends Interceptor {
     ApiEndpoints.login,
     ApiEndpoints.socialAuth,
     ApiEndpoints.register,
+    ApiEndpoints.registrationForm,
+    ApiEndpoints.verifyRegistration,
     ApiEndpoints.generateOtp,
     ApiEndpoints.verifyOtp,
     ApiEndpoints.resetPassword,

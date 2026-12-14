@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'auth_api_service.dart';
 import 'auth_local_data_source.dart';
 import 'types/otp_delivery_channel.dart';
+import 'types/registration_field.dart';
 import '../exceptions/api_exception.dart';
 import '../sources/data_source.dart';
 import 'types/auth_exception.dart';
@@ -78,6 +79,10 @@ class AuthRepository {
     required String password,
     String? phone,
     String? countryCode,
+    String? firstName,
+    Map<String, Object> customFields = const {},
+    Map<String, RegistrationUpload> uploads = const {},
+    bool signInAfterRegistration = true,
   }) async {
     await _apiService.register(
       username: username,
@@ -85,8 +90,16 @@ class AuthRepository {
       password: password,
       phone: phone,
       countryCode: countryCode,
+      firstName: firstName,
+      customFields: customFields,
+      uploads: uploads,
     );
-    await loginWithPassword(username: username, password: password);
+    if (!signInAfterRegistration) return;
+    try {
+      await loginWithPassword(username: username, password: password);
+    } catch (_) {
+      throw const RegistrationSignInException();
+    }
   }
 
   Future<void> generateOtp({

@@ -234,6 +234,37 @@ class AppLocalizationsMl extends AppLocalizations {
   String get loginEmailRequired => 'ദയവായി നിങ്ങളുടെ ഇമെയിൽ വിലാസം നൽകുക.';
 
   @override
+  String get signupSelectOption => 'ഒരു ഓപ്ഷൻ തിരഞ്ഞെടുക്കുക';
+
+  @override
+  String get signupNoOptions => 'ഓപ്ഷനുകൾ ഒന്നും കണ്ടെത്തിയില്ല.';
+
+  @override
+  String get signupSearchOptions => 'ഓപ്ഷനുകൾ തിരയുക';
+
+  @override
+  String get signupChooseFile => 'ഫയൽ തിരഞ്ഞെടുക്കുക';
+
+  @override
+  String get signupFileSize =>
+      '1 ബൈറ്റിനും 10 MB-ക്കും ഇടയിലുള്ള ഒരു ഫയൽ തിരഞ്ഞെടുക്കുക.';
+
+  @override
+  String get signupAccountCreated =>
+      'നിങ്ങളുടെ അക്കൗണ്ട് സൃഷ്ടിച്ചു. നിങ്ങളുടെ സ്ഥാപനം ആവശ്യപ്പെടുന്ന സ്ഥിരീകരണം പൂർത്തിയാക്കിയ ശേഷം സൈൻ ഇൻ ചെയ്യുക.';
+
+  @override
+  String get signupSmsInstructions =>
+      'നിങ്ങളുടെ ഫോണിലേക്ക് അയച്ച സ്ഥിരീകരണ കോഡ് നൽകുക.';
+
+  @override
+  String get signupSmsCode => 'സ്ഥിരീകരണ കോഡ്';
+
+  @override
+  String get signupPhoneVerified =>
+      'നിങ്ങളുടെ ഫോൺ നമ്പർ സ്ഥിരീകരിച്ചു. സ്ഥാപനത്തിന്റെ അംഗീകാരം ആവശ്യമെങ്കിൽ സൈൻ ഇൻ ചെയ്യുന്നതിന് മുമ്പ് കാത്തിരിക്കുക.';
+
+  @override
   String get loginSignUpTitle => 'സൈൻ അപ്പ് ചെയ്യുക';
 
   @override
