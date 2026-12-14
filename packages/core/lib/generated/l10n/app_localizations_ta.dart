@@ -240,6 +240,37 @@ class AppLocalizationsTa extends AppLocalizations {
   String get loginEmailRequired => 'உங்கள் மின்னஞ்சல் முகவரியை உள்ளிடவும்.';
 
   @override
+  String get signupSelectOption => 'ஒரு விருப்பத்தைத் தேர்ந்தெடுக்கவும்';
+
+  @override
+  String get signupNoOptions => 'விருப்பங்கள் எதுவும் கிடைக்கவில்லை.';
+
+  @override
+  String get signupSearchOptions => 'விருப்பங்களைத் தேடவும்';
+
+  @override
+  String get signupChooseFile => 'கோப்பைத் தேர்ந்தெடுக்கவும்';
+
+  @override
+  String get signupFileSize =>
+      '1 பைட் முதல் 10 MB வரையிலான கோப்பைத் தேர்ந்தெடுக்கவும்.';
+
+  @override
+  String get signupAccountCreated =>
+      'உங்கள் கணக்கு உருவாக்கப்பட்டது. உங்கள் நிறுவனம் கோரும் சரிபார்ப்பை முடித்து, பின்னர் உள்நுழையவும்.';
+
+  @override
+  String get signupSmsInstructions =>
+      'உங்கள் தொலைபேசிக்கு அனுப்பப்பட்ட சரிபார்ப்புக் குறியீட்டை உள்ளிடவும்.';
+
+  @override
+  String get signupSmsCode => 'சரிபார்ப்புக் குறியீடு';
+
+  @override
+  String get signupPhoneVerified =>
+      'உங்கள் தொலைபேசி எண் சரிபார்க்கப்பட்டது. உங்கள் நிறுவனத்தின் ஒப்புதல் தேவைப்பட்டால், உள்நுழைவதற்கு முன் காத்திருக்கவும்.';
+
+  @override
   String get loginSignUpTitle => 'பதிவு செய்க';
 
   @override

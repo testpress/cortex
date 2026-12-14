@@ -5,6 +5,7 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _i4;
 
+import 'package:core/data/auth/types/registration_field.dart' as _registration;
 import 'package:core/data/auth/auth_repository.dart' as _i6;
 import 'package:core/data/data.dart' as _i2;
 import 'package:core/data/repositories/user_repository.dart' as _i3;
@@ -182,6 +183,10 @@ class MockAuthRepository extends _i1.Mock implements _i6.AuthRepository {
     required String? password,
     String? phone,
     String? countryCode,
+    String? firstName,
+    Map<String, Object>? customFields = const {},
+    Map<String, _registration.RegistrationUpload>? uploads = const {},
+    bool? signInAfterRegistration = true,
   }) =>
       (super.noSuchMethod(
             Invocation.method(#register, [], {
@@ -190,6 +195,10 @@ class MockAuthRepository extends _i1.Mock implements _i6.AuthRepository {
               #password: password,
               #phone: phone,
               #countryCode: countryCode,
+              #firstName: firstName,
+              #customFields: customFields,
+              #uploads: uploads,
+              #signInAfterRegistration: signInAfterRegistration,
             }),
             returnValue: _i4.Future<void>.value(),
             returnValueForMissingStub: _i4.Future<void>.value(),

@@ -9,6 +9,7 @@ import 'auth_local_data_source.dart';
 import 'auth_repository.dart';
 import 'types/auth_exception.dart';
 import 'types/otp_delivery_channel.dart';
+import 'types/registration_field.dart';
 import '../../network/dio_provider.dart';
 import '../db/database_provider.dart';
 import '../sources/data_source_provider.dart';
@@ -25,6 +26,11 @@ final authApiServiceProvider = Provider((ref) {
     sentryService: ref.watch(sentryServiceProvider),
   );
 });
+
+final registrationFormProvider =
+    FutureProvider.autoDispose<List<RegistrationField>>((ref) {
+      return ref.watch(authRepositoryProvider).fetchRegistrationForm();
+    });
 
 final authLocalDataSourceProvider = Provider<AuthLocalDataSource>((ref) {
   return AuthLocalDataSource();
@@ -43,6 +49,7 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
     localDataSource: ref.watch(authLocalDataSourceProvider),
     dataSource: ref.watch(dataSourceProvider),
     googleSignIn: ref.watch(googleSignInProvider),
+    sentryService: ref.watch(sentryServiceProvider),
   );
 });
 
@@ -151,6 +158,10 @@ class Auth extends _$Auth {
     required String password,
     String? phone,
     String? countryCode,
+    String? firstName,
+    Map<String, Object> customFields = const {},
+    Map<String, RegistrationUpload> uploads = const {},
+    bool signInAfterRegistration = true,
   }) async {
     await _cleanupFuture;
     await _repository.register(
@@ -159,13 +170,23 @@ class Auth extends _$Auth {
       password: password,
       phone: phone,
       countryCode: countryCode,
+      firstName: firstName,
+      customFields: customFields,
+      uploads: uploads,
+      signInAfterRegistration: signInAfterRegistration,
     );
+    if (!signInAfterRegistration) return;
     ref.read(sessionExpiredProvider.notifier).state = null;
     ref.read(parallelLoginRequiredProvider.notifier).state = null;
     _resetEnforceStudentDataState();
 
     state = const AsyncData(true);
   }
+
+  Future<void> verifyRegistration({
+    required String username,
+    required String code,
+  }) => _repository.verifyRegistration(username: username, code: code);
 
   Future<void> generateOtp({
     required String phoneNumber,

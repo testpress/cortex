@@ -232,6 +232,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginEmailRequired => 'Please enter your email address.';
 
   @override
+  String get signupSelectOption => 'Select an option';
+
+  @override
+  String get signupNoOptions => 'No options found.';
+
+  @override
+  String get signupSearchOptions => 'Search options';
+
+  @override
+  String get signupChooseFile => 'Choose file';
+
+  @override
+  String get signupFileSize => 'Choose a file between 1 byte and 10 MB.';
+
+  @override
+  String get signupAccountCreated =>
+      'Your account was created. Complete any verification required by your institute, then sign in.';
+
+  @override
+  String get signupSmsInstructions =>
+      'Enter the verification code sent to your phone.';
+
+  @override
+  String get signupSmsCode => 'Verification code';
+
+  @override
+  String get signupPhoneVerified =>
+      'Your phone number is verified. If your institute requires approval, wait for it before signing in.';
+
+  @override
   String get loginSignUpTitle => 'Sign up';
 
   @override
