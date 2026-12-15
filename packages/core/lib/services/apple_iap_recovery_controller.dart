@@ -305,7 +305,9 @@ class AppleIapRecoveryController extends StateNotifier<AppleIapRecoveryState> {
       return AppleIapRecoveryMessageCode.expired;
     }
     if (result.rejectedCount > 0) {
-      return AppleIapRecoveryMessageCode.wrongAccount;
+      return result.hasConflict
+          ? AppleIapRecoveryMessageCode.wrongAccount
+          : AppleIapRecoveryMessageCode.verifyFailed;
     }
     return AppleIapRecoveryMessageCode.empty;
   }

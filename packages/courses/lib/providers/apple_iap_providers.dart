@@ -537,11 +537,9 @@ bool isProductAppleIapActive({
   required bool isIos,
   required ProductDto product,
   bool instituteAppleIapEnabled = false,
-  bool? appleIapEnabledOverride,
 }) {
   if (!isIos) return false;
-  return appleIapEnabledOverride ??
-      (product.appleIapEnabled || instituteAppleIapEnabled);
+  return product.appleIapEnabled || instituteAppleIapEnabled;
 }
 
 /// Resolves localized Apple IAP status/error messages for [AppleIapPurchaseState].

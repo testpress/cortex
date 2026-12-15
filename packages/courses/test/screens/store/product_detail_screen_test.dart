@@ -1391,9 +1391,11 @@ void main() {
           ProductDetailScreen(
             product: product,
             isIosOverride: true,
-            appleIapEnabledOverride: true,
           ),
           overrides: [
+            instituteSettingsProvider.overrideWith(
+              (ref) => InstituteSettings.fromJson({'apple_iap_enabled': true}),
+            ),
             appleIapServiceProvider
                 .overrideWithValue(AppleIapService(client: iapClient)),
             storeRepositoryProvider.overrideWithValue(fakeRepo),
@@ -1438,9 +1440,11 @@ void main() {
           ProductDetailScreen(
             product: product,
             isIosOverride: true,
-            appleIapEnabledOverride: true,
           ),
           overrides: [
+            instituteSettingsProvider.overrideWith(
+              (ref) => InstituteSettings.fromJson({'apple_iap_enabled': true}),
+            ),
             appleIapServiceProvider
                 .overrideWithValue(AppleIapService(client: iapClient)),
             storeRepositoryProvider.overrideWithValue(fakeRepo),
@@ -1555,9 +1559,11 @@ void main() {
           ProductDetailScreen(
             product: product,
             isIosOverride: true,
-            appleIapEnabledOverride: true,
           ),
           overrides: [
+            instituteSettingsProvider.overrideWith(
+              (ref) => InstituteSettings.fromJson({'apple_iap_enabled': true}),
+            ),
             appleIapServiceProvider
                 .overrideWithValue(AppleIapService(client: iapClient)),
             storeRepositoryProvider.overrideWithValue(fakeRepo),
@@ -1581,9 +1587,11 @@ void main() {
           ProductDetailScreen(
             product: product,
             isIosOverride: false,
-            appleIapEnabledOverride: false,
           ),
           overrides: [
+            instituteSettingsProvider.overrideWith(
+              (ref) => InstituteSettings.fromJson({'apple_iap_enabled': false}),
+            ),
             appleIapServiceProvider
                 .overrideWithValue(AppleIapService(client: iapClient)),
             storeRepositoryProvider.overrideWithValue(fakeRepo),
@@ -1641,9 +1649,11 @@ void main() {
           ProductDetailScreen(
             product: product,
             isIosOverride: true,
-            appleIapEnabledOverride: true,
           ),
           overrides: [
+            instituteSettingsProvider.overrideWith(
+              (ref) => InstituteSettings.fromJson({'apple_iap_enabled': true}),
+            ),
             storeRepositoryProvider.overrideWithValue(fakeRepo),
             courseRepositoryProvider
                 .overrideWith((ref) async => fakeCourseRepo),
@@ -1711,9 +1721,12 @@ void main() {
             const ProductDetailScreen(
               product: product,
               isIosOverride: true,
-              appleIapEnabledOverride: true,
             ),
             overrides: [
+              instituteSettingsProvider.overrideWith(
+                (ref) =>
+                    InstituteSettings.fromJson({'apple_iap_enabled': true}),
+              ),
               storeRepositoryProvider.overrideWithValue(fakeRepo),
               courseRepositoryProvider
                   .overrideWith((ref) async => fakeCourseRepo),

@@ -141,6 +141,7 @@ void main() {
           ..nextResult = const AppleIapRestoreResultDto(
             restoredCount: 0,
             rejectedCount: 1,
+            hasConflict: true,
           );
         final controller = AppleIapRecoveryController(
           iapService: AppleIapService(client: client),
@@ -270,14 +271,61 @@ void main() {
           'already_available_count': 1,
           'expired_count': 0,
           'failed_count': 2,
+          'results': [
+            {'status': 'conflict'},
+            {'status': 'invalid'},
+          ],
         });
 
         expect(dto.restoredCount, 2);
         expect(dto.alreadyActiveCount, 1);
         expect(dto.expiredCount, 0);
         expect(dto.rejectedCount, 2);
+        expect(dto.hasConflict, isTrue);
         expect(dto.hasRestored, isTrue);
         expect(dto.hasAlreadyActive, isTrue);
+
+        final invalidOnly = AppleIapRestoreResultDto.fromJson({
+          'failed_count': 1,
+          'results': [
+            {'status': 'invalid'},
+          ],
+        });
+        expect(invalidOnly.rejectedCount, 1);
+        expect(invalidOnly.hasConflict, isFalse);
+      },
+    );
+
+    test(
+      'uses neutral verifyFailed message for non-conflict rejected transactions',
+      () async {
+        final client = _FakeAppleIapClient();
+        final dataSource = _FakeRestoreDataSource()
+          ..nextResult = const AppleIapRestoreResultDto(
+            restoredCount: 0,
+            rejectedCount: 1,
+            hasConflict: false,
+          );
+        final controller = AppleIapRecoveryController(
+          iapService: AppleIapService(client: client),
+          dataSource: dataSource,
+          restoreTimeout: const Duration(milliseconds: 50),
+        );
+        addTearDown(() async {
+          controller.dispose();
+          await client.controller.close();
+        });
+
+        controller.startListening();
+        client.controller.add([_makePurchase(jws: 'jws-invalid')]);
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+
+        expect(client.completedPurchases, hasLength(1));
+        expect(controller.state.status, AppleIapRecoveryStatus.error);
+        expect(
+          controller.state.messageCode,
+          AppleIapRecoveryMessageCode.verifyFailed,
+        );
       },
     );
 

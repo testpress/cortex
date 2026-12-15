@@ -1249,6 +1249,7 @@ class AppleIapRestoreResultDto {
   final int alreadyActiveCount;
   final int expiredCount;
   final int rejectedCount;
+  final bool hasConflict;
   final String? message;
 
   const AppleIapRestoreResultDto({
@@ -1256,6 +1257,7 @@ class AppleIapRestoreResultDto {
     this.alreadyActiveCount = 0,
     this.expiredCount = 0,
     this.rejectedCount = 0,
+    this.hasConflict = false,
     this.message,
   });
 
@@ -1264,6 +1266,12 @@ class AppleIapRestoreResultDto {
   bool get hasAlreadyActive => alreadyActiveCount > 0;
 
   factory AppleIapRestoreResultDto.fromJson(Map<String, dynamic> json) {
+    final rawResults = json['results'];
+    final hasConflict =
+        rawResults is List &&
+        rawResults.any(
+          (entry) => entry is Map && entry['status'] == 'conflict',
+        );
     return AppleIapRestoreResultDto(
       restoredCount:
           (json['recovered_count'] as num?)?.toInt() ??
@@ -1278,6 +1286,7 @@ class AppleIapRestoreResultDto {
           (json['failed_count'] as num?)?.toInt() ??
           (json['rejected_count'] as num?)?.toInt() ??
           0,
+      hasConflict: hasConflict,
       message: json['message'] as String?,
     );
   }
