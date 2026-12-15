@@ -17,13 +17,17 @@ class _FakeAppleIapClient implements AppleIapClient {
   bool throwDuplicateOnBuy = false;
   Map<String, ProductDetails> productsById = {};
   Completer<void>? queryBlocker;
+  int availabilityChecks = 0;
   int queryCalls = 0;
   PurchaseDetails? lastCompletedPurchase;
   int completeCalls = 0;
   int restoreCalls = 0;
 
   @override
-  Future<bool> isAvailable() async => available;
+  Future<bool> isAvailable() async {
+    availabilityChecks += 1;
+    return available;
+  }
 
   @override
   Stream<List<PurchaseDetails>> get purchaseStream => controller.stream;
@@ -493,7 +497,8 @@ void main() {
       expect(catalog.isPendingFor('com.test.one'), isFalse);
 
       await catalog.loadForProducts([p1]);
-      expect(client.queryCalls, 1);
+      expect(client.availabilityChecks, 1);
+      expect(client.queryCalls, 0);
     });
   });
 }
