@@ -45,6 +45,7 @@ class _FakeRestoreDataSource extends MockDataSource {
     message: 'Purchases restored successfully.',
   );
   Object? nextError;
+  Duration? delay;
   List<List<String>> receivedBatches = [];
 
   @override
@@ -52,6 +53,9 @@ class _FakeRestoreDataSource extends MockDataSource {
     required List<String> signedTransactions,
   }) async {
     receivedBatches.add(signedTransactions);
+    if (delay != null) {
+      await Future<void>.delayed(delay!);
+    }
     if (nextError != null) throw nextError!;
     return nextResult;
   }
@@ -134,8 +138,11 @@ void main() {
       () async {
         final client = _FakeAppleIapClient();
         final dataSource = _FakeRestoreDataSource()
-          ..nextError = Exception(
-            'Apple transaction does not belong to this student account.',
+          ..nextError = const ApiException(
+            'This purchase belongs to a different account.',
+            type: ApiErrorType.forbidden,
+            statusCode: 403,
+            data: {'error_code': 'apple_iap_wrong_account'},
           );
         final controller = AppleIapRecoveryController(
           iapService: AppleIapService(client: client),
@@ -153,6 +160,10 @@ void main() {
 
         expect(client.completedPurchases, hasLength(1));
         expect(controller.state.status, AppleIapRecoveryStatus.error);
+        expect(
+          controller.state.messageCode,
+          AppleIapRecoveryMessageCode.wrongAccount,
+        );
         expect(controller.state.restoredEpoch, 0);
       },
     );
@@ -269,6 +280,66 @@ void main() {
         expect(dto.rejectedCount, 2);
         expect(dto.hasRestored, isTrue);
         expect(dto.hasAlreadyActive, isTrue);
+      },
+    );
+
+    test(
+      'manual restore awaits slow backend verification beyond restoreTimeout',
+      () async {
+        final client = _FakeAppleIapClient();
+        final dataSource = _FakeRestoreDataSource()
+          ..delay = const Duration(milliseconds: 80);
+        final controller = AppleIapRecoveryController(
+          iapService: AppleIapService(client: client),
+          dataSource: dataSource,
+          restoreTimeout: const Duration(milliseconds: 20),
+        );
+        addTearDown(() async {
+          controller.dispose();
+          await client.controller.close();
+        });
+
+        final restoreFuture = controller.restorePurchases();
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        client.controller.add([
+          _makePurchase(status: PurchaseStatus.restored, jws: 'jws-slow'),
+        ]);
+        await restoreFuture;
+
+        expect(client.completedPurchases, hasLength(1));
+        expect(controller.state.status, AppleIapRecoveryStatus.success);
+        expect(controller.state.restoredEpoch, 1);
+      },
+    );
+
+    test(
+      'queues concurrent purchaseStream batches instead of dropping them',
+      () async {
+        final client = _FakeAppleIapClient();
+        final dataSource = _FakeRestoreDataSource()
+          ..delay = const Duration(milliseconds: 40);
+        final controller = AppleIapRecoveryController(
+          iapService: AppleIapService(client: client),
+          dataSource: dataSource,
+          restoreTimeout: const Duration(milliseconds: 50),
+        );
+        addTearDown(() async {
+          controller.dispose();
+          await client.controller.close();
+        });
+
+        controller.startListening();
+        client.controller.add([_makePurchase(jws: 'jws-batch-1')]);
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        client.controller.add([_makePurchase(jws: 'jws-batch-2')]);
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+
+        expect(dataSource.receivedBatches, [
+          ['jws-batch-1'],
+          ['jws-batch-2'],
+        ]);
+        expect(client.completedPurchases, hasLength(2));
+        expect(controller.state.restoredEpoch, 2);
       },
     );
   });

@@ -30,9 +30,13 @@ Because `packages/profile` depends on `packages/core` and not `packages/courses`
 - **Decision**: Keep `AppleIapRecoveryController` active at the app level when authenticated on iOS (`appleIapEnabled == true`), and skip/ignore transactions currently owned by an active `AppleIapPurchaseController` purchase (or coordinate via `AppleIapService`) so startup recovery and interactive checkout never race on the same `PurchaseDetails`.
 - **Rationale**: Prevents duplicate backend calls when a user taps Buy on `ProductDetailScreen` while the startup recovery listener is also subscribed to `purchaseStream`.
 
-### 4. Empty-Restore Timeout in `AppSettingsScreen`
-- **Decision**: When the user taps **Restore Purchases**, trigger `AppleIapService.restorePurchases(...)` and await `purchaseStream` updates with a bounded timeout (e.g., 3 seconds) if StoreKit emits no restorable transactions.
-- **Rationale**: `in_app_purchase_storekit` may complete `restorePurchases()` without emitting on `purchaseStream` when the Apple ID has no restorable items; a bounded timeout prevents an infinite loading spinner and surfaces *"No recoverable purchases found."*
+### 4. Empty-Restore Timeout & Sequential Batch Queueing
+- **Decision**: When the user taps **Restore Purchases**, trigger `AppleIapService.restorePurchases(...)` and await StoreKit's `purchaseStream` emission with a bounded timeout (e.g., 3 seconds). Once StoreKit emits eligible transactions, await any in-flight `restoreAppleIap` backend verification without the 3-second cap. Queue concurrent `purchaseStream` batches and drain them sequentially so no emitted transactions are dropped.
+- **Rationale**: `in_app_purchase_storekit` may complete `restorePurchases()` without emitting on `purchaseStream` when the Apple ID has no restorable items, so a bounded stream-emission timeout prevents an infinite spinner. Separating stream-emission timeout from backend HTTP duration prevents slow networks from prematurely reporting *"No recoverable purchases found."* while `restoreAppleIap` is still in flight.
+
+### 5. Typed Wrong-Account Detection & Durable Transaction Finishing
+- **Decision**: Detect foreign-account rejections via `ApiException.errorCode` (`'apple_iap_wrong_account'` or `'wrong_account'`) rather than string matching on `error.message`. On any successful `restoreAppleIap` response, finish all `eligible` purchases in the batch via `completePurchase` (including transactions counted in `rejectedCount` or `expiredCount`).
+- **Rationale**: Matching a structured `error_code` prevents StoreKit retry loops if backend error wording is localized or updated. Finishing all eligible purchases on a non-throwing `restoreAppleIap` response is intentional so StoreKit does not repeatedly re-deliver permanently expired or rejected transactions on every launch; only transient errors (where `restoreAppleIap` throws) leave transactions unfinished for automatic retry.
 
 ## Risks / Trade-offs
 

@@ -1687,6 +1687,58 @@ void main() {
       expect(find.text('Buy Now'), findsNothing);
       await tester.pump(const Duration(seconds: 3));
     });
+
+    testWidgets(
+      'hides price section when user already has valid access',
+      (tester) async {
+        const product = ProductDto(
+          id: 713,
+          title: 'Owned Course',
+          slug: 'owned-course',
+          price: '499.00',
+          courses: [101],
+          appleProductId: 'com.test.owned',
+          appleIapEnabled: true,
+        );
+        final fakeRepo = FakeStoreRepository(
+          source: const MockDataSource(),
+          product: product,
+        );
+        final fakeCourseRepo = FakeCourseRepository();
+
+        await tester.pumpWidget(
+          wrapRouter(
+            const ProductDetailScreen(
+              product: product,
+              isIosOverride: true,
+              appleIapEnabledOverride: true,
+            ),
+            overrides: [
+              storeRepositoryProvider.overrideWithValue(fakeRepo),
+              courseRepositoryProvider
+                  .overrideWith((ref) async => fakeCourseRepo),
+              dataSourceProvider.overrideWithValue(const MockDataSource()),
+              isAuthenticatedProvider.overrideWithValue(true),
+              courseListProvider.overrideWith(
+                () => _FakeEnrolledCourseList(const [
+                  CourseDto(
+                    id: '101',
+                    title: 'Enrolled Course',
+                    colorIndex: 0,
+                    chapterCount: 5,
+                    totalContents: 20,
+                  ),
+                ]),
+              ),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Start Learning'), findsOneWidget);
+        expect(find.textContaining('499'), findsNothing);
+      },
+    );
   });
 }
 

@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:developer' as dev;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/exceptions/api_exception.dart';
@@ -96,7 +95,8 @@ class AppleIapRecoveryController extends StateNotifier<AppleIapRecoveryState> {
   StreamSubscription<List<PurchaseDetails>>? _purchaseSubscription;
   final Set<String> _activeInteractiveProductIds = {};
   Completer<void>? _pendingRestoreCompleter;
-  bool _isProcessingBatch = false;
+  final List<PurchaseDetails> _pendingPurchases = [];
+  Future<void>? _activeBatchFuture;
 
   /// Marks [appleProductId] as currently owned by an interactive purchase flow
   /// so startup recovery does not double-process it.
@@ -132,20 +132,17 @@ class AppleIapRecoveryController extends StateNotifier<AppleIapRecoveryState> {
     _pendingRestoreCompleter = completer;
 
     try {
-      if (kDebugMode) {
-        debugPrint('[AppleIAPRecovery] Calling StoreKit restorePurchases()...');
-      }
       await _iapService.restorePurchases(
         applicationUserName: applicationUserName,
       );
+      // Bound only the wait for StoreKit's purchaseStream emission; once a
+      // batch is queued/in-flight, await its backend verification without cap.
       await completer.future.timeout(_restoreTimeout, onTimeout: () {});
+      while (_activeBatchFuture != null) {
+        await _activeBatchFuture;
+      }
       if (!mounted) return;
       if (state.status == AppleIapRecoveryStatus.restoring) {
-        if (kDebugMode) {
-          debugPrint(
-            '[AppleIAPRecovery] StoreKit returned no recoverable transactions.',
-          );
-        }
         state = state.copyWith(
           status: AppleIapRecoveryStatus.empty,
           clearMessage: true,
@@ -174,7 +171,6 @@ class AppleIapRecoveryController extends StateNotifier<AppleIapRecoveryState> {
   }
 
   Future<void> _onPurchaseUpdates(List<PurchaseDetails> purchases) async {
-    if (_isProcessingBatch) return;
     final isManualRestore = _pendingRestoreCompleter != null;
 
     final eligible = purchases.where((purchase) {
@@ -188,15 +184,6 @@ class AppleIapRecoveryController extends StateNotifier<AppleIapRecoveryState> {
       }
       return purchase.verificationData.serverVerificationData.trim().isNotEmpty;
     }).toList();
-
-    if (kDebugMode) {
-      final summary = purchases
-          .map((p) => '${p.productID}:${p.status.name}')
-          .join(', ');
-      debugPrint(
-        '[AppleIAPRecovery] StoreKit purchaseStream emitted ${purchases.length} update(s): [$summary] (manualRestore=$isManualRestore, eligible=${eligible.length})',
-      );
-    }
 
     if (eligible.isEmpty) {
       if (isManualRestore &&
@@ -220,19 +207,33 @@ class AppleIapRecoveryController extends StateNotifier<AppleIapRecoveryState> {
       return;
     }
 
-    _isProcessingBatch = true;
+    _pendingPurchases.addAll(eligible);
+    _completePendingRestore();
+    _activeBatchFuture ??= _drainPendingPurchases();
+    await _activeBatchFuture;
+  }
+
+  Future<void> _drainPendingPurchases() async {
     try {
-      if (kDebugMode) {
-        debugPrint(
-          '[AppleIAPRecovery] Submitting ${eligible.length} transaction(s) to restoreAppleIap...',
-        );
+      while (_pendingPurchases.isNotEmpty) {
+        final batch = List<PurchaseDetails>.from(_pendingPurchases);
+        _pendingPurchases.clear();
+        await _processBatch(batch);
       }
+    } finally {
+      _activeBatchFuture = null;
+    }
+  }
+
+  Future<void> _processBatch(List<PurchaseDetails> eligible) async {
+    try {
       final result = await _dataSource.restoreAppleIap(
         signedTransactions: [
           for (final p in eligible) p.verificationData.serverVerificationData,
         ],
       );
 
+      // Finish all eligible purchases so StoreKit does not re-deliver rejected/expired ones.
       for (final purchase in eligible) {
         if (purchase.pendingCompletePurchase) {
           await _iapService.completePurchase(purchase);
@@ -262,8 +263,8 @@ class AppleIapRecoveryController extends StateNotifier<AppleIapRecoveryState> {
         error: e,
         stackTrace: st,
       );
-      final errStr = e.toString();
-      if (errStr.contains('does not belong to this student account')) {
+      final isWrongAccount = _isWrongAccountError(e);
+      if (isWrongAccount) {
         for (final purchase in eligible) {
           if (purchase.pendingCompletePurchase) {
             await _iapService.completePurchase(purchase);
@@ -271,9 +272,6 @@ class AppleIapRecoveryController extends StateNotifier<AppleIapRecoveryState> {
         }
       }
       if (!mounted) return;
-      final isWrongAccount = errStr.contains(
-        'does not belong to this student account',
-      );
       state = state.copyWith(
         status: AppleIapRecoveryStatus.error,
         clearMessage: true,
@@ -282,10 +280,13 @@ class AppleIapRecoveryController extends StateNotifier<AppleIapRecoveryState> {
             ? AppleIapRecoveryMessageCode.wrongAccount
             : AppleIapRecoveryMessageCode.verifyFailed,
       );
-    } finally {
-      _isProcessingBatch = false;
-      _completePendingRestore();
     }
+  }
+
+  bool _isWrongAccountError(Object error) {
+    if (error is! ApiException) return false;
+    final code = error.errorCode;
+    return code == 'apple_iap_wrong_account' || code == 'wrong_account';
   }
 
   void _completePendingRestore() {
