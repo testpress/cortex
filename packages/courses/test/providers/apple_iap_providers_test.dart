@@ -458,7 +458,9 @@ void main() {
       expect(client.queryCalls, 2);
     });
 
-    test('retries IDs when store was initially unavailable', () async {
+    test(
+        'stops retrying when store returns unavailable/error response to avoid rebuild loops',
+        () async {
       final client = _FakeAppleIapClient()
         ..available = false
         ..productsById = {
@@ -488,13 +490,10 @@ void main() {
 
       await catalog.loadForProducts([p1]);
       expect(container.read(appleIapCatalogProvider), isEmpty);
+      expect(catalog.isPendingFor('com.test.one'), isFalse);
 
-      client.available = true;
       await catalog.loadForProducts([p1]);
-      expect(
-        container.read(appleIapCatalogProvider).containsKey('com.test.one'),
-        isTrue,
-      );
+      expect(client.queryCalls, 1);
     });
   });
 }

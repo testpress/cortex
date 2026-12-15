@@ -457,6 +457,7 @@ class AppleIapPurchaseController extends _$AppleIapPurchaseController {
 @Riverpod(keepAlive: true)
 class AppleIapCatalog extends _$AppleIapCatalog {
   final Set<String> _queriedIds = {};
+  final Set<String> _attemptedIds = {};
   final Set<String> _pendingIds = {};
   bool _isQuerying = false;
 
@@ -468,7 +469,7 @@ class AppleIapCatalog extends _$AppleIapCatalog {
       !state.containsKey(appleProductId) &&
       (_isQuerying ||
           _pendingIds.contains(appleProductId) ||
-          !_queriedIds.contains(appleProductId));
+          !_attemptedIds.contains(appleProductId));
 
   Future<void> loadForProducts(Iterable<ProductDto> products) async {
     final ids = <String>{
@@ -494,16 +495,13 @@ class AppleIapCatalog extends _$AppleIapCatalog {
         try {
           final result =
               await ref.read(appleIapServiceProvider).queryProducts(batch);
-          if (!result.isAvailable ||
-              result.errorCode != null ||
-              result.errorMessage != null) {
-            _queriedIds.removeAll(batch);
-          }
+          _attemptedIds.addAll(batch);
           if (result.productsById.isNotEmpty) {
             state = {...state, ...result.productsById};
             updated = true;
           }
-        } catch (_) {
+        } catch (e) {
+          _attemptedIds.addAll(batch);
           _queriedIds.removeAll(batch);
         }
       }

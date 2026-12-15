@@ -12,6 +12,7 @@ This introduces two architectural questions:
 - **Centralized iOS platform gating:** The business-rule check (`!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS`) is centralized in `isAppleIapPlatformProvider` in `packages/courses/lib/providers/apple_iap_providers.dart` rather than duplicated across store screens, cards, and providers.
 - **Intentional in-memory catalog cache:** `AppleIapCatalog` keeps `_queriedIds`, `_pendingIds`, and `Map<String, ProductDetails>` in memory because StoreKit `ProductDetails` represent live App Store storefront data and are not stored in Drift.
 - **Scoped exception to ADR 0001:** Platform-specific StoreKit pricing, checkout, and hidden external payment options apply strictly to Apple IAP flows when enabled on iOS; all shared UI primitives remain platform-neutral.
+- **Server-side token validation:** Backend verification (`validate_student_account_token` in `testpress_python` / `VerifyAppleIAPOrderView`) requires `appAccountToken` to be present on the verified Apple transaction and to match the student/institute token before completing the Order, so client-side non-JWS fallbacks cannot bypass ownership checks.
 
 ## Consequences
 - **Benefit:** Restores compliant iOS app deployments without custom native StoreKit wrapper maintenance.
