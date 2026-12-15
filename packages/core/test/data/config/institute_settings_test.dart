@@ -89,26 +89,39 @@ void main() {
     );
 
     test(
-      'parses is_whatsapp_otp_enabled correctly and defaults to false when absent',
+      'parses WhatsApp OTP flags correctly and defaults to false when absent',
       () {
         final defaultSettings = InstituteSettings.fromJson({
           'name': 'Test Institute',
         });
         expect(defaultSettings.isWhatsappOtpEnabled, isFalse);
+        expect(defaultSettings.isInitialWhatsappOtpEnabled, isFalse);
         expect(defaultSettings.toJson()['is_whatsapp_otp_enabled'], isFalse);
+        expect(
+          defaultSettings.toJson()['is_initial_whatsapp_otp_enabled'],
+          isFalse,
+        );
 
-        final disabledSettings = InstituteSettings.fromJson({
-          'name': 'Test Institute',
-          'is_whatsapp_otp_enabled': false,
-        });
-        expect(disabledSettings.isWhatsappOtpEnabled, isFalse);
-
-        final enabledSettings = InstituteSettings.fromJson({
+        final resendOnlySettings = InstituteSettings.fromJson({
           'name': 'Test Institute',
           'is_whatsapp_otp_enabled': true,
+          'is_initial_whatsapp_otp_enabled': false,
         });
-        expect(enabledSettings.isWhatsappOtpEnabled, isTrue);
-        expect(enabledSettings.toJson()['is_whatsapp_otp_enabled'], isTrue);
+        expect(resendOnlySettings.isWhatsappOtpEnabled, isTrue);
+        expect(resendOnlySettings.isInitialWhatsappOtpEnabled, isFalse);
+
+        final bothEnabledSettings = InstituteSettings.fromJson({
+          'name': 'Test Institute',
+          'is_whatsapp_otp_enabled': true,
+          'is_initial_whatsapp_otp_enabled': true,
+        });
+        expect(bothEnabledSettings.isWhatsappOtpEnabled, isTrue);
+        expect(bothEnabledSettings.isInitialWhatsappOtpEnabled, isTrue);
+        expect(bothEnabledSettings.toJson()['is_whatsapp_otp_enabled'], isTrue);
+        expect(
+          bothEnabledSettings.toJson()['is_initial_whatsapp_otp_enabled'],
+          isTrue,
+        );
       },
     );
   });

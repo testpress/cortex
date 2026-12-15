@@ -175,12 +175,22 @@ class AuthRoutes {
       path: '/otp',
       pageBuilder: (context, state) {
         final extra = state.extra as Map<String, dynamic>? ?? {};
+        final rawChannel = extra['channel'];
+        final initialChannel = switch (rawChannel) {
+          OtpDeliveryChannel channel => channel,
+          String name => OtpDeliveryChannel.values.firstWhere(
+            (value) => value.name == name,
+            orElse: () => OtpDeliveryChannel.sms,
+          ),
+          _ => OtpDeliveryChannel.sms,
+        };
         return slideTransitionPage(
           context,
           state.pageKey,
           OtpScreen(
             phoneNumber: (extra['phoneNumber'] as String?) ?? '',
             countryCode: (extra['countryCode'] as String?) ?? '',
+            initialChannel: initialChannel,
           ),
         );
       },

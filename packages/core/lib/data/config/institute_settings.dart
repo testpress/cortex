@@ -37,6 +37,7 @@ class InstituteSettings {
   final int maxParallelLogins;
   final bool googleLoginEnabled;
   final bool isWhatsappOtpEnabled;
+  final bool isInitialWhatsappOtpEnabled;
 
   // User Settings
   final bool enableUserPhoto;
@@ -136,6 +137,7 @@ class InstituteSettings {
     this.studentNotesEnabled = false,
     this.studentNotesLabel,
     this.isWhatsappOtpEnabled = false,
+    this.isInitialWhatsappOtpEnabled = false,
   });
 
   factory InstituteSettings.fromJson(Map<String, dynamic> json) {
@@ -183,6 +185,8 @@ class InstituteSettings {
       maxParallelLogins: json['max_parallel_logins'] as int? ?? 0,
       googleLoginEnabled: json['google_login_enabled'] as bool? ?? false,
       isWhatsappOtpEnabled: json['is_whatsapp_otp_enabled'] as bool? ?? false,
+      isInitialWhatsappOtpEnabled:
+          json['is_initial_whatsapp_otp_enabled'] as bool? ?? false,
 
       coursesEnabled: json['courses_enabled'] as bool? ?? false,
       coursesLabel: json['courses_label'] as String? ?? 'Courses',
@@ -260,6 +264,7 @@ class InstituteSettings {
       'max_parallel_logins': maxParallelLogins,
       'google_login_enabled': googleLoginEnabled,
       'is_whatsapp_otp_enabled': isWhatsappOtpEnabled,
+      'is_initial_whatsapp_otp_enabled': isInitialWhatsappOtpEnabled,
       'courses_enabled': coursesEnabled,
       'courses_label': coursesLabel,
       'contents_button_label': contentsLabel,
