@@ -80,6 +80,8 @@ class AppleIapPurchaseController extends _$AppleIapPurchaseController {
 
   StreamSubscription<List<PurchaseDetails>>? _purchaseSubscription;
   Timer? _duplicateRestoreTimer;
+  @visibleForTesting
+  Duration duplicateRestoreTimeout = const Duration(seconds: 5);
   int? _activeOrderId;
   String? _activeAppleProductId;
   String? _activeAppAccountToken;
@@ -221,10 +223,10 @@ class AppleIapPurchaseController extends _$AppleIapPurchaseController {
             applicationUserName: initiation.appAccountToken,
           );
           _duplicateRestoreTimer?.cancel();
-          _duplicateRestoreTimer = Timer(const Duration(seconds: 2), () {
+          // Keep _activeOrderId intact so a late restored update after timeout still verifies.
+          _duplicateRestoreTimer = Timer(duplicateRestoreTimeout, () {
             if (!_isDisposed &&
                 state.status == AppleIapPurchaseStatus.loading) {
-              _clearActivePurchase();
               state = state.copyWith(
                 status: AppleIapPurchaseStatus.error,
                 clearMessage: true,
@@ -326,6 +328,12 @@ class AppleIapPurchaseController extends _$AppleIapPurchaseController {
           break;
 
         case PurchaseStatus.purchased:
+          if (!_matchesActiveAccountToken(purchase, requireToken: false)) {
+            continue;
+          }
+          await _verifyAndComplete(purchase, orderId: activeOrderId);
+          break;
+
         case PurchaseStatus.restored:
           if (!_matchesActiveAccountToken(purchase)) {
             continue;
@@ -395,13 +403,20 @@ class AppleIapPurchaseController extends _$AppleIapPurchaseController {
     _activeAppAccountToken = null;
   }
 
-  bool _matchesActiveAccountToken(PurchaseDetails purchase) {
+  bool _matchesActiveAccountToken(
+    PurchaseDetails purchase, {
+    bool requireToken = true,
+  }) {
     final expectedToken = _activeAppAccountToken?.trim();
-    if (expectedToken == null || expectedToken.isEmpty) return false;
+    if (expectedToken == null || expectedToken.isEmpty) {
+      return !requireToken;
+    }
     final transactionToken = _extractAppAccountToken(
       purchase.verificationData.serverVerificationData,
     );
-    if (transactionToken == null || transactionToken.isEmpty) return false;
+    if (transactionToken == null || transactionToken.isEmpty) {
+      return !requireToken;
+    }
     return transactionToken.toLowerCase() == expectedToken.toLowerCase();
   }
 

@@ -261,8 +261,9 @@ void main() {
     );
 
     test(
-      'resets loading to error if duplicate-product restore emits no matching update',
+      'resets loading to error on duplicate-restore timeout and still verifies late restored update',
       () async {
+        controller.duplicateRestoreTimeout = const Duration(milliseconds: 50);
         client.throwDuplicateOnBuy = true;
         await controller.purchase(
           productSlug: 'test-course',
@@ -271,13 +272,34 @@ void main() {
         );
         expect(currentState().status, AppleIapPurchaseStatus.loading);
 
-        await Future<void>.delayed(const Duration(milliseconds: 2100));
+        await Future<void>.delayed(const Duration(milliseconds: 80));
 
         expect(currentState().status, AppleIapPurchaseStatus.error);
         expect(
           currentState().messageCode,
           AppleIapMessageCode.completeFailed,
         );
+
+        // Late restored update after timeout still verifies against active order
+        client.controller.add([
+          PurchaseDetails(
+            purchaseID: 'late-restored-txn',
+            productID: 'com.test.course',
+            verificationData: PurchaseVerificationData(
+              localVerificationData: 'local',
+              serverVerificationData: _buildJwsWithToken(repo.appAccountToken),
+              source: 'app_store',
+            ),
+            transactionDate: '1700000004',
+            status: PurchaseStatus.restored,
+          )..pendingCompletePurchase = true,
+        ]);
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+
+        expect(repo.verifyCalls, 1);
+        expect(repo.lastVerifiedOrderId, 401);
+        expect(client.completeCalls, 1);
+        expect(currentState().status, AppleIapPurchaseStatus.success);
       },
     );
 
@@ -310,6 +332,37 @@ void main() {
         expect(repo.verifyCalls, 0);
         expect(client.completeCalls, 0);
         expect(currentState().status, AppleIapPurchaseStatus.loading);
+      },
+    );
+
+    test(
+      'verifies purchased transaction when payload is non-JWS receipt',
+      () async {
+        await controller.purchase(
+          productSlug: 'test-course',
+          appleProductId: 'com.test.course',
+          priceId: 1,
+        );
+
+        client.controller.add([
+          PurchaseDetails(
+            purchaseID: 'sk1-txn-1',
+            productID: 'com.test.course',
+            verificationData: PurchaseVerificationData(
+              localVerificationData: 'local',
+              serverVerificationData: 'base64-storekit1-receipt',
+              source: 'app_store',
+            ),
+            transactionDate: '1700000001',
+            status: PurchaseStatus.purchased,
+          )..pendingCompletePurchase = true,
+        ]);
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+
+        expect(repo.verifyCalls, 1);
+        expect(repo.lastVerifiedOrderId, 401);
+        expect(client.completeCalls, 1);
+        expect(currentState().status, AppleIapPurchaseStatus.success);
       },
     );
 
