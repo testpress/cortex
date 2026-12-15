@@ -29,8 +29,8 @@ On iOS, Apple requires digital course and subscription purchases to use StoreKit
 - **Rationale**: Matches `in_app_purchase`'s API for non-consumable and non-renewing products and binds every StoreKit transaction to the student's stable Testpress token for verification and webhook recovery.
 
 ### 3. Batch Catalog Querying & Backend Price Fallback
-- **Decision**: Filter Store listings with `apple_iap=true` on iOS, batch-query StoreKit `ProductDetails` via `appleIapCatalogProvider` for Store/Dashboard grids, and fall back to backend `apple_iap` formatted/selling prices (hiding web strikethrough prices) until StoreKit responds.
-- **Rationale**: Prevents Store/Dashboard cards from flashing web INR prices on iOS before StoreKit queries resolve.
+- **Decision**: Filter Store listings with `apple_iap=true` on iOS, batch-query StoreKit `ProductDetails` via `appleIapCatalogProvider` for Store/Dashboard grids, and fall back to backend `apple_iap` formatted/selling prices (hiding web strikethrough prices) until StoreKit responds. `AppleIapCatalog` intentionally keeps an in-memory cache (`_queriedIds`, `_pendingIds`, and `Map<String, ProductDetails>`) because StoreKit `ProductDetails` hold live App Store storefront objects and aren't persisted in Drift.
+- **Rationale**: Prevents Store/Dashboard cards from flashing web INR prices on iOS before StoreKit queries resolve and avoids redundant StoreKit IPC round-trips within a session.
 
 ### 4. Gated iOS-Only Activation & No Gateway Fallback
 - **Decision**: Activate Apple IAP UI and StoreKit checkout only on iOS when `appleIapEnabled` is true; hide coupons, discounts, and installments, and block Razorpay/PayU fallback if StoreKit is unavailable or unconfigured.

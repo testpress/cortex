@@ -1,9 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:core/core.dart';
-import 'package:core/data/data.dart';
 import '../../providers/store_providers.dart';
 import 'product_card.dart';
 
@@ -27,7 +25,7 @@ class ProductList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final design = Design.of(context);
     final productsAsync = ref.watch(storeProductsProvider);
-    final isIos = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+    final isIos = ref.watch(isAppleIapPlatformProvider);
     final catalog = isIos
         ? ref.watch(appleIapCatalogProvider)
         : const <String, ProductDetails>{};
@@ -110,6 +108,7 @@ class ProductList extends ConsumerWidget {
                     child: ProductCard(
                       product: p,
                       isSkeleton: isLoading || p.id == 0,
+                      isIosOverride: isIos,
                       localizedPriceOverride: localizedPrice,
                       isPriceLoading: isIos &&
                           p.appleIapEnabled &&

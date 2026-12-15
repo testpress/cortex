@@ -3,13 +3,11 @@ import 'dart:convert';
 
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
-import 'package:courses/providers/apple_iap_providers.dart';
 import 'package:courses/providers/store_providers.dart';
 import 'package:courses/repositories/store_repository.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:in_app_purchase/in_app_purchase.dart';
 
 class _FakeAppleIapClient implements AppleIapClient {
   final StreamController<List<PurchaseDetails>> controller =
@@ -263,6 +261,59 @@ void main() {
     );
 
     test(
+      'resets loading to error if duplicate-product restore emits no matching update',
+      () async {
+        client.throwDuplicateOnBuy = true;
+        await controller.purchase(
+          productSlug: 'test-course',
+          appleProductId: 'com.test.course',
+          priceId: 1,
+        );
+        expect(currentState().status, AppleIapPurchaseStatus.loading);
+
+        await Future<void>.delayed(const Duration(milliseconds: 2100));
+
+        expect(currentState().status, AppleIapPurchaseStatus.error);
+        expect(
+          currentState().messageCode,
+          AppleIapMessageCode.completeFailed,
+        );
+      },
+    );
+
+    test(
+      'ignores purchased transaction when appAccountToken does not match active order',
+      () async {
+        await controller.purchase(
+          productSlug: 'test-course',
+          appleProductId: 'com.test.course',
+          priceId: 1,
+        );
+
+        client.controller.add([
+          PurchaseDetails(
+            purchaseID: 'other-order-txn',
+            productID: 'com.test.course',
+            verificationData: PurchaseVerificationData(
+              localVerificationData: 'local',
+              serverVerificationData: _buildJwsWithToken(
+                '11111111-1111-1111-1111-111111111111',
+              ),
+              source: 'app_store',
+            ),
+            transactionDate: '1700000001',
+            status: PurchaseStatus.purchased,
+          )..pendingCompletePurchase = true,
+        ]);
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+
+        expect(repo.verifyCalls, 0);
+        expect(client.completeCalls, 0);
+        expect(currentState().status, AppleIapPurchaseStatus.loading);
+      },
+    );
+
+    test(
       'preserves unfinished transaction on verification failure and retries via retryVerification()',
       () async {
         repo.shouldFailVerify = true;
@@ -278,7 +329,7 @@ void main() {
             productID: 'com.test.course',
             verificationData: PurchaseVerificationData(
               localVerificationData: 'local',
-              serverVerificationData: 'jws-token',
+              serverVerificationData: _buildJwsWithToken(repo.appAccountToken),
               source: 'app_store',
             ),
             transactionDate: '1700000003',

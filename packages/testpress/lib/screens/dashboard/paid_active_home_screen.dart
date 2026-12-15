@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
@@ -183,7 +182,7 @@ class _DashboardProductsSection extends ConsumerWidget {
         ref.watch(dto.instituteSettingsProvider)?.storeEnabled ?? false;
 
     final isSkeleton = products.isEmpty && isInitialLoading;
-    final isIos = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+    final isIos = ref.watch(isAppleIapPlatformProvider);
     final catalog = isIos
         ? ref.watch(appleIapCatalogProvider)
         : const <String, ProductDetails>{};
@@ -260,6 +259,7 @@ class _DashboardProductsSection extends ConsumerWidget {
                           child: ProductCard(
                             product: displayItems[i],
                             isSkeleton: isSkeleton,
+                            isIosOverride: isIos,
                             localizedPriceOverride:
                                 displayItems[i].defaultAppleProductId != null
                                 ? catalog[displayItems[i]

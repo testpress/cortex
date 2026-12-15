@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 import 'package:core/core.dart';
-import 'package:core/data/data.dart';
 import 'product_plan_card.dart';
 import 'store_formatters.dart';
 

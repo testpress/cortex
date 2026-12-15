@@ -1289,13 +1289,15 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
+      final jwsToken =
+          'eyJhbGciOiJFUzI1NiJ9.eyJhcHBBY2NvdW50VG9rZW4iOiI1NTBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMDAifQ.sig';
       iapClient.controller.add([
         PurchaseDetails(
           purchaseID: 'txn-999',
           productID: 'com.test.buy1',
           verificationData: PurchaseVerificationData(
             localVerificationData: 'local',
-            serverVerificationData: 'jws-token',
+            serverVerificationData: jwsToken,
             source: 'app_store',
           ),
           transactionDate: '1700000001',
@@ -1306,7 +1308,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(fakeRepo.verifyAppleIapCalls, 1);
-      expect(fakeRepo.lastSignedTransactionInfo, 'jws-token');
+      expect(fakeRepo.lastSignedTransactionInfo, jwsToken);
       expect(iapClient.lastCompletedPurchase?.purchaseID, 'txn-999');
       expect(find.text('Purchase completed successfully.'), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));
@@ -1669,7 +1671,8 @@ void main() {
           productID: 'com.test.buy_instant',
           verificationData: PurchaseVerificationData(
             localVerificationData: 'local',
-            serverVerificationData: 'jws-instant',
+            serverVerificationData:
+                'eyJhbGciOiJFUzI1NiJ9.eyJhcHBBY2NvdW50VG9rZW4iOiI1NTBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMDAifQ.sig',
             source: 'app_store',
           ),
           transactionDate: '1700000002',

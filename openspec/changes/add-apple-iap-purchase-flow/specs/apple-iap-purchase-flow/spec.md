@@ -38,7 +38,7 @@ When Apple IAP is enabled on iOS, `ProductDetailScreen` and plan selection widge
 Tapping the purchase action on iOS when Apple IAP is enabled SHALL initiate a pending Order (passing `plan_detail_id` for plan-based options or `order_items[0].price` for price-based options), launch the StoreKit sheet, submit completed transactions for backend verification, complete the StoreKit transaction, and update UI states while leaving Android and web flows unchanged.
 
 #### Scenario: Successful purchase verification completes Order and grants access
-- **WHEN** StoreKit emits a `PurchaseStatus.purchased` update for an initiated Apple IAP purchase
+- **WHEN** StoreKit emits a `PurchaseStatus.purchased` update for an initiated Apple IAP purchase whose `appAccountToken` matches the active order's `appAccountToken`
 - **THEN** the app SHALL submit the transaction details for backend verification, call `completePurchase` after verification succeeds, refresh store/course entitlements, transition immediately to **Start Learning** (when the product has linked courses) without flashing **Buy Now**, and display the success state
 
 #### Scenario: Cancelled or failed purchase does not grant access

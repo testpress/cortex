@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:core/core.dart';
-import 'package:core/data/data.dart';
 import 'store_formatters.dart';
 
 /// Card representing a subscription plan tier with radio selection.

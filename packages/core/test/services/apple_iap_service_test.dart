@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:core/core.dart';
-import 'package:core/data/data.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeAppleIapClient implements AppleIapClient {

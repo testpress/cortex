@@ -1,7 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/widgets.dart';
 import 'package:core/core.dart';
-import 'package:core/data/data.dart';
 
 /// Renders the "Meet your faculty" section containing vertical cards for each instructor.
 class ProductFacultySection extends StatefulWidget {

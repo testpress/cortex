@@ -3,13 +3,20 @@ import 'dart:convert';
 import 'dart:developer' as dev;
 
 import 'package:core/core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../repositories/store_repository.dart';
 import 'store_providers.dart';
 
 part 'apple_iap_providers.g.dart';
+
+/// Centralized iOS platform gate for Apple In-App Purchase behavior (ADR 0009).
+@riverpod
+bool isAppleIapPlatform(IsAppleIapPlatformRef ref) =>
+    !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
 enum AppleIapPurchaseStatus {
   idle,
@@ -72,11 +79,13 @@ class AppleIapPurchaseController extends _$AppleIapPurchaseController {
   late StoreRepository _storeRepository;
 
   StreamSubscription<List<PurchaseDetails>>? _purchaseSubscription;
+  Timer? _duplicateRestoreTimer;
   int? _activeOrderId;
   String? _activeAppleProductId;
   String? _activeAppAccountToken;
   PurchaseDetails? _pendingVerificationPurchase;
   int? _pendingVerificationOrderId;
+  bool _hasRequestedProducts = false;
   bool _isDisposed = false;
 
   @override
@@ -86,10 +95,24 @@ class AppleIapPurchaseController extends _$AppleIapPurchaseController {
     _isDisposed = false;
     ref.onDispose(() {
       _isDisposed = true;
+      _duplicateRestoreTimer?.cancel();
+      _duplicateRestoreTimer = null;
       _purchaseSubscription?.cancel();
       _purchaseSubscription = null;
     });
     return const AppleIapPurchaseState();
+  }
+
+  /// Triggers a one-time StoreKit product query for [product] if configured.
+  void ensureProductsLoaded(ProductDto product) {
+    if (_hasRequestedProducts) return;
+    final ids = product.collectAppleProductIds();
+    if (ids.isEmpty) return;
+    _hasRequestedProducts = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_isDisposed) return;
+      loadProducts(ids);
+    });
   }
 
   Future<void> loadProducts(Set<String> appleProductIds) async {
@@ -197,6 +220,18 @@ class AppleIapPurchaseController extends _$AppleIapPurchaseController {
           await _iapService.restorePurchases(
             applicationUserName: initiation.appAccountToken,
           );
+          _duplicateRestoreTimer?.cancel();
+          _duplicateRestoreTimer = Timer(const Duration(seconds: 2), () {
+            if (!_isDisposed &&
+                state.status == AppleIapPurchaseStatus.loading) {
+              _clearActivePurchase();
+              state = state.copyWith(
+                status: AppleIapPurchaseStatus.error,
+                clearMessage: true,
+                messageCode: AppleIapMessageCode.completeFailed,
+              );
+            }
+          });
           return;
         }
         rethrow;
@@ -291,9 +326,6 @@ class AppleIapPurchaseController extends _$AppleIapPurchaseController {
           break;
 
         case PurchaseStatus.purchased:
-          await _verifyAndComplete(purchase, orderId: activeOrderId);
-          break;
-
         case PurchaseStatus.restored:
           if (!_matchesActiveAccountToken(purchase)) {
             continue;
@@ -356,6 +388,8 @@ class AppleIapPurchaseController extends _$AppleIapPurchaseController {
   }
 
   void _clearActivePurchase() {
+    _duplicateRestoreTimer?.cancel();
+    _duplicateRestoreTimer = null;
     _activeOrderId = null;
     _activeAppleProductId = null;
     _activeAppAccountToken = null;
@@ -384,7 +418,13 @@ class AppleIapPurchaseController extends _$AppleIapPurchaseController {
           return token.trim();
         }
       }
-    } catch (_) {
+    } catch (e, st) {
+      dev.log(
+        'Failed to decode Apple IAP JWS appAccountToken',
+        name: 'AppleIAP',
+        error: e,
+        stackTrace: st,
+      );
       return null;
     }
     return null;
@@ -461,19 +501,16 @@ class AppleIapCatalog extends _$AppleIapCatalog {
   }
 }
 
-/// Collects all non-empty Apple IAP product IDs configured on [product].
-Set<String> collectAppleProductIds(ProductDto product) {
-  return {
-    if (product.appleProductId != null && product.appleProductId!.isNotEmpty)
-      product.appleProductId!,
-    for (final price in product.prices)
-      if (price.appleProductId != null && price.appleProductId!.isNotEmpty)
-        price.appleProductId!,
-    for (final plan in product.plans)
-      for (final detail in plan.planDetails)
-        if (detail.appleProductId != null && detail.appleProductId!.isNotEmpty)
-          detail.appleProductId!,
-  };
+/// Resolves whether Apple IAP is active for [product] on iOS.
+bool isProductAppleIapActive({
+  required bool isIos,
+  required ProductDto product,
+  bool instituteAppleIapEnabled = false,
+  bool? appleIapEnabledOverride,
+}) {
+  if (!isIos) return false;
+  return appleIapEnabledOverride ??
+      (product.appleIapEnabled || instituteAppleIapEnabled);
 }
 
 /// Resolves localized Apple IAP status/error messages for [AppleIapPurchaseState].

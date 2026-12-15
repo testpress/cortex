@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -69,38 +68,21 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     );
   }
 
-  bool _hasRequestedIapProducts = false;
-
-  bool _resolveAppleIapActive(ProductDto product) {
-    final isIos = widget.isIosOverride ??
-        (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS);
-    if (!isIos) return false;
-    final instituteSettings = ref.read(instituteSettingsProvider);
-    return widget.appleIapEnabledOverride ??
-        (product.appleIapEnabled ||
-            (instituteSettings?.appleIapEnabled ?? false));
-  }
-
   @override
   void initState() {
     super.initState();
-    final initialProduct = _resolveAppleIapActive(widget.product)
-        ? widget.product.withAppleIapPlansOnly()
-        : widget.product;
+    final isIos =
+        widget.isIosOverride ?? ref.read<bool>(isAppleIapPlatformProvider);
+    final isActive = isProductAppleIapActive(
+      isIos: isIos,
+      product: widget.product,
+      instituteAppleIapEnabled:
+          ref.read(instituteSettingsProvider)?.appleIapEnabled ?? false,
+      appleIapEnabledOverride: widget.appleIapEnabledOverride,
+    );
+    final initialProduct =
+        isActive ? widget.product.withAppleIapPlansOnly() : widget.product;
     _initializeSelection(initialProduct);
-  }
-
-  void _maybeLoadIapProducts(ProductDto product, bool isAppleIapActive) {
-    if (!isAppleIapActive || _hasRequestedIapProducts) return;
-    final ids = collectAppleProductIds(product);
-    if (ids.isEmpty) return;
-    _hasRequestedIapProducts = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      ref
-          .read(appleIapPurchaseControllerProvider(product.slug).notifier)
-          .loadProducts(ids);
-    });
   }
 
   void _initializeSelection(ProductDto product) {
@@ -512,13 +494,15 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     final design = Design.of(context);
     final detailAsync = ref.watch(productDetailProvider(widget.product.slug));
     final rawProduct = detailAsync.valueOrNull ?? widget.product;
-    final isIos = widget.isIosOverride ??
-        (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS);
-    final instituteSettings = ref.watch(instituteSettingsProvider);
-    final isAppleIapActive = isIos &&
-        (widget.appleIapEnabledOverride ??
-            (rawProduct.appleIapEnabled ||
-                (instituteSettings?.appleIapEnabled ?? false)));
+    final isIos =
+        widget.isIosOverride ?? ref.watch<bool>(isAppleIapPlatformProvider);
+    final isAppleIapActive = isProductAppleIapActive(
+      isIos: isIos,
+      product: rawProduct,
+      instituteAppleIapEnabled:
+          ref.watch(instituteSettingsProvider)?.appleIapEnabled ?? false,
+      appleIapEnabledOverride: widget.appleIapEnabledOverride,
+    );
     final product =
         isAppleIapActive ? rawProduct.withAppleIapPlansOnly() : rawProduct;
 
@@ -547,7 +531,11 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
         }
       },
     );
-    _maybeLoadIapProducts(product, isAppleIapActive);
+    if (isAppleIapActive) {
+      ref
+          .read(appleIapPurchaseControllerProvider(product.slug).notifier)
+          .ensureProductsLoaded(product);
+    }
 
     final iapState =
         ref.watch(appleIapPurchaseControllerProvider(product.slug));

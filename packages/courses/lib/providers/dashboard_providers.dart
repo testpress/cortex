@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:core/core.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:core/data/data.dart';
 import '../courses.dart';
 import '../data/mock_upcoming_tests.dart';

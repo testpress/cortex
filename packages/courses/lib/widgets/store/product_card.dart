@@ -1,9 +1,7 @@
 import 'package:skeletonizer/skeletonizer.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:core/core.dart';
-import 'package:core/data/data.dart';
 
 class ProductCard extends StatelessWidget {
   const ProductCard({
@@ -24,8 +22,7 @@ class ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
-    final isIos = isIosOverride ??
-        (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS);
+    final isIos = isIosOverride ?? false;
     final applePrice = isIos
         ? (localizedPriceOverride ??
             (product.appleIapEnabled

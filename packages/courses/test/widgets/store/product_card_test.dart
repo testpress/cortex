@@ -1,5 +1,4 @@
 import 'package:core/core.dart';
-import 'package:core/data/data.dart';
 import 'package:courses/widgets/store/product_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

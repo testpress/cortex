@@ -6,8 +6,28 @@ part of 'apple_iap_providers.dart';
 // RiverpodGenerator
 // **************************************************************************
 
+String _$isAppleIapPlatformHash() =>
+    r'37c87e784886c197cefdc403109f0a92520ec19d';
+
+/// Centralized iOS platform gate for Apple In-App Purchase behavior (ADR 0009).
+///
+/// Copied from [isAppleIapPlatform].
+@ProviderFor(isAppleIapPlatform)
+final isAppleIapPlatformProvider = AutoDisposeProvider<bool>.internal(
+  isAppleIapPlatform,
+  name: r'isAppleIapPlatformProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$isAppleIapPlatformHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+@Deprecated('Will be removed in 3.0. Use Ref instead')
+// ignore: unused_element
+typedef IsAppleIapPlatformRef = AutoDisposeProviderRef<bool>;
 String _$appleIapPurchaseControllerHash() =>
-    r'70a57443e8beeec2be6cc89ab42c4fec7b03e2c6';
+    r'ffb0f4f4be1cdb5db43e45f30507589247c3a869';
 
 /// Copied from Dart SDK
 class _SystemHash {
@@ -178,7 +198,7 @@ class _AppleIapPurchaseControllerProviderElement
       (origin as AppleIapPurchaseControllerProvider).productSlug;
 }
 
-String _$appleIapCatalogHash() => r'bd579d2da2f7660711eb69bdde90134bbf1b2451';
+String _$appleIapCatalogHash() => r'128a8564fe6ab79927d80aa113d19aa577de76f3';
 
 /// Caches localized StoreKit [ProductDetails] across Store and Dashboard lists.
 ///

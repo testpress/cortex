@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:core/data/data.dart';
 import '../repositories/store_repository.dart';
+import 'apple_iap_providers.dart';
 import 'course_list_provider.dart';
 
 export 'apple_iap_providers.dart';
@@ -50,7 +50,10 @@ Future<List<ProductCategoryDto>> storeCategories(StoreCategoriesRef ref) {
 @riverpod
 class StoreProducts extends _$StoreProducts {
   bool _isAppleIapActive({required bool watch}) {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return false;
+    final isIos = watch
+        ? ref.watch(isAppleIapPlatformProvider)
+        : ref.read(isAppleIapPlatformProvider);
+    if (!isIos) return false;
     final settings = watch
         ? ref.watch(instituteSettingsProvider)
         : ref.read(instituteSettingsProvider);
