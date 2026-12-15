@@ -647,7 +647,7 @@ final selectedStoreCategoryProvider =
 );
 
 typedef _$SelectedStoreCategory = AutoDisposeNotifier<String?>;
-String _$storeProductsHash() => r'f7874e664d48ae4ca996cf298d703867468b3bd7';
+String _$storeProductsHash() => r'5569d7c1bff0b8ea41e1d0848edab9bb39ba6eb9';
 
 /// See also [StoreProducts].
 @ProviderFor(StoreProducts)
@@ -665,7 +665,7 @@ final storeProductsProvider = AutoDisposeAsyncNotifierProvider<StoreProducts,
 typedef _$StoreProducts
     = AutoDisposeAsyncNotifier<PaginatedResponseDto<ProductDto>>;
 String _$productDiscountNotifierHash() =>
-    r'38e40fc356693af171ba36480d1f1a7c3e4900f6';
+    r'c1478e897c93fef2ce92d2566923873df09d7096';
 
 abstract class _$ProductDiscountNotifier
     extends BuildlessAutoDisposeNotifier<AsyncValue<OrderDto?>> {

@@ -27,8 +27,10 @@ class FakeStoreRepository extends StoreRepository {
   @override
   Future<OrderDto> createOrder(
     String slug, {
+    int? priceId,
     int? planDetailId,
     int? installmentPlanId,
+    String? paymentMethod,
   }) async {
     return const OrderDto(
       id: 1,
@@ -339,8 +341,10 @@ class FakeStoreRepository500 extends StoreRepository {
   @override
   Future<OrderDto> createOrder(
     String slug, {
+    int? priceId,
     int? planDetailId,
     int? installmentPlanId,
+    String? paymentMethod,
   }) async {
     throw const ApiException(
       'The server is having trouble. Please try again later.',

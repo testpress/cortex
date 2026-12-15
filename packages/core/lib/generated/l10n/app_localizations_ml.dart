@@ -2978,12 +2978,12 @@ class AppLocalizationsMl extends AppLocalizations {
 
   @override
   String storePlanSelected(String planName, String price) {
-    return '$planName, ₹$price, തിരഞ്ഞെടുത്തു';
+    return '$planName, $price, തിരഞ്ഞെടുത്തു';
   }
 
   @override
   String storePlanUnselected(String planName, String price) {
-    return '$planName, ₹$price';
+    return '$planName, $price';
   }
 
   @override
@@ -4066,4 +4066,44 @@ class AppLocalizationsMl extends AppLocalizations {
 
   @override
   String get enterYourAnswerHint => 'ദയവായി നിങ്ങളുടെ ഉത്തരം നൽകുക';
+
+  @override
+  String get appleIapUnavailableOnDevice =>
+      'ഈ ഉപകരണത്തിൽ ഇൻ-ആപ്പ് പർച്ചേസുകൾ ലഭ്യമല്ല.';
+
+  @override
+  String get appleIapLoadProductsFailed =>
+      'App Store ഉൽപ്പന്നങ്ങൾ ലോഡ് ചെയ്യാനായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.';
+
+  @override
+  String get appleIapNotConfigured =>
+      'ഈ ഉൽപ്പന്നത്തിന് Apple In-App Purchase സജ്ജീകരിച്ചിട്ടില്ല.';
+
+  @override
+  String get appleIapProductUnavailable =>
+      'ഈ ഉൽപ്പന്നം നിലവിൽ App Store-ൽ ലഭ്യമല്ല.';
+
+  @override
+  String get appleIapStartFailed => 'Apple In-App Purchase ആരംഭിക്കാനായില്ല.';
+
+  @override
+  String get appleIapPurchaseFailed => 'Apple In-App Purchase പരാജയപ്പെട്ടു.';
+
+  @override
+  String get appleIapCompleteFailed =>
+      'Apple In-App Purchase പൂർത്തിയാക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.';
+
+  @override
+  String get appleIapPendingApproval =>
+      'പർച്ചേസ് അനുമതിക്കായി കാത്തിരിക്കുന്നു.';
+
+  @override
+  String get appleIapCancelled => 'പർച്ചേസ് റദ്ദാക്കി.';
+
+  @override
+  String get appleIapSuccess => 'പർച്ചേസ് വിജയകരമായി പൂർത്തിയായി.';
+
+  @override
+  String get appleIapVerifyFailed =>
+      'നിങ്ങളുടെ പർച്ചേസ് സ്ഥിരീകരിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.';
 }

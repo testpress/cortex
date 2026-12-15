@@ -182,6 +182,15 @@ class _DashboardProductsSection extends ConsumerWidget {
         ref.watch(dto.instituteSettingsProvider)?.storeEnabled ?? false;
 
     final isSkeleton = products.isEmpty && isInitialLoading;
+    final isIos = ref.watch(isAppleIapPlatformProvider);
+    final catalog = isIos
+        ? ref.watch(appleIapCatalogProvider)
+        : const <String, ProductDetails>{};
+    if (isIos && products.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ref.read(appleIapCatalogProvider.notifier).loadForProducts(products);
+      });
+    }
     final displayItems = products.isNotEmpty
         ? products
         : List.generate(
@@ -250,6 +259,26 @@ class _DashboardProductsSection extends ConsumerWidget {
                           child: ProductCard(
                             product: displayItems[i],
                             isSkeleton: isSkeleton,
+                            isIosOverride: isIos,
+                            localizedPriceOverride:
+                                displayItems[i].defaultAppleProductId != null
+                                ? catalog[displayItems[i]
+                                          .defaultAppleProductId!]
+                                      ?.price
+                                : null,
+                            isPriceLoading:
+                                isIos &&
+                                displayItems[i].appleIapEnabled &&
+                                !displayItems[i].isFree &&
+                                displayItems[i].defaultAppleProductId != null &&
+                                catalog[displayItems[i]
+                                        .defaultAppleProductId!] ==
+                                    null &&
+                                ref
+                                    .read(appleIapCatalogProvider.notifier)
+                                    .isPendingFor(
+                                      displayItems[i].defaultAppleProductId,
+                                    ),
                           ),
                         ),
                       ),

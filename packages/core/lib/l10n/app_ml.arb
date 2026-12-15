@@ -1059,8 +1059,8 @@
   "storeNoProductsFound": "ഉൽപ്പന്നങ്ങളൊന്നും കണ്ടെത്തിയില്ല.",
   "storeProductsLabel": "ഉൽപ്പന്നങ്ങൾ",
   "storeCategoriesLabel": "വിഭാഗങ്ങൾ",
-  "storePlanSelected": "{planName}, ₹{price}, തിരഞ്ഞെടുത്തു",
-  "storePlanUnselected": "{planName}, ₹{price}",
+  "storePlanSelected": "{planName}, {price}, തിരഞ്ഞെടുത്തു",
+  "storePlanUnselected": "{planName}, {price}",
   "storeDescription": "വിവരണം",
   "storeCurriculum": "പാഠ്യപദ്ധതി",
   "storeMeetYourFaculty": "നിങ്ങളുടെ അധ്യാപകരെ പരിചയപ്പെടൂ",
@@ -1480,5 +1480,16 @@
   "cropImage": "ചിത്രം ക്രോപ്പ് ചെയ്യുക",
   "heroBannerPageIndicator": "പേജ് {current} / {total}",
   "heroBannerFallbackTitle": "ബാനർ {index}",
-  "enterYourAnswerHint": "ദയവായി നിങ്ങളുടെ ഉത്തരം നൽകുക"
+  "enterYourAnswerHint": "ദയവായി നിങ്ങളുടെ ഉത്തരം നൽകുക",
+  "appleIapUnavailableOnDevice": "ഈ ഉപകരണത്തിൽ ഇൻ-ആപ്പ് പർച്ചേസുകൾ ലഭ്യമല്ല.",
+  "appleIapLoadProductsFailed": "App Store ഉൽപ്പന്നങ്ങൾ ലോഡ് ചെയ്യാനായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.",
+  "appleIapNotConfigured": "ഈ ഉൽപ്പന്നത്തിന് Apple In-App Purchase സജ്ജീകരിച്ചിട്ടില്ല.",
+  "appleIapProductUnavailable": "ഈ ഉൽപ്പന്നം നിലവിൽ App Store-ൽ ലഭ്യമല്ല.",
+  "appleIapStartFailed": "Apple In-App Purchase ആരംഭിക്കാനായില്ല.",
+  "appleIapPurchaseFailed": "Apple In-App Purchase പരാജയപ്പെട്ടു.",
+  "appleIapCompleteFailed": "Apple In-App Purchase പൂർത്തിയാക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.",
+  "appleIapPendingApproval": "പർച്ചേസ് അനുമതിക്കായി കാത്തിരിക്കുന്നു.",
+  "appleIapCancelled": "പർച്ചേസ് റദ്ദാക്കി.",
+  "appleIapSuccess": "പർച്ചേസ് വിജയകരമായി പൂർത്തിയായി.",
+  "appleIapVerifyFailed": "നിങ്ങളുടെ പർച്ചേസ് സ്ഥിരീകരിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക."
 }

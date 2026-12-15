@@ -1459,7 +1459,7 @@
   "storeNoProductsFound": "No products found.",
   "storeProductsLabel": "Products",
   "storeCategoriesLabel": "Categories",
-  "storePlanSelected": "{planName}, ₹{price}, selected",
+  "storePlanSelected": "{planName}, {price}, selected",
   "@storePlanSelected": {
     "placeholders": {
       "planName": {
@@ -1470,7 +1470,7 @@
       }
     }
   },
-  "storePlanUnselected": "{planName}, ₹{price}",
+  "storePlanUnselected": "{planName}, {price}",
   "@storePlanUnselected": {
     "placeholders": {
       "planName": {
@@ -2150,5 +2150,49 @@
   "enterYourAnswerHint": "Please enter your answer",
   "@enterYourAnswerHint": {
     "description": "Hint text for text/essay/numerical answer input field in exam questions"
+  },
+  "appleIapUnavailableOnDevice": "In-App Purchases are unavailable on this device.",
+  "@appleIapUnavailableOnDevice": {
+    "description": "Message shown when Apple StoreKit In-App Purchases are disabled or unavailable on the device"
+  },
+  "appleIapLoadProductsFailed": "Unable to load App Store products. Please try again.",
+  "@appleIapLoadProductsFailed": {
+    "description": "Error message when loading StoreKit product details fails"
+  },
+  "appleIapNotConfigured": "Apple In-App Purchase is not configured for this product.",
+  "@appleIapNotConfigured": {
+    "description": "Error message when a product has no Apple product ID configured"
+  },
+  "appleIapProductUnavailable": "This product is currently unavailable on the App Store.",
+  "@appleIapProductUnavailable": {
+    "description": "Error message when the App Store product details could not be loaded"
+  },
+  "appleIapStartFailed": "Unable to start Apple In-App Purchase.",
+  "@appleIapStartFailed": {
+    "description": "Error message when StoreKit fails to start the purchase sheet"
+  },
+  "appleIapPurchaseFailed": "Apple In-App Purchase failed.",
+  "@appleIapPurchaseFailed": {
+    "description": "Generic error message when an Apple In-App Purchase fails"
+  },
+  "appleIapCompleteFailed": "Unable to complete Apple In-App Purchase. Please try again.",
+  "@appleIapCompleteFailed": {
+    "description": "Error message when initiating or completing an Apple In-App Purchase fails"
+  },
+  "appleIapPendingApproval": "Purchase is pending approval.",
+  "@appleIapPendingApproval": {
+    "description": "Status message when an Apple In-App Purchase is awaiting approval such as Ask to Buy"
+  },
+  "appleIapCancelled": "Purchase was cancelled.",
+  "@appleIapCancelled": {
+    "description": "Message shown when the user cancels an Apple In-App Purchase"
+  },
+  "appleIapSuccess": "Purchase completed successfully.",
+  "@appleIapSuccess": {
+    "description": "Success message shown after an Apple In-App Purchase is verified"
+  },
+  "appleIapVerifyFailed": "Could not verify your purchase. Please try again.",
+  "@appleIapVerifyFailed": {
+    "description": "Error message shown when backend verification of an Apple In-App Purchase fails"
   }
 }

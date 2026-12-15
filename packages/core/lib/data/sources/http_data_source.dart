@@ -572,6 +572,7 @@ class HttpDataSource implements DataSource {
     String? categoryName,
     String? tag,
     String? search,
+    bool appleIap = false,
   }) async {
     final queryParameters = <String, dynamic>{'page': page};
     if (category != null && category.isNotEmpty) {
@@ -585,6 +586,9 @@ class HttpDataSource implements DataSource {
     }
     if (search != null && search.isNotEmpty) {
       queryParameters['search'] = search;
+    }
+    if (appleIap) {
+      queryParameters['apple_iap'] = 'true';
     }
 
     return performNetworkRequest(
@@ -605,15 +609,18 @@ class HttpDataSource implements DataSource {
   @override
   Future<OrderDto> createOrder(
     String productSlug, {
+    int? priceId,
     int? planDetailId,
     int? installmentPlanId,
+    String? paymentMethod,
   }) async {
     final body = <String, dynamic>{
       'order_items': [
-        {'product': productSlug, 'quantity': 1},
+        {'product': productSlug, 'quantity': 1, 'price': ?priceId},
       ],
       'plan_detail_id': ?planDetailId,
       'installment_plan_id': ?installmentPlanId,
+      'payment_method': ?paymentMethod,
     };
     return performNetworkRequest(
       _dio.post(ApiEndpoints.createOrder, data: body),
@@ -628,6 +635,20 @@ class HttpDataSource implements DataSource {
   ) async {
     return performNetworkRequest(
       _dio.put(ApiEndpoints.confirmOrder(orderId), data: billingDetails),
+      fromJson: (data) => OrderDto.fromJson(data),
+    );
+  }
+
+  @override
+  Future<OrderDto> verifyAppleIap(
+    int orderId, {
+    required String signedTransactionInfo,
+  }) async {
+    return performNetworkRequest(
+      _dio.post(
+        ApiEndpoints.verifyAppleIap(orderId),
+        data: {'signed_transaction_info': signedTransactionInfo},
+      ),
       fromJson: (data) => OrderDto.fromJson(data),
     );
   }

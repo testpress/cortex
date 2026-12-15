@@ -1,7 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/widgets.dart';
 import 'package:core/core.dart';
-import 'package:core/data/data.dart';
 
 /// A compact row displaying overlapping faculty avatars and a summary label
 /// (e.g., "Taught by Dr. Ananya Rao and 5 more").

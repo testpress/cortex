@@ -1,26 +1,33 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 import 'package:core/core.dart';
 import '../../widgets/store/product_discount_sheet.dart';
 import '../../widgets/store/product_installment_sheet.dart';
 import '../../widgets/store/product_subscription_sheet.dart';
 import '../../widgets/store/product_plan_section.dart';
 import '../../widgets/store/product_plan_comparison_section.dart';
+import '../../widgets/store/product_detail_purchase_footer.dart';
 import '../../widgets/store/product_expandable_course_card.dart';
 import '../../widgets/store/product_faculty_summary.dart';
 import '../../widgets/store/product_faculty_section.dart';
 import 'faculty_profile_screen.dart';
 import '../../providers/store_providers.dart';
+import '../../providers/course_list_provider.dart';
 import 'package:core/data/data.dart';
 
 class ProductDetailScreen extends ConsumerStatefulWidget {
   const ProductDetailScreen({
     super.key,
     required this.product,
+    this.appleIapEnabledOverride,
+    this.isIosOverride,
   });
 
   final ProductDto product;
+  final bool? appleIapEnabledOverride;
+  final bool? isIosOverride;
 
   @override
   ConsumerState<ProductDetailScreen> createState() =>
@@ -64,7 +71,18 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _initializeSelection(widget.product);
+    final isIos =
+        widget.isIosOverride ?? ref.read<bool>(isAppleIapPlatformProvider);
+    final isActive = isProductAppleIapActive(
+      isIos: isIos,
+      product: widget.product,
+      instituteAppleIapEnabled:
+          ref.read(instituteSettingsProvider)?.appleIapEnabled ?? false,
+      appleIapEnabledOverride: widget.appleIapEnabledOverride,
+    );
+    final initialProduct =
+        isActive ? widget.product.withAppleIapPlansOnly() : widget.product;
+    _initializeSelection(initialProduct);
   }
 
   void _initializeSelection(ProductDto product) {
@@ -474,20 +492,54 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
+    final detailAsync = ref.watch(productDetailProvider(widget.product.slug));
+    final rawProduct = detailAsync.valueOrNull ?? widget.product;
+    final isIos =
+        widget.isIosOverride ?? ref.watch<bool>(isAppleIapPlatformProvider);
+    final isAppleIapActive = isProductAppleIapActive(
+      isIos: isIos,
+      product: rawProduct,
+      instituteAppleIapEnabled:
+          ref.watch(instituteSettingsProvider)?.appleIapEnabled ?? false,
+      appleIapEnabledOverride: widget.appleIapEnabledOverride,
+    );
+    final product =
+        isAppleIapActive ? rawProduct.withAppleIapPlansOnly() : rawProduct;
+
     ref.listen<AsyncValue<ProductDto>>(
       productDetailProvider(widget.product.slug),
       (prev, next) {
         final loadedProduct = next.valueOrNull;
-        if (loadedProduct != null &&
-            loadedProduct.plans.isNotEmpty &&
-            _selectedPlanId == null) {
-          _initializeSelection(loadedProduct);
+        if (loadedProduct == null) return;
+        final effectiveLoaded = isAppleIapActive
+            ? loadedProduct.withAppleIapPlansOnly()
+            : loadedProduct;
+        final isSelectedStillValid = _selectedPlanDetailId != null &&
+            effectiveLoaded.plans.any(
+              (p) => p.planDetails.any((d) => d.id == _selectedPlanDetailId),
+            );
+        if (effectiveLoaded.plans.isNotEmpty &&
+            (_selectedPlanId == null || !isSelectedStillValid)) {
+          _initializeSelection(effectiveLoaded);
+          if (mounted) setState(() {});
+        } else if (effectiveLoaded.plans.isEmpty && _selectedPlanId != null) {
+          _selectedPlanId = null;
+          _selectedDurationInDays = null;
+          _selectedPlanDetailId = null;
+          _hasChosenPlan = false;
           if (mounted) setState(() {});
         }
       },
     );
-    final detailAsync = ref.watch(productDetailProvider(widget.product.slug));
-    final product = detailAsync.valueOrNull ?? widget.product;
+    if (isAppleIapActive) {
+      ref
+          .read(appleIapPurchaseControllerProvider(product.slug).notifier)
+          .ensureProductsLoaded(product);
+    }
+
+    final iapState =
+        ref.watch(appleIapPurchaseControllerProvider(product.slug));
+
     final discountAsync =
         ref.watch(productDiscountNotifierProvider(product.slug));
     final discountOrder = discountAsync.valueOrNull;
@@ -542,6 +594,27 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                 (p) => p.planDetails.any((d) => d.id == selectedPlanDetail.id))
             .firstOrNull
         : null;
+
+    final isApplePriceLoading = isAppleIapActive && iapState.isQueryingProducts;
+    final iapSummary = AppleIapProductSummary.resolve(
+      product: product,
+      selectedPlanDetail: selectedPlanDetail,
+      matchingPrices: matchingPrices,
+      isAppleIapActive: isAppleIapActive,
+      iapState: iapState,
+    );
+
+    final enrolledCourses =
+        ref.watch(courseListProvider).asData?.value ?? const <CourseDto>[];
+    final enrolledCourseIds = enrolledCourses.map((c) => c.id).toSet();
+    final requiredCourseIds =
+        selectedPlan != null && selectedPlan.courseIds.isNotEmpty
+            ? selectedPlan.courseIds
+            : product.courses;
+    final hasValidAccess = requiredCourseIds.isNotEmpty &&
+        ((isAppleIapActive &&
+                iapState.status == AppleIapPurchaseStatus.success) ||
+            requiredCourseIds.every((id) => enrolledCourseIds.contains('$id')));
 
     final planCourseIds = {
       for (final plan in product.plans) ...plan.courseIds,
@@ -685,6 +758,11 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                       selectedPlanId: _selectedPlanId,
                                       selectedDurationInDays:
                                           _selectedDurationInDays,
+                                      isAppleIapActive: isAppleIapActive,
+                                      isApplePriceLoading: isApplePriceLoading,
+                                      localizedProductsById: isAppleIapActive
+                                          ? iapState.localizedProductsById
+                                          : const {},
                                       onSelectPlan: (planId) =>
                                           _onSelectPlan(planId, product),
                                       onSelectDuration: (duration) =>
@@ -727,13 +805,41 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                             CrossAxisAlignment.baseline,
                                         textBaseline: TextBaseline.alphabetic,
                                         children: [
-                                          AppText.title(
-                                            product.isFree
-                                                ? L10n.of(context).free
-                                                : '₹$basePriceStr',
-                                            color: design.colors.textPrimary,
-                                          ),
+                                          if (iapSummary.showPriceSkeleton)
+                                            Skeletonizer(
+                                              enabled: true,
+                                              ignoreContainers: true,
+                                              effect: ShimmerEffect(
+                                                baseColor:
+                                                    design.colors.skeleton,
+                                                highlightColor:
+                                                    design.colors.onSkeleton,
+                                              ),
+                                              child: AppText.title(
+                                                '₹$basePriceStr',
+                                                color:
+                                                    design.colors.textPrimary,
+                                              ),
+                                            )
+                                          else
+                                            AppText.title(
+                                              product.isFree
+                                                  ? L10n.of(context).free
+                                                  : (isAppleIapActive &&
+                                                          iapSummary
+                                                                  .effectiveApplePrice !=
+                                                              null
+                                                      ? iapSummary
+                                                          .effectiveApplePrice!
+                                                      : '₹$basePriceStr'),
+                                              color: design.colors.textPrimary,
+                                            ),
                                           if (!product.isFree &&
+                                              !iapSummary.showPriceSkeleton &&
+                                              !(isAppleIapActive &&
+                                                  iapSummary
+                                                          .effectiveApplePrice !=
+                                                      null) &&
                                               strikeThroughStr != null &&
                                               strikeThroughStr.isNotEmpty) ...[
                                             SizedBox(width: design.spacing.sm),
@@ -867,91 +973,44 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                   ),
                 ),
               ),
-              AppBottomSurface.footer(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    design.spacing.md,
-                    design.spacing.md,
-                    design.spacing.md,
-                    0,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        children: [
-                          if (!product.isFree && discountOrder == null)
-                            AppSemantics.button(
-                              label: L10n.of(context).storeHaveDiscountCode,
-                              child: GestureDetector(
-                                onTap: () {
-                                  if (allPlanDetails.isNotEmpty &&
-                                      _selectedPlanDetailId == null) {
-                                    final firstPlanId = allPlanDetails.first.id;
-                                    ref
-                                        .read(productDiscountNotifierProvider(
-                                                product.slug)
-                                            .notifier)
-                                        .setSelectedPlanDetailId(firstPlanId);
-                                  }
-                                  setState(() {
-                                    _isDiscountSheetOpen = true;
-                                  });
-                                },
-                                behavior: HitTestBehavior.opaque,
-                                child: Padding(
-                                  padding: EdgeInsets.symmetric(
-                                      vertical: design.spacing.xs),
-                                  child: AppText.labelBold(
-                                    L10n.of(context).storeHaveDiscountCode,
-                                    color: design.colors.accent2,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          const Spacer(),
-                          if (allPlanDetails.isEmpty)
-                            AppSemantics.button(
-                              label: L10n.of(context).storePayInstallments,
-                              child: GestureDetector(
-                                onTap: () {
-                                  setState(() {
-                                    _isInstallmentsSheetOpen = true;
-                                  });
-                                },
-                                behavior: HitTestBehavior.opaque,
-                                child: Padding(
-                                  padding: EdgeInsets.symmetric(
-                                      vertical: design.spacing.xs),
-                                  child: AppText.labelBold(
-                                    L10n.of(context).storePayInstallments,
-                                    color: design.colors.accent2,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      SizedBox(height: design.spacing.md),
-                      AppButton.primary(
-                        label: allPlanDetails.isNotEmpty
-                            ? (_hasChosenPlan
-                                ? L10n.of(context).storeProceedToBuy
-                                : L10n.of(context).storeSubscribe)
-                            : ((product.buyNowText?.isNotEmpty == true)
-                                ? product.buyNowText!
-                                : L10n.of(context).storeBuyNow),
-                        fullWidth: true,
-                        backgroundColor: design.colors.accent2,
-                        loading: false,
-                        onPressed: () => _initiatePurchase(
-                          product: product,
-                          allPlanDetails: allPlanDetails,
-                          discountOrder: discountOrder,
-                        ),
-                      ),
-                    ],
-                  ),
+              ProductDetailPurchaseFooter(
+                product: product,
+                allPlanDetails: allPlanDetails,
+                requiredCourseIds: requiredCourseIds,
+                hasValidAccess: hasValidAccess,
+                isAuthenticated: ref.watch(isAuthenticatedProvider),
+                hasChosenPlan: _hasChosenPlan,
+                isAppleIapActive: isAppleIapActive,
+                iapSummary: iapSummary,
+                selectedPlanDetailId: _selectedPlanDetailId,
+                hasDiscountOrder: discountOrder != null,
+                onOpenDiscountSheet: () {
+                  if (allPlanDetails.isNotEmpty &&
+                      _selectedPlanDetailId == null) {
+                    final firstPlanId = allPlanDetails.first.id;
+                    ref
+                        .read(productDiscountNotifierProvider(product.slug)
+                            .notifier)
+                        .setSelectedPlanDetailId(firstPlanId);
+                  }
+                  setState(() {
+                    _isDiscountSheetOpen = true;
+                  });
+                },
+                onOpenInstallmentsSheet: () {
+                  setState(() {
+                    _isInstallmentsSheetOpen = true;
+                  });
+                },
+                onOpenSubscriptionSheet: () {
+                  setState(() {
+                    _isSubscriptionSheetOpen = true;
+                  });
+                },
+                onInitiateStandardPurchase: () => _initiatePurchase(
+                  product: product,
+                  allPlanDetails: allPlanDetails,
+                  discountOrder: discountOrder,
                 ),
               ),
             ],

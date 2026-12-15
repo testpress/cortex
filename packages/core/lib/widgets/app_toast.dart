@@ -21,6 +21,7 @@ class AppToast {
     BuildContext context, {
     required String message,
     bool isError = false,
+    double? bottomOffset,
   }) {
     final fToast = FToast();
     fToast.init(context);
@@ -31,6 +32,14 @@ class AppToast {
       child: _buildCapsule(design, message, isError),
       gravity: ToastGravity.BOTTOM,
       toastDuration: const Duration(milliseconds: 2500),
+      positionedToastBuilder: bottomOffset != null
+          ? (toastContext, child, gravity) => Positioned(
+              bottom: bottomOffset,
+              left: design.spacing.md,
+              right: design.spacing.md,
+              child: Center(child: child),
+            )
+          : null,
     );
   }
 
