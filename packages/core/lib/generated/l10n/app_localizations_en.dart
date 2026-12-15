@@ -2888,12 +2888,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String storePlanSelected(String planName, String price) {
-    return '$planName, ₹$price, selected';
+    return '$planName, $price, selected';
   }
 
   @override
   String storePlanUnselected(String planName, String price) {
-    return '$planName, ₹$price';
+    return '$planName, $price';
   }
 
   @override

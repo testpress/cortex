@@ -2935,12 +2935,12 @@ class AppLocalizationsMl extends AppLocalizations {
 
   @override
   String storePlanSelected(String planName, String price) {
-    return '$planName, ₹$price, തിരഞ്ഞെടുത്തു';
+    return '$planName, $price, തിരഞ്ഞെടുത്തു';
   }
 
   @override
   String storePlanUnselected(String planName, String price) {
-    return '$planName, ₹$price';
+    return '$planName, $price';
   }
 
   @override

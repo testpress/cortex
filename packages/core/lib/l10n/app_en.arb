@@ -1447,7 +1447,7 @@
   "storeNoProductsFound": "No products found.",
   "storeProductsLabel": "Products",
   "storeCategoriesLabel": "Categories",
-  "storePlanSelected": "{planName}, ₹{price}, selected",
+  "storePlanSelected": "{planName}, {price}, selected",
   "@storePlanSelected": {
     "placeholders": {
       "planName": {
@@ -1458,7 +1458,7 @@
       }
     }
   },
-  "storePlanUnselected": "{planName}, ₹{price}",
+  "storePlanUnselected": "{planName}, {price}",
   "@storePlanUnselected": {
     "placeholders": {
       "planName": {

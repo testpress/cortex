@@ -5276,13 +5276,13 @@ abstract class AppLocalizations {
   /// No description provided for @storePlanSelected.
   ///
   /// In en, this message translates to:
-  /// **'{planName}, ₹{price}, selected'**
+  /// **'{planName}, {price}, selected'**
   String storePlanSelected(String planName, String price);
 
   /// No description provided for @storePlanUnselected.
   ///
   /// In en, this message translates to:
-  /// **'{planName}, ₹{price}'**
+  /// **'{planName}, {price}'**
   String storePlanUnselected(String planName, String price);
 
   /// No description provided for @storeDescription.

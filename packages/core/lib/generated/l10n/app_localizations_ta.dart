@@ -2936,12 +2936,12 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String storePlanSelected(String planName, String price) {
-    return '$planName, ₹$price, தேர்ந்தெடுக்கப்பட்டது';
+    return '$planName, $price, தேர்ந்தெடுக்கப்பட்டது';
   }
 
   @override
   String storePlanUnselected(String planName, String price) {
-    return '$planName, ₹$price';
+    return '$planName, $price';
   }
 
   @override

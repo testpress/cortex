@@ -2894,12 +2894,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String storePlanSelected(String planName, String price) {
-    return '$planName، ₹$price، محدد';
+    return '$planName، $price، محدد';
   }
 
   @override
   String storePlanUnselected(String planName, String price) {
-    return '$planName، ₹$price';
+    return '$planName، $price';
   }
 
   @override
