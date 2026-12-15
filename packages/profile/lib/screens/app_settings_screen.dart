@@ -5,14 +5,9 @@ import 'package:core/data/data.dart';
 import '../providers/settings_providers.dart';
 
 class AppSettingsScreen extends ConsumerWidget {
-  const AppSettingsScreen({
-    super.key,
-    required this.onBack,
-    this.appleIapEnabledOverride,
-  });
+  const AppSettingsScreen({super.key, required this.onBack});
 
   final VoidCallback onBack;
-  final bool? appleIapEnabledOverride;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -20,8 +15,7 @@ class AppSettingsScreen extends ConsumerWidget {
     final l10n = L10n.of(context);
     final isIos = ref.watch(appleIapSupportedProvider);
     final appleIapEnabled =
-        appleIapEnabledOverride ??
-        (ref.watch(instituteSettingsProvider)?.appleIapEnabled ?? false);
+        ref.watch(instituteSettingsProvider)?.appleIapEnabled ?? false;
 
     return AppShell(
       backgroundColor: design.colors.canvas,

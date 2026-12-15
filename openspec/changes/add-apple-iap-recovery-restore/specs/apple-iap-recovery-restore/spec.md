@@ -8,7 +8,7 @@ When an authenticated student launches Cortex on iOS while Apple IAP is enabled,
 - **THEN** the recovery controller SHALL submit the transaction to the backend recovery endpoint, call `completePurchase` after verification succeeds, and refresh course/store entitlements
 
 #### Scenario: Foreign-account transaction does not grant access or deadlock StoreKit
-- **WHEN** StoreKit emits an unfinished transaction that the backend rejects with `error_code` (`apple_iap_wrong_account` or `wrong_account`)
+- **WHEN** StoreKit emits an unfinished transaction that `RestoreAppleIAPView` reports as rejected (`failed_count > 0` / `rejectedCount > 0` in the HTTP 200 response)
 - **THEN** the app SHALL NOT grant course access, SHALL safely finish the local StoreKit transaction so subsequent purchases for the current student are not deadlocked, and SHALL surface a clear non-crashing state when triggered interactively
 
 #### Scenario: Temporary verification failure leaves transaction retryable

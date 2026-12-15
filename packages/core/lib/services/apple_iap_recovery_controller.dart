@@ -56,11 +56,7 @@ class AppleIapRecoveryState {
 
   /// Resolves the localized display message for the current recovery state.
   String? resolveMessage(AppLocalizations l10n) {
-    final raw = message?.trim();
-    if (raw != null && raw.isNotEmpty) {
-      return raw;
-    }
-    return switch (messageCode) {
+    final localized = switch (messageCode) {
       AppleIapRecoveryMessageCode.success => l10n.appleIapRestoreSuccess,
       AppleIapRecoveryMessageCode.alreadyAvailable =>
         l10n.appleIapRestoreAlreadyAvailable,
@@ -73,6 +69,14 @@ class AppleIapRecoveryState {
         l10n.appleIapRestoreVerifyFailed,
       null => null,
     };
+    if (localized != null) {
+      return localized;
+    }
+    final raw = message?.trim();
+    if (raw != null && raw.isNotEmpty) {
+      return raw;
+    }
+    return null;
   }
 }
 
@@ -263,30 +267,14 @@ class AppleIapRecoveryController extends StateNotifier<AppleIapRecoveryState> {
         error: e,
         stackTrace: st,
       );
-      final isWrongAccount = _isWrongAccountError(e);
-      if (isWrongAccount) {
-        for (final purchase in eligible) {
-          if (purchase.pendingCompletePurchase) {
-            await _iapService.completePurchase(purchase);
-          }
-        }
-      }
       if (!mounted) return;
       state = state.copyWith(
         status: AppleIapRecoveryStatus.error,
         clearMessage: true,
-        message: isWrongAccount ? null : _dynamicApiErrorMessage(e),
-        messageCode: isWrongAccount
-            ? AppleIapRecoveryMessageCode.wrongAccount
-            : AppleIapRecoveryMessageCode.verifyFailed,
+        message: _dynamicApiErrorMessage(e),
+        messageCode: AppleIapRecoveryMessageCode.verifyFailed,
       );
     }
-  }
-
-  bool _isWrongAccountError(Object error) {
-    if (error is! ApiException) return false;
-    final code = error.errorCode;
-    return code == 'apple_iap_wrong_account' || code == 'wrong_account';
   }
 
   void _completePendingRestore() {

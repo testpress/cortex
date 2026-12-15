@@ -19,8 +19,8 @@ Because `packages/profile` depends on `packages/core` and not `packages/courses`
 ## Decisions
 
 ### 1. Shared Recovery Controller in `packages/core`
-- **Decision**: Place `AppleIapRecoveryController` (and its `AppleIapRecoveryState`) in `packages/core`, using `AppleIapService` and `DataSource`.
-- **Rationale**: Both `packages/testpress` (app-startup listener) and `packages/profile` (`AppSettingsScreen` Restore Purchases) depend on `packages/core` without depending on `packages/courses`.
+- **Decision**: Place `AppleIapRecoveryController` (and its `AppleIapRecoveryState`) in `packages/core`, using `AppleIapService` and `DataSource`. Implemented as a `StateNotifier` with a manual `StateNotifierProvider` rather than `@riverpod` codegen.
+- **Rationale**: Both `packages/testpress` (app-startup listener) and `packages/profile` (`AppSettingsScreen` Restore Purchases) depend on `packages/core` without depending on `packages/courses`. Keeping it as a `StateNotifier` with constructor-injected dependencies (`iapService`, `dataSource`, `restoreTimeout`) also allows direct unit testing in `packages/core` without `ProviderContainer` boilerplate.
 
 ### 2. Orderless Restore Endpoint Contract with `MockDataSource` Support
 - **Decision**: Add `restoreAppleIap(List<String> signedTransactions)` (or per-transaction `restoreAppleIapTransaction(String signedTransactionInfo)`) to `DataSource` / `HttpDataSource` targeting `POST /api/v3/orders/restore-apple-iap/`, returning a typed `AppleIapRestoreResultDto` (`restoredCount`, `alreadyActiveCount`, `expiredCount`, `rejectedCount`, `message`), with `MockDataSource` returning realistic responses.
@@ -34,9 +34,9 @@ Because `packages/profile` depends on `packages/core` and not `packages/courses`
 - **Decision**: When the user taps **Restore Purchases**, trigger `AppleIapService.restorePurchases(...)` and await StoreKit's `purchaseStream` emission with a bounded timeout (e.g., 3 seconds). Once StoreKit emits eligible transactions, await any in-flight `restoreAppleIap` backend verification without the 3-second cap. Queue concurrent `purchaseStream` batches and drain them sequentially so no emitted transactions are dropped.
 - **Rationale**: `in_app_purchase_storekit` may complete `restorePurchases()` without emitting on `purchaseStream` when the Apple ID has no restorable items, so a bounded stream-emission timeout prevents an infinite spinner. Separating stream-emission timeout from backend HTTP duration prevents slow networks from prematurely reporting *"No recoverable purchases found."* while `restoreAppleIap` is still in flight.
 
-### 5. Typed Wrong-Account Detection & Durable Transaction Finishing
-- **Decision**: Detect foreign-account rejections via `ApiException.errorCode` (`'apple_iap_wrong_account'` or `'wrong_account'`) rather than string matching on `error.message`. On any successful `restoreAppleIap` response, finish all `eligible` purchases in the batch via `completePurchase` (including transactions counted in `rejectedCount` or `expiredCount`).
-- **Rationale**: Matching a structured `error_code` prevents StoreKit retry loops if backend error wording is localized or updated. Finishing all eligible purchases on a non-throwing `restoreAppleIap` response is intentional so StoreKit does not repeatedly re-deliver permanently expired or rejected transactions on every launch; only transient errors (where `restoreAppleIap` throws) leave transactions unfinished for automatic retry.
+### 5. `RestoreAppleIAPView` Contract & Durable Transaction Finishing
+- **Decision**: Rely on the backend `RestoreAppleIAPView` (`POST /api/v3/orders/restore-apple-iap/`) HTTP `200` summary contract where per-transaction conflicts/wrong-account rejections are aggregated in `failed_count` (`rejectedCount`), rather than string-matching or expecting a separate `error_code` on thrown exceptions. On any non-throwing `restoreAppleIap` response, finish all `eligible` purchases in the batch via `completePurchase` (including transactions counted in `rejectedCount` or `expiredCount`).
+- **Rationale**: In `testpress_python`, `_restore_single_apple_iap_transaction` catches `AppleIAPTransactionConflictError` and `AppleIAPError` per transaction and returns HTTP `200` with `failed_count` (`rejectedCount > 0`), while batch-level exceptions return HTTP `400` (`{"detail": ...}`) without `error_code`. Finishing all eligible purchases on a non-throwing `restoreAppleIap` response ensures StoreKit does not repeatedly re-deliver permanently expired or foreign-account transactions on every launch; only transient/batch errors (where `restoreAppleIap` throws) leave transactions unfinished for automatic retry.
 
 ## Risks / Trade-offs
 

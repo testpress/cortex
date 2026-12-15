@@ -138,11 +138,9 @@ void main() {
       () async {
         final client = _FakeAppleIapClient();
         final dataSource = _FakeRestoreDataSource()
-          ..nextError = const ApiException(
-            'This purchase belongs to a different account.',
-            type: ApiErrorType.forbidden,
-            statusCode: 403,
-            data: {'error_code': 'apple_iap_wrong_account'},
+          ..nextResult = const AppleIapRestoreResultDto(
+            restoredCount: 0,
+            rejectedCount: 1,
           );
         final controller = AppleIapRecoveryController(
           iapService: AppleIapService(client: client),
@@ -340,6 +338,25 @@ void main() {
         ]);
         expect(client.completedPurchases, hasLength(2));
         expect(controller.state.restoredEpoch, 2);
+      },
+    );
+
+    test(
+      'resolveMessage prefers localized messageCode over raw server message',
+      () {
+        final l10n = AppLocalizationsEn();
+        const withCode = AppleIapRecoveryState(
+          status: AppleIapRecoveryStatus.success,
+          message: 'Raw server text',
+          messageCode: AppleIapRecoveryMessageCode.success,
+        );
+        expect(withCode.resolveMessage(l10n), l10n.appleIapRestoreSuccess);
+
+        const withoutCode = AppleIapRecoveryState(
+          status: AppleIapRecoveryStatus.error,
+          message: 'Fallback server error',
+        );
+        expect(withoutCode.resolveMessage(l10n), 'Fallback server error');
       },
     );
   });

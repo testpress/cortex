@@ -63,10 +63,16 @@ void main() {
   }) async {
     final client = iapClient ?? _FakeIapClient();
     return ProviderScope(
+      key: UniqueKey(),
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         dataSourceProvider.overrideWithValue(const MockDataSource()),
         appleIapSupportedProvider.overrideWithValue(isIos),
+        instituteSettingsProvider.overrideWith(
+          (ref) => InstituteSettings.fromJson({
+            'apple_iap_enabled': appleIapEnabled,
+          }),
+        ),
         appleIapRecoveryControllerProvider.overrideWith(
           (ref) => AppleIapRecoveryController(
             iapService: AppleIapService(client: client),
@@ -90,10 +96,7 @@ void main() {
                     settings: settings,
                     pageBuilder: (context, _, _) => builder(context),
                   ),
-          home: AppSettingsScreen(
-            onBack: () {},
-            appleIapEnabledOverride: appleIapEnabled,
-          ),
+          home: AppSettingsScreen(onBack: () {}),
         ),
       ),
     );
