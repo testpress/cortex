@@ -1732,5 +1732,17 @@
   "appleIapPendingApproval": "கொள்முதல் ஒப்புதலுக்காக நிலுவையில் உள்ளது.",
   "appleIapCancelled": "கொள்முதல் ரத்து செய்யப்பட்டது.",
   "appleIapSuccess": "கொள்முதல் வெற்றிகரமாக முடிந்தது.",
-  "appleIapVerifyFailed": "உங்கள் கொள்முதலைச் சரிபார்க்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
+  "appleIapVerifyFailed": "உங்கள் கொள்முதலைச் சரிபார்க்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
+  "settingsPurchasesSection": "கொள்முதல்கள்",
+  "appleIapRestorePurchases": "கொள்முதல்களை மீட்டெடு",
+  "appleIapRestoreChecking": "App Store கொள்முதல்களைச் சரிபார்க்கிறது...",
+  "appleIapRestoreSubtitle": "முந்தைய Apple In-App Purchase-களை மீட்டெடுக்கவும்",
+  "appleIapRestoreSuccess": "கொள்முதல்கள் வெற்றிகரமாக மீட்டெடுக்கப்பட்டன.",
+  "appleIapRestoreAlreadyAvailable": "உங்கள் கொள்முதல்கள் ஏற்கனவே கிடைக்கின்றன.",
+  "appleIapRestoreExpired": "முந்தைய சந்தா காலாவதியானதால் மீட்டெடுக்க முடியாது.",
+  "appleIapRestoreWrongAccount": "இந்த Apple கொள்முதல் வேறொரு Testpress கணக்கிற்குச் சொந்தமானது.",
+  "appleIapRestoreEmpty": "மீட்டெடுக்கக்கூடிய கொள்முதல்கள் எதுவும் கிடைக்கவில்லை.",
+  "appleIapRestoreFailed": "கொள்முதல்களை மீட்டெடுக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
+  "appleIapRestoreVerifyFailed": "மீட்டெடுக்கப்பட்ட கொள்முதல்களைச் சரிபார்க்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
+  "appleIapAlreadyPurchasedAnotherAccount": "வேறொரு கணக்கில் ஏற்கனவே வாங்கப்பட்டது."
 }

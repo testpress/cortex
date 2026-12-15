@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:core/data/data.dart';
 import 'package:core/core.dart';
@@ -115,8 +114,7 @@ Future<void> appInitialization(AppInitializationRef ref) async {
   if (!isLoggedIn) return;
 
   final isIosAppleIap =
-      !kIsWeb &&
-      defaultTargetPlatform == TargetPlatform.iOS &&
+      ref.read(appleIapSupportedProvider) &&
       (ref.read(instituteSettingsProvider)?.appleIapEnabled ?? false);
   if (isIosAppleIap) {
     ref.read(appleIapRecoveryControllerProvider.notifier).startListening();

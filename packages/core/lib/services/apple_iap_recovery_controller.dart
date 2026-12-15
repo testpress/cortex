@@ -1,25 +1,39 @@
 import 'dart:async';
 import 'dart:developer' as dev;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/exceptions/api_exception.dart';
 import '../data/models/store_models.dart';
 import '../data/sources/data_source.dart';
 import '../data/sources/data_source_provider.dart';
+import '../generated/l10n/app_localizations.dart';
 import 'apple_iap_service.dart';
 
 enum AppleIapRecoveryStatus { idle, restoring, success, empty, error }
 
+enum AppleIapRecoveryMessageCode {
+  success,
+  alreadyAvailable,
+  expired,
+  wrongAccount,
+  empty,
+  restoreFailed,
+  verifyFailed,
+}
+
 class AppleIapRecoveryState {
   final AppleIapRecoveryStatus status;
   final String? message;
+  final AppleIapRecoveryMessageCode? messageCode;
   final int restoredEpoch;
   final AppleIapRestoreResultDto? lastResult;
 
   const AppleIapRecoveryState({
     this.status = AppleIapRecoveryStatus.idle,
     this.message,
+    this.messageCode,
     this.restoredEpoch = 0,
     this.lastResult,
   });
@@ -27,16 +41,39 @@ class AppleIapRecoveryState {
   AppleIapRecoveryState copyWith({
     AppleIapRecoveryStatus? status,
     String? message,
+    AppleIapRecoveryMessageCode? messageCode,
     bool clearMessage = false,
     int? restoredEpoch,
     AppleIapRestoreResultDto? lastResult,
   }) {
     return AppleIapRecoveryState(
       status: status ?? this.status,
-      message: clearMessage ? null : (message ?? this.message),
+      message: message ?? (clearMessage ? null : this.message),
+      messageCode: messageCode ?? (clearMessage ? null : this.messageCode),
       restoredEpoch: restoredEpoch ?? this.restoredEpoch,
       lastResult: lastResult ?? this.lastResult,
     );
+  }
+
+  /// Resolves the localized display message for the current recovery state.
+  String? resolveMessage(AppLocalizations l10n) {
+    final raw = message?.trim();
+    if (raw != null && raw.isNotEmpty) {
+      return raw;
+    }
+    return switch (messageCode) {
+      AppleIapRecoveryMessageCode.success => l10n.appleIapRestoreSuccess,
+      AppleIapRecoveryMessageCode.alreadyAvailable =>
+        l10n.appleIapRestoreAlreadyAvailable,
+      AppleIapRecoveryMessageCode.expired => l10n.appleIapRestoreExpired,
+      AppleIapRecoveryMessageCode.wrongAccount =>
+        l10n.appleIapRestoreWrongAccount,
+      AppleIapRecoveryMessageCode.empty => l10n.appleIapRestoreEmpty,
+      AppleIapRecoveryMessageCode.restoreFailed => l10n.appleIapRestoreFailed,
+      AppleIapRecoveryMessageCode.verifyFailed =>
+        l10n.appleIapRestoreVerifyFailed,
+      null => null,
+    };
   }
 }
 
@@ -95,15 +132,24 @@ class AppleIapRecoveryController extends StateNotifier<AppleIapRecoveryState> {
     _pendingRestoreCompleter = completer;
 
     try {
+      if (kDebugMode) {
+        debugPrint('[AppleIAPRecovery] Calling StoreKit restorePurchases()...');
+      }
       await _iapService.restorePurchases(
         applicationUserName: applicationUserName,
       );
       await completer.future.timeout(_restoreTimeout, onTimeout: () {});
       if (!mounted) return;
       if (state.status == AppleIapRecoveryStatus.restoring) {
+        if (kDebugMode) {
+          debugPrint(
+            '[AppleIAPRecovery] StoreKit returned no recoverable transactions.',
+          );
+        }
         state = state.copyWith(
           status: AppleIapRecoveryStatus.empty,
-          message: 'No recoverable purchases found.',
+          clearMessage: true,
+          messageCode: AppleIapRecoveryMessageCode.empty,
         );
       }
     } catch (e, st) {
@@ -116,10 +162,9 @@ class AppleIapRecoveryController extends StateNotifier<AppleIapRecoveryState> {
       if (!mounted) return;
       state = state.copyWith(
         status: AppleIapRecoveryStatus.error,
-        message: _friendlyErrorMessage(
-          e,
-          fallback: 'Could not restore purchases. Please try again.',
-        ),
+        clearMessage: true,
+        message: _dynamicApiErrorMessage(e),
+        messageCode: AppleIapRecoveryMessageCode.restoreFailed,
       );
     } finally {
       if (identical(_pendingRestoreCompleter, completer)) {
@@ -144,6 +189,15 @@ class AppleIapRecoveryController extends StateNotifier<AppleIapRecoveryState> {
       return purchase.verificationData.serverVerificationData.trim().isNotEmpty;
     }).toList();
 
+    if (kDebugMode) {
+      final summary = purchases
+          .map((p) => '${p.productID}:${p.status.name}')
+          .join(', ');
+      debugPrint(
+        '[AppleIAPRecovery] StoreKit purchaseStream emitted ${purchases.length} update(s): [$summary] (manualRestore=$isManualRestore, eligible=${eligible.length})',
+      );
+    }
+
     if (eligible.isEmpty) {
       if (isManualRestore &&
           purchases.any((p) => p.status == PurchaseStatus.error)) {
@@ -156,9 +210,9 @@ class AppleIapRecoveryController extends StateNotifier<AppleIapRecoveryState> {
         if (mounted) {
           state = state.copyWith(
             status: AppleIapRecoveryStatus.error,
-            message:
-                errorPurchase.error?.message ??
-                'Could not restore purchases. Please try again.',
+            clearMessage: true,
+            message: errorPurchase.error?.message,
+            messageCode: AppleIapRecoveryMessageCode.restoreFailed,
           );
         }
         _completePendingRestore();
@@ -168,6 +222,11 @@ class AppleIapRecoveryController extends StateNotifier<AppleIapRecoveryState> {
 
     _isProcessingBatch = true;
     try {
+      if (kDebugMode) {
+        debugPrint(
+          '[AppleIAPRecovery] Submitting ${eligible.length} transaction(s) to restoreAppleIap...',
+        );
+      }
       final result = await _dataSource.restoreAppleIap(
         signedTransactions: [
           for (final p in eligible) p.verificationData.serverVerificationData,
@@ -188,7 +247,9 @@ class AppleIapRecoveryController extends StateNotifier<AppleIapRecoveryState> {
             : (result.rejectedCount > 0 && result.expiredCount == 0
                   ? AppleIapRecoveryStatus.error
                   : AppleIapRecoveryStatus.empty),
-        message: _formatResultMessage(result),
+        clearMessage: true,
+        message: _trimmedServerMessage(result),
+        messageCode: _resolveResultMessageCode(result),
         restoredEpoch: result.hasRestored
             ? state.restoredEpoch + 1
             : state.restoredEpoch,
@@ -210,15 +271,16 @@ class AppleIapRecoveryController extends StateNotifier<AppleIapRecoveryState> {
         }
       }
       if (!mounted) return;
+      final isWrongAccount = errStr.contains(
+        'does not belong to this student account',
+      );
       state = state.copyWith(
         status: AppleIapRecoveryStatus.error,
-        message: errStr.contains('does not belong to this student account')
-            ? 'This Apple purchase belongs to another Testpress account.'
-            : _friendlyErrorMessage(
-                e,
-                fallback:
-                    'Could not verify restored purchases. Please try again.',
-              ),
+        clearMessage: true,
+        message: isWrongAccount ? null : _dynamicApiErrorMessage(e),
+        messageCode: isWrongAccount
+            ? AppleIapRecoveryMessageCode.wrongAccount
+            : AppleIapRecoveryMessageCode.verifyFailed,
       );
     } finally {
       _isProcessingBatch = false;
@@ -233,31 +295,37 @@ class AppleIapRecoveryController extends StateNotifier<AppleIapRecoveryState> {
     }
   }
 
-  String _formatResultMessage(AppleIapRestoreResultDto result) {
+  String? _trimmedServerMessage(AppleIapRestoreResultDto result) {
     final serverMessage = result.message?.trim();
     if (serverMessage != null && serverMessage.isNotEmpty) {
       return serverMessage;
     }
-    if (result.restoredCount > 0) {
-      return 'Purchases restored successfully.';
-    }
-    if (result.alreadyActiveCount > 0) {
-      return 'Your purchases are already available.';
-    }
-    if (result.expiredCount > 0) {
-      return 'Previous subscription has expired and cannot be restored.';
-    }
-    if (result.rejectedCount > 0) {
-      return 'This Apple purchase belongs to another Testpress account.';
-    }
-    return 'No recoverable purchases found.';
+    return null;
   }
 
-  String _friendlyErrorMessage(Object error, {required String fallback}) {
+  AppleIapRecoveryMessageCode _resolveResultMessageCode(
+    AppleIapRestoreResultDto result,
+  ) {
+    if (result.restoredCount > 0) {
+      return AppleIapRecoveryMessageCode.success;
+    }
+    if (result.alreadyActiveCount > 0) {
+      return AppleIapRecoveryMessageCode.alreadyAvailable;
+    }
+    if (result.expiredCount > 0) {
+      return AppleIapRecoveryMessageCode.expired;
+    }
+    if (result.rejectedCount > 0) {
+      return AppleIapRecoveryMessageCode.wrongAccount;
+    }
+    return AppleIapRecoveryMessageCode.empty;
+  }
+
+  String? _dynamicApiErrorMessage(Object error) {
     if (error is ApiException && error.message.trim().isNotEmpty) {
       return error.message;
     }
-    return fallback;
+    return null;
   }
 
   @override

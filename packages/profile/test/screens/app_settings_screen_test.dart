@@ -66,6 +66,7 @@ void main() {
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         dataSourceProvider.overrideWithValue(const MockDataSource()),
+        appleIapSupportedProvider.overrideWithValue(isIos),
         appleIapRecoveryControllerProvider.overrideWith(
           (ref) => AppleIapRecoveryController(
             iapService: AppleIapService(client: client),
@@ -91,7 +92,6 @@ void main() {
                   ),
           home: AppSettingsScreen(
             onBack: () {},
-            isIosOverride: isIos,
             appleIapEnabledOverride: appleIapEnabled,
           ),
         ),
@@ -142,6 +142,18 @@ void main() {
 
         final restoreFinder = find.text('Restore Purchases');
         expect(restoreFinder, findsOneWidget);
+
+        final restoreSemanticsFinder = find.byWidgetPredicate(
+          (w) =>
+              w is Semantics &&
+              (w.properties.button ?? false) &&
+              w.properties.label == 'Restore Purchases',
+        );
+        expect(restoreSemanticsFinder, findsOneWidget);
+        expect(
+          tester.getSize(restoreSemanticsFinder).height,
+          greaterThanOrEqualTo(48.0),
+        );
 
         await tester.ensureVisible(restoreFinder);
         await tester.tap(restoreFinder);

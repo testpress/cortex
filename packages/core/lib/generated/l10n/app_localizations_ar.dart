@@ -4046,4 +4046,47 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get appleIapVerifyFailed =>
       'تعذر التحقق من عملية الشراء. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get settingsPurchasesSection => 'المشتريات';
+
+  @override
+  String get appleIapRestorePurchases => 'استعادة المشتريات';
+
+  @override
+  String get appleIapRestoreChecking => 'جارٍ التحقق من مشتريات App Store...';
+
+  @override
+  String get appleIapRestoreSubtitle =>
+      'استرداد مشتريات Apple داخل التطبيق السابقة';
+
+  @override
+  String get appleIapRestoreSuccess => 'تمت استعادة المشتريات بنجاح.';
+
+  @override
+  String get appleIapRestoreAlreadyAvailable => 'مشترياتك متاحة بالفعل.';
+
+  @override
+  String get appleIapRestoreExpired =>
+      'انتهت صلاحية الاشتراك السابق ولا يمكن استعادته.';
+
+  @override
+  String get appleIapRestoreWrongAccount =>
+      'تعود عملية الشراء هذه من Apple إلى حساب Testpress آخر.';
+
+  @override
+  String get appleIapRestoreEmpty =>
+      'لم يتم العثور على مشتريات قابلة للاستعادة.';
+
+  @override
+  String get appleIapRestoreFailed =>
+      'تعذرت استعادة المشتريات. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get appleIapRestoreVerifyFailed =>
+      'تعذر التحقق من المشتريات المستعادة. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get appleIapAlreadyPurchasedAnotherAccount =>
+      'تم الشراء بالفعل على حساب آخر.';
 }

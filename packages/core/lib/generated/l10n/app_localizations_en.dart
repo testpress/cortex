@@ -4043,4 +4043,47 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get appleIapVerifyFailed =>
       'Could not verify your purchase. Please try again.';
+
+  @override
+  String get settingsPurchasesSection => 'Purchases';
+
+  @override
+  String get appleIapRestorePurchases => 'Restore Purchases';
+
+  @override
+  String get appleIapRestoreChecking => 'Checking App Store purchases...';
+
+  @override
+  String get appleIapRestoreSubtitle =>
+      'Recover previous Apple In-App Purchases';
+
+  @override
+  String get appleIapRestoreSuccess => 'Purchases restored successfully.';
+
+  @override
+  String get appleIapRestoreAlreadyAvailable =>
+      'Your purchases are already available.';
+
+  @override
+  String get appleIapRestoreExpired =>
+      'Previous subscription has expired and cannot be restored.';
+
+  @override
+  String get appleIapRestoreWrongAccount =>
+      'This Apple purchase belongs to another Testpress account.';
+
+  @override
+  String get appleIapRestoreEmpty => 'No recoverable purchases found.';
+
+  @override
+  String get appleIapRestoreFailed =>
+      'Could not restore purchases. Please try again.';
+
+  @override
+  String get appleIapRestoreVerifyFailed =>
+      'Could not verify restored purchases. Please try again.';
+
+  @override
+  String get appleIapAlreadyPurchasedAnotherAccount =>
+      'Already purchased on another account.';
 }

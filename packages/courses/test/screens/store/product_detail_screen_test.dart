@@ -1143,6 +1143,7 @@ void main() {
 
       expect(find.text('Start Learning'), findsOneWidget);
       expect(find.text('Buy Now'), findsNothing);
+      expect(find.text('₹100.00'), findsNothing);
     });
 
     testWidgets(

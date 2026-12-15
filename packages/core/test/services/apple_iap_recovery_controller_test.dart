@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
+import 'package:core/generated/l10n/app_localizations_en.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeAppleIapClient implements AppleIapClient {
@@ -214,7 +215,14 @@ void main() {
         expect(client.completedPurchases, hasLength(1));
         expect(controller.state.status, AppleIapRecoveryStatus.empty);
         expect(controller.state.restoredEpoch, 0);
-        expect(controller.state.message, contains('expired'));
+        expect(
+          controller.state.messageCode,
+          AppleIapRecoveryMessageCode.expired,
+        );
+        expect(
+          controller.state.resolveMessage(AppLocalizationsEn()),
+          contains('expired'),
+        );
       },
     );
 
@@ -237,7 +245,11 @@ void main() {
 
         expect(client.restoreCalls, 1);
         expect(controller.state.status, AppleIapRecoveryStatus.empty);
-        expect(controller.state.message, 'No recoverable purchases found.');
+        expect(controller.state.messageCode, AppleIapRecoveryMessageCode.empty);
+        expect(
+          controller.state.resolveMessage(AppLocalizationsEn()),
+          'No recoverable purchases found.',
+        );
       },
     );
 

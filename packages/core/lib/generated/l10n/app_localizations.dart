@@ -7216,6 +7216,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not verify your purchase. Please try again.'**
   String get appleIapVerifyFailed;
+
+  /// Section header for purchase settings on iOS
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases'**
+  String get settingsPurchasesSection;
+
+  /// Title and button label for restoring previous Apple In-App Purchases
+  ///
+  /// In en, this message translates to:
+  /// **'Restore Purchases'**
+  String get appleIapRestorePurchases;
+
+  /// Subtitle shown while checking App Store for restorable purchases
+  ///
+  /// In en, this message translates to:
+  /// **'Checking App Store purchases...'**
+  String get appleIapRestoreChecking;
+
+  /// Subtitle for the Restore Purchases row in Settings
+  ///
+  /// In en, this message translates to:
+  /// **'Recover previous Apple In-App Purchases'**
+  String get appleIapRestoreSubtitle;
+
+  /// Message shown when Apple In-App Purchases are restored
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases restored successfully.'**
+  String get appleIapRestoreSuccess;
+
+  /// Message shown when restored Apple purchases are already active on the account
+  ///
+  /// In en, this message translates to:
+  /// **'Your purchases are already available.'**
+  String get appleIapRestoreAlreadyAvailable;
+
+  /// Message shown when a previous Apple subscription is expired
+  ///
+  /// In en, this message translates to:
+  /// **'Previous subscription has expired and cannot be restored.'**
+  String get appleIapRestoreExpired;
+
+  /// Message shown when a restored Apple purchase belongs to a different student account
+  ///
+  /// In en, this message translates to:
+  /// **'This Apple purchase belongs to another Testpress account.'**
+  String get appleIapRestoreWrongAccount;
+
+  /// Message shown when StoreKit finds no recoverable purchases
+  ///
+  /// In en, this message translates to:
+  /// **'No recoverable purchases found.'**
+  String get appleIapRestoreEmpty;
+
+  /// Fallback error message when StoreKit restore fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restore purchases. Please try again.'**
+  String get appleIapRestoreFailed;
+
+  /// Fallback error message when backend verification of restored purchases fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify restored purchases. Please try again.'**
+  String get appleIapRestoreVerifyFailed;
+
+  /// Message shown when an Apple In-App Purchase conflicts with a purchase on another account
+  ///
+  /// In en, this message translates to:
+  /// **'Already purchased on another account.'**
+  String get appleIapAlreadyPurchasedAnotherAccount;
 }
 
 class _AppLocalizationsDelegate

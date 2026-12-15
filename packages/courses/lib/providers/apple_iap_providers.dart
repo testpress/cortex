@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:developer' as dev;
 
 import 'package:core/core.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -16,7 +15,7 @@ part 'apple_iap_providers.g.dart';
 /// Centralized iOS platform gate for Apple In-App Purchase behavior (ADR 0009).
 @riverpod
 bool isAppleIapPlatform(IsAppleIapPlatformRef ref) =>
-    !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+    ref.watch(appleIapSupportedProvider);
 
 enum AppleIapPurchaseStatus {
   idle,
@@ -95,7 +94,8 @@ class AppleIapPurchaseController extends _$AppleIapPurchaseController {
   AppleIapPurchaseState build(String productSlug) {
     _iapService = ref.watch(appleIapServiceProvider);
     _storeRepository = ref.watch(storeRepositoryProvider);
-    _recoveryController = ref.watch(appleIapRecoveryControllerProvider.notifier);
+    _recoveryController =
+        ref.watch(appleIapRecoveryControllerProvider.notifier);
     _isDisposed = false;
     ref.onDispose(() {
       _isDisposed = true;
@@ -224,21 +224,8 @@ class AppleIapPurchaseController extends _$AppleIapPurchaseController {
           await _iapService.restorePurchases(
             applicationUserName: initiation.appAccountToken,
           );
-          _duplicateRestoreTimer?.cancel();
           // Keep _activeOrderId intact so a late restored update after timeout still verifies.
-          _duplicateRestoreTimer = Timer(duplicateRestoreTimeout, () {
-            if (!_isDisposed &&
-                state.status == AppleIapPurchaseStatus.loading) {
-              _recoveryController?.clearInteractivePurchaseActive(
-                appleProductId,
-              );
-              state = state.copyWith(
-                status: AppleIapPurchaseStatus.error,
-                clearMessage: true,
-                messageCode: AppleIapMessageCode.completeFailed,
-              );
-            }
-          });
+          _scheduleLoadingTimeout(appleProductId);
           return;
         }
         rethrow;
@@ -334,6 +321,10 @@ class AppleIapPurchaseController extends _$AppleIapPurchaseController {
 
         case PurchaseStatus.purchased:
           if (!_matchesActiveAccountToken(purchase, requireToken: false)) {
+            _scheduleLoadingTimeout(
+              _activeAppleProductId!,
+              messageCode: AppleIapMessageCode.alreadyPurchasedAnotherAccount,
+            );
             continue;
           }
           await _verifyAndComplete(purchase, orderId: activeOrderId);
@@ -400,6 +391,23 @@ class AppleIapPurchaseController extends _$AppleIapPurchaseController {
     }
   }
 
+  void _scheduleLoadingTimeout(
+    String appleProductId, {
+    AppleIapMessageCode messageCode = AppleIapMessageCode.completeFailed,
+  }) {
+    _duplicateRestoreTimer?.cancel();
+    _duplicateRestoreTimer = Timer(duplicateRestoreTimeout, () {
+      if (!_isDisposed && state.status == AppleIapPurchaseStatus.loading) {
+        _recoveryController?.clearInteractivePurchaseActive(appleProductId);
+        state = state.copyWith(
+          status: AppleIapPurchaseStatus.error,
+          clearMessage: true,
+          messageCode: messageCode,
+        );
+      }
+    });
+  }
+
   void _clearActivePurchase() {
     _duplicateRestoreTimer?.cancel();
     _duplicateRestoreTimer = null;
@@ -462,6 +470,7 @@ class AppleIapPurchaseController extends _$AppleIapPurchaseController {
     return null;
   }
 }
+
 /// Caches localized StoreKit [ProductDetails] across Store and Dashboard lists.
 @Riverpod(keepAlive: true)
 class AppleIapCatalog extends _$AppleIapCatalog {
@@ -556,6 +565,8 @@ String? resolveAppleIapMessage(
     AppleIapMessageCode.cancelled => l10n.appleIapCancelled,
     AppleIapMessageCode.success => l10n.appleIapSuccess,
     AppleIapMessageCode.verifyFailed => l10n.appleIapVerifyFailed,
+    AppleIapMessageCode.alreadyPurchasedAnotherAccount =>
+      l10n.appleIapAlreadyPurchasedAnotherAccount,
     null => null,
   };
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 
@@ -73,6 +74,7 @@ enum AppleIapMessageCode {
   cancelled,
   success,
   verifyFailed,
+  alreadyPurchasedAnotherAccount,
 }
 
 /// Result of querying StoreKit for localized product details.
@@ -94,6 +96,10 @@ class AppleIapQueryResult {
 
 /// Service wrapping Apple StoreKit In-App Purchase operations.
 class AppleIapService {
+  /// Whether Apple In-App Purchases are supported on the current platform.
+  static bool get isSupported =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
   AppleIapService({AppleIapClient? client})
     : _client = client ?? StoreKitIapClient();
 
@@ -155,4 +161,9 @@ class AppleIapService {
 
 final appleIapServiceProvider = Provider<AppleIapService>((ref) {
   return AppleIapService();
+});
+
+/// Capability gate provider for Apple In-App Purchase support.
+final appleIapSupportedProvider = Provider<bool>((ref) {
+  return AppleIapService.isSupported;
 });

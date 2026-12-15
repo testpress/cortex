@@ -776,7 +776,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                           _onSelectPlan(planId, product),
                                     ),
                                     SizedBox(height: design.spacing.md),
-                                  ] else ...[
+                                  ] else if (!hasValidAccess) ...[
                                     if (discountOrder != null) ...[
                                       AppText.body(
                                         '₹$basePriceStr',

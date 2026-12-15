@@ -4107,4 +4107,50 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get appleIapVerifyFailed =>
       'உங்கள் கொள்முதலைச் சரிபார்க்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get settingsPurchasesSection => 'கொள்முதல்கள்';
+
+  @override
+  String get appleIapRestorePurchases => 'கொள்முதல்களை மீட்டெடு';
+
+  @override
+  String get appleIapRestoreChecking =>
+      'App Store கொள்முதல்களைச் சரிபார்க்கிறது...';
+
+  @override
+  String get appleIapRestoreSubtitle =>
+      'முந்தைய Apple In-App Purchase-களை மீட்டெடுக்கவும்';
+
+  @override
+  String get appleIapRestoreSuccess =>
+      'கொள்முதல்கள் வெற்றிகரமாக மீட்டெடுக்கப்பட்டன.';
+
+  @override
+  String get appleIapRestoreAlreadyAvailable =>
+      'உங்கள் கொள்முதல்கள் ஏற்கனவே கிடைக்கின்றன.';
+
+  @override
+  String get appleIapRestoreExpired =>
+      'முந்தைய சந்தா காலாவதியானதால் மீட்டெடுக்க முடியாது.';
+
+  @override
+  String get appleIapRestoreWrongAccount =>
+      'இந்த Apple கொள்முதல் வேறொரு Testpress கணக்கிற்குச் சொந்தமானது.';
+
+  @override
+  String get appleIapRestoreEmpty =>
+      'மீட்டெடுக்கக்கூடிய கொள்முதல்கள் எதுவும் கிடைக்கவில்லை.';
+
+  @override
+  String get appleIapRestoreFailed =>
+      'கொள்முதல்களை மீட்டெடுக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get appleIapRestoreVerifyFailed =>
+      'மீட்டெடுக்கப்பட்ட கொள்முதல்களைச் சரிபார்க்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get appleIapAlreadyPurchasedAnotherAccount =>
+      'வேறொரு கணக்கில் ஏற்கனவே வாங்கப்பட்டது.';
 }

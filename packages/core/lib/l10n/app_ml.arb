@@ -1491,5 +1491,17 @@
   "appleIapPendingApproval": "പർച്ചേസ് അനുമതിക്കായി കാത്തിരിക്കുന്നു.",
   "appleIapCancelled": "പർച്ചേസ് റദ്ദാക്കി.",
   "appleIapSuccess": "പർച്ചേസ് വിജയകരമായി പൂർത്തിയായി.",
-  "appleIapVerifyFailed": "നിങ്ങളുടെ പർച്ചേസ് സ്ഥിരീകരിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക."
+  "appleIapVerifyFailed": "നിങ്ങളുടെ പർച്ചേസ് സ്ഥിരീകരിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.",
+  "settingsPurchasesSection": "പർച്ചേസുകൾ",
+  "appleIapRestorePurchases": "പർച്ചേസുകൾ പുനഃസ്ഥാപിക്കുക",
+  "appleIapRestoreChecking": "App Store പർച്ചേസുകൾ പരിശോധിക്കുന്നു...",
+  "appleIapRestoreSubtitle": "മുമ്പത്തെ Apple In-App Purchase-കൾ വീണ്ടെടുക്കുക",
+  "appleIapRestoreSuccess": "പർച്ചേസുകൾ വിജയകരമായി പുനഃസ്ഥാപിച്ചു.",
+  "appleIapRestoreAlreadyAvailable": "നിങ്ങളുടെ പർച്ചേസുകൾ ഇതിനകം ലഭ്യമാണ്.",
+  "appleIapRestoreExpired": "മുമ്പത്തെ സബ്സ്ക്രിപ്ഷൻ കാലഹരണപ്പെട്ടതിനാൽ പുനഃസ്ഥാപിക്കാൻ കഴിയില്ല.",
+  "appleIapRestoreWrongAccount": "ഈ Apple പർച്ചേസ് മറ്റൊരു Testpress അക്കൗണ്ടിന്റേതാണ്.",
+  "appleIapRestoreEmpty": "പുനഃസ്ഥാപിക്കാൻ കഴിയുന്ന പർച്ചേസുകളൊന്നും കണ്ടെത്തിയില്ല.",
+  "appleIapRestoreFailed": "പർച്ചേസുകൾ പുനഃസ്ഥാപിക്കാനായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.",
+  "appleIapRestoreVerifyFailed": "പുനഃസ്ഥാപിച്ച പർച്ചേസുകൾ സ്ഥിരീകരിക്കാനായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.",
+  "appleIapAlreadyPurchasedAnotherAccount": "മറ്റൊരു അക്കൗണ്ടിൽ ഇതിനകം വാങ്ങിയിട്ടുണ്ട്."
 }
