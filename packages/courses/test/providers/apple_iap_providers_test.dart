@@ -340,6 +340,43 @@ void main() {
     );
 
     test(
+      'resets loading to error after timeout when only mismatched purchased update arrives',
+      () async {
+        controller.duplicateRestoreTimeout = const Duration(milliseconds: 20);
+        await controller.purchase(
+          productSlug: 'test-course',
+          appleProductId: 'com.test.course',
+          priceId: 1,
+        );
+
+        client.controller.add([
+          PurchaseDetails(
+            purchaseID: 'other-order-txn',
+            productID: 'com.test.course',
+            verificationData: PurchaseVerificationData(
+              localVerificationData: 'local',
+              serverVerificationData: _buildJwsWithToken(
+                '11111111-1111-1111-1111-111111111111',
+              ),
+              source: 'app_store',
+            ),
+            transactionDate: '1700000001',
+            status: PurchaseStatus.purchased,
+          )..pendingCompletePurchase = true,
+        ]);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+
+        expect(repo.verifyCalls, 0);
+        expect(client.completeCalls, 0);
+        expect(currentState().status, AppleIapPurchaseStatus.error);
+        expect(
+          currentState().messageCode,
+          AppleIapMessageCode.alreadyPurchasedAnotherAccount,
+        );
+      },
+    );
+
+    test(
       'verifies purchased transaction when payload is non-JWS receipt',
       () async {
         await controller.purchase(

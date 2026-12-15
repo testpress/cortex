@@ -1491,5 +1491,17 @@
   "appleIapPendingApproval": "الشراء بانتظار الموافقة.",
   "appleIapCancelled": "تم إلغاء الشراء.",
   "appleIapSuccess": "تم إكمال الشراء بنجاح.",
-  "appleIapVerifyFailed": "تعذر التحقق من عملية الشراء. يرجى المحاولة مرة أخرى."
+  "appleIapVerifyFailed": "تعذر التحقق من عملية الشراء. يرجى المحاولة مرة أخرى.",
+  "settingsPurchasesSection": "المشتريات",
+  "appleIapRestorePurchases": "استعادة المشتريات",
+  "appleIapRestoreChecking": "جارٍ التحقق من مشتريات App Store...",
+  "appleIapRestoreSubtitle": "استرداد مشتريات Apple داخل التطبيق السابقة",
+  "appleIapRestoreSuccess": "تمت استعادة المشتريات بنجاح.",
+  "appleIapRestoreAlreadyAvailable": "مشترياتك متاحة بالفعل.",
+  "appleIapRestoreExpired": "انتهت صلاحية الاشتراك السابق ولا يمكن استعادته.",
+  "appleIapRestoreWrongAccount": "تعود عملية الشراء هذه من Apple إلى حساب Testpress آخر.",
+  "appleIapRestoreEmpty": "لم يتم العثور على مشتريات قابلة للاستعادة.",
+  "appleIapRestoreFailed": "تعذرت استعادة المشتريات. يرجى المحاولة مرة أخرى.",
+  "appleIapRestoreVerifyFailed": "تعذر التحقق من المشتريات المستعادة. يرجى المحاولة مرة أخرى.",
+  "appleIapAlreadyPurchasedAnotherAccount": "تم الشراء بالفعل على حساب آخر."
 }

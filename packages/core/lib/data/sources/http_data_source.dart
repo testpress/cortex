@@ -654,6 +654,19 @@ class HttpDataSource implements DataSource {
   }
 
   @override
+  Future<AppleIapRestoreResultDto> restoreAppleIap({
+    required List<String> signedTransactions,
+  }) async {
+    return performNetworkRequest(
+      _dio.post(
+        ApiEndpoints.restoreAppleIap,
+        data: {'signed_transactions': signedTransactions},
+      ),
+      fromJson: (data) => AppleIapRestoreResultDto.fromJson(data),
+    );
+  }
+
+  @override
   Future<OrderDto> refreshOrderStatus(String orderId) async {
     return performNetworkRequest(
       _dio.post(ApiEndpoints.refreshOrder(orderId)),

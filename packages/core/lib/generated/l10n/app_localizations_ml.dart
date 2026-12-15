@@ -4106,4 +4106,49 @@ class AppLocalizationsMl extends AppLocalizations {
   @override
   String get appleIapVerifyFailed =>
       'നിങ്ങളുടെ പർച്ചേസ് സ്ഥിരീകരിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.';
+
+  @override
+  String get settingsPurchasesSection => 'പർച്ചേസുകൾ';
+
+  @override
+  String get appleIapRestorePurchases => 'പർച്ചേസുകൾ പുനഃസ്ഥാപിക്കുക';
+
+  @override
+  String get appleIapRestoreChecking =>
+      'App Store പർച്ചേസുകൾ പരിശോധിക്കുന്നു...';
+
+  @override
+  String get appleIapRestoreSubtitle =>
+      'മുമ്പത്തെ Apple In-App Purchase-കൾ വീണ്ടെടുക്കുക';
+
+  @override
+  String get appleIapRestoreSuccess => 'പർച്ചേസുകൾ വിജയകരമായി പുനഃസ്ഥാപിച്ചു.';
+
+  @override
+  String get appleIapRestoreAlreadyAvailable =>
+      'നിങ്ങളുടെ പർച്ചേസുകൾ ഇതിനകം ലഭ്യമാണ്.';
+
+  @override
+  String get appleIapRestoreExpired =>
+      'മുമ്പത്തെ സബ്സ്ക്രിപ്ഷൻ കാലഹരണപ്പെട്ടതിനാൽ പുനഃസ്ഥാപിക്കാൻ കഴിയില്ല.';
+
+  @override
+  String get appleIapRestoreWrongAccount =>
+      'ഈ Apple പർച്ചേസ് മറ്റൊരു Testpress അക്കൗണ്ടിന്റേതാണ്.';
+
+  @override
+  String get appleIapRestoreEmpty =>
+      'പുനഃസ്ഥാപിക്കാൻ കഴിയുന്ന പർച്ചേസുകളൊന്നും കണ്ടെത്തിയില്ല.';
+
+  @override
+  String get appleIapRestoreFailed =>
+      'പർച്ചേസുകൾ പുനഃസ്ഥാപിക്കാനായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.';
+
+  @override
+  String get appleIapRestoreVerifyFailed =>
+      'പുനഃസ്ഥാപിച്ച പർച്ചേസുകൾ സ്ഥിരീകരിക്കാനായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.';
+
+  @override
+  String get appleIapAlreadyPurchasedAnotherAccount =>
+      'മറ്റൊരു അക്കൗണ്ടിൽ ഇതിനകം വാങ്ങിയിട്ടുണ്ട്.';
 }

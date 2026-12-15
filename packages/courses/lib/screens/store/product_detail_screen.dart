@@ -21,12 +21,10 @@ class ProductDetailScreen extends ConsumerStatefulWidget {
   const ProductDetailScreen({
     super.key,
     required this.product,
-    this.appleIapEnabledOverride,
     this.isIosOverride,
   });
 
   final ProductDto product;
-  final bool? appleIapEnabledOverride;
   final bool? isIosOverride;
 
   @override
@@ -78,7 +76,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
       product: widget.product,
       instituteAppleIapEnabled:
           ref.read(instituteSettingsProvider)?.appleIapEnabled ?? false,
-      appleIapEnabledOverride: widget.appleIapEnabledOverride,
     );
     final initialProduct =
         isActive ? widget.product.withAppleIapPlansOnly() : widget.product;
@@ -501,7 +498,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
       product: rawProduct,
       instituteAppleIapEnabled:
           ref.watch(instituteSettingsProvider)?.appleIapEnabled ?? false,
-      appleIapEnabledOverride: widget.appleIapEnabledOverride,
     );
     final product =
         isAppleIapActive ? rawProduct.withAppleIapPlansOnly() : rawProduct;
@@ -776,7 +772,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                           _onSelectPlan(planId, product),
                                     ),
                                     SizedBox(height: design.spacing.md),
-                                  ] else ...[
+                                  ] else if (!hasValidAccess) ...[
                                     if (discountOrder != null) ...[
                                       AppText.body(
                                         '₹$basePriceStr',

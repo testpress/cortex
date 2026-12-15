@@ -1242,3 +1242,60 @@ class InstallmentPlansResponseDto {
     );
   }
 }
+
+/// Result of restoring/recovering Apple IAP transactions on the backend.
+class AppleIapRestoreResultDto {
+  final int restoredCount;
+  final int alreadyActiveCount;
+  final int expiredCount;
+  final int rejectedCount;
+  final bool hasConflict;
+  final String? message;
+
+  const AppleIapRestoreResultDto({
+    this.restoredCount = 0,
+    this.alreadyActiveCount = 0,
+    this.expiredCount = 0,
+    this.rejectedCount = 0,
+    this.hasConflict = false,
+    this.message,
+  });
+
+  bool get hasRestored => restoredCount > 0;
+
+  bool get hasAlreadyActive => alreadyActiveCount > 0;
+
+  factory AppleIapRestoreResultDto.fromJson(Map<String, dynamic> json) {
+    final rawResults = json['results'];
+    final hasConflict =
+        rawResults is List &&
+        rawResults.any(
+          (entry) => entry is Map && entry['status'] == 'conflict',
+        );
+    return AppleIapRestoreResultDto(
+      restoredCount:
+          (json['recovered_count'] as num?)?.toInt() ??
+          (json['restored_count'] as num?)?.toInt() ??
+          0,
+      alreadyActiveCount:
+          (json['already_available_count'] as num?)?.toInt() ??
+          (json['already_active_count'] as num?)?.toInt() ??
+          0,
+      expiredCount: (json['expired_count'] as num?)?.toInt() ?? 0,
+      rejectedCount:
+          (json['failed_count'] as num?)?.toInt() ??
+          (json['rejected_count'] as num?)?.toInt() ??
+          0,
+      hasConflict: hasConflict,
+      message: json['message'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'restored_count': restoredCount,
+    'already_active_count': alreadyActiveCount,
+    'expired_count': expiredCount,
+    'rejected_count': rejectedCount,
+    'message': ?message,
+  };
+}

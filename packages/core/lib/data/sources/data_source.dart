@@ -157,6 +157,11 @@ abstract class DataSource {
     required String signedTransactionInfo,
   });
 
+  /// Restore or recover Apple StoreKit transactions without a pending orderId
+  Future<AppleIapRestoreResultDto> restoreAppleIap({
+    required List<String> signedTransactions,
+  });
+
   /// Refresh order status after payment completion
   Future<OrderDto> refreshOrderStatus(String orderId);
 

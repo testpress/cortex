@@ -135,6 +135,17 @@ class ApiException implements Exception {
       type == ApiErrorType.notFound ||
       type == ApiErrorType.rateLimited;
 
+  /// Optional machine-readable error code from [data] (`error_code` or `code`).
+  String? get errorCode {
+    if (data is Map) {
+      final code = data['error_code'] ?? data['code'];
+      if (code is String && code.trim().isNotEmpty) {
+        return code.trim();
+      }
+    }
+    return null;
+  }
+
   factory ApiException.fromDioException(DioException error) {
     final diagnostics = DioDiagnostics.fromDioException(error);
     ApiException withDiagnostics(ApiException exception) => ApiException(

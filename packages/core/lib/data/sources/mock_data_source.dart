@@ -1234,6 +1234,18 @@ class MockDataSource implements DataSource {
   }
 
   @override
+  Future<AppleIapRestoreResultDto> restoreAppleIap({
+    required List<String> signedTransactions,
+  }) async {
+    return AppleIapRestoreResultDto(
+      restoredCount: signedTransactions.isNotEmpty ? 1 : 0,
+      message: signedTransactions.isNotEmpty
+          ? 'Purchases restored successfully.'
+          : 'No recoverable purchases found.',
+    );
+  }
+
+  @override
   Future<OrderDto> confirmOrder(
     int orderId,
     Map<String, dynamic> billingDetails,

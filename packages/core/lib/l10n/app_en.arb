@@ -2194,5 +2194,53 @@
   "appleIapVerifyFailed": "Could not verify your purchase. Please try again.",
   "@appleIapVerifyFailed": {
     "description": "Error message shown when backend verification of an Apple In-App Purchase fails"
+  },
+  "settingsPurchasesSection": "Purchases",
+  "@settingsPurchasesSection": {
+    "description": "Section header for purchase settings on iOS"
+  },
+  "appleIapRestorePurchases": "Restore Purchases",
+  "@appleIapRestorePurchases": {
+    "description": "Title and button label for restoring previous Apple In-App Purchases"
+  },
+  "appleIapRestoreChecking": "Checking App Store purchases...",
+  "@appleIapRestoreChecking": {
+    "description": "Subtitle shown while checking App Store for restorable purchases"
+  },
+  "appleIapRestoreSubtitle": "Recover previous Apple In-App Purchases",
+  "@appleIapRestoreSubtitle": {
+    "description": "Subtitle for the Restore Purchases row in Settings"
+  },
+  "appleIapRestoreSuccess": "Purchases restored successfully.",
+  "@appleIapRestoreSuccess": {
+    "description": "Message shown when Apple In-App Purchases are restored"
+  },
+  "appleIapRestoreAlreadyAvailable": "Your purchases are already available.",
+  "@appleIapRestoreAlreadyAvailable": {
+    "description": "Message shown when restored Apple purchases are already active on the account"
+  },
+  "appleIapRestoreExpired": "Previous subscription has expired and cannot be restored.",
+  "@appleIapRestoreExpired": {
+    "description": "Message shown when a previous Apple subscription is expired"
+  },
+  "appleIapRestoreWrongAccount": "This Apple purchase belongs to another Testpress account.",
+  "@appleIapRestoreWrongAccount": {
+    "description": "Message shown when a restored Apple purchase belongs to a different student account"
+  },
+  "appleIapRestoreEmpty": "No recoverable purchases found.",
+  "@appleIapRestoreEmpty": {
+    "description": "Message shown when StoreKit finds no recoverable purchases"
+  },
+  "appleIapRestoreFailed": "Could not restore purchases. Please try again.",
+  "@appleIapRestoreFailed": {
+    "description": "Fallback error message when StoreKit restore fails"
+  },
+  "appleIapRestoreVerifyFailed": "Could not verify restored purchases. Please try again.",
+  "@appleIapRestoreVerifyFailed": {
+    "description": "Fallback error message when backend verification of restored purchases fails"
+  },
+  "appleIapAlreadyPurchasedAnotherAccount": "Already purchased on another account.",
+  "@appleIapAlreadyPurchasedAnotherAccount": {
+    "description": "Message shown when an Apple In-App Purchase conflicts with a purchase on another account"
   }
 }

@@ -128,6 +128,7 @@ export 'services/meeting_service.dart';
 export 'services/otp_auto_read_service.dart';
 export 'services/phone_number_hint_service.dart';
 export 'services/apple_iap_service.dart';
+export 'services/apple_iap_recovery_controller.dart';
 export 'data/services/sentry_service.dart';
 
 // Integrations
