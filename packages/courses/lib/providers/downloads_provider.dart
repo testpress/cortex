@@ -59,6 +59,32 @@ class Downloads extends _$Downloads {
     );
   }
 
+  /// Starts an offline video download via the TPStreams SDK.
+  Future<void> startVideoLessonDownload(LessonDto lesson) async {
+    final assetId = lesson.uuid;
+    if (assetId == null || assetId.isEmpty) {
+      throw StateError('Video lesson ${lesson.id} has no asset UUID');
+    }
+
+    final downloadsRepo = await ref.read(downloadsRepositoryProvider.future);
+    final courseRepo = await ref.read(courseRepositoryProvider.future);
+    final details = await courseRepo.getLessonDetails(lesson.id);
+
+    final courseTitle = details?.courseTitle ?? '';
+    final chapterTitle = details?.chapterTitle ?? '';
+    final thumbnailUrl = details?.image ?? lesson.image;
+
+    await downloadsRepo.startVideoDownload(
+      assetId,
+      metadata: {
+        if (courseTitle.isNotEmpty) 'course': courseTitle,
+        if (chapterTitle.isNotEmpty) 'chapter': chapterTitle,
+        if (thumbnailUrl != null && thumbnailUrl.isNotEmpty)
+          'thumbnail_url': thumbnailUrl,
+      },
+    );
+  }
+
   /// Pauses an active download.
   Future<void> pause(String id) async {
     final repo = await ref.read(downloadsRepositoryProvider.future);

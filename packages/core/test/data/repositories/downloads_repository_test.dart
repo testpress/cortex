@@ -12,6 +12,8 @@ class FakeDownloadsService extends Fake implements DownloadsService {
   final List<String> pausedTaskIds = [];
   final List<String> resumedTaskIds = [];
   final List<String> watermarkedPdfCalls = [];
+  final List<(String, Map<String, String>?)> videoDownloadCalls = [];
+  int permissionRequestCount = 0;
   Set<String> activeTaskIds = {};
 
   @override
@@ -31,7 +33,17 @@ class FakeDownloadsService extends Fake implements DownloadsService {
   Future<bool> verifyAttachmentExists(String url) async => false;
 
   @override
-  Future<void> requestNotificationPermission() async {}
+  Future<void> requestNotificationPermission() async {
+    permissionRequestCount++;
+  }
+
+  @override
+  Future<void> startVideoDownload(
+    String assetId, {
+    Map<String, String>? metadata,
+  }) async {
+    videoDownloadCalls.add((assetId, metadata));
+  }
 
   @override
   Future<void> pauseAttachmentDownload(String taskId) async {
@@ -362,6 +374,26 @@ void main() {
         final unchanged = await repository.getDownload('pdf_lesson_doc');
         // Status remains downloading because watermark pipeline handles its own completion
         expect(unchanged?.status, DownloadStatus.downloading);
+      },
+    );
+  });
+
+  group('DownloadsRepository — Video Downloads', () {
+    test(
+      'startVideoDownload requests notification permission and delegates to service',
+      () async {
+        await repository.startVideoDownload(
+          'video-uuid-1',
+          metadata: {'course': 'Chemistry', 'chapter': 'Atomic Structure'},
+        );
+
+        expect(service.permissionRequestCount, 1);
+        expect(service.videoDownloadCalls, [
+          (
+            'video-uuid-1',
+            {'course': 'Chemistry', 'chapter': 'Atomic Structure'},
+          ),
+        ]);
       },
     );
   });

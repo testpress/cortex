@@ -540,6 +540,16 @@ class DownloadsRepository {
 
   // --- Actions delegated to the service worker then persisted ---
 
+  /// Starts a video download via the TPStreams SDK after requesting
+  /// notification permission.
+  Future<void> startVideoDownload(
+    String assetId, {
+    Map<String, String>? metadata,
+  }) async {
+    await _service.requestNotificationPermission();
+    await _service.startVideoDownload(assetId, metadata: metadata);
+  }
+
   Future<void> pauseDownload(String id) async {
     final item = await getDownload(id);
     if (item == null) return;

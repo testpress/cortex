@@ -22,7 +22,7 @@ part 'downloads_service.g.dart';
 ///   • Thumbnails / internal cache — FileDownloader (Dio, unchanged)
 class DownloadsService {
   final FileDownloader _fileDownloader;
-  final TPStreamsDownloadManager _downloadManager = TPStreamsDownloadManager();
+  final TPStreamsDownloadManager _downloadManager;
   final SentryService _sentryService;
   late final PdfDownloader _pdfDownloader;
   late final Stream<bg.TaskUpdate> attachmentUpdates;
@@ -34,7 +34,11 @@ class DownloadsService {
   Stream<bg.NotificationType> get notificationTaps =>
       _notificationTapController.stream;
 
-  DownloadsService(this._fileDownloader, this._sentryService) {
+  DownloadsService(
+    this._fileDownloader,
+    this._sentryService, {
+    TPStreamsDownloadManager? downloadManager,
+  }) : _downloadManager = downloadManager ?? TPStreamsDownloadManager() {
     _initBackgroundDownloader();
     attachmentUpdates = bg.FileDownloader().updates.asBroadcastStream();
     _pdfDownloader = PdfDownloader(_fileDownloader, attachmentUpdates);
@@ -306,6 +310,24 @@ class DownloadsService {
         return DownloadStatus.completed;
       case DownloadState.failed:
         return DownloadStatus.error;
+    }
+  }
+
+  /// Starts a video download via the TPStreams SDK.
+  Future<void> startVideoDownload(
+    String assetId, {
+    Map<String, String>? metadata,
+  }) async {
+    try {
+      await _downloadManager.startDownload(assetId, null, metadata);
+    } catch (e, stackTrace) {
+      _sentryService.captureException(
+        e,
+        stackTrace: stackTrace,
+        level: AppErrorLevel.error,
+        tags: {'action': 'startVideoDownload'},
+      );
+      rethrow;
     }
   }
 

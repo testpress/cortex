@@ -23,6 +23,8 @@ class LessonDetailShell extends StatelessWidget {
     this.isBookmarked = false,
     this.isDownloaded = false,
     this.isDownloading = false,
+    this.downloadProgress,
+    this.pinDownloadAction = false,
     this.showTitle = true,
     this.onBookmarkToggle,
     this.onMarkAsCompleted,
@@ -58,6 +60,13 @@ class LessonDetailShell extends StatelessWidget {
 
   /// Whether the lesson content is currently being downloaded.
   final bool isDownloading;
+
+  /// Optional download progress percentage (0 to 100).
+  final int? downloadProgress;
+
+  /// Whether to pin the download action directly in the top header instead of
+  /// collapsing it into the overflow menu when multiple actions are present.
+  final bool pinDownloadAction;
 
   /// Whether the current lesson is marked as completed.
   final bool isCompleted;
@@ -246,6 +255,35 @@ class LessonDetailShell extends StatelessWidget {
   Widget _buildHeader(BuildContext context, DesignConfig design) {
     final topInset = MediaQuery.paddingOf(context).top;
     final l10n = L10n.of(context);
+    final _LessonHeaderAction? downloadAction;
+    if (isDownloaded) {
+      downloadAction = _LessonHeaderAction(
+        icon: LucideIcons.circleCheck,
+        label: l10n.downloadedStatus,
+        color: design.colors.success,
+      );
+    } else if (isDownloading) {
+      final progress = downloadProgress?.clamp(0, 100);
+      final hasProgress = progress != null && progress > 0;
+      downloadAction = _LessonHeaderAction(
+        icon: LucideIcons.download,
+        label: hasProgress ? '$progress%' : l10n.labelDownloading,
+        semanticLabel: hasProgress
+            ? '${l10n.labelDownloading} $progress%'
+            : l10n.labelDownloading,
+        showLabel: pinDownloadAction && hasProgress,
+        color: design.colors.primary,
+      );
+    } else if (onDownload != null) {
+      downloadAction = _LessonHeaderAction(
+        icon: LucideIcons.download,
+        label: l10n.lessonDownload,
+        onTap: onDownload,
+      );
+    } else {
+      downloadAction = null;
+    }
+
     final actions = [
       if (onMarkAsCompleted != null)
         _LessonHeaderAction(
@@ -264,28 +302,13 @@ class LessonDetailShell extends StatelessWidget {
           onTap: onBookmarkToggle,
           color: isBookmarked ? design.colors.primary : null,
         ),
-      if (isDownloaded)
-        _LessonHeaderAction(
-          icon: LucideIcons.circleCheck,
-          label: l10n.downloadedStatus,
-          color: design.colors.success,
-        )
-      else if (isDownloading)
-        _LessonHeaderAction(
-          icon: LucideIcons.download,
-          label: l10n.labelDownloading,
-        )
-      else if (onDownload != null)
-        _LessonHeaderAction(
-          icon: LucideIcons.download,
-          label: l10n.lessonDownload,
-          onTap: onDownload,
-        ),
+      if (!pinDownloadAction && downloadAction != null) downloadAction,
     ];
     final extraActions = headerActions ?? const <Widget>[];
     final showMore = actions.length > 1;
     final inlineActions = [
       if (actions.length == 1) actions.single,
+      if (pinDownloadAction && downloadAction != null) downloadAction,
       ...extraActions,
     ];
     final back = onBack;
@@ -514,6 +537,7 @@ class _LessonHeaderAction extends StatelessWidget {
   const _LessonHeaderAction({
     required this.icon,
     required this.label,
+    this.semanticLabel,
     this.onTap,
     this.color,
     this.showLabel = false,
@@ -525,6 +549,7 @@ class _LessonHeaderAction extends StatelessWidget {
 
   final IconData icon;
   final String label;
+  final String? semanticLabel;
   final VoidCallback? onTap;
   final Color? color;
   final bool showLabel;
@@ -580,7 +605,7 @@ class _LessonHeaderAction extends StatelessWidget {
       ),
     );
     return AppSemantics.button(
-      label: label,
+      label: semanticLabel ?? label,
       enabled: onTap != null,
       onTap: onTap,
       child: onTap == null

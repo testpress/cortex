@@ -365,4 +365,79 @@ void main() {
       expect(focusRingFor('Add bookmark'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'pinDownloadAction keeps download button inline in header alongside More',
+    (tester) async {
+      var downloads = 0;
+      await pumpLesson(
+        tester,
+        LessonDetailShell(
+          title: 'Video Lesson',
+          onBack: () {},
+          onBookmarkToggle: () {},
+          onMarkAsCompleted: () {},
+          onDownload: () => downloads++,
+          pinDownloadAction: true,
+          child: const SizedBox(),
+        ),
+      );
+
+      final downloadBtn = action('Download');
+      expect(downloadBtn, findsOneWidget);
+      expect(action('More actions'), findsOneWidget);
+      await tester.tap(downloadBtn);
+      expect(downloads, 1);
+
+      await tester.tap(action('More actions'));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(CompositedTransformFollower),
+          matching: find.text('Download'),
+        ),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'pinDownloadAction shows progress percentage and downloaded check inline',
+    (tester) async {
+      await pumpLesson(
+        tester,
+        LessonDetailShell(
+          title: 'Video Lesson',
+          onBack: () {},
+          onBookmarkToggle: () {},
+          isDownloading: true,
+          downloadProgress: 45,
+          pinDownloadAction: true,
+          child: const SizedBox(),
+        ),
+      );
+
+      final downloading = action('Downloading 45%');
+      expect(downloading, findsOneWidget);
+      expect(find.text('45%'), findsOneWidget);
+      expect(tester.widget<Semantics>(downloading).properties.enabled, isFalse);
+
+      await pumpLesson(
+        tester,
+        LessonDetailShell(
+          title: 'Video Lesson',
+          onBack: () {},
+          onBookmarkToggle: () {},
+          isDownloaded: true,
+          pinDownloadAction: true,
+          child: const SizedBox(),
+        ),
+      );
+
+      final downloaded = action('Downloaded');
+      expect(downloaded, findsOneWidget);
+      expect(find.byIcon(LucideIcons.circleCheck), findsOneWidget);
+      expect(tester.widget<Semantics>(downloaded).properties.enabled, isFalse);
+    },
+  );
 }
