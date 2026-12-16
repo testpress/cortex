@@ -6,6 +6,7 @@ import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:courses/courses.dart';
 import '../../../navigation/app_router.dart';
+import '../../../navigation/deep_link_handler.dart';
 import '../../../navigation/url_dispatcher.dart';
 
 class TopCarouselSectionWidget extends ConsumerWidget {
@@ -39,16 +40,50 @@ class TopCarouselSectionWidget extends ConsumerWidget {
                   .toList(),
         isLoading: showHeroSkeleton,
         onBannerTap: (banner) {
-          unawaited(
-            dispatchAppUrl(
-              rawUrl: banner.link,
-              router: ref.read(goRouterProvider),
-              settings: ref.read(instituteSettingsProvider),
-              logSource: 'TopCarouselSectionWidget',
-            ),
-          );
+          unawaited(_handleBannerTap(ref, banner.link));
         },
       ),
+    );
+  }
+
+  Future<void> _handleBannerTap(WidgetRef ref, String rawUrl) async {
+    final settings = ref.read(instituteSettingsProvider);
+    final router = ref.read(goRouterProvider);
+    final isIos = ref.read(isAppleIapPlatformProvider);
+    final appleIapEnabled = settings?.appleIapEnabled ?? false;
+
+    if (isIos && appleIapEnabled) {
+      final trimmed = rawUrl.trim();
+      final appHost = extractAppHost(settings);
+      if (!DeepLinkHandler.isExternalUrl(trimmed, appHost: appHost)) {
+        var resolved = DeepLinkHandler.resolve(trimmed, appHost: appHost);
+        resolved = DeepLinkHandler.filterRouteByAvailability(
+          resolved,
+          settings: settings,
+        );
+        const prefix = '/store/product/';
+        if (resolved.startsWith(prefix)) {
+          final slug = resolved.substring(prefix.length).split('?').first;
+          if (slug.isEmpty) return;
+          try {
+            final product = await ref
+                .read(storeRepositoryProvider)
+                .fetchProductDetail(slug);
+            if (!product.appleIapEnabled) return;
+            unawaited(router.push(resolved, extra: product));
+          } catch (_) {
+            return;
+          }
+          return;
+        }
+      }
+    }
+
+    await dispatchAppUrl(
+      rawUrl: rawUrl,
+      router: router,
+      settings: settings,
+      logSource: 'TopCarouselSectionWidget',
     );
   }
 }
