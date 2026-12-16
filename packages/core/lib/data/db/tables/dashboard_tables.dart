@@ -50,6 +50,10 @@ class DashboardProductsTable extends Table {
   TextColumn get strikeThroughPrice => text().nullable()();
   TextColumn get shortDescription => text()();
   TextColumn get descriptionHtml => text()();
+  BoolColumn get appleIapEnabled =>
+      boolean().withDefault(const Constant(false))();
+  TextColumn get appleProductId => text().nullable()();
+  TextColumn get appleFormattedPrice => text().nullable()();
   IntColumn get displayOrder => integer()();
 
   @override

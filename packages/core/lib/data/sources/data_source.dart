@@ -182,7 +182,7 @@ abstract class DataSource {
   Future<InstallmentPlansResponseDto> getInstallmentPlans(String slug);
 
   /// Fetch the unified dashboard data.
-  Future<DashboardResponseDto> getDashboard();
+  Future<DashboardResponseDto> getDashboard({bool appleIap = false});
 
   /// Fetch leaderboards from `/api/v2.3/leaderboard/` for a specific timeline and page.
   Future<List<LearnerDto>> fetchLeaderboard({

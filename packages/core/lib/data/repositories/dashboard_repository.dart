@@ -29,6 +29,9 @@ class DashboardRepository {
               strikeThroughPrice: row.strikeThroughPrice,
               shortDescription: row.shortDescription,
               descriptionHtml: row.descriptionHtml,
+              appleIapEnabled: row.appleIapEnabled,
+              appleProductId: row.appleProductId,
+              appleFormattedPrice: row.appleFormattedPrice,
               // /api/v3/dashboard/ product summaries omit courses; detail screen fetches by slug.
               courses: const [],
             ),
@@ -53,6 +56,9 @@ class DashboardRepository {
         strikeThroughPrice: Value(product.strikeThroughPrice),
         shortDescription: Value(product.shortDescription),
         descriptionHtml: Value(product.descriptionHtml),
+        appleIapEnabled: Value(product.appleIapEnabled),
+        appleProductId: Value(product.defaultAppleProductId),
+        appleFormattedPrice: Value(product.defaultAppleFormattedPrice),
         displayOrder: Value(entry.key),
       );
     }).toList();
@@ -84,9 +90,9 @@ class DashboardRepository {
     });
   }
 
-  Future<void> refreshDashboard() async {
+  Future<void> refreshDashboard({bool appleIap = false}) async {
     try {
-      final freshDashboard = await _dataSource.getDashboard();
+      final freshDashboard = await _dataSource.getDashboard(appleIap: appleIap);
 
       await _db.transaction(() async {
         // 1. Refresh Banners

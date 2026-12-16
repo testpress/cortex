@@ -1337,7 +1337,7 @@ class MockDataSource implements DataSource {
   }
 
   @override
-  Future<DashboardResponseDto> getDashboard() async {
+  Future<DashboardResponseDto> getDashboard({bool appleIap = false}) async {
     await Future.delayed(const Duration(milliseconds: 500));
     final bannerAdsList = [
       const DashboardBannerDto(

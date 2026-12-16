@@ -6,7 +6,7 @@ part of 'sdk_initialization.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$sdkInitializationHash() => r'0c8aca29ad52d56a36a630e1f7e079ab1de808c8';
+String _$sdkInitializationHash() => r'43a1f7a56551203cd61708d3ebc34945fba93925';
 
 /// Provider that handles the initialization of 3rd party SDKs (like TPStreams).
 /// This is centralized in core so all domain packages benefit.

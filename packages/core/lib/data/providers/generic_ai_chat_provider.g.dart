@@ -6,7 +6,7 @@ part of 'generic_ai_chat_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$genericAiChatHash() => r'3df5242b365a96cb40a51fa6fc992cc7546cd860';
+String _$genericAiChatHash() => r'74af47e2954a0aba17c7a51b6b634b3a9fdb5d5a';
 
 /// Riverpod Notifier coordinating live AI chat operations with [LearnLensRepository].
 ///

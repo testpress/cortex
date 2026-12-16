@@ -716,9 +716,12 @@ class HttpDataSource implements DataSource {
   }
 
   @override
-  Future<DashboardResponseDto> getDashboard() async {
+  Future<DashboardResponseDto> getDashboard({bool appleIap = false}) async {
     return performNetworkRequest(
-      _dio.get(ApiEndpoints.dashboard),
+      _dio.get(
+        ApiEndpoints.dashboard,
+        queryParameters: appleIap ? const {'apple_iap': 'true'} : null,
+      ),
       fromJson: (data) =>
           DashboardResponseDto.fromJson(data as Map<String, dynamic>),
     );

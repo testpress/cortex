@@ -287,5 +287,71 @@ void main() {
         expect(allTimeLeaderboard[0].rank, 1);
       },
     );
+
+    test('refreshDashboard forwards appleIap flag to data source', () async {
+      when(
+        mockSource.getDashboard(appleIap: true),
+      ).thenAnswer((_) async => DashboardResponseDto.fromJson(const {}));
+
+      await repository.refreshDashboard(appleIap: true);
+
+      verify(mockSource.getDashboard(appleIap: true)).called(1);
+    });
+
+    test(
+      'refreshDashboard persists and restores Apple IAP product metadata',
+      () async {
+        when(mockSource.getDashboard(appleIap: true)).thenAnswer(
+          (_) async => DashboardResponseDto.fromJson({
+            'popular_products': {
+              'products': [
+                {
+                  'id': 101,
+                  'title': 'IAP Popular Course',
+                  'slug': 'iap-popular-course',
+                  'price': '999.00',
+                  'courses': <dynamic>[],
+                  'apple_iap_enabled': true,
+                  'apple_iap': {
+                    'apple_product_id': 'com.testpress.popular',
+                    'formatted_price': r'$9.99',
+                  },
+                },
+              ],
+            },
+            'recently_added_products': {
+              'products': [
+                {
+                  'id': 102,
+                  'title': 'IAP Recent Course',
+                  'slug': 'iap-recent-course',
+                  'price': '499.00',
+                  'courses': <dynamic>[],
+                  'apple_iap_enabled': true,
+                  'apple_iap': {
+                    'apple_product_id': 'com.testpress.recent',
+                    'formatted_price': r'$4.99',
+                  },
+                },
+              ],
+            },
+          }),
+        );
+
+        await repository.refreshDashboard(appleIap: true);
+
+        final popular = await repository.watchPopularProducts().first;
+        expect(popular, hasLength(1));
+        expect(popular.first.appleIapEnabled, isTrue);
+        expect(popular.first.appleProductId, 'com.testpress.popular');
+        expect(popular.first.appleFormattedPrice, r'$9.99');
+
+        final recent = await repository.watchRecentlyAddedProducts().first;
+        expect(recent, hasLength(1));
+        expect(recent.first.appleIapEnabled, isTrue);
+        expect(recent.first.appleProductId, 'com.testpress.recent');
+        expect(recent.first.appleFormattedPrice, r'$4.99');
+      },
+    );
   });
 }

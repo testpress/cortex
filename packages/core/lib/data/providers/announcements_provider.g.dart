@@ -6,7 +6,7 @@ part of 'announcements_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$postDetailHash() => r'c77e4cbefdc2bf47030e38db27de33e540c3b15a';
+String _$postDetailHash() => r'8c8820d0c4ce1437d1b7c5569a6e52042f871435';
 
 /// Copied from Dart SDK
 class _SystemHash {
@@ -159,7 +159,7 @@ class _PostDetailProviderElement
   bool get isShortLink => (origin as PostDetailProvider).isShortLink;
 }
 
-String _$announcementsHash() => r'60e6b8d9e7ec37952855932dc6dfab14d026f291';
+String _$announcementsHash() => r'37f68ef7dd4103909007c484641e1d8a51613dcb';
 
 /// See also [Announcements].
 @ProviderFor(Announcements)
@@ -175,7 +175,7 @@ final announcementsProvider =
     );
 
 typedef _$Announcements = AutoDisposeStreamNotifier<List<PostDto>>;
-String _$postCategoriesHash() => r'94c3254bfe8cdfd11784228f68837007e326d643';
+String _$postCategoriesHash() => r'5d64701e47aa48af5b7e4996ce07d72a144ae722';
 
 /// See also [PostCategories].
 @ProviderFor(PostCategories)

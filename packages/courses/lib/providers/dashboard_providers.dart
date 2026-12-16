@@ -10,8 +10,11 @@ part 'dashboard_providers.g.dart';
 @riverpod
 Future<void> dashboardBootstrap(Ref ref) async {
   ref.watch(isAuthenticatedProvider);
+  final isIos = ref.watch(isAppleIapPlatformProvider);
+  final appleIapEnabled =
+      ref.watch(instituteSettingsProvider)?.appleIapEnabled ?? false;
   final repository = await ref.watch(dashboardRepositoryProvider.future);
-  await repository.refreshDashboard();
+  await repository.refreshDashboard(appleIap: isIos && appleIapEnabled);
 }
 
 /// Fetches the single most relevant live class for today — independently of
