@@ -23,7 +23,7 @@ final doubtRepositoryProvider = FutureProvider<DoubtRepository>.internal(
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef DoubtRepositoryRef = FutureProviderRef<DoubtRepository>;
-String _$doubtsListHash() => r'78d5a201e3b1ac00038c431e8d9f4507fa52974e';
+String _$doubtsListHash() => r'7ea3f0b043dc3cb055d33cd0967dcd4679cf9c1b';
 
 /// See also [doubtsList].
 @ProviderFor(doubtsList)
@@ -714,7 +714,7 @@ final doubtTypeFilterProvider =
     );
 
 typedef _$DoubtTypeFilter = AutoDisposeNotifier<DoubtQueryType?>;
-String _$doubtsSyncHash() => r'7f25f8e7a4e6e4da026eede2dd275ed11350b684';
+String _$doubtsSyncHash() => r'94bc7912c65b266fcebb9f1a9e32b16e9afd7640';
 
 /// See also [DoubtsSync].
 @ProviderFor(DoubtsSync)

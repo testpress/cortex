@@ -73,93 +73,99 @@ class _FakeOrderDto_8 extends _i1.SmartFake implements _i2.OrderDto {
     : super(parent, parentInvocation);
 }
 
-class _FakeDiscountQuoteDto_9 extends _i1.SmartFake
-    implements _i2.DiscountQuoteDto {
-  _FakeDiscountQuoteDto_9(Object parent, Invocation parentInvocation)
+class _FakeAppleIapRestoreResultDto_9 extends _i1.SmartFake
+    implements _i2.AppleIapRestoreResultDto {
+  _FakeAppleIapRestoreResultDto_9(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
-class _FakeInstallmentPlansResponseDto_10 extends _i1.SmartFake
+class _FakeDiscountQuoteDto_10 extends _i1.SmartFake
+    implements _i2.DiscountQuoteDto {
+  _FakeDiscountQuoteDto_10(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
+class _FakeInstallmentPlansResponseDto_11 extends _i1.SmartFake
     implements _i2.InstallmentPlansResponseDto {
-  _FakeInstallmentPlansResponseDto_10(
+  _FakeInstallmentPlansResponseDto_11(
     Object parent,
     Invocation parentInvocation,
   ) : super(parent, parentInvocation);
 }
 
-class _FakeDashboardResponseDto_11 extends _i1.SmartFake
+class _FakeDashboardResponseDto_12 extends _i1.SmartFake
     implements _i2.DashboardResponseDto {
-  _FakeDashboardResponseDto_11(Object parent, Invocation parentInvocation)
+  _FakeDashboardResponseDto_12(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
-class _FakeLearnerDto_12 extends _i1.SmartFake implements _i2.LearnerDto {
-  _FakeLearnerDto_12(Object parent, Invocation parentInvocation)
+class _FakeLearnerDto_13 extends _i1.SmartFake implements _i2.LearnerDto {
+  _FakeLearnerDto_13(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
-class _FakePostDto_13 extends _i1.SmartFake implements _i2.PostDto {
-  _FakePostDto_13(Object parent, Invocation parentInvocation)
+class _FakePostDto_14 extends _i1.SmartFake implements _i2.PostDto {
+  _FakePostDto_14(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
-class _FakeCustomTestConfigDto_14 extends _i1.SmartFake
+class _FakeCustomTestConfigDto_15 extends _i1.SmartFake
     implements _i2.CustomTestConfigDto {
-  _FakeCustomTestConfigDto_14(Object parent, Invocation parentInvocation)
+  _FakeCustomTestConfigDto_15(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
-class _FakeAttemptDto_15 extends _i1.SmartFake implements _i2.AttemptDto {
-  _FakeAttemptDto_15(Object parent, Invocation parentInvocation)
+class _FakeAttemptDto_16 extends _i1.SmartFake implements _i2.AttemptDto {
+  _FakeAttemptDto_16(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
-class _FakeSectionDto_16 extends _i1.SmartFake implements _i2.SectionDto {
-  _FakeSectionDto_16(Object parent, Invocation parentInvocation)
+class _FakeSectionDto_17 extends _i1.SmartFake implements _i2.SectionDto {
+  _FakeSectionDto_17(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
-class _FakeUserDto_17 extends _i1.SmartFake implements _i2.UserDto {
-  _FakeUserDto_17(Object parent, Invocation parentInvocation)
+class _FakeUserDto_18 extends _i1.SmartFake implements _i2.UserDto {
+  _FakeUserDto_18(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
-class _FakePaginatedLoginActivityDto_18 extends _i1.SmartFake
+class _FakePaginatedLoginActivityDto_19 extends _i1.SmartFake
     implements _i2.PaginatedLoginActivityDto {
-  _FakePaginatedLoginActivityDto_18(Object parent, Invocation parentInvocation)
+  _FakePaginatedLoginActivityDto_19(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
-class _FakeDoubtDto_19 extends _i1.SmartFake implements _i2.DoubtDto {
-  _FakeDoubtDto_19(Object parent, Invocation parentInvocation)
+class _FakeDoubtDto_20 extends _i1.SmartFake implements _i2.DoubtDto {
+  _FakeDoubtDto_20(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
-class _FakeDoubtReplyDto_20 extends _i1.SmartFake implements _i2.DoubtReplyDto {
-  _FakeDoubtReplyDto_20(Object parent, Invocation parentInvocation)
+class _FakeDoubtReplyDto_21 extends _i1.SmartFake implements _i2.DoubtReplyDto {
+  _FakeDoubtReplyDto_21(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
-class _FakeBookmarkFolderDto_21 extends _i1.SmartFake
+class _FakeBookmarkFolderDto_22 extends _i1.SmartFake
     implements _i2.BookmarkFolderDto {
-  _FakeBookmarkFolderDto_21(Object parent, Invocation parentInvocation)
+  _FakeBookmarkFolderDto_22(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
-class _FakeBookmarkDto_22 extends _i1.SmartFake implements _i2.BookmarkDto {
-  _FakeBookmarkDto_22(Object parent, Invocation parentInvocation)
+class _FakeBookmarkDto_23 extends _i1.SmartFake implements _i2.BookmarkDto {
+  _FakeBookmarkDto_23(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
-class _FakeQotdSubmitResponseDto_23 extends _i1.SmartFake
+class _FakeQotdSubmitResponseDto_24 extends _i1.SmartFake
     implements _i2.QotdSubmitResponseDto {
-  _FakeQotdSubmitResponseDto_23(Object parent, Invocation parentInvocation)
+  _FakeQotdSubmitResponseDto_24(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
-class _FakeQotdSummaryDto_24 extends _i1.SmartFake
+class _FakeQotdSummaryDto_25 extends _i1.SmartFake
     implements _i2.QotdSummaryDto {
-  _FakeQotdSummaryDto_24(Object parent, Invocation parentInvocation)
+  _FakeQotdSummaryDto_25(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
@@ -965,6 +971,34 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
           as _i3.Future<_i2.OrderDto>);
 
   @override
+  _i3.Future<_i2.AppleIapRestoreResultDto> restoreAppleIap({
+    required List<String>? signedTransactions,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(#restoreAppleIap, [], {
+              #signedTransactions: signedTransactions,
+            }),
+            returnValue: _i3.Future<_i2.AppleIapRestoreResultDto>.value(
+              _FakeAppleIapRestoreResultDto_9(
+                this,
+                Invocation.method(#restoreAppleIap, [], {
+                  #signedTransactions: signedTransactions,
+                }),
+              ),
+            ),
+            returnValueForMissingStub:
+                _i3.Future<_i2.AppleIapRestoreResultDto>.value(
+                  _FakeAppleIapRestoreResultDto_9(
+                    this,
+                    Invocation.method(#restoreAppleIap, [], {
+                      #signedTransactions: signedTransactions,
+                    }),
+                  ),
+                ),
+          )
+          as _i3.Future<_i2.AppleIapRestoreResultDto>);
+
+  @override
   _i3.Future<_i2.OrderDto> refreshOrderStatus(String? orderId) =>
       (super.noSuchMethod(
             Invocation.method(#refreshOrderStatus, [orderId]),
@@ -1034,7 +1068,7 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
               #planDetailId: planDetailId,
             }),
             returnValue: _i3.Future<_i2.DiscountQuoteDto>.value(
-              _FakeDiscountQuoteDto_9(
+              _FakeDiscountQuoteDto_10(
                 this,
                 Invocation.method(#quoteDiscount, [], {
                   #productSlug: productSlug,
@@ -1044,7 +1078,7 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
               ),
             ),
             returnValueForMissingStub: _i3.Future<_i2.DiscountQuoteDto>.value(
-              _FakeDiscountQuoteDto_9(
+              _FakeDiscountQuoteDto_10(
                 this,
                 Invocation.method(#quoteDiscount, [], {
                   #productSlug: productSlug,
@@ -1063,14 +1097,14 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
       (super.noSuchMethod(
             Invocation.method(#getInstallmentPlans, [slug]),
             returnValue: _i3.Future<_i2.InstallmentPlansResponseDto>.value(
-              _FakeInstallmentPlansResponseDto_10(
+              _FakeInstallmentPlansResponseDto_11(
                 this,
                 Invocation.method(#getInstallmentPlans, [slug]),
               ),
             ),
             returnValueForMissingStub:
                 _i3.Future<_i2.InstallmentPlansResponseDto>.value(
-                  _FakeInstallmentPlansResponseDto_10(
+                  _FakeInstallmentPlansResponseDto_11(
                     this,
                     Invocation.method(#getInstallmentPlans, [slug]),
                   ),
@@ -1079,20 +1113,20 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
           as _i3.Future<_i2.InstallmentPlansResponseDto>);
 
   @override
-  _i3.Future<_i2.DashboardResponseDto> getDashboard() =>
+  _i3.Future<_i2.DashboardResponseDto> getDashboard({bool? appleIap = false}) =>
       (super.noSuchMethod(
-            Invocation.method(#getDashboard, []),
+            Invocation.method(#getDashboard, [], {#appleIap: appleIap}),
             returnValue: _i3.Future<_i2.DashboardResponseDto>.value(
-              _FakeDashboardResponseDto_11(
+              _FakeDashboardResponseDto_12(
                 this,
-                Invocation.method(#getDashboard, []),
+                Invocation.method(#getDashboard, [], {#appleIap: appleIap}),
               ),
             ),
             returnValueForMissingStub:
                 _i3.Future<_i2.DashboardResponseDto>.value(
-                  _FakeDashboardResponseDto_11(
+                  _FakeDashboardResponseDto_12(
                     this,
-                    Invocation.method(#getDashboard, []),
+                    Invocation.method(#getDashboard, [], {#appleIap: appleIap}),
                   ),
                 ),
           )
@@ -1124,10 +1158,10 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
       (super.noSuchMethod(
             Invocation.method(#fetchMyRank, []),
             returnValue: _i3.Future<_i2.LearnerDto>.value(
-              _FakeLearnerDto_12(this, Invocation.method(#fetchMyRank, [])),
+              _FakeLearnerDto_13(this, Invocation.method(#fetchMyRank, [])),
             ),
             returnValueForMissingStub: _i3.Future<_i2.LearnerDto>.value(
-              _FakeLearnerDto_12(this, Invocation.method(#fetchMyRank, [])),
+              _FakeLearnerDto_13(this, Invocation.method(#fetchMyRank, [])),
             ),
           )
           as _i3.Future<_i2.LearnerDto>);
@@ -1196,7 +1230,7 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
       (super.noSuchMethod(
             Invocation.method(#getPost, [slug], {#isShortLink: isShortLink}),
             returnValue: _i3.Future<_i2.PostDto>.value(
-              _FakePostDto_13(
+              _FakePostDto_14(
                 this,
                 Invocation.method(
                   #getPost,
@@ -1206,7 +1240,7 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
               ),
             ),
             returnValueForMissingStub: _i3.Future<_i2.PostDto>.value(
-              _FakePostDto_13(
+              _FakePostDto_14(
                 this,
                 Invocation.method(
                   #getPost,
@@ -1237,14 +1271,14 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
       (super.noSuchMethod(
             Invocation.method(#getCustomTestConfig, [courseId]),
             returnValue: _i3.Future<_i2.CustomTestConfigDto>.value(
-              _FakeCustomTestConfigDto_14(
+              _FakeCustomTestConfigDto_15(
                 this,
                 Invocation.method(#getCustomTestConfig, [courseId]),
               ),
             ),
             returnValueForMissingStub:
                 _i3.Future<_i2.CustomTestConfigDto>.value(
-                  _FakeCustomTestConfigDto_14(
+                  _FakeCustomTestConfigDto_15(
                     this,
                     Invocation.method(#getCustomTestConfig, [courseId]),
                   ),
@@ -1259,13 +1293,13 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
       (super.noSuchMethod(
             Invocation.method(#generateCustomExam, [request]),
             returnValue: _i3.Future<_i2.AttemptDto>.value(
-              _FakeAttemptDto_15(
+              _FakeAttemptDto_16(
                 this,
                 Invocation.method(#generateCustomExam, [request]),
               ),
             ),
             returnValueForMissingStub: _i3.Future<_i2.AttemptDto>.value(
-              _FakeAttemptDto_15(
+              _FakeAttemptDto_16(
                 this,
                 Invocation.method(#generateCustomExam, [request]),
               ),
@@ -1294,13 +1328,13 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
       (super.noSuchMethod(
             Invocation.method(#createAttempt, [attemptsUrl], {#data: data}),
             returnValue: _i3.Future<_i2.AttemptDto>.value(
-              _FakeAttemptDto_15(
+              _FakeAttemptDto_16(
                 this,
                 Invocation.method(#createAttempt, [attemptsUrl], {#data: data}),
               ),
             ),
             returnValueForMissingStub: _i3.Future<_i2.AttemptDto>.value(
-              _FakeAttemptDto_15(
+              _FakeAttemptDto_16(
                 this,
                 Invocation.method(#createAttempt, [attemptsUrl], {#data: data}),
               ),
@@ -1320,7 +1354,7 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
               {#data: data},
             ),
             returnValue: _i3.Future<_i2.AttemptDto>.value(
-              _FakeAttemptDto_15(
+              _FakeAttemptDto_16(
                 this,
                 Invocation.method(
                   #createContentAttempt,
@@ -1330,7 +1364,7 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
               ),
             ),
             returnValueForMissingStub: _i3.Future<_i2.AttemptDto>.value(
-              _FakeAttemptDto_15(
+              _FakeAttemptDto_16(
                 this,
                 Invocation.method(
                   #createContentAttempt,
@@ -1347,13 +1381,13 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
       (super.noSuchMethod(
             Invocation.method(#startAttempt, [attemptId]),
             returnValue: _i3.Future<_i2.AttemptDto>.value(
-              _FakeAttemptDto_15(
+              _FakeAttemptDto_16(
                 this,
                 Invocation.method(#startAttempt, [attemptId]),
               ),
             ),
             returnValueForMissingStub: _i3.Future<_i2.AttemptDto>.value(
-              _FakeAttemptDto_15(
+              _FakeAttemptDto_16(
                 this,
                 Invocation.method(#startAttempt, [attemptId]),
               ),
@@ -1444,13 +1478,13 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
       (super.noSuchMethod(
             Invocation.method(#sendHeartbeat, [attemptId]),
             returnValue: _i3.Future<_i2.AttemptDto>.value(
-              _FakeAttemptDto_15(
+              _FakeAttemptDto_16(
                 this,
                 Invocation.method(#sendHeartbeat, [attemptId]),
               ),
             ),
             returnValueForMissingStub: _i3.Future<_i2.AttemptDto>.value(
-              _FakeAttemptDto_15(
+              _FakeAttemptDto_16(
                 this,
                 Invocation.method(#sendHeartbeat, [attemptId]),
               ),
@@ -1522,7 +1556,7 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
               {#isContentExam: isContentExam},
             ),
             returnValue: _i3.Future<_i2.AttemptDto>.value(
-              _FakeAttemptDto_15(
+              _FakeAttemptDto_16(
                 this,
                 Invocation.method(
                   #endExam,
@@ -1532,7 +1566,7 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
               ),
             ),
             returnValueForMissingStub: _i3.Future<_i2.AttemptDto>.value(
-              _FakeAttemptDto_15(
+              _FakeAttemptDto_16(
                 this,
                 Invocation.method(
                   #endExam,
@@ -1626,13 +1660,13 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
       (super.noSuchMethod(
             Invocation.method(#startSection, [attemptId, sectionOrder]),
             returnValue: _i3.Future<_i2.SectionDto>.value(
-              _FakeSectionDto_16(
+              _FakeSectionDto_17(
                 this,
                 Invocation.method(#startSection, [attemptId, sectionOrder]),
               ),
             ),
             returnValueForMissingStub: _i3.Future<_i2.SectionDto>.value(
-              _FakeSectionDto_16(
+              _FakeSectionDto_17(
                 this,
                 Invocation.method(#startSection, [attemptId, sectionOrder]),
               ),
@@ -1648,13 +1682,13 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
       (super.noSuchMethod(
             Invocation.method(#endSection, [attemptId, sectionOrder]),
             returnValue: _i3.Future<_i2.SectionDto>.value(
-              _FakeSectionDto_16(
+              _FakeSectionDto_17(
                 this,
                 Invocation.method(#endSection, [attemptId, sectionOrder]),
               ),
             ),
             returnValueForMissingStub: _i3.Future<_i2.SectionDto>.value(
-              _FakeSectionDto_16(
+              _FakeSectionDto_17(
                 this,
                 Invocation.method(#endSection, [attemptId, sectionOrder]),
               ),
@@ -1667,10 +1701,10 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
       (super.noSuchMethod(
             Invocation.method(#getProfile, []),
             returnValue: _i3.Future<_i2.UserDto>.value(
-              _FakeUserDto_17(this, Invocation.method(#getProfile, [])),
+              _FakeUserDto_18(this, Invocation.method(#getProfile, [])),
             ),
             returnValueForMissingStub: _i3.Future<_i2.UserDto>.value(
-              _FakeUserDto_17(this, Invocation.method(#getProfile, [])),
+              _FakeUserDto_18(this, Invocation.method(#getProfile, [])),
             ),
           )
           as _i3.Future<_i2.UserDto>);
@@ -1680,10 +1714,10 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
       (super.noSuchMethod(
             Invocation.method(#updateProfile, [data]),
             returnValue: _i3.Future<_i2.UserDto>.value(
-              _FakeUserDto_17(this, Invocation.method(#updateProfile, [data])),
+              _FakeUserDto_18(this, Invocation.method(#updateProfile, [data])),
             ),
             returnValueForMissingStub: _i3.Future<_i2.UserDto>.value(
-              _FakeUserDto_17(this, Invocation.method(#updateProfile, [data])),
+              _FakeUserDto_18(this, Invocation.method(#updateProfile, [data])),
             ),
           )
           as _i3.Future<_i2.UserDto>);
@@ -1693,14 +1727,14 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
       (super.noSuchMethod(
             Invocation.method(#getLoginActivity, [], {#page: page}),
             returnValue: _i3.Future<_i2.PaginatedLoginActivityDto>.value(
-              _FakePaginatedLoginActivityDto_18(
+              _FakePaginatedLoginActivityDto_19(
                 this,
                 Invocation.method(#getLoginActivity, [], {#page: page}),
               ),
             ),
             returnValueForMissingStub:
                 _i3.Future<_i2.PaginatedLoginActivityDto>.value(
-                  _FakePaginatedLoginActivityDto_18(
+                  _FakePaginatedLoginActivityDto_19(
                     this,
                     Invocation.method(#getLoginActivity, [], {#page: page}),
                   ),
@@ -1792,7 +1826,7 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
                 _i3.Future<
                   ({_i2.DoubtDto doubt, List<_i2.DoubtReplyDto> replies})
                 >.value((
-                  doubt: _FakeDoubtDto_19(
+                  doubt: _FakeDoubtDto_20(
                     this,
                     Invocation.method(#getDoubtReplies, [doubtId]),
                   ),
@@ -1802,7 +1836,7 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
                 _i3.Future<
                   ({_i2.DoubtDto doubt, List<_i2.DoubtReplyDto> replies})
                 >.value((
-                  doubt: _FakeDoubtDto_19(
+                  doubt: _FakeDoubtDto_20(
                     this,
                     Invocation.method(#getDoubtReplies, [doubtId]),
                   ),
@@ -1846,7 +1880,7 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
               #queryType: queryType,
             }),
             returnValue: _i3.Future<_i2.DoubtDto>.value(
-              _FakeDoubtDto_19(
+              _FakeDoubtDto_20(
                 this,
                 Invocation.method(#createDoubt, [], {
                   #title: title,
@@ -1859,7 +1893,7 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
               ),
             ),
             returnValueForMissingStub: _i3.Future<_i2.DoubtDto>.value(
-              _FakeDoubtDto_19(
+              _FakeDoubtDto_20(
                 this,
                 Invocation.method(#createDoubt, [], {
                   #title: title,
@@ -1887,7 +1921,7 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
               #shouldClose: shouldClose,
             }),
             returnValue: _i3.Future<_i2.DoubtReplyDto>.value(
-              _FakeDoubtReplyDto_20(
+              _FakeDoubtReplyDto_21(
                 this,
                 Invocation.method(#postDoubtReply, [], {
                   #doubtId: doubtId,
@@ -1897,7 +1931,7 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
               ),
             ),
             returnValueForMissingStub: _i3.Future<_i2.DoubtReplyDto>.value(
-              _FakeDoubtReplyDto_20(
+              _FakeDoubtReplyDto_21(
                 this,
                 Invocation.method(#postDoubtReply, [], {
                   #doubtId: doubtId,
@@ -2026,13 +2060,13 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
       (super.noSuchMethod(
             Invocation.method(#createBookmarkFolder, [name]),
             returnValue: _i3.Future<_i2.BookmarkFolderDto>.value(
-              _FakeBookmarkFolderDto_21(
+              _FakeBookmarkFolderDto_22(
                 this,
                 Invocation.method(#createBookmarkFolder, [name]),
               ),
             ),
             returnValueForMissingStub: _i3.Future<_i2.BookmarkFolderDto>.value(
-              _FakeBookmarkFolderDto_21(
+              _FakeBookmarkFolderDto_22(
                 this,
                 Invocation.method(#createBookmarkFolder, [name]),
               ),
@@ -2048,13 +2082,13 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
       (super.noSuchMethod(
             Invocation.method(#updateBookmarkFolder, [id, name]),
             returnValue: _i3.Future<_i2.BookmarkFolderDto>.value(
-              _FakeBookmarkFolderDto_21(
+              _FakeBookmarkFolderDto_22(
                 this,
                 Invocation.method(#updateBookmarkFolder, [id, name]),
               ),
             ),
             returnValueForMissingStub: _i3.Future<_i2.BookmarkFolderDto>.value(
-              _FakeBookmarkFolderDto_21(
+              _FakeBookmarkFolderDto_22(
                 this,
                 Invocation.method(#updateBookmarkFolder, [id, name]),
               ),
@@ -2086,7 +2120,7 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
               #bookmarkType: bookmarkType,
             }),
             returnValue: _i3.Future<_i2.BookmarkDto>.value(
-              _FakeBookmarkDto_22(
+              _FakeBookmarkDto_23(
                 this,
                 Invocation.method(#createBookmark, [], {
                   #category: category,
@@ -2097,7 +2131,7 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
               ),
             ),
             returnValueForMissingStub: _i3.Future<_i2.BookmarkDto>.value(
-              _FakeBookmarkDto_22(
+              _FakeBookmarkDto_23(
                 this,
                 Invocation.method(#createBookmark, [], {
                   #category: category,
@@ -2138,14 +2172,14 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
       (super.noSuchMethod(
             Invocation.method(#submitQotdAttempt, [questionId, optionIds]),
             returnValue: _i3.Future<_i2.QotdSubmitResponseDto>.value(
-              _FakeQotdSubmitResponseDto_23(
+              _FakeQotdSubmitResponseDto_24(
                 this,
                 Invocation.method(#submitQotdAttempt, [questionId, optionIds]),
               ),
             ),
             returnValueForMissingStub:
                 _i3.Future<_i2.QotdSubmitResponseDto>.value(
-                  _FakeQotdSubmitResponseDto_23(
+                  _FakeQotdSubmitResponseDto_24(
                     this,
                     Invocation.method(#submitQotdAttempt, [
                       questionId,
@@ -2161,13 +2195,13 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
       (super.noSuchMethod(
             Invocation.method(#getQotdSummary, []),
             returnValue: _i3.Future<_i2.QotdSummaryDto>.value(
-              _FakeQotdSummaryDto_24(
+              _FakeQotdSummaryDto_25(
                 this,
                 Invocation.method(#getQotdSummary, []),
               ),
             ),
             returnValueForMissingStub: _i3.Future<_i2.QotdSummaryDto>.value(
-              _FakeQotdSummaryDto_24(
+              _FakeQotdSummaryDto_25(
                 this,
                 Invocation.method(#getQotdSummary, []),
               ),

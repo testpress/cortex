@@ -57,7 +57,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -80,6 +80,22 @@ class AppDatabase extends _$AppDatabase {
       if (from < 2) {
         await m.addColumn(coursesTable, coursesTable.externalContentLink);
         await m.addColumn(coursesTable, coursesTable.externalLinkLabel);
+      }
+
+      if (from < 4 &&
+          existingTables.contains(dashboardProductsTable.actualTableName)) {
+        await m.addColumn(
+          dashboardProductsTable,
+          dashboardProductsTable.appleIapEnabled,
+        );
+        await m.addColumn(
+          dashboardProductsTable,
+          dashboardProductsTable.appleProductId,
+        );
+        await m.addColumn(
+          dashboardProductsTable,
+          dashboardProductsTable.appleFormattedPrice,
+        );
       }
     },
   );

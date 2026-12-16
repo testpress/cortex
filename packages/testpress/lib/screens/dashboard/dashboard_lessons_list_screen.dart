@@ -66,7 +66,13 @@ class DashboardLessonsListScreen extends ConsumerWidget {
                   final repo = await ref.read(
                     dashboardRepositoryProvider.future,
                   );
-                  await repo.refreshDashboard();
+                  final isIos = ref.read(isAppleIapPlatformProvider);
+                  final appleIapEnabled =
+                      ref.read(instituteSettingsProvider)?.appleIapEnabled ??
+                      false;
+                  await repo.refreshDashboard(
+                    appleIap: isIos && appleIapEnabled,
+                  );
                 } catch (_) {}
               },
               child: Skeletonizer(

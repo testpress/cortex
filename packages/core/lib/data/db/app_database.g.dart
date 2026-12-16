@@ -10697,6 +10697,43 @@ class $DashboardProductsTableTable extends DashboardProductsTable
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _appleIapEnabledMeta = const VerificationMeta(
+    'appleIapEnabled',
+  );
+  @override
+  late final GeneratedColumn<bool> appleIapEnabled = GeneratedColumn<bool>(
+    'apple_iap_enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("apple_iap_enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _appleProductIdMeta = const VerificationMeta(
+    'appleProductId',
+  );
+  @override
+  late final GeneratedColumn<String> appleProductId = GeneratedColumn<String>(
+    'apple_product_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _appleFormattedPriceMeta =
+      const VerificationMeta('appleFormattedPrice');
+  @override
+  late final GeneratedColumn<String> appleFormattedPrice =
+      GeneratedColumn<String>(
+        'apple_formatted_price',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _displayOrderMeta = const VerificationMeta(
     'displayOrder',
   );
@@ -10719,6 +10756,9 @@ class $DashboardProductsTableTable extends DashboardProductsTable
     strikeThroughPrice,
     shortDescription,
     descriptionHtml,
+    appleIapEnabled,
+    appleProductId,
+    appleFormattedPrice,
     displayOrder,
   ];
   @override
@@ -10802,6 +10842,33 @@ class $DashboardProductsTableTable extends DashboardProductsTable
     } else if (isInserting) {
       context.missing(_descriptionHtmlMeta);
     }
+    if (data.containsKey('apple_iap_enabled')) {
+      context.handle(
+        _appleIapEnabledMeta,
+        appleIapEnabled.isAcceptableOrUnknown(
+          data['apple_iap_enabled']!,
+          _appleIapEnabledMeta,
+        ),
+      );
+    }
+    if (data.containsKey('apple_product_id')) {
+      context.handle(
+        _appleProductIdMeta,
+        appleProductId.isAcceptableOrUnknown(
+          data['apple_product_id']!,
+          _appleProductIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('apple_formatted_price')) {
+      context.handle(
+        _appleFormattedPriceMeta,
+        appleFormattedPrice.isAcceptableOrUnknown(
+          data['apple_formatted_price']!,
+          _appleFormattedPriceMeta,
+        ),
+      );
+    }
     if (data.containsKey('display_order')) {
       context.handle(
         _displayOrderMeta,
@@ -10860,6 +10927,18 @@ class $DashboardProductsTableTable extends DashboardProductsTable
         DriftSqlType.string,
         data['${effectivePrefix}description_html'],
       )!,
+      appleIapEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}apple_iap_enabled'],
+      )!,
+      appleProductId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}apple_product_id'],
+      ),
+      appleFormattedPrice: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}apple_formatted_price'],
+      ),
       displayOrder: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}display_order'],
@@ -10889,6 +10968,9 @@ class DashboardProductData extends DataClass
   final String? strikeThroughPrice;
   final String shortDescription;
   final String descriptionHtml;
+  final bool appleIapEnabled;
+  final String? appleProductId;
+  final String? appleFormattedPrice;
   final int displayOrder;
   const DashboardProductData({
     required this.productId,
@@ -10900,6 +10982,9 @@ class DashboardProductData extends DataClass
     this.strikeThroughPrice,
     required this.shortDescription,
     required this.descriptionHtml,
+    required this.appleIapEnabled,
+    this.appleProductId,
+    this.appleFormattedPrice,
     required this.displayOrder,
   });
   @override
@@ -10922,6 +11007,13 @@ class DashboardProductData extends DataClass
     }
     map['short_description'] = Variable<String>(shortDescription);
     map['description_html'] = Variable<String>(descriptionHtml);
+    map['apple_iap_enabled'] = Variable<bool>(appleIapEnabled);
+    if (!nullToAbsent || appleProductId != null) {
+      map['apple_product_id'] = Variable<String>(appleProductId);
+    }
+    if (!nullToAbsent || appleFormattedPrice != null) {
+      map['apple_formatted_price'] = Variable<String>(appleFormattedPrice);
+    }
     map['display_order'] = Variable<int>(displayOrder);
     return map;
   }
@@ -10941,6 +11033,13 @@ class DashboardProductData extends DataClass
           : Value(strikeThroughPrice),
       shortDescription: Value(shortDescription),
       descriptionHtml: Value(descriptionHtml),
+      appleIapEnabled: Value(appleIapEnabled),
+      appleProductId: appleProductId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(appleProductId),
+      appleFormattedPrice: appleFormattedPrice == null && nullToAbsent
+          ? const Value.absent()
+          : Value(appleFormattedPrice),
       displayOrder: Value(displayOrder),
     );
   }
@@ -10964,6 +11063,11 @@ class DashboardProductData extends DataClass
       ),
       shortDescription: serializer.fromJson<String>(json['shortDescription']),
       descriptionHtml: serializer.fromJson<String>(json['descriptionHtml']),
+      appleIapEnabled: serializer.fromJson<bool>(json['appleIapEnabled']),
+      appleProductId: serializer.fromJson<String?>(json['appleProductId']),
+      appleFormattedPrice: serializer.fromJson<String?>(
+        json['appleFormattedPrice'],
+      ),
       displayOrder: serializer.fromJson<int>(json['displayOrder']),
     );
   }
@@ -10982,6 +11086,9 @@ class DashboardProductData extends DataClass
       'strikeThroughPrice': serializer.toJson<String?>(strikeThroughPrice),
       'shortDescription': serializer.toJson<String>(shortDescription),
       'descriptionHtml': serializer.toJson<String>(descriptionHtml),
+      'appleIapEnabled': serializer.toJson<bool>(appleIapEnabled),
+      'appleProductId': serializer.toJson<String?>(appleProductId),
+      'appleFormattedPrice': serializer.toJson<String?>(appleFormattedPrice),
       'displayOrder': serializer.toJson<int>(displayOrder),
     };
   }
@@ -10996,6 +11103,9 @@ class DashboardProductData extends DataClass
     Value<String?> strikeThroughPrice = const Value.absent(),
     String? shortDescription,
     String? descriptionHtml,
+    bool? appleIapEnabled,
+    Value<String?> appleProductId = const Value.absent(),
+    Value<String?> appleFormattedPrice = const Value.absent(),
     int? displayOrder,
   }) => DashboardProductData(
     productId: productId ?? this.productId,
@@ -11009,6 +11119,13 @@ class DashboardProductData extends DataClass
         : this.strikeThroughPrice,
     shortDescription: shortDescription ?? this.shortDescription,
     descriptionHtml: descriptionHtml ?? this.descriptionHtml,
+    appleIapEnabled: appleIapEnabled ?? this.appleIapEnabled,
+    appleProductId: appleProductId.present
+        ? appleProductId.value
+        : this.appleProductId,
+    appleFormattedPrice: appleFormattedPrice.present
+        ? appleFormattedPrice.value
+        : this.appleFormattedPrice,
     displayOrder: displayOrder ?? this.displayOrder,
   );
   DashboardProductData copyWithCompanion(DashboardProductsTableCompanion data) {
@@ -11030,6 +11147,15 @@ class DashboardProductData extends DataClass
       descriptionHtml: data.descriptionHtml.present
           ? data.descriptionHtml.value
           : this.descriptionHtml,
+      appleIapEnabled: data.appleIapEnabled.present
+          ? data.appleIapEnabled.value
+          : this.appleIapEnabled,
+      appleProductId: data.appleProductId.present
+          ? data.appleProductId.value
+          : this.appleProductId,
+      appleFormattedPrice: data.appleFormattedPrice.present
+          ? data.appleFormattedPrice.value
+          : this.appleFormattedPrice,
       displayOrder: data.displayOrder.present
           ? data.displayOrder.value
           : this.displayOrder,
@@ -11048,6 +11174,9 @@ class DashboardProductData extends DataClass
           ..write('strikeThroughPrice: $strikeThroughPrice, ')
           ..write('shortDescription: $shortDescription, ')
           ..write('descriptionHtml: $descriptionHtml, ')
+          ..write('appleIapEnabled: $appleIapEnabled, ')
+          ..write('appleProductId: $appleProductId, ')
+          ..write('appleFormattedPrice: $appleFormattedPrice, ')
           ..write('displayOrder: $displayOrder')
           ..write(')'))
         .toString();
@@ -11064,6 +11193,9 @@ class DashboardProductData extends DataClass
     strikeThroughPrice,
     shortDescription,
     descriptionHtml,
+    appleIapEnabled,
+    appleProductId,
+    appleFormattedPrice,
     displayOrder,
   );
   @override
@@ -11079,6 +11211,9 @@ class DashboardProductData extends DataClass
           other.strikeThroughPrice == this.strikeThroughPrice &&
           other.shortDescription == this.shortDescription &&
           other.descriptionHtml == this.descriptionHtml &&
+          other.appleIapEnabled == this.appleIapEnabled &&
+          other.appleProductId == this.appleProductId &&
+          other.appleFormattedPrice == this.appleFormattedPrice &&
           other.displayOrder == this.displayOrder);
 }
 
@@ -11093,6 +11228,9 @@ class DashboardProductsTableCompanion
   final Value<String?> strikeThroughPrice;
   final Value<String> shortDescription;
   final Value<String> descriptionHtml;
+  final Value<bool> appleIapEnabled;
+  final Value<String?> appleProductId;
+  final Value<String?> appleFormattedPrice;
   final Value<int> displayOrder;
   final Value<int> rowid;
   const DashboardProductsTableCompanion({
@@ -11105,6 +11243,9 @@ class DashboardProductsTableCompanion
     this.strikeThroughPrice = const Value.absent(),
     this.shortDescription = const Value.absent(),
     this.descriptionHtml = const Value.absent(),
+    this.appleIapEnabled = const Value.absent(),
+    this.appleProductId = const Value.absent(),
+    this.appleFormattedPrice = const Value.absent(),
     this.displayOrder = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -11118,6 +11259,9 @@ class DashboardProductsTableCompanion
     this.strikeThroughPrice = const Value.absent(),
     required String shortDescription,
     required String descriptionHtml,
+    this.appleIapEnabled = const Value.absent(),
+    this.appleProductId = const Value.absent(),
+    this.appleFormattedPrice = const Value.absent(),
     required int displayOrder,
     this.rowid = const Value.absent(),
   }) : productId = Value(productId),
@@ -11138,6 +11282,9 @@ class DashboardProductsTableCompanion
     Expression<String>? strikeThroughPrice,
     Expression<String>? shortDescription,
     Expression<String>? descriptionHtml,
+    Expression<bool>? appleIapEnabled,
+    Expression<String>? appleProductId,
+    Expression<String>? appleFormattedPrice,
     Expression<int>? displayOrder,
     Expression<int>? rowid,
   }) {
@@ -11152,6 +11299,10 @@ class DashboardProductsTableCompanion
         'strike_through_price': strikeThroughPrice,
       if (shortDescription != null) 'short_description': shortDescription,
       if (descriptionHtml != null) 'description_html': descriptionHtml,
+      if (appleIapEnabled != null) 'apple_iap_enabled': appleIapEnabled,
+      if (appleProductId != null) 'apple_product_id': appleProductId,
+      if (appleFormattedPrice != null)
+        'apple_formatted_price': appleFormattedPrice,
       if (displayOrder != null) 'display_order': displayOrder,
       if (rowid != null) 'rowid': rowid,
     });
@@ -11167,6 +11318,9 @@ class DashboardProductsTableCompanion
     Value<String?>? strikeThroughPrice,
     Value<String>? shortDescription,
     Value<String>? descriptionHtml,
+    Value<bool>? appleIapEnabled,
+    Value<String?>? appleProductId,
+    Value<String?>? appleFormattedPrice,
     Value<int>? displayOrder,
     Value<int>? rowid,
   }) {
@@ -11180,6 +11334,9 @@ class DashboardProductsTableCompanion
       strikeThroughPrice: strikeThroughPrice ?? this.strikeThroughPrice,
       shortDescription: shortDescription ?? this.shortDescription,
       descriptionHtml: descriptionHtml ?? this.descriptionHtml,
+      appleIapEnabled: appleIapEnabled ?? this.appleIapEnabled,
+      appleProductId: appleProductId ?? this.appleProductId,
+      appleFormattedPrice: appleFormattedPrice ?? this.appleFormattedPrice,
       displayOrder: displayOrder ?? this.displayOrder,
       rowid: rowid ?? this.rowid,
     );
@@ -11219,6 +11376,17 @@ class DashboardProductsTableCompanion
     if (descriptionHtml.present) {
       map['description_html'] = Variable<String>(descriptionHtml.value);
     }
+    if (appleIapEnabled.present) {
+      map['apple_iap_enabled'] = Variable<bool>(appleIapEnabled.value);
+    }
+    if (appleProductId.present) {
+      map['apple_product_id'] = Variable<String>(appleProductId.value);
+    }
+    if (appleFormattedPrice.present) {
+      map['apple_formatted_price'] = Variable<String>(
+        appleFormattedPrice.value,
+      );
+    }
     if (displayOrder.present) {
       map['display_order'] = Variable<int>(displayOrder.value);
     }
@@ -11240,6 +11408,9 @@ class DashboardProductsTableCompanion
           ..write('strikeThroughPrice: $strikeThroughPrice, ')
           ..write('shortDescription: $shortDescription, ')
           ..write('descriptionHtml: $descriptionHtml, ')
+          ..write('appleIapEnabled: $appleIapEnabled, ')
+          ..write('appleProductId: $appleProductId, ')
+          ..write('appleFormattedPrice: $appleFormattedPrice, ')
           ..write('displayOrder: $displayOrder, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -23237,6 +23408,9 @@ typedef $$DashboardProductsTableTableCreateCompanionBuilder =
       Value<String?> strikeThroughPrice,
       required String shortDescription,
       required String descriptionHtml,
+      Value<bool> appleIapEnabled,
+      Value<String?> appleProductId,
+      Value<String?> appleFormattedPrice,
       required int displayOrder,
       Value<int> rowid,
     });
@@ -23251,6 +23425,9 @@ typedef $$DashboardProductsTableTableUpdateCompanionBuilder =
       Value<String?> strikeThroughPrice,
       Value<String> shortDescription,
       Value<String> descriptionHtml,
+      Value<bool> appleIapEnabled,
+      Value<String?> appleProductId,
+      Value<String?> appleFormattedPrice,
       Value<int> displayOrder,
       Value<int> rowid,
     });
@@ -23314,6 +23491,21 @@ class $$DashboardProductsTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<bool> get appleIapEnabled => $composableBuilder(
+    column: $table.appleIapEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get appleProductId => $composableBuilder(
+    column: $table.appleProductId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get appleFormattedPrice => $composableBuilder(
+    column: $table.appleFormattedPrice,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get displayOrder => $composableBuilder(
     column: $table.displayOrder,
     builder: (column) => ColumnFilters(column),
@@ -23374,6 +23566,21 @@ class $$DashboardProductsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get appleIapEnabled => $composableBuilder(
+    column: $table.appleIapEnabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get appleProductId => $composableBuilder(
+    column: $table.appleProductId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get appleFormattedPrice => $composableBuilder(
+    column: $table.appleFormattedPrice,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get displayOrder => $composableBuilder(
     column: $table.displayOrder,
     builder: (column) => ColumnOrderings(column),
@@ -23422,6 +23629,21 @@ class $$DashboardProductsTableTableAnnotationComposer
 
   GeneratedColumn<String> get descriptionHtml => $composableBuilder(
     column: $table.descriptionHtml,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get appleIapEnabled => $composableBuilder(
+    column: $table.appleIapEnabled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get appleProductId => $composableBuilder(
+    column: $table.appleProductId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get appleFormattedPrice => $composableBuilder(
+    column: $table.appleFormattedPrice,
     builder: (column) => column,
   );
 
@@ -23487,6 +23709,9 @@ class $$DashboardProductsTableTableTableManager
                 Value<String?> strikeThroughPrice = const Value.absent(),
                 Value<String> shortDescription = const Value.absent(),
                 Value<String> descriptionHtml = const Value.absent(),
+                Value<bool> appleIapEnabled = const Value.absent(),
+                Value<String?> appleProductId = const Value.absent(),
+                Value<String?> appleFormattedPrice = const Value.absent(),
                 Value<int> displayOrder = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DashboardProductsTableCompanion(
@@ -23499,6 +23724,9 @@ class $$DashboardProductsTableTableTableManager
                 strikeThroughPrice: strikeThroughPrice,
                 shortDescription: shortDescription,
                 descriptionHtml: descriptionHtml,
+                appleIapEnabled: appleIapEnabled,
+                appleProductId: appleProductId,
+                appleFormattedPrice: appleFormattedPrice,
                 displayOrder: displayOrder,
                 rowid: rowid,
               ),
@@ -23513,6 +23741,9 @@ class $$DashboardProductsTableTableTableManager
                 Value<String?> strikeThroughPrice = const Value.absent(),
                 required String shortDescription,
                 required String descriptionHtml,
+                Value<bool> appleIapEnabled = const Value.absent(),
+                Value<String?> appleProductId = const Value.absent(),
+                Value<String?> appleFormattedPrice = const Value.absent(),
                 required int displayOrder,
                 Value<int> rowid = const Value.absent(),
               }) => DashboardProductsTableCompanion.insert(
@@ -23525,6 +23756,9 @@ class $$DashboardProductsTableTableTableManager
                 strikeThroughPrice: strikeThroughPrice,
                 shortDescription: shortDescription,
                 descriptionHtml: descriptionHtml,
+                appleIapEnabled: appleIapEnabled,
+                appleProductId: appleProductId,
+                appleFormattedPrice: appleFormattedPrice,
                 displayOrder: displayOrder,
                 rowid: rowid,
               ),
