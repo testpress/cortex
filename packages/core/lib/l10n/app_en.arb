@@ -2242,5 +2242,18 @@
   "appleIapAlreadyPurchasedAnotherAccount": "Already purchased on another account.",
   "@appleIapAlreadyPurchasedAnotherAccount": {
     "description": "Message shown when an Apple In-App Purchase conflicts with a purchase on another account"
+  },
+  "courseFolderSearchHint": "Search learning materials...",
+  "@courseFolderSearchHint": {
+    "description": "Placeholder text in the search bar inside a course folder"
+  },
+  "courseFolderSearchEmpty": "No results found for \"{query}\"",
+  "@courseFolderSearchEmpty": {
+    "description": "Empty state message when course folder search returns no matching learning materials",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
   }
 }

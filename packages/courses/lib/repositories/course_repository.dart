@@ -561,13 +561,6 @@ class CourseRepository {
     String? type,
   }) {
     final lessonsController = StreamController<List<LessonDto>>.broadcast();
-    final isLoadingMoreController = StreamController<bool>.broadcast();
-    final hasMoreController = StreamController<bool>.broadcast();
-
-    bool isApiSyncing = false;
-    bool hasMore = true;
-
-    // 1. Listen to reactive DB updates
     final dbSub = watchFilteredLessonsLocal(
       courseId,
       chapterId: chapterId,
@@ -578,6 +571,50 @@ class CourseRepository {
       }
     });
 
+    return _createApiPaginationController(
+      lessonsController: lessonsController,
+      streamFactory: () => streamFilteredContents(
+        courseId,
+        chapterId: chapterId,
+        type: type,
+      ),
+      onDispose: dbSub.cancel,
+    );
+  }
+
+  /// Returns a pagination controller that queries the backend search endpoint
+  /// directly without reading from or writing to the local Drift cache.
+  LessonPaginationController getSearchLessonsController(
+    String courseId, {
+    String? chapterId,
+    String? type,
+    required String query,
+  }) {
+    final lessonsController = StreamController<List<LessonDto>>.broadcast();
+    return _createApiPaginationController(
+      lessonsController: lessonsController,
+      streamFactory: () => searchCourseContents(
+        courseId,
+        chapterId: chapterId,
+        type: type,
+        query: query,
+      ),
+      emitPageToLessons: true,
+    );
+  }
+
+  LessonPaginationController _createApiPaginationController({
+    required StreamController<List<LessonDto>> lessonsController,
+    required Stream<List<LessonDto>> Function() streamFactory,
+    bool emitPageToLessons = false,
+    VoidCallback? onDispose,
+  }) {
+    final isLoadingMoreController = StreamController<bool>.broadcast();
+    final hasMoreController = StreamController<bool>.broadcast();
+
+    bool isApiSyncing = false;
+    bool hasMore = true;
+    bool hasEmittedLessons = false;
     StreamSubscription<List<LessonDto>>? apiSub;
 
     Future<void> startApiSync() async {
@@ -587,18 +624,19 @@ class CourseRepository {
       }
       isApiSyncing = true;
       hasMore = true;
+      hasEmittedLessons = false;
       if (!isLoadingMoreController.isClosed) {
         isLoadingMoreController.add(true);
       }
 
-      final apiStream = streamFilteredContents(
-        courseId,
-        chapterId: chapterId,
-        type: type,
-      );
+      final apiStream = streamFactory();
 
       apiSub = apiStream.listen(
-        (_) {
+        (lessons) {
+          if (emitPageToLessons && !lessonsController.isClosed) {
+            hasEmittedLessons = true;
+            lessonsController.add(lessons);
+          }
           apiSub?.pause();
           isApiSyncing = false;
           if (!isLoadingMoreController.isClosed) {
@@ -606,16 +644,28 @@ class CourseRepository {
           }
           if (!completer.isCompleted) completer.complete();
         },
-        onError: (e) {
+        onError: (e, st) {
+          _sentryService.captureException(e, stackTrace: st);
           isApiSyncing = false;
+          if (emitPageToLessons &&
+              !hasEmittedLessons &&
+              !lessonsController.isClosed) {
+            lessonsController.add(const []);
+          }
           if (!isLoadingMoreController.isClosed) {
             isLoadingMoreController.add(false);
           }
-          if (!completer.isCompleted) completer.completeError(e);
+          if (!completer.isCompleted) completer.completeError(e, st);
         },
         onDone: () {
           isApiSyncing = false;
           hasMore = false;
+          if (emitPageToLessons &&
+              !hasEmittedLessons &&
+              !lessonsController.isClosed) {
+            // Ensure initial loading clears even if stream completes empty.
+            lessonsController.add(const []);
+          }
           if (!isLoadingMoreController.isClosed) {
             isLoadingMoreController.add(false);
           }
@@ -629,8 +679,9 @@ class CourseRepository {
       return completer.future;
     }
 
-    // Start background sync on next loop tick
-    Future.microtask(() => startApiSync());
+    // Start background sync on next loop tick; swallow initial error here
+    // since onError already updated state and reported to Sentry.
+    Future.microtask(() => startApiSync().catchError((_) {}));
 
     void fetchNextPage() {
       if (!hasMore || isApiSyncing) return;
@@ -644,7 +695,7 @@ class CourseRepository {
     }
 
     void dispose() {
-      dbSub.cancel();
+      onDispose?.call();
       apiSub?.cancel();
       lessonsController.close();
       isLoadingMoreController.close();
@@ -659,6 +710,30 @@ class CourseRepository {
       refresh: startApiSync,
       dispose: dispose,
     );
+  }
+
+  /// Streams keyword search results for a course/folder directly from the API
+  /// without persisting to the local Drift cache.
+  Stream<List<LessonDto>> searchCourseContents(
+    String courseId, {
+    String? chapterId,
+    String? type,
+    required String query,
+  }) async* {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return;
+    final apiType = _getApiCompatibleType(type);
+    final accumulated = <LessonDto>[];
+    final stream = _source.getCourseContents(
+      courseId,
+      chapterId: chapterId,
+      type: apiType,
+      search: trimmed,
+    );
+    await for (final page in stream) {
+      accumulated.addAll(page.lessons);
+      yield List<LessonDto>.unmodifiable(accumulated);
+    }
   }
 
   /// Streams filtered content from the API and persists results to DB.

@@ -237,6 +237,7 @@ class MockDataSource implements DataSource {
     String courseId, {
     String? chapterId,
     String? type,
+    String? search,
   }) async* {
     // Collect chapters in the course/chapter branch.
     // In mock, we simulate recursion starting from the parentId if provided.
@@ -249,7 +250,13 @@ class MockDataSource implements DataSource {
     for (var ch in allChapters) {
       lessons.addAll(await getLessons(ch.id));
     }
-    yield CourseCurriculumDto(chapters: allChapters, lessons: lessons);
+    final trimmedSearch = search?.trim().toLowerCase();
+    final filteredLessons = trimmedSearch != null && trimmedSearch.isNotEmpty
+        ? lessons
+              .where((l) => l.title.toLowerCase().contains(trimmedSearch))
+              .toList()
+        : lessons;
+    yield CourseCurriculumDto(chapters: allChapters, lessons: filteredLessons);
   }
 
   Future<List<ChapterDto>> _getAllChaptersRecursively(

@@ -55,6 +55,8 @@ class MockCourseRepository extends CourseRepository {
             MockSentryService());
 
   MockLessonPaginationController? mockController;
+  String? lastSearchQuery;
+  String? lastSearchType;
 
   @override
   LessonPaginationController getFilteredLessonsController(
@@ -62,6 +64,26 @@ class MockCourseRepository extends CourseRepository {
     String? chapterId,
     String? type,
   }) {
+    mockController = MockLessonPaginationController(
+      lessonsStream: const Stream.empty(),
+      isLoadingMoreStream: const Stream.empty(),
+      hasMoreStream: const Stream.empty(),
+      fetchNextPage: () {},
+      refresh: () async {},
+      dispose: () {},
+    );
+    return mockController!;
+  }
+
+  @override
+  LessonPaginationController getSearchLessonsController(
+    String courseId, {
+    String? chapterId,
+    String? type,
+    required String query,
+  }) {
+    lastSearchQuery = query;
+    lastSearchType = type;
     mockController = MockLessonPaginationController(
       lessonsStream: const Stream.empty(),
       isLoadingMoreStream: const Stream.empty(),
@@ -142,6 +164,58 @@ void main() {
           .fetchNextPage();
 
       expect(controller!.fetchNextPageCalled, true);
+
+      subscription.close();
+    });
+  });
+
+  group('FolderContentSearch', () {
+    late ProviderContainer container;
+    late MockCourseRepository mockRepo;
+
+    setUp(() {
+      mockRepo = MockCourseRepository();
+      container = ProviderContainer(
+        overrides: [
+          courseRepositoryProvider
+              .overrideWith((ref) => Future.value(mockRepo)),
+        ],
+      );
+    });
+
+    tearDown(() {
+      container.dispose();
+    });
+
+    test('forwards query and type and delegates refresh and fetchNextPage',
+        () async {
+      const params = FolderContentSearchParams(
+        courseId: 'course-1',
+        chapterId: 'chapter-1',
+        type: 'video',
+        query: 'newton',
+      );
+      final subscription = container.listen(
+        folderContentSearchProvider(params),
+        (_, __) {},
+      );
+
+      await container.read(courseRepositoryProvider.future);
+      while (mockRepo.mockController == null) {
+        await Future.delayed(const Duration(milliseconds: 10));
+      }
+
+      expect(mockRepo.lastSearchQuery, 'newton');
+      expect(mockRepo.lastSearchType, 'video');
+
+      final notifier = container.read(
+        folderContentSearchProvider(params).notifier,
+      );
+      await notifier.refresh();
+      notifier.fetchNextPage();
+
+      expect(mockRepo.mockController!.refreshCalled, true);
+      expect(mockRepo.mockController!.fetchNextPageCalled, true);
 
       subscription.close();
     });

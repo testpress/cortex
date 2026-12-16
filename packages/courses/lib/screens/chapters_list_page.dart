@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:flutter/widgets.dart';
@@ -38,26 +40,86 @@ class ChaptersListPage extends ConsumerStatefulWidget {
 class _ChaptersListPageState extends ConsumerState<ChaptersListPage> {
   CurriculumFilter? _activeFilter;
   late final ScrollController _scrollController;
+  late final TextEditingController _searchController;
+  Timer? _searchDebounce;
+  String _searchQuery = '';
   bool _hasRedirected = false;
 
   @override
   void initState() {
     super.initState();
     _scrollController = ScrollController()..addListener(_onScroll);
+    _searchController = TextEditingController();
   }
+
+  bool get _isSearching => widget.showFilters && _searchQuery.isNotEmpty;
 
   void _onScroll() {
     if (_scrollController.hasClients &&
         _scrollController.position.pixels >=
             _scrollController.position.maxScrollExtent - 200) {
       final type = _apiTypeForFilter(_resolvedActiveFilter);
-      ref
-          .read(filteredLessonsProvider(
-            widget.courseId,
-            chapterId: widget.parentId,
-            type: type,
-          ).notifier)
-          .fetchNextPage();
+      if (_isSearching) {
+        ref
+            .read(folderContentSearchProvider(
+              FolderContentSearchParams(
+                courseId: widget.courseId,
+                chapterId: widget.parentId,
+                type: type,
+                query: _searchQuery,
+              ),
+            ).notifier)
+            .fetchNextPage();
+      } else {
+        ref
+            .read(filteredLessonsProvider(
+              widget.courseId,
+              chapterId: widget.parentId,
+              type: type,
+            ).notifier)
+            .fetchNextPage();
+      }
+    }
+  }
+
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) {
+      if (_searchQuery.isNotEmpty) {
+        setState(() {
+          _searchQuery = '';
+        });
+      }
+      return;
+    }
+
+    _searchDebounce = Timer(const Duration(milliseconds: 300), () {
+      if (!mounted) return;
+      if (_searchQuery != trimmed) {
+        setState(() {
+          _searchQuery = trimmed;
+        });
+      }
+    });
+  }
+
+  void _onSearchSubmitted(String value) {
+    _searchDebounce?.cancel();
+    final trimmed = value.trim();
+    if (_searchQuery != trimmed) {
+      setState(() {
+        _searchQuery = trimmed;
+      });
+    }
+  }
+
+  void _onSearchCleared() {
+    _searchDebounce?.cancel();
+    if (_searchQuery.isNotEmpty) {
+      setState(() {
+        _searchQuery = '';
+      });
     }
   }
 
@@ -85,6 +147,8 @@ class _ChaptersListPageState extends ConsumerState<ChaptersListPage> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
+    _searchController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -104,6 +168,54 @@ class _ChaptersListPageState extends ConsumerState<ChaptersListPage> {
         );
       }
     });
+  }
+
+  Widget _buildStickyHeader({
+    required DesignConfig design,
+    required AppLocalizations l10n,
+    required String courseTitle,
+    required int chapterCount,
+    required CurriculumFilter? activeFilter,
+    required List<CurriculumFilter> visibleFilters,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: design.colors.card,
+        border: Border(
+          bottom: BorderSide(color: design.colors.border, width: 1),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CurriculumHeader(
+            courseTitle: courseTitle,
+            chapterCount: chapterCount,
+            onBack: widget.onBack,
+          ),
+          if (widget.showFilters) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: AppSearchBar(
+                controller: _searchController,
+                hintText: l10n.courseFolderSearchHint,
+                onChanged: _onSearchChanged,
+                onSubmitted: _onSearchSubmitted,
+                onClear: _onSearchCleared,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: ChaptersFilterTabBar(
+                activeFilter: activeFilter,
+                onFilterChanged: _onFilterChanged,
+                visibleFilters: visibleFilters,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   @override
@@ -136,43 +248,57 @@ class _ChaptersListPageState extends ConsumerState<ChaptersListPage> {
       color: design.colors.canvas,
       child: chaptersAsync.when(
         data: (chapters) {
-          // Show lessons ONLY when the route explicitly says this is a leaf
-          // (set from chapter.isLeaf in the API) or a filter tab is active.
-          // Do NOT fall back on chapters.isEmpty — that fires whenever the DB
-          // is wiped by a background sync and wrongly triggers the lesson API.
-          final showLessons = widget.isLeaf || activeFilter != null;
+          // Show lessons when the route explicitly says this is a leaf,
+          // a filter tab is active, or a search query is active.
+          final isSearching = _isSearching;
+          final showLessons =
+              widget.isLeaf || activeFilter != null || isSearching;
 
           final lessons = <LessonDto>[];
           bool isLoadingFilter = false;
           bool isLoadingMore = false;
 
           if (showLessons) {
-            final allFilterState = ref.watch(filteredLessonsProvider(
-              widget.courseId,
-              chapterId: widget.parentId,
-              type: null,
-            ));
-
             final type = _apiTypeForFilter(activeFilter);
-            final filterState = ref.watch(filteredLessonsProvider(
-              widget.courseId,
-              chapterId: widget.parentId,
-              type: type,
-            ));
-
-            // Optimistic UI: If the specific filter is loading and has no data yet,
-            // fallback to the 'All' tab's cached data to prevent skeleton flickering.
-            if (filterState.lessons.isEmpty &&
-                filterState.isLoading &&
-                type != null) {
-              lessons.addAll(allFilterState.lessons);
-              isLoadingFilter =
-                  false; // Hide skeleton since we have optimistic data
+            if (isSearching) {
+              final searchState = ref.watch(folderContentSearchProvider(
+                FolderContentSearchParams(
+                  courseId: widget.courseId,
+                  chapterId: widget.parentId,
+                  type: type,
+                  query: _searchQuery,
+                ),
+              ));
+              lessons.addAll(searchState.lessons);
+              isLoadingFilter = searchState.isLoading;
+              isLoadingMore = searchState.isLoadingMore;
             } else {
-              lessons.addAll(filterState.lessons);
-              isLoadingFilter = filterState.isLoading;
+              final allFilterState = ref.watch(filteredLessonsProvider(
+                widget.courseId,
+                chapterId: widget.parentId,
+                type: null,
+              ));
+
+              final filterState = ref.watch(filteredLessonsProvider(
+                widget.courseId,
+                chapterId: widget.parentId,
+                type: type,
+              ));
+
+              // Optimistic UI: If the specific filter is loading and has no data yet,
+              // fallback to the 'All' tab's cached data to prevent skeleton flickering.
+              if (filterState.lessons.isEmpty &&
+                  filterState.isLoading &&
+                  type != null) {
+                lessons.addAll(allFilterState.lessons);
+                isLoadingFilter =
+                    false; // Hide skeleton since we have optimistic data
+              } else {
+                lessons.addAll(filterState.lessons);
+                isLoadingFilter = filterState.isLoading;
+              }
+              isLoadingMore = filterState.isLoadingMore;
             }
-            isLoadingMore = filterState.isLoadingMore;
           }
 
           final filteredLessons =
@@ -197,39 +323,32 @@ class _ChaptersListPageState extends ConsumerState<ChaptersListPage> {
 
           return Column(
             children: [
-              Container(
-                decoration: BoxDecoration(
-                  color: design.colors.card,
-                  border: Border(
-                    bottom: BorderSide(color: design.colors.border, width: 1),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    CurriculumHeader(
-                      courseTitle: headerTitle,
-                      chapterCount: chapters.length,
-                      onBack: widget.onBack,
-                    ),
-                    if (widget.showFilters)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: ChaptersFilterTabBar(
-                          activeFilter: activeFilter,
-                          onFilterChanged: _onFilterChanged,
-                          visibleFilters: visibleFilters,
-                        ),
-                      ),
-                  ],
-                ),
+              _buildStickyHeader(
+                design: design,
+                l10n: l10n,
+                courseTitle: headerTitle,
+                chapterCount: chapters.length,
+                activeFilter: activeFilter,
+                visibleFilters: visibleFilters,
               ),
               Expanded(
                 child: AppRefreshIndicator(
                   semanticsLabel: l10n.pullToRefresh,
                   onRefresh: () async {
                     try {
-                      if (showChapters) {
+                      if (isSearching) {
+                        final type = _apiTypeForFilter(activeFilter);
+                        await ref
+                            .read(folderContentSearchProvider(
+                              FolderContentSearchParams(
+                                courseId: widget.courseId,
+                                chapterId: widget.parentId,
+                                type: type,
+                                query: _searchQuery,
+                              ),
+                            ).notifier)
+                            .refresh();
+                      } else if (showChapters) {
                         final repo =
                             await ref.read(courseRepositoryProvider.future);
                         // Await the network call directly so the pull-to-refresh
@@ -316,15 +435,17 @@ class _ChaptersListPageState extends ConsumerState<ChaptersListPage> {
                                       hasScrollBody: false,
                                       child: Center(
                                         child: AppText.body(
-                                          L10n.of(context)
-                                              .filterEmptyStateMessage(
-                                            widget.showFilters
-                                                ? (activeFilter?.displayName(
-                                                        context) ??
-                                                    L10n.of(context)
-                                                        .labelContentsPlural)
-                                                : L10n.of(context).labelExams,
-                                          ),
+                                          isSearching
+                                              ? l10n.courseFolderSearchEmpty(
+                                                  _searchQuery)
+                                              : l10n.filterEmptyStateMessage(
+                                                  widget.showFilters
+                                                      ? (activeFilter
+                                                              ?.displayName(
+                                                                  context) ??
+                                                          l10n.labelContentsPlural)
+                                                      : l10n.labelExams,
+                                                ),
                                           color: design.colors.textSecondary,
                                         ),
                                       ),
@@ -397,32 +518,13 @@ class _ChaptersListPageState extends ConsumerState<ChaptersListPage> {
 
           return Column(
             children: [
-              Container(
-                decoration: BoxDecoration(
-                  color: design.colors.card,
-                  border: Border(
-                    bottom: BorderSide(color: design.colors.border, width: 1),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    CurriculumHeader(
-                      courseTitle: headerTitle,
-                      chapterCount: 0,
-                      onBack: widget.onBack,
-                    ),
-                    if (widget.showFilters)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: ChaptersFilterTabBar(
-                          activeFilter: activeFilter,
-                          onFilterChanged: _onFilterChanged,
-                          visibleFilters: visibleFilters,
-                        ),
-                      ),
-                  ],
-                ),
+              _buildStickyHeader(
+                design: design,
+                l10n: l10n,
+                courseTitle: headerTitle,
+                chapterCount: 0,
+                activeFilter: activeFilter,
+                visibleFilters: visibleFilters,
               ),
               Expanded(
                 child: AppScroll(

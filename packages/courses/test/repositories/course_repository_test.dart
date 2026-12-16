@@ -22,8 +22,11 @@ class TestableCourseRepository extends CourseRepository {
 
   final watchController = StreamController<List<LessonDto>>.broadcast();
   final apiController = StreamController<List<LessonDto>>.broadcast();
+  final searchController = StreamController<List<LessonDto>>.broadcast();
 
   int apiStreamCallCount = 0;
+  int searchStreamCallCount = 0;
+  String? lastSearchQuery;
 
   @override
   Stream<List<LessonDto>> watchFilteredLessonsLocal(
@@ -43,6 +46,18 @@ class TestableCourseRepository extends CourseRepository {
     apiStreamCallCount++;
     return apiController.stream;
   }
+
+  @override
+  Stream<List<LessonDto>> searchCourseContents(
+    String courseId, {
+    String? chapterId,
+    String? type,
+    required String query,
+  }) {
+    searchStreamCallCount++;
+    lastSearchQuery = query;
+    return searchController.stream;
+  }
 }
 
 void main() {
@@ -57,6 +72,7 @@ void main() {
     tearDown(() {
       repo.watchController.close();
       repo.apiController.close();
+      repo.searchController.close();
     });
 
     test('startApiSync cancels existing stream and starts a new one', () async {
@@ -128,6 +144,44 @@ void main() {
       expect(isLoadingMore, true);
 
       sub.cancel();
+      controller.dispose();
+    });
+
+    test('getSearchLessonsController emits pages and clears empty stream',
+        () async {
+      final controller = repo.getSearchLessonsController(
+        'course-1',
+        chapterId: 'chap-1',
+        type: 'video',
+        query: 'newton',
+      );
+      final emitted = <List<LessonDto>>[];
+      final sub = controller.lessonsStream.listen(emitted.add);
+
+      await Future.microtask(() {});
+      expect(repo.searchStreamCallCount, 1);
+      expect(repo.lastSearchQuery, 'newton');
+
+      const lesson = LessonDto(
+        id: '1',
+        title: 'Newton Video',
+        chapterId: 'chap-1',
+        type: LessonType.video,
+        duration: '10 min',
+        orderIndex: 0,
+        progressStatus: LessonProgressStatus.notStarted,
+        isLocked: false,
+      );
+      repo.searchController.add([lesson]);
+      await pumpEventQueue();
+      expect(emitted.last, hasLength(1));
+
+      // Completing stream after page 1 must not wipe already emitted items
+      await repo.searchController.close();
+      await pumpEventQueue();
+      expect(emitted.last, hasLength(1));
+
+      await sub.cancel();
       controller.dispose();
     });
 

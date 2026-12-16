@@ -304,6 +304,56 @@ void main() {
         expect(siblingParentIds, {'10', '20'});
       },
     );
+
+    test(
+      'getCourseContents sends trimmed search with chapter and type and omits whitespace search',
+      () async {
+        final recordedRequests = <Map<String, dynamic>>[];
+
+        final dio = Dio();
+        dio.httpClientAdapter = _MockHttpClientAdapter((options) async {
+          recordedRequests.add({
+            'path': options.path,
+            'queryParameters': Map<String, dynamic>.from(
+              options.queryParameters,
+            ),
+          });
+          final payload = jsonEncode({
+            'results': {'contents': []},
+            'next': null,
+          });
+          return ResponseBody.fromString(
+            payload,
+            200,
+            headers: {
+              Headers.contentTypeHeader: [Headers.jsonContentType],
+            },
+          );
+        });
+
+        final dataSource = HttpDataSource(dio: dio);
+        await dataSource
+            .getCourseContents(
+              '1',
+              chapterId: '10',
+              type: 'video',
+              search: '  newton  ',
+            )
+            .toList();
+
+        await dataSource
+            .getCourseContents('1', chapterId: '10', search: '   ')
+            .toList();
+
+        expect(recordedRequests.length, 2);
+        expect(recordedRequests[0]['queryParameters'], {
+          'chapter': '10',
+          'type': 'video',
+          'search': 'newton',
+        });
+        expect(recordedRequests[1]['queryParameters'], {'chapter': '10'});
+      },
+    );
   });
 }
 
