@@ -224,18 +224,18 @@ PODS:
     - Flutter
     - razorpay-pod
   - ReachabilitySwift (5.2.4)
-  - Realm (20.0.4):
-    - Realm/Headers (= 20.0.4)
-  - Realm/Headers (20.0.4)
-  - RealmSwift (20.0.4):
-    - Realm (= 20.0.4)
+  - Realm (20.0.6):
+    - Realm/Headers (= 20.0.6)
+  - Realm/Headers (20.0.6)
+  - RealmSwift (20.0.6):
+    - Realm (= 20.0.6)
   - RecaptchaInterop (101.0.0)
   - SDWebImage (5.21.7):
     - SDWebImage/Core (= 5.21.7)
   - SDWebImage/Core (5.21.7)
-  - Sentry (8.58.4):
-    - Sentry/Core (= 8.58.4)
-  - Sentry/Core (8.58.4)
+  - Sentry (8.58.3):
+    - Sentry/Core (= 8.58.3)
+  - Sentry/Core (8.58.3)
   - Sentry/HybridSDK (8.58.3)
   - sentry_flutter (9.24.0):
     - Flutter
@@ -280,12 +280,12 @@ PODS:
   - TOCropViewController (2.7.4)
   - tpstreams_player_sdk (0.0.2):
     - Flutter
-    - TPStreamsSDK (= 1.2.42)
-  - TPStreamsSDK (1.2.42):
+    - TPStreamsSDK (= 1.2.48)
+  - TPStreamsSDK (1.2.48):
     - Alamofire (~> 5.9.0)
     - M3U8Kit (~> 1.2.0)
     - ReachabilitySwift (~> 5.2.2)
-    - RealmSwift (~> 20.0.4)
+    - RealmSwift (~> 20.0.5)
     - Sentry (< 10, >= 8.50)
     - SwiftSubtitles (= 1.8.1)
   - url_launcher_ios (0.0.1):
@@ -318,6 +318,7 @@ DEPENDENCIES:
   - permission_handler_apple (from `.symlinks/plugins/permission_handler_apple/ios`)
   - quill_native_bridge_ios (from `.symlinks/plugins/quill_native_bridge_ios/ios`)
   - razorpay_flutter (from `.symlinks/plugins/razorpay_flutter/ios`)
+  - Sentry (= 8.58.3)
   - sentry_flutter (from `.symlinks/plugins/sentry_flutter/ios`)
   - shared_preferences_foundation (from `.symlinks/plugins/shared_preferences_foundation/darwin`)
   - sqflite_darwin (from `.symlinks/plugins/sqflite_darwin/darwin`)
@@ -502,8 +503,8 @@ SPEC CHECKSUMS:
   razorpay-pod: 3fc296eacb28a059c55144286ea7c04d33d894f5
   razorpay_flutter: 0e98e4fcaae27ad50e011d85f66d85e0a008754a
   ReachabilitySwift: 32793e867593cfc1177f5d16491e3a197d2fccda
-  Realm: 1fca83c42ac1d5c7767974882c8de5a7abca4d89
-  RealmSwift: 84f36320f6133dea78d05c55bb46bba4387d6828
+  Realm: e63b3586386f7ab655dc890a9d0878870ebb1837
+  RealmSwift: 7955ebe63fa6e46cdaea394fa17758d1028dd594
   RecaptchaInterop: 11e0b637842dfb48308d242afc3f448062325aba
   SDWebImage: e9fc87c1aab89a8ab1bbd74eba378c6f53be8abf
   Sentry: 108fdbb76299c4189af12246bf0308c09c278922
@@ -516,11 +517,11 @@ SPEC CHECKSUMS:
   SwiftyGif: 706c60cf65fa2bc5ee0313beece843c8eb8194d4
   TinyCSV: f6124d52f5cdc61cdda211b7578884185206e80e
   TOCropViewController: 80b8985ad794298fb69d3341de183f33d1853654
-  tpstreams_player_sdk: 9544e6c4a5416f1acd4e505dcc04f3de45b4a208
-  TPStreamsSDK: ce2c8c98efd7f3c3c3014c110ddac98b91899a9f
+  tpstreams_player_sdk: 21e07f4e7c4afee2a0502508ed78fb8c7dda9936
+  TPStreamsSDK: 440f395f0e795c2baf0f82ddd6d6def39e2854b3
   url_launcher_ios: 7a95fa5b60cc718a708b8f2966718e93db0cef1b
   webview_flutter_wkwebview: 8ebf4fded22593026f7dbff1fbff31ea98573c8d
 
-PODFILE CHECKSUM: 5e5d8f38ef328a6176eaabcb8135802ae380ba7d
+PODFILE CHECKSUM: d3f60324d5e0e9bd5b553d81fa2a4518233b5e0c
 
 COCOAPODS: 1.17.0

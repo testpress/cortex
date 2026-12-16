@@ -30,6 +30,10 @@ flutter_ios_podfile_setup
 target 'Runner' do
   use_frameworks!
 
+  # Keep Sentry aligned with sentry_flutter (8.58.3) so TPStreamsSDK (< 10)
+  # does not pull in Sentry 9.x and split Sentry/HybridSDK vs Sentry/Core.
+  pod 'Sentry', '8.58.3'
+
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
   target 'RunnerTests' do
     inherit! :search_paths
@@ -39,6 +43,11 @@ end
 post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
+    target.build_configurations.each do |config|
+      if config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < 15.0
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      end
+    end
   end
 
   # Only inject the MobileRTCResources copy phase when the zoom pod is present.
