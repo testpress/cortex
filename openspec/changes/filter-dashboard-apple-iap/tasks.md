@@ -16,3 +16,4 @@
 - [x] 3.1 Add unit tests verifying `DashboardRepository.refreshDashboard` forwards `appleIap` and `HttpDataSource.getDashboard` sends `?apple_iap=true` only when `appleIap == true`.
 - [x] 3.2 Add unit tests verifying `DashboardRepository` persists and restores `appleIapEnabled`, `appleProductId`, and `appleFormattedPrice`.
 - [x] 3.3 Run `flutter test` in `packages/core`, `packages/courses`, and `packages/testpress` and confirm all tests pass.
+- [x] 3.4 Update `app_database_migration_test.dart` to compare `user_version` with `db.schemaVersion` instead of a hardcoded version, so schema bumps do not break it.

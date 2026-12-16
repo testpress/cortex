@@ -52,7 +52,7 @@ void main() {
         final versionResult = await db
             .customSelect('PRAGMA user_version;')
             .getSingle();
-        expect(versionResult.read<int>('user_version'), 3);
+        expect(versionResult.read<int>('user_version'), db.schemaVersion);
 
         // Verify existing row is intact and new columns default to null
         expect(courses.length, 1);
@@ -118,7 +118,7 @@ void main() {
       final versionResult = await db
           .customSelect('PRAGMA user_version;')
           .getSingle();
-      expect(versionResult.read<int>('user_version'), 3);
+      expect(versionResult.read<int>('user_version'), db.schemaVersion);
 
       final products = await db
           .watchDashboardProducts(DashboardProductSectionType.popular)
