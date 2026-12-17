@@ -70,8 +70,9 @@ final downloadNotificationRouterProvider = Provider<void>((ref) {
     if (lessonId != null) {
       final router = ref.read(goRouterProvider);
       final targetPath = '/study/lesson/$lessonId';
-      final currentPath = router.routerDelegate.currentConfiguration.uri.path;
-      if (currentPath == targetPath) return;
+      final lastMatch =
+          router.routerDelegate.currentConfiguration.matches.lastOrNull;
+      if (lastMatch != null && lastMatch.matchedLocation == targetPath) return;
       router.push(targetPath);
       return;
     }

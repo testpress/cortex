@@ -152,14 +152,14 @@ void main() {
           metadata: {'course': 'Physics', 'chapter': 'Kinematics'},
         );
 
-        expect(manager.startCalls, [
-          (
-            'asset-123',
-            null,
-            {'course': 'Physics', 'chapter': 'Kinematics'},
-            null,
-          ),
-        ]);
+        expect(manager.startCalls, hasLength(1));
+        expect(manager.startCalls.single.$1, 'asset-123');
+        expect(manager.startCalls.single.$2, isNull);
+        expect(manager.startCalls.single.$3, {
+          'course': 'Physics',
+          'chapter': 'Kinematics',
+        });
+        expect(manager.startCalls.single.$4, isNull);
         expect(sentry.capturedExceptions, isEmpty);
       },
     );

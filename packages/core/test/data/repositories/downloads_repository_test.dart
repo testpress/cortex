@@ -388,12 +388,12 @@ void main() {
         );
 
         expect(service.permissionRequestCount, 1);
-        expect(service.videoDownloadCalls, [
-          (
-            'video-uuid-1',
-            {'course': 'Chemistry', 'chapter': 'Atomic Structure'},
-          ),
-        ]);
+        expect(service.videoDownloadCalls, hasLength(1));
+        expect(service.videoDownloadCalls.single.$1, 'video-uuid-1');
+        expect(service.videoDownloadCalls.single.$2, {
+          'course': 'Chemistry',
+          'chapter': 'Atomic Structure',
+        });
       },
     );
 

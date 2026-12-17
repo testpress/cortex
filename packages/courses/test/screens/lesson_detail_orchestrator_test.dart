@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:flutter/widgets.dart';
@@ -485,7 +487,7 @@ void main() {
         (tester) async {
       final enabledSettings = InstituteSettings.fromJson({
         'is_video_download_enabled': true,
-        'is_bookmarks_enabled': true,
+        'bookmarks_enabled': true,
       });
       final startedLessons = <LessonDto>[];
 
@@ -505,7 +507,7 @@ void main() {
 
       final downloadButton = find.bySemanticsLabel('Download');
       expect(downloadButton, findsOneWidget);
-      expect(find.bySemanticsLabel('More actions'), findsOneWidget);
+      expect(find.bySemanticsLabel('Add bookmark'), findsOneWidget);
 
       await tester.tap(downloadButton);
       await tester.pump();
@@ -529,10 +531,7 @@ void main() {
         (enabledSettings, baseVideoLesson.copyWith(isLocked: true)),
         (
           enabledSettings,
-          baseVideoLesson.copyWith(
-            start: '2099-01-01T00:00:00Z',
-            isUpcoming: true,
-          ),
+          baseVideoLesson.copyWith(isScheduled: true),
         ),
         (enabledSettings, baseVideoLesson.copyWith(hasEnded: true)),
         (
@@ -541,16 +540,22 @@ void main() {
         ),
       ];
 
-      for (final (settings, lesson) in hiddenCases) {
-        await tester.pumpWidget(wrap(
-          LessonDetailOrchestrator(lesson: lesson),
-          overrides: [
-            instituteSettingsProvider.overrideWith((ref) => settings),
-            if (lesson.uuid != null && lesson.uuid!.isNotEmpty)
-              watchDownloadItemProvider(lesson.uuid!)
-                  .overrideWith((ref) => Stream.value(null)),
-          ],
-        ));
+      for (var i = 0; i < hiddenCases.length; i++) {
+        final (settings, lesson) = hiddenCases[i];
+        await tester.pumpWidget(
+          KeyedSubtree(
+            key: ValueKey(i),
+            child: wrap(
+              LessonDetailOrchestrator(lesson: lesson),
+              overrides: [
+                instituteSettingsProvider.overrideWith((ref) => settings),
+                if (lesson.uuid != null && lesson.uuid!.isNotEmpty)
+                  watchDownloadItemProvider(lesson.uuid!)
+                      .overrideWith((ref) => Stream.value(null)),
+              ],
+            ),
+          ),
+        );
         await tester.pump();
 
         expect(find.bySemanticsLabel('Download'), findsNothing);
@@ -566,6 +571,8 @@ void main() {
         'is_video_download_enabled': true,
       });
       final startedLessons = <LessonDto>[];
+      final controller = StreamController<DownloadItem?>.broadcast();
+      addTearDown(controller.close);
 
       DownloadItem buildItem(DownloadStatus status, {int progress = 0}) =>
           DownloadItem(
@@ -580,51 +587,35 @@ void main() {
             progress: progress,
           );
 
-      // Downloading state with progress
       await tester.pumpWidget(wrap(
         const LessonDetailOrchestrator(lesson: baseVideoLesson),
         overrides: [
           instituteSettingsProvider.overrideWith((ref) => enabledSettings),
-          watchDownloadItemProvider('video-uuid-301').overrideWith(
-            (ref) => Stream.value(
-              buildItem(DownloadStatus.downloading, progress: 65),
-            ),
-          ),
+          watchDownloadItemProvider('video-uuid-301')
+              .overrideWith((ref) => controller.stream),
+          downloadsProvider.overrideWith(() => _FakeDownloads(startedLessons)),
         ],
       ));
+
+      // Downloading state with progress
+      controller.add(buildItem(DownloadStatus.downloading, progress: 65));
+      await pumpEventQueue();
       await tester.pump();
 
       expect(find.bySemanticsLabel('Downloading 65%'), findsOneWidget);
       expect(find.text('65%'), findsOneWidget);
 
       // Completed state
-      await tester.pumpWidget(wrap(
-        const LessonDetailOrchestrator(lesson: baseVideoLesson),
-        overrides: [
-          instituteSettingsProvider.overrideWith((ref) => enabledSettings),
-          watchDownloadItemProvider('video-uuid-301').overrideWith(
-            (ref) => Stream.value(
-              buildItem(DownloadStatus.completed, progress: 100),
-            ),
-          ),
-        ],
-      ));
+      controller.add(buildItem(DownloadStatus.completed, progress: 100));
+      await pumpEventQueue();
       await tester.pump();
 
       expect(find.bySemanticsLabel('Downloaded'), findsOneWidget);
       expect(find.byIcon(LucideIcons.circleCheck), findsOneWidget);
 
       // Error state is retryable
-      await tester.pumpWidget(wrap(
-        const LessonDetailOrchestrator(lesson: baseVideoLesson),
-        overrides: [
-          instituteSettingsProvider.overrideWith((ref) => enabledSettings),
-          watchDownloadItemProvider('video-uuid-301').overrideWith(
-            (ref) => Stream.value(buildItem(DownloadStatus.error)),
-          ),
-          downloadsProvider.overrideWith(() => _FakeDownloads(startedLessons)),
-        ],
-      ));
+      controller.add(buildItem(DownloadStatus.error));
+      await pumpEventQueue();
       await tester.pump();
 
       final retryButton = find.bySemanticsLabel('Download');
