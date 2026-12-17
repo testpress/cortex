@@ -11,19 +11,19 @@ import 'package:testpress/providers/download_notification_router.dart';
 import 'package:background_downloader/background_downloader.dart' as bg;
 
 class _FakeDownloadsService extends Fake implements DownloadsService {
-  final _controller = StreamController<bg.NotificationType>.broadcast();
-  bg.NotificationType? _pending;
+  final _controller = StreamController<DownloadNotificationTap>.broadcast();
+  DownloadNotificationTap? _pending;
 
   @override
-  Stream<bg.NotificationType> get notificationTaps => _controller.stream;
+  Stream<DownloadNotificationTap> get notificationTaps => _controller.stream;
 
   @override
-  void bufferNotificationTap(bg.NotificationType notificationType) {
-    _pending = notificationType;
+  void bufferNotificationTap(DownloadNotificationTap tap) {
+    _pending = tap;
   }
 
   @override
-  bg.NotificationType? consumePendingNotificationTap() {
+  DownloadNotificationTap? consumePendingNotificationTap() {
     final p = _pending;
     _pending = null;
     return p;
@@ -34,10 +34,23 @@ class _FakeDownloadsService extends Fake implements DownloadsService {
     _pending = null;
   }
 
-  void emitTap(bg.NotificationType type) => _controller.add(type);
+  void emitTap(bg.NotificationType type, {String taskId = 'pdf_temp_123'}) =>
+      _controller.add(
+        DownloadNotificationTap(taskId: taskId, notificationType: type),
+      );
 
   @override
   void dispose() => _controller.close();
+}
+
+class _FakeDownloadsRepository extends Fake implements DownloadsRepository {
+  _FakeDownloadsRepository(this._itemsByTaskId);
+
+  final Map<String, DownloadItem> _itemsByTaskId;
+
+  @override
+  Future<DownloadItem?> getDownloadByTaskId(String taskId) async =>
+      _itemsByTaskId[taskId];
 }
 
 void main() {
@@ -78,6 +91,9 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         downloadsServiceProvider.overrideWithValue(fakeService),
+        downloadsRepositoryProvider.overrideWith(
+          (_) async => _FakeDownloadsRepository(const {}),
+        ),
         goRouterProvider.overrideWithValue(router),
         bootstrapProvider.overrideWithValue(BootstrapState.authenticated),
       ],
@@ -143,6 +159,9 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           downloadsServiceProvider.overrideWithValue(fakeService),
+          downloadsRepositoryProvider.overrideWith(
+            (_) async => _FakeDownloadsRepository(const {}),
+          ),
           goRouterProvider.overrideWithValue(router),
           bootstrapProvider.overrideWith(
             (ref) => ref.watch(testBootstrapProvider),
@@ -209,6 +228,9 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           downloadsServiceProvider.overrideWithValue(fakeService),
+          downloadsRepositoryProvider.overrideWith(
+            (_) async => _FakeDownloadsRepository(const {}),
+          ),
           goRouterProvider.overrideWithValue(router),
           bootstrapProvider.overrideWith(
             (ref) => ref.watch(testBootstrapProvider),
@@ -244,6 +266,157 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('home')), findsOneWidget);
       expect(find.text('Downloads:attachments'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'navigates to /study/lesson/:id when repository resolves taskId and avoids duplicate push',
+    (tester) async {
+      final fakeService = _FakeDownloadsService();
+      addTearDown(fakeService.dispose);
+
+      final fakeRepo = _FakeDownloadsRepository({
+        'pdf_42': DownloadItem(
+          id: '42',
+          title: 'Lesson 42',
+          course: 'Course',
+          chapter: 'Chapter',
+          sizeInBytes: 100,
+          downloadedDate: '2026-12-17',
+          type: DownloadType.attachment,
+          status: DownloadStatus.completed,
+          progress: 100,
+          taskId: 'pdf_42',
+        ),
+      });
+
+      final rootKey = GlobalKey<NavigatorState>();
+      final router = GoRouter(
+        navigatorKey: rootKey,
+        initialLocation: '/home',
+        routes: [
+          GoRoute(
+            path: '/home',
+            builder: (_, _) => const SizedBox(key: Key('home')),
+          ),
+          GoRoute(
+            path: '/study/lesson/:id',
+            parentNavigatorKey: rootKey,
+            builder: (_, state) => Text('Lesson:${state.pathParameters['id']}'),
+          ),
+          GoRoute(
+            path: '/downloads',
+            parentNavigatorKey: rootKey,
+            builder: (_, state) => Text(
+              'Downloads:${state.uri.queryParameters['tab'] ?? 'video'}',
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      final container = ProviderContainer(
+        overrides: [
+          downloadsServiceProvider.overrideWithValue(fakeService),
+          downloadsRepositoryProvider.overrideWith((_) async => fakeRepo),
+          goRouterProvider.overrideWithValue(router),
+          bootstrapProvider.overrideWithValue(BootstrapState.authenticated),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      container.read(downloadNotificationRouterProvider);
+
+      fakeService.emitTap(bg.NotificationType.complete, taskId: 'pdf_42');
+      await tester.pumpAndSettle();
+      expect(find.text('Lesson:42'), findsOneWidget);
+
+      // Duplicate tap on same lesson should not push another route.
+      fakeService.emitTap(bg.NotificationType.complete, taskId: 'pdf_42');
+      await tester.pumpAndSettle();
+
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('home')), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'falls back to taskId prefix when DB record is missing and buffers cold-start lesson tap',
+    (tester) async {
+      final fakeService = _FakeDownloadsService();
+      addTearDown(fakeService.dispose);
+
+      final fakeRepo = _FakeDownloadsRepository(const {});
+      final testBootstrapProvider = StateProvider<BootstrapState>(
+        (_) => BootstrapState.loading,
+      );
+
+      final rootKey = GlobalKey<NavigatorState>();
+      final router = GoRouter(
+        navigatorKey: rootKey,
+        initialLocation: '/home',
+        routes: [
+          GoRoute(
+            path: '/home',
+            builder: (_, _) => const SizedBox(key: Key('home')),
+          ),
+          GoRoute(
+            path: '/study/lesson/:id',
+            parentNavigatorKey: rootKey,
+            builder: (_, state) => Text('Lesson:${state.pathParameters['id']}'),
+          ),
+          GoRoute(
+            path: '/downloads',
+            parentNavigatorKey: rootKey,
+            builder: (_, state) => Text(
+              'Downloads:${state.uri.queryParameters['tab'] ?? 'video'}',
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      final container = ProviderContainer(
+        overrides: [
+          downloadsServiceProvider.overrideWithValue(fakeService),
+          downloadsRepositoryProvider.overrideWith((_) async => fakeRepo),
+          goRouterProvider.overrideWithValue(router),
+          bootstrapProvider.overrideWith(
+            (ref) => ref.watch(testBootstrapProvider),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      container.read(downloadNotificationRouterProvider);
+
+      // Cold-start tap arrives while loading -> buffered.
+      fakeService.emitTap(bg.NotificationType.complete, taskId: 'att_77');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('home')), findsOneWidget);
+
+      // Authenticated -> flushes and navigates to /study/lesson/77 via att_ fallback.
+      container.read(testBootstrapProvider.notifier).state =
+          BootstrapState.authenticated;
+      await tester.pumpAndSettle();
+      expect(find.text('Lesson:77'), findsOneWidget);
     },
   );
 }

@@ -75,12 +75,18 @@ void main() {
       final service = createService();
       addTearDown(service.dispose);
 
-      final task = bg.DownloadTask(url: 'https://example.com/file.pdf');
+      final task = bg.DownloadTask(
+        taskId: 'pdf_101',
+        url: 'https://example.com/file.pdf',
+      );
       service.handleNotificationTap(task, bg.NotificationType.complete);
 
       expect(
         service.consumePendingNotificationTap(),
-        bg.NotificationType.complete,
+        const DownloadNotificationTap(
+          taskId: 'pdf_101',
+          notificationType: bg.NotificationType.complete,
+        ),
       );
       expect(service.consumePendingNotificationTap(), isNull);
     });
@@ -89,7 +95,10 @@ void main() {
       final service = createService();
       addTearDown(service.dispose);
 
-      final task = bg.DownloadTask(url: 'https://example.com/file.pdf');
+      final task = bg.DownloadTask(
+        taskId: 'att_202',
+        url: 'https://example.com/file.pdf',
+      );
       service.handleNotificationTap(task, bg.NotificationType.running);
       service.clearPendingNotificationTap();
 
@@ -100,18 +109,27 @@ void main() {
       final service = createService();
       addTearDown(service.dispose);
 
-      final events = <bg.NotificationType>[];
+      final events = <DownloadNotificationTap>[];
       final sub = service.notificationTaps.listen(events.add);
       addTearDown(sub.cancel);
 
-      final task = bg.DownloadTask(url: 'https://example.com/file.pdf');
+      final task = bg.DownloadTask(
+        taskId: 'pdf_303',
+        url: 'https://example.com/file.pdf',
+      );
       service.handleNotificationTap(task, bg.NotificationType.running);
       service.handleNotificationTap(task, bg.NotificationType.complete);
       await pumpEventQueue();
 
       expect(events, [
-        bg.NotificationType.running,
-        bg.NotificationType.complete,
+        const DownloadNotificationTap(
+          taskId: 'pdf_303',
+          notificationType: bg.NotificationType.running,
+        ),
+        const DownloadNotificationTap(
+          taskId: 'pdf_303',
+          notificationType: bg.NotificationType.complete,
+        ),
       ]);
       expect(service.consumePendingNotificationTap(), isNull);
     });

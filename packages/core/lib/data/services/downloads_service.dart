@@ -12,6 +12,32 @@ import 'pdf_downloader.dart';
 
 part 'downloads_service.g.dart';
 
+/// Payload emitted when a user taps a download notification.
+@immutable
+class DownloadNotificationTap {
+  final String taskId;
+  final bg.NotificationType notificationType;
+  final String metaData;
+
+  const DownloadNotificationTap({
+    required this.taskId,
+    required this.notificationType,
+    this.metaData = '',
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DownloadNotificationTap &&
+          runtimeType == other.runtimeType &&
+          taskId == other.taskId &&
+          notificationType == other.notificationType &&
+          metaData == other.metaData;
+
+  @override
+  int get hashCode => Object.hash(taskId, notificationType, metaData);
+}
+
 /// Pure worker layer responsible for executing downloads via different SDKs.
 /// This class has NO knowledge of the database or DownloadsRepository.
 /// All DB writes are coordinated by DownloadsRepository via callbacks.
@@ -26,12 +52,12 @@ class DownloadsService {
   final SentryService _sentryService;
   late final PdfDownloader _pdfDownloader;
   late final Stream<bg.TaskUpdate> attachmentUpdates;
-  final StreamController<bg.NotificationType> _notificationTapController =
-      StreamController<bg.NotificationType>.broadcast();
-  bg.NotificationType? _pendingNotificationTap;
+  final StreamController<DownloadNotificationTap> _notificationTapController =
+      StreamController<DownloadNotificationTap>.broadcast();
+  DownloadNotificationTap? _pendingNotificationTap;
 
   /// Broadcast stream of download notification taps (running, paused, complete, error).
-  Stream<bg.NotificationType> get notificationTaps =>
+  Stream<DownloadNotificationTap> get notificationTaps =>
       _notificationTapController.stream;
 
   DownloadsService(
@@ -46,13 +72,13 @@ class DownloadsService {
 
   /// Buffers a notification tap so it can be replayed once the app is ready
   /// (e.g., after authentication completes on cold start).
-  void bufferNotificationTap(bg.NotificationType notificationType) {
-    _pendingNotificationTap = notificationType;
+  void bufferNotificationTap(DownloadNotificationTap tap) {
+    _pendingNotificationTap = tap;
   }
 
   /// Returns and clears any buffered notification tap received before a
   /// listener subscribed (e.g., on cold-start launch from a notification).
-  bg.NotificationType? consumePendingNotificationTap() {
+  DownloadNotificationTap? consumePendingNotificationTap() {
     final pending = _pendingNotificationTap;
     _pendingNotificationTap = null;
     return pending;
@@ -70,11 +96,16 @@ class DownloadsService {
     bg.NotificationType notificationType,
   ) {
     if (_notificationTapController.isClosed) return;
+    final tap = DownloadNotificationTap(
+      taskId: task.taskId,
+      notificationType: notificationType,
+      metaData: task.metaData,
+    );
     if (!_notificationTapController.hasListener) {
-      bufferNotificationTap(notificationType);
+      bufferNotificationTap(tap);
       return;
     }
-    _notificationTapController.add(notificationType);
+    _notificationTapController.add(tap);
   }
 
   /// Releases stream resources.

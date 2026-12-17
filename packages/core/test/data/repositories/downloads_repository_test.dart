@@ -396,5 +396,31 @@ void main() {
         ]);
       },
     );
+
+    test(
+      'getDownloadByTaskId returns matching item or null when absent',
+      () async {
+        final item = DownloadItem(
+          id: 'lesson_99',
+          title: 'Notes PDF',
+          course: 'Physics',
+          chapter: 'Optics',
+          sizeInBytes: 512,
+          downloadedDate: '2026-12-17',
+          type: DownloadType.attachment,
+          status: DownloadStatus.completed,
+          progress: 100,
+          taskId: 'pdf_lesson_99',
+        );
+        await repository.upsertDownload(item);
+
+        final found = await repository.getDownloadByTaskId('pdf_lesson_99');
+        expect(found?.id, 'lesson_99');
+        expect(found?.taskId, 'pdf_lesson_99');
+
+        final missing = await repository.getDownloadByTaskId('pdf_missing');
+        expect(missing, isNull);
+      },
+    );
   });
 }
