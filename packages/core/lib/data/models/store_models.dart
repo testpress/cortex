@@ -461,6 +461,7 @@ class ProductDto {
   final List<SubscriptionPlanDto> plans;
   final String? strikeThroughPrice;
   final String? buyNowText;
+  final String? paymentLink;
   final String? category;
   final List<PriceDto> prices;
   final List<ProductCourseDto> coursesDetails;
@@ -484,6 +485,7 @@ class ProductDto {
     this.plans = const [],
     this.strikeThroughPrice,
     this.buyNowText,
+    this.paymentLink,
     this.category,
     this.prices = const [],
     this.coursesDetails = const [],
@@ -538,6 +540,7 @@ class ProductDto {
       plans: filteredPlans,
       strikeThroughPrice: strikeThroughPrice,
       buyNowText: buyNowText,
+      paymentLink: paymentLink,
       category: category,
       prices: prices,
       coursesDetails: coursesDetails,
@@ -690,6 +693,7 @@ class ProductDto {
       }(),
       strikeThroughPrice: json['strike_through_price'] as String?,
       buyNowText: json['buy_now_text'] as String? ?? 'Buy Now',
+      paymentLink: json['payment_link'] as String?,
       category: json['category'] is String
           ? json['category'] as String
           : (json['category'] is Map
@@ -776,6 +780,7 @@ class ProductDto {
       'plans': plans.map((p) => p.toJson()).toList(),
       'strike_through_price': strikeThroughPrice,
       'buy_now_text': buyNowText,
+      'payment_link': paymentLink,
       'category': category,
       'prices': prices.map((p) => p.toJson()).toList(),
       'courses_details': coursesDetails.map((c) => c.toJson()).toList(),

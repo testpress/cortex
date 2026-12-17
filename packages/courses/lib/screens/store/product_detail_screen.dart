@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -408,6 +409,34 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     );
   }
 
+  /// Launches [rawPaymentLink] externally on Android when valid.
+  /// Returns `true` if handled (or unmounted) so native checkout should stop.
+  Future<bool> _tryLaunchExternalPaymentLink(String? rawPaymentLink) async {
+    if (defaultTargetPlatform != TargetPlatform.android) return false;
+
+    final trimmed = rawPaymentLink?.trim();
+    if (trimmed == null || trimmed.isEmpty) return false;
+
+    final paymentUri = Uri.tryParse(trimmed);
+    final isValidHttpUri = paymentUri != null &&
+        paymentUri.isAbsolute &&
+        paymentUri.hasAuthority &&
+        paymentUri.host.isNotEmpty &&
+        (paymentUri.scheme == 'https' || paymentUri.scheme == 'http');
+    if (!isValidHttpUri) return false;
+
+    try {
+      final launched = await launchUrl(
+        paymentUri,
+        mode: LaunchMode.externalApplication,
+      );
+      return launched || !mounted;
+    } catch (e, st) {
+      ref.read(sentryServiceProvider).captureException(e, stackTrace: st);
+      return !mounted;
+    }
+  }
+
   void _initiatePurchase({
     required ProductDto product,
     required List<PlanDetailDto> allPlanDetails,
@@ -418,6 +447,11 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
       context.push('/login?redirect=$redirect');
       return;
     }
+
+    if (await _tryLaunchExternalPaymentLink(product.paymentLink)) {
+      return;
+    }
+    if (!mounted) return;
 
     if (allPlanDetails.isNotEmpty && !_hasChosenPlan) {
       setState(() {

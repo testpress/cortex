@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -7,6 +8,10 @@ import 'package:drift/native.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:courses/courses.dart';
+// ignore: depend_on_referenced_packages
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+// ignore: depend_on_referenced_packages
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 // ignore: depend_on_referenced_packages
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 import 'package:courses/repositories/store_repository.dart';
@@ -226,8 +231,18 @@ class _FakeGuestAuth extends Auth {
 }
 
 void main() {
+  late UrlLauncherPlatform originalUrlLauncher;
+  late _MockUrlLauncherPlatform mockUrlLauncher;
+
   setUp(() {
     WebViewPlatform.instance = _FakeWebViewPlatform();
+    originalUrlLauncher = UrlLauncherPlatform.instance;
+    mockUrlLauncher = _MockUrlLauncherPlatform();
+    UrlLauncherPlatform.instance = mockUrlLauncher;
+  });
+
+  tearDown(() {
+    UrlLauncherPlatform.instance = originalUrlLauncher;
   });
 
   Widget wrapRouter(
@@ -341,6 +356,138 @@ void main() {
       // Verify payment processing screen completed and triggered both store cache clear and study course sync
       expect(fakeRepo.clearAllCalled, isTrue);
       expect(fakeCourseRepo.refreshCoursesCalls, 1);
+    });
+
+    testWidgets(
+        'launches external paymentLink on Android without creating an order',
+        (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      try {
+        const whatsappUrl =
+            'https://wa.me/918982068851?text=Hello%20I%20want%20to%20buy';
+        const linkProduct = ProductDto(
+          id: 530,
+          title: 'UPSC Foundation',
+          slug: 'upsc-foundation',
+          price: '9999.00',
+          courses: [372],
+          paymentLink: whatsappUrl,
+        );
+        final fakeRepo = FakeStoreRepository(
+          source: const MockDataSource(),
+          product: linkProduct,
+        );
+        final fakeCourseRepo = FakeCourseRepository();
+
+        await tester.pumpWidget(
+          wrapRouter(
+            const ProductDetailScreen(product: linkProduct),
+            overrides: [
+              storeRepositoryProvider.overrideWithValue(fakeRepo),
+              courseRepositoryProvider
+                  .overrideWith((ref) async => fakeCourseRepo),
+              dataSourceProvider.overrideWithValue(const MockDataSource()),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byType(AppButton));
+        await tester.pumpAndSettle();
+
+        expect(mockUrlLauncher.launchedUrls, [whatsappUrl]);
+        expect(fakeRepo.createAndConfirmOrderCalls, 0);
+        expect(find.text('Start Learning'), findsNothing);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
+    testWidgets(
+        'skips external paymentLink on iOS and proceeds with native checkout',
+        (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      try {
+        const linkProduct = ProductDto(
+          id: 531,
+          title: 'UPSC Foundation iOS',
+          slug: 'upsc-foundation-ios',
+          price: '9999.00',
+          courses: [372],
+          paymentLink: 'https://wa.me/918982068851',
+        );
+        final fakeRepo = FakeStoreRepository(
+          source: const MockDataSource(),
+          product: linkProduct,
+        );
+        final fakeCourseRepo = FakeCourseRepository();
+
+        await tester.pumpWidget(
+          wrapRouter(
+            const ProductDetailScreen(product: linkProduct),
+            overrides: [
+              storeRepositoryProvider.overrideWithValue(fakeRepo),
+              courseRepositoryProvider
+                  .overrideWith((ref) async => fakeCourseRepo),
+              dataSourceProvider.overrideWithValue(const MockDataSource()),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byType(AppButton));
+        await tester.pumpAndSettle();
+
+        expect(mockUrlLauncher.launchedUrls, isEmpty);
+        expect(fakeRepo.createAndConfirmOrderCalls, 1);
+        expect(find.text('Start Learning'), findsOneWidget);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
+    testWidgets(
+        'falls back to native checkout when external paymentLink fails to launch',
+        (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      try {
+        mockUrlLauncher.launchUrlResult = false;
+        const linkProduct = ProductDto(
+          id: 532,
+          title: 'UPSC Fallback',
+          slug: 'upsc-fallback',
+          price: '4999.00',
+          courses: [372],
+          paymentLink: 'https://wa.me/918982068851',
+        );
+        final fakeRepo = FakeStoreRepository(
+          source: const MockDataSource(),
+          product: linkProduct,
+        );
+        final fakeCourseRepo = FakeCourseRepository();
+
+        await tester.pumpWidget(
+          wrapRouter(
+            const ProductDetailScreen(product: linkProduct),
+            overrides: [
+              storeRepositoryProvider.overrideWithValue(fakeRepo),
+              courseRepositoryProvider
+                  .overrideWith((ref) async => fakeCourseRepo),
+              dataSourceProvider.overrideWithValue(const MockDataSource()),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byType(AppButton));
+        await tester.pumpAndSettle();
+
+        expect(mockUrlLauncher.launchedUrls, ['https://wa.me/918982068851']);
+        expect(fakeRepo.createAndConfirmOrderCalls, 1);
+        expect(find.text('Start Learning'), findsOneWidget);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
     });
 
     testWidgets(
@@ -1927,5 +2074,18 @@ class _FakeWebViewPlatform extends WebViewPlatform {
     PlatformWebViewWidgetCreationParams params,
   ) {
     return _FakePlatformWebViewWidget(params);
+  }
+}
+
+class _MockUrlLauncherPlatform extends Fake
+    with MockPlatformInterfaceMixin
+    implements UrlLauncherPlatform {
+  bool launchUrlResult = true;
+  final List<String> launchedUrls = [];
+
+  @override
+  Future<bool> launchUrl(String url, LaunchOptions options) async {
+    launchedUrls.add(url);
+    return launchUrlResult;
   }
 }

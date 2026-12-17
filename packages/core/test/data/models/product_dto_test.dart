@@ -528,7 +528,61 @@ void main() {
         final product = ProductDto.fromJson(json);
         expect(product.benefits, isEmpty);
         expect(product.hasProductSubscriptionPlans, isFalse);
+        expect(product.paymentLink, isNull);
       },
     );
+  });
+
+  group('ProductDto v3 parsing', () {
+    test('parses and serializes payment_link', () {
+      final json = {
+        'id': 10,
+        'title': 'WhatsApp Course',
+        'slug': 'whatsapp-course',
+        'price': '1499.00',
+        'courses': [1],
+        'payment_link':
+            'https://wa.me/918982068851?text=Hi%2C%20I%20am%20interested',
+      };
+
+      final product = ProductDto.fromJson(json);
+      expect(
+        product.paymentLink,
+        'https://wa.me/918982068851?text=Hi%2C%20I%20am%20interested',
+      );
+      expect(
+        product.toJson()['payment_link'],
+        'https://wa.me/918982068851?text=Hi%2C%20I%20am%20interested',
+      );
+    });
+
+    test('withAppleIapPlansOnly preserves paymentLink', () {
+      final product = ProductDto(
+        id: 11,
+        title: 'Filtered Course',
+        slug: 'filtered-course',
+        price: '999.00',
+        courses: const [1],
+        paymentLink: 'https://wa.me/918982068851',
+        plans: const [
+          SubscriptionPlanDto(
+            id: 1,
+            productId: 11,
+            name: 'Plan A',
+            planDetails: [
+              PlanDetailDto(
+                id: 101,
+                durationInDays: 30,
+                price: '999.00',
+                appleProductId: 'com.test.plan',
+              ),
+            ],
+          ),
+        ],
+      );
+
+      final filtered = product.withAppleIapPlansOnly();
+      expect(filtered.paymentLink, 'https://wa.me/918982068851');
+    });
   });
 }
