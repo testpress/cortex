@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:flutter/widgets.dart';
@@ -571,8 +569,6 @@ void main() {
         'is_video_download_enabled': true,
       });
       final startedLessons = <LessonDto>[];
-      final controller = StreamController<DownloadItem?>.broadcast();
-      addTearDown(controller.close);
 
       DownloadItem buildItem(DownloadStatus status, {int progress = 0}) =>
           DownloadItem(
@@ -587,35 +583,74 @@ void main() {
             progress: progress,
           );
 
-      await tester.pumpWidget(wrap(
-        const LessonDetailOrchestrator(lesson: baseVideoLesson),
-        overrides: [
-          instituteSettingsProvider.overrideWith((ref) => enabledSettings),
-          watchDownloadItemProvider('video-uuid-301')
-              .overrideWith((ref) => controller.stream),
-          downloadsProvider.overrideWith(() => _FakeDownloads(startedLessons)),
-        ],
-      ));
-
       // Downloading state with progress
-      controller.add(buildItem(DownloadStatus.downloading, progress: 65));
-      await pumpEventQueue();
+      await tester.pumpWidget(
+        KeyedSubtree(
+          key: const ValueKey('downloading'),
+          child: wrap(
+            const LessonDetailOrchestrator(lesson: baseVideoLesson),
+            overrides: [
+              instituteSettingsProvider.overrideWith((ref) => enabledSettings),
+              watchDownloadItemProvider('video-uuid-301').overrideWith(
+                (ref) => Stream.value(
+                  buildItem(DownloadStatus.downloading, progress: 65),
+                ),
+              ),
+              downloadsProvider.overrideWith(
+                () => _FakeDownloads(startedLessons),
+              ),
+            ],
+          ),
+        ),
+      );
       await tester.pump();
 
       expect(find.bySemanticsLabel('Downloading 65%'), findsOneWidget);
       expect(find.text('65%'), findsOneWidget);
 
       // Completed state
-      controller.add(buildItem(DownloadStatus.completed, progress: 100));
-      await pumpEventQueue();
+      await tester.pumpWidget(
+        KeyedSubtree(
+          key: const ValueKey('completed'),
+          child: wrap(
+            const LessonDetailOrchestrator(lesson: baseVideoLesson),
+            overrides: [
+              instituteSettingsProvider.overrideWith((ref) => enabledSettings),
+              watchDownloadItemProvider('video-uuid-301').overrideWith(
+                (ref) => Stream.value(
+                  buildItem(DownloadStatus.completed, progress: 100),
+                ),
+              ),
+              downloadsProvider.overrideWith(
+                () => _FakeDownloads(startedLessons),
+              ),
+            ],
+          ),
+        ),
+      );
       await tester.pump();
 
       expect(find.bySemanticsLabel('Downloaded'), findsOneWidget);
       expect(find.byIcon(LucideIcons.circleCheck), findsOneWidget);
 
       // Error state is retryable
-      controller.add(buildItem(DownloadStatus.error));
-      await pumpEventQueue();
+      await tester.pumpWidget(
+        KeyedSubtree(
+          key: const ValueKey('error'),
+          child: wrap(
+            const LessonDetailOrchestrator(lesson: baseVideoLesson),
+            overrides: [
+              instituteSettingsProvider.overrideWith((ref) => enabledSettings),
+              watchDownloadItemProvider('video-uuid-301').overrideWith(
+                (ref) => Stream.value(buildItem(DownloadStatus.error)),
+              ),
+              downloadsProvider.overrideWith(
+                () => _FakeDownloads(startedLessons),
+              ),
+            ],
+          ),
+        ),
+      );
       await tester.pump();
 
       final retryButton = find.bySemanticsLabel('Download');
