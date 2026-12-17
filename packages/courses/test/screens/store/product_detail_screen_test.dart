@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -359,185 +358,169 @@ void main() {
     testWidgets(
         'launches external paymentLink on Android without creating an order',
         (tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      try {
-        const whatsappUrl =
-            'https://wa.me/918982068851?text=Hello%20I%20want%20to%20buy';
-        const linkProduct = ProductDto(
-          id: 530,
-          title: 'UPSC Foundation',
-          slug: 'upsc-foundation',
-          price: '9999.00',
-          courses: [372],
-          paymentLink: whatsappUrl,
-        );
-        final fakeRepo = FakeStoreRepository(
-          source: const MockDataSource(),
-          product: linkProduct,
-        );
-        final fakeCourseRepo = FakeCourseRepository();
+      const whatsappUrl =
+          'https://wa.me/918982068851?text=Hello%20I%20want%20to%20buy';
+      const linkProduct = ProductDto(
+        id: 530,
+        title: 'UPSC Foundation',
+        slug: 'upsc-foundation',
+        price: '9999.00',
+        courses: [372],
+        paymentLink: whatsappUrl,
+      );
+      final fakeRepo = FakeStoreRepository(
+        source: const MockDataSource(),
+        product: linkProduct,
+      );
+      final fakeCourseRepo = FakeCourseRepository();
 
-        await tester.pumpWidget(
-          wrapRouter(
-            const ProductDetailScreen(product: linkProduct),
-            overrides: [
-              storeRepositoryProvider.overrideWithValue(fakeRepo),
-              courseRepositoryProvider
-                  .overrideWith((ref) async => fakeCourseRepo),
-              dataSourceProvider.overrideWithValue(const MockDataSource()),
-            ],
-          ),
-        );
-        await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        wrapRouter(
+          const ProductDetailScreen(product: linkProduct),
+          overrides: [
+            externalPaymentLinkSupportedProvider.overrideWithValue(true),
+            storeRepositoryProvider.overrideWithValue(fakeRepo),
+            courseRepositoryProvider
+                .overrideWith((ref) async => fakeCourseRepo),
+            dataSourceProvider.overrideWithValue(const MockDataSource()),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        await tester.tap(find.byType(AppButton));
-        await tester.pumpAndSettle();
+      await tester.tap(find.byType(AppButton));
+      await tester.pumpAndSettle();
 
-        expect(mockUrlLauncher.launchedUrls, [whatsappUrl]);
-        expect(fakeRepo.createAndConfirmOrderCalls, 0);
-        expect(find.text('Start Learning'), findsNothing);
-      } finally {
-        debugDefaultTargetPlatformOverride = null;
-      }
+      expect(mockUrlLauncher.launchedUrls, [whatsappUrl]);
+      expect(fakeRepo.createAndConfirmOrderCalls, 0);
+      expect(find.text('Start Learning'), findsNothing);
     });
 
     testWidgets(
         'skips external paymentLink on iOS and proceeds with native checkout',
         (tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      try {
-        const linkProduct = ProductDto(
-          id: 531,
-          title: 'UPSC Foundation iOS',
-          slug: 'upsc-foundation-ios',
-          price: '9999.00',
-          courses: [372],
-          paymentLink: 'https://wa.me/918982068851',
-        );
-        final fakeRepo = FakeStoreRepository(
-          source: const MockDataSource(),
-          product: linkProduct,
-        );
-        final fakeCourseRepo = FakeCourseRepository();
+      const linkProduct = ProductDto(
+        id: 531,
+        title: 'UPSC Foundation iOS',
+        slug: 'upsc-foundation-ios',
+        price: '9999.00',
+        courses: [372],
+        paymentLink: 'https://wa.me/918982068851',
+      );
+      final fakeRepo = FakeStoreRepository(
+        source: const MockDataSource(),
+        product: linkProduct,
+      );
+      final fakeCourseRepo = FakeCourseRepository();
 
-        await tester.pumpWidget(
-          wrapRouter(
-            const ProductDetailScreen(product: linkProduct),
-            overrides: [
-              storeRepositoryProvider.overrideWithValue(fakeRepo),
-              courseRepositoryProvider
-                  .overrideWith((ref) async => fakeCourseRepo),
-              dataSourceProvider.overrideWithValue(const MockDataSource()),
-            ],
-          ),
-        );
-        await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        wrapRouter(
+          const ProductDetailScreen(product: linkProduct),
+          overrides: [
+            externalPaymentLinkSupportedProvider.overrideWithValue(false),
+            storeRepositoryProvider.overrideWithValue(fakeRepo),
+            courseRepositoryProvider
+                .overrideWith((ref) async => fakeCourseRepo),
+            dataSourceProvider.overrideWithValue(const MockDataSource()),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        await tester.tap(find.byType(AppButton));
-        await tester.pumpAndSettle();
+      await tester.tap(find.byType(AppButton));
+      await tester.pumpAndSettle();
 
-        expect(mockUrlLauncher.launchedUrls, isEmpty);
-        expect(fakeRepo.createAndConfirmOrderCalls, 1);
-        expect(find.text('Start Learning'), findsOneWidget);
-      } finally {
-        debugDefaultTargetPlatformOverride = null;
-      }
+      expect(mockUrlLauncher.launchedUrls, isEmpty);
+      expect(fakeRepo.createAndConfirmOrderCalls, 1);
+      expect(find.text('Start Learning'), findsOneWidget);
     });
 
     testWidgets(
         'falls back to native checkout when external paymentLink fails to launch',
         (tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      try {
-        mockUrlLauncher.launchUrlResult = false;
-        const linkProduct = ProductDto(
-          id: 532,
-          title: 'UPSC Fallback',
-          slug: 'upsc-fallback',
-          price: '4999.00',
-          courses: [372],
-          paymentLink: 'https://wa.me/918982068851',
-        );
-        final fakeRepo = FakeStoreRepository(
-          source: const MockDataSource(),
-          product: linkProduct,
-        );
-        final fakeCourseRepo = FakeCourseRepository();
+      mockUrlLauncher.launchUrlResult = false;
+      const linkProduct = ProductDto(
+        id: 532,
+        title: 'UPSC Fallback',
+        slug: 'upsc-fallback',
+        price: '4999.00',
+        courses: [372],
+        paymentLink: 'https://wa.me/918982068851',
+      );
+      final fakeRepo = FakeStoreRepository(
+        source: const MockDataSource(),
+        product: linkProduct,
+      );
+      final fakeCourseRepo = FakeCourseRepository();
 
-        await tester.pumpWidget(
-          wrapRouter(
-            const ProductDetailScreen(product: linkProduct),
-            overrides: [
-              storeRepositoryProvider.overrideWithValue(fakeRepo),
-              courseRepositoryProvider
-                  .overrideWith((ref) async => fakeCourseRepo),
-              dataSourceProvider.overrideWithValue(const MockDataSource()),
-            ],
-          ),
-        );
-        await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        wrapRouter(
+          const ProductDetailScreen(product: linkProduct),
+          overrides: [
+            externalPaymentLinkSupportedProvider.overrideWithValue(true),
+            storeRepositoryProvider.overrideWithValue(fakeRepo),
+            courseRepositoryProvider
+                .overrideWith((ref) async => fakeCourseRepo),
+            dataSourceProvider.overrideWithValue(const MockDataSource()),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        await tester.tap(find.byType(AppButton));
-        await tester.pumpAndSettle();
+      await tester.tap(find.byType(AppButton));
+      await tester.pumpAndSettle();
 
-        expect(mockUrlLauncher.launchedUrls, ['https://wa.me/918982068851']);
-        expect(fakeRepo.createAndConfirmOrderCalls, 1);
-        expect(find.text('Start Learning'), findsOneWidget);
-      } finally {
-        debugDefaultTargetPlatformOverride = null;
-      }
+      expect(mockUrlLauncher.launchedUrls, ['https://wa.me/918982068851']);
+      expect(fakeRepo.createAndConfirmOrderCalls, 1);
+      expect(find.text('Start Learning'), findsOneWidget);
     });
 
     testWidgets(
         'trims whitespace-padded paymentLink and prevents duplicate launches on double tap',
         (tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      try {
-        final completer = Completer<bool>();
-        mockUrlLauncher.pendingLaunch = completer;
-        const linkProduct = ProductDto(
-          id: 533,
-          title: 'UPSC Whitespace & Double Tap',
-          slug: 'upsc-double-tap',
-          price: '4999.00',
-          courses: [372],
-          paymentLink: '  https://wa.me/918982068851?text=Hi  ',
-        );
-        final fakeRepo = FakeStoreRepository(
-          source: const MockDataSource(),
-          product: linkProduct,
-        );
-        final fakeCourseRepo = FakeCourseRepository();
+      final completer = Completer<bool>();
+      mockUrlLauncher.pendingLaunch = completer;
+      const linkProduct = ProductDto(
+        id: 533,
+        title: 'UPSC Whitespace & Double Tap',
+        slug: 'upsc-double-tap',
+        price: '4999.00',
+        courses: [372],
+        paymentLink: '  https://wa.me/918982068851?text=Hi  ',
+      );
+      final fakeRepo = FakeStoreRepository(
+        source: const MockDataSource(),
+        product: linkProduct,
+      );
+      final fakeCourseRepo = FakeCourseRepository();
 
-        await tester.pumpWidget(
-          wrapRouter(
-            const ProductDetailScreen(product: linkProduct),
-            overrides: [
-              storeRepositoryProvider.overrideWithValue(fakeRepo),
-              courseRepositoryProvider
-                  .overrideWith((ref) async => fakeCourseRepo),
-              dataSourceProvider.overrideWithValue(const MockDataSource()),
-            ],
-          ),
-        );
-        await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        wrapRouter(
+          const ProductDetailScreen(product: linkProduct),
+          overrides: [
+            externalPaymentLinkSupportedProvider.overrideWithValue(true),
+            storeRepositoryProvider.overrideWithValue(fakeRepo),
+            courseRepositoryProvider
+                .overrideWith((ref) async => fakeCourseRepo),
+            dataSourceProvider.overrideWithValue(const MockDataSource()),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        await tester.tap(find.byType(AppButton));
-        await tester.pump();
-        await tester.tap(find.byType(AppButton));
-        await tester.pump();
+      await tester.tap(find.byType(AppButton));
+      await tester.pump();
+      await tester.tap(find.byType(AppButton));
+      await tester.pump();
 
-        completer.complete(true);
-        await tester.pumpAndSettle();
+      completer.complete(true);
+      await tester.pumpAndSettle();
 
-        expect(
-          mockUrlLauncher.launchedUrls,
-          ['https://wa.me/918982068851?text=Hi'],
-        );
-        expect(fakeRepo.createAndConfirmOrderCalls, 0);
-      } finally {
-        debugDefaultTargetPlatformOverride = null;
-      }
+      expect(
+        mockUrlLauncher.launchedUrls,
+        ['https://wa.me/918982068851?text=Hi'],
+      );
+      expect(fakeRepo.createAndConfirmOrderCalls, 0);
     });
 
     testWidgets(

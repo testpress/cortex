@@ -417,8 +417,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   /// external purchase links for digital courses; iOS remains on in-app
   /// checkout or Apple IAP.
   Future<bool> _tryLaunchExternalPaymentLink(ProductDto product) async {
-    if (widget.isIosOverride == true ||
-        !ref.read(externalPaymentLinkSupportedProvider)) {
+    if (!ref.read(externalPaymentLinkSupportedProvider)) {
       return false;
     }
 
