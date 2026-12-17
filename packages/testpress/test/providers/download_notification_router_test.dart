@@ -7,15 +7,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:testpress/navigation/app_router.dart';
 import 'package:testpress/navigation/bootstrap_provider.dart';
 import 'package:testpress/providers/download_notification_router.dart';
+import 'package:testpress/providers/push_notification_service.dart';
 // ignore: depend_on_referenced_packages
 import 'package:background_downloader/background_downloader.dart' as bg;
 
 class _FakeDownloadsService extends Fake implements DownloadsService {
   final _controller = StreamController<DownloadNotificationTap>.broadcast();
+  final _videoController = StreamController<List<DownloadItem>>.broadcast();
   DownloadNotificationTap? _pending;
 
   @override
   Stream<DownloadNotificationTap> get notificationTaps => _controller.stream;
+
+  @override
+  Stream<List<DownloadItem>> get downloadsStream => _videoController.stream;
 
   @override
   void bufferNotificationTap(DownloadNotificationTap tap) {
@@ -39,8 +44,33 @@ class _FakeDownloadsService extends Fake implements DownloadsService {
         DownloadNotificationTap(taskId: taskId, notificationType: type),
       );
 
+  void emitVideoDownloads(List<DownloadItem> items) =>
+      _videoController.add(items);
+
   @override
-  void dispose() => _controller.close();
+  void dispose() {
+    _controller.close();
+    _videoController.close();
+  }
+}
+
+class _FakePushNotificationService extends Fake
+    implements PushNotificationService {
+  final List<({String title, String payload, int notificationId})> showCalls =
+      [];
+
+  @override
+  Future<void> showDownloadCompleteNotification({
+    required String title,
+    required String payload,
+    required int notificationId,
+  }) async {
+    showCalls.add((
+      title: title,
+      payload: payload,
+      notificationId: notificationId,
+    ));
+  }
 }
 
 class _FakeDownloadsRepository extends Fake implements DownloadsRepository {
@@ -417,6 +447,210 @@ void main() {
           BootstrapState.authenticated;
       await tester.pumpAndSettle();
       expect(find.text('Lesson:77'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'falls back to /downloads?tab=attachments for unmapped video taskId with no DB row',
+    (tester) async {
+      final fakeService = _FakeDownloadsService();
+      addTearDown(fakeService.dispose);
+
+      final fakeRepo = _FakeDownloadsRepository(const {});
+
+      final rootKey = GlobalKey<NavigatorState>();
+      final router = GoRouter(
+        navigatorKey: rootKey,
+        initialLocation: '/home',
+        routes: [
+          GoRoute(
+            path: '/home',
+            builder: (_, _) => const SizedBox(key: Key('home')),
+          ),
+          GoRoute(
+            path: '/study/lesson/:id',
+            parentNavigatorKey: rootKey,
+            builder: (_, state) => Text('Lesson:${state.pathParameters['id']}'),
+          ),
+          GoRoute(
+            path: '/downloads',
+            parentNavigatorKey: rootKey,
+            builder: (_, state) => Text(
+              'Downloads:${state.uri.queryParameters['tab'] ?? 'video'}',
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      final container = ProviderContainer(
+        overrides: [
+          downloadsServiceProvider.overrideWithValue(fakeService),
+          downloadsRepositoryProvider.overrideWith((_) async => fakeRepo),
+          goRouterProvider.overrideWithValue(router),
+          bootstrapProvider.overrideWithValue(BootstrapState.authenticated),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      container.read(downloadNotificationRouterProvider);
+
+      fakeService.emitTap(
+        bg.NotificationType.complete,
+        taskId: 'video-uuid-999',
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Downloads:attachments'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'defers pending tap navigation until MaterialApp.router mounts Navigator',
+    (tester) async {
+      final fakeService = _FakeDownloadsService();
+      addTearDown(fakeService.dispose);
+
+      final fakeRepo = _FakeDownloadsRepository(const {});
+
+      final rootKey = GlobalKey<NavigatorState>();
+      final router = GoRouter(
+        navigatorKey: rootKey,
+        initialLocation: '/home',
+        routes: [
+          GoRoute(
+            path: '/home',
+            builder: (_, _) => const SizedBox(key: Key('home')),
+          ),
+          GoRoute(
+            path: '/study/lesson/:id',
+            parentNavigatorKey: rootKey,
+            builder: (_, state) => Text('Lesson:${state.pathParameters['id']}'),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      // Buffer a pending tap before MaterialApp.router mounts the Navigator.
+      fakeService.bufferNotificationTap(
+        const DownloadNotificationTap(
+          taskId: 'pdf_88',
+          notificationType: bg.NotificationType.complete,
+        ),
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          downloadsServiceProvider.overrideWithValue(fakeService),
+          downloadsRepositoryProvider.overrideWith((_) async => fakeRepo),
+          goRouterProvider.overrideWithValue(router),
+          bootstrapProvider.overrideWithValue(BootstrapState.authenticated),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      // Initialize router before pumping MaterialApp.router (navigatorKey.currentState == null).
+      container.read(downloadNotificationRouterProvider);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Lesson:88'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'posts tappable completion notification with lesson route when video download finishes',
+    (tester) async {
+      final fakeService = _FakeDownloadsService();
+      addTearDown(fakeService.dispose);
+      final fakePush = _FakePushNotificationService();
+
+      final container = ProviderContainer(
+        overrides: [
+          downloadsServiceProvider.overrideWithValue(fakeService),
+          pushNotificationServiceProvider.overrideWithValue(fakePush),
+          bootstrapProvider.overrideWithValue(BootstrapState.authenticated),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container.read(downloadNotificationRouterProvider);
+
+      DownloadItem buildVideo(
+        String id,
+        DownloadStatus status, {
+        String? taskId,
+      }) => DownloadItem(
+        id: id,
+        title: 'Video $id',
+        course: 'Course',
+        chapter: 'Chapter',
+        sizeInBytes: 1000,
+        downloadedDate: '2026-12-17',
+        type: DownloadType.video,
+        status: status,
+        progress: status == DownloadStatus.completed ? 100 : 50,
+        taskId: taskId,
+      );
+
+      // Already-completed download at startup should not trigger a notification.
+      fakeService.emitVideoDownloads([
+        buildVideo('existing', DownloadStatus.completed, taskId: 'video_10'),
+      ]);
+      await pumpEventQueue();
+      expect(fakePush.showCalls, isEmpty);
+
+      // In-flight download -> completed with lesson_id posts lesson route payload.
+      fakeService.emitVideoDownloads([
+        buildVideo('asset-55', DownloadStatus.downloading, taskId: 'video_55'),
+      ]);
+      await pumpEventQueue();
+      fakeService.emitVideoDownloads([
+        buildVideo('asset-55', DownloadStatus.completed, taskId: 'video_55'),
+      ]);
+      await pumpEventQueue();
+
+      expect(fakePush.showCalls, [
+        (
+          title: 'Video asset-55',
+          payload: '/study/lesson/55',
+          notificationId: javaStringHashCode('asset-55'),
+        ),
+      ]);
+      expect(javaStringHashCode('abc'), 96354);
+
+      // Repeated completed emission for the same video must not post a second notification.
+      fakeService.emitVideoDownloads([
+        buildVideo('asset-55', DownloadStatus.completed, taskId: 'video_55'),
+      ]);
+      await pumpEventQueue();
+      expect(fakePush.showCalls, hasLength(1));
+
+      // In-flight download without taskId falls back to /downloads?tab=video.
+      fakeService.emitVideoDownloads([
+        buildVideo('asset-no-id', DownloadStatus.downloading),
+      ]);
+      await pumpEventQueue();
+      fakeService.emitVideoDownloads([
+        buildVideo('asset-no-id', DownloadStatus.completed),
+      ]);
+      await pumpEventQueue();
+
+      expect(fakePush.showCalls.last.payload, '/downloads?tab=video');
     },
   );
 }

@@ -518,6 +518,7 @@ class DownloadsRepository {
               fileType: Value(item.fileType),
               contentUrl: Value(item.contentUrl),
               filePath: Value(item.filePath),
+              taskId: Value(item.taskId),
             ),
           ),
         );

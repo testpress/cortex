@@ -461,6 +461,7 @@ class PushNotificationService {
       FlutterLocalNotificationsPlugin();
 
   bool _isInitialized = false;
+  bool _localNotificationsInitialized = false;
   String? _pendingDeepLink;
   DateTime? _pendingDeepLinkTimestamp;
   static const Duration _pendingLinkTtl = Duration(minutes: 30);
@@ -549,7 +550,67 @@ class PushNotificationService {
     }
   }
 
+  /// Posts a local notification when a video download completes so tapping it
+  /// navigates to [payload] (e.g., `/study/lesson/<id>`).
+  Future<void> showDownloadCompleteNotification({
+    required String title,
+    required String payload,
+    required int notificationId,
+  }) async {
+    try {
+      await _initLocalNotifications();
+      final androidPlugin = _localNotifications
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      await androidPlugin?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          'downloads',
+          'Downloads',
+          description: 'Download completion notifications',
+          importance: Importance.high,
+        ),
+      );
+      if (Platform.isAndroid) {
+        // Cancel TPStreamsAndroidPlayer's non-tappable notification (same
+        // Java assetId.hashCode) before posting our single tappable one.
+        await _localNotifications.cancel(notificationId);
+      }
+      await _localNotifications.show(
+        notificationId,
+        title,
+        'Download complete',
+        NotificationDetails(
+          android: AndroidNotificationDetails(
+            'downloads',
+            'Downloads',
+            channelDescription: 'Download completion notifications',
+            importance: Importance.high,
+            priority: Priority.high,
+            // Replace TPStreamsAndroidPlayer's non-tappable notification
+            // (same assetId.hashCode) in-place without a second alert.
+            silent: Platform.isAndroid,
+            onlyAlertOnce: true,
+          ),
+          iOS: const DarwinNotificationDetails(),
+        ),
+        payload: payload,
+      );
+    } catch (error, stackTrace) {
+      _ref
+          .read(sentryServiceProvider)
+          .captureException(
+            error,
+            stackTrace: stackTrace,
+            level: AppErrorLevel.warning,
+            tags: {'action': 'showDownloadCompleteNotification'},
+          );
+    }
+  }
+
   Future<void> _initLocalNotifications() async {
+    if (_localNotificationsInitialized) return;
+    _localNotificationsInitialized = true;
     const androidSettings = AndroidInitializationSettings(
       '@mipmap/ic_launcher',
     );

@@ -1,14 +1,29 @@
 import 'dart:async';
+import 'package:core/core.dart';
 import 'package:core/data/data.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../navigation/app_router.dart';
 import '../navigation/bootstrap_provider.dart';
+import 'push_notification_service.dart';
+
+/// Computes Java/Kotlin's 32-bit signed `String.hashCode()` so Android
+/// notifications match `TPStreamsAndroidPlayer`'s `assetId.hashCode()`.
+@visibleForTesting
+int javaStringHashCode(String value) {
+  var hash = 0;
+  for (var i = 0; i < value.length; i++) {
+    hash = (31 * hash + value.codeUnitAt(i)).toSigned(32);
+  }
+  return hash;
+}
 
 /// Routes background_downloader notification taps to the corresponding
 /// lesson/content screen when available, falling back to the Downloads screen.
 final downloadNotificationRouterProvider = Provider<void>((ref) {
   final downloadsService = ref.watch(downloadsServiceProvider);
   var isDisposed = false;
+  final inFlightVideoIds = <String>{};
 
   String? extractLessonIdFromTaskId(String taskId) {
     if (taskId.startsWith('pdf_') && !taskId.startsWith('pdf_temp_')) {
@@ -17,6 +32,10 @@ final downloadNotificationRouterProvider = Provider<void>((ref) {
     }
     if (taskId.startsWith('att_')) {
       final id = taskId.substring(4);
+      return id.isNotEmpty ? id : null;
+    }
+    if (taskId.startsWith('video_')) {
+      final id = taskId.substring(6);
       return id.isNotEmpty ? id : null;
     }
     return null;
@@ -30,7 +49,15 @@ final downloadNotificationRouterProvider = Provider<void>((ref) {
         if (item != null && item.id.isNotEmpty) {
           return item.id;
         }
-      } catch (_) {
+      } catch (e, st) {
+        ref
+            .read(sentryServiceProvider)
+            .captureException(
+              e,
+              stackTrace: st,
+              level: AppErrorLevel.warning,
+              tags: {'action': 'resolveLessonId', 'taskId': tap.taskId},
+            );
         // Fall back to taskId prefix or Downloads screen when DB lookup fails.
       }
       return extractLessonIdFromTaskId(tap.taskId);
@@ -38,21 +65,41 @@ final downloadNotificationRouterProvider = Provider<void>((ref) {
     return null;
   }
 
-  void navigateToDownloads() {
+  void runWithMountedNavigator(void Function(GoRouter router) action) {
     if (isDisposed ||
         ref.read(bootstrapProvider) != BootstrapState.authenticated) {
       return;
     }
     final router = ref.read(goRouterProvider);
-    final config = router.routerDelegate.currentConfiguration;
-    final lastMatch = config.matches.lastOrNull;
-    if (lastMatch != null && lastMatch.matchedLocation == '/downloads') {
-      if (config.uri.queryParameters['tab'] != 'attachments') {
-        router.pushReplacement('/downloads?tab=attachments');
-      }
+    if (router.routerDelegate.navigatorKey.currentState == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (isDisposed ||
+            ref.read(bootstrapProvider) != BootstrapState.authenticated) {
+          return;
+        }
+        final deferredRouter = ref.read(goRouterProvider);
+        if (deferredRouter.routerDelegate.navigatorKey.currentState == null) {
+          return;
+        }
+        action(deferredRouter);
+      });
       return;
     }
-    router.push('/downloads?tab=attachments');
+    action(router);
+  }
+
+  void navigateToDownloads() {
+    runWithMountedNavigator((router) {
+      final config = router.routerDelegate.currentConfiguration;
+      final lastMatch = config.matches.lastOrNull;
+      if (lastMatch != null && lastMatch.matchedLocation == '/downloads') {
+        if (config.uri.queryParameters['tab'] != 'attachments') {
+          router.pushReplacement('/downloads?tab=attachments');
+        }
+        return;
+      }
+      router.push('/downloads?tab=attachments');
+    });
   }
 
   Future<void> handleTapNavigation(DownloadNotificationTap tap) async {
@@ -68,12 +115,16 @@ final downloadNotificationRouterProvider = Provider<void>((ref) {
     }
 
     if (lessonId != null) {
-      final router = ref.read(goRouterProvider);
-      final targetPath = '/study/lesson/$lessonId';
-      final lastMatch =
-          router.routerDelegate.currentConfiguration.matches.lastOrNull;
-      if (lastMatch != null && lastMatch.matchedLocation == targetPath) return;
-      router.push(targetPath);
+      runWithMountedNavigator((router) {
+        // Matches study_routes.dart (AppRouteNames.lessonDetail: '/study/lesson/:id').
+        final targetPath = '/study/lesson/$lessonId';
+        final lastMatch =
+            router.routerDelegate.currentConfiguration.matches.lastOrNull;
+        if (lastMatch != null && lastMatch.matchedLocation == targetPath) {
+          return;
+        }
+        router.push(targetPath);
+      });
       return;
     }
 
@@ -115,6 +166,38 @@ final downloadNotificationRouterProvider = Provider<void>((ref) {
     }
   });
 
+  // TPSDownloadService passes null PendingIntent on Android, so post a
+  // tappable local notification when an in-flight video download completes.
+  final videoSub = downloadsService.downloadsStream.listen((items) {
+    if (isDisposed) return;
+    for (final item in items) {
+      if (item.status == DownloadStatus.downloading ||
+          item.status == DownloadStatus.paused) {
+        inFlightVideoIds.add(item.id);
+      } else if (item.status == DownloadStatus.completed &&
+          inFlightVideoIds.remove(item.id)) {
+        final taskId = item.taskId;
+        final lessonId = taskId != null
+            ? extractLessonIdFromTaskId(taskId)
+            : null;
+        final payload = lessonId != null
+            ? '/study/lesson/$lessonId'
+            : '/downloads?tab=video';
+        unawaited(
+          ref
+              .read(pushNotificationServiceProvider)
+              .showDownloadCompleteNotification(
+                title: item.title,
+                payload: payload,
+                notificationId: javaStringHashCode(item.id),
+              ),
+        );
+      } else if (item.status == DownloadStatus.error) {
+        inFlightVideoIds.remove(item.id);
+      }
+    }
+  });
+
   // Handle the case where bootstrap is already authenticated at subscription time.
   if (ref.read(bootstrapProvider) == BootstrapState.authenticated) {
     final pending = downloadsService.consumePendingNotificationTap();
@@ -126,5 +209,6 @@ final downloadNotificationRouterProvider = Provider<void>((ref) {
   ref.onDispose(() {
     isDisposed = true;
     sub.cancel();
+    videoSub.cancel();
   });
 });

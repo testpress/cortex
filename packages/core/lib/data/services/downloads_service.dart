@@ -315,6 +315,7 @@ class DownloadsService {
   }
 
   DownloadItem _mapAssetToDownloadItem(DownloadAsset asset) {
+    final lessonId = asset.metadata?['lesson_id'];
     return DownloadItem(
       id: asset.assetId,
       title: asset.title ?? 'Untitled Video',
@@ -326,6 +327,9 @@ class DownloadsService {
       type: DownloadType.video,
       status: _mapDownloadState(asset.state),
       progress: asset.progress.toInt(),
+      taskId: (lessonId != null && lessonId.isNotEmpty)
+          ? 'video_$lessonId'
+          : null,
     );
   }
 

@@ -92,6 +92,7 @@ class _LessonDetailOrchestratorState
 
   bool _isItemDownloaded(DownloadItem? item, {required bool isVideo}) {
     if (item?.status != DownloadStatus.completed) return false;
+    // TPStreams manages offline video files natively and leaves filePath null.
     return isVideo || item?.filePath != null;
   }
 
