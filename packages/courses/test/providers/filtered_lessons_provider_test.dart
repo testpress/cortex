@@ -189,14 +189,13 @@ void main() {
 
     test('forwards query and type and delegates refresh and fetchNextPage',
         () async {
-      const params = FolderContentSearchParams(
-        courseId: 'course-1',
-        chapterId: 'chapter-1',
-        type: 'video',
-        query: 'newton',
-      );
       final subscription = container.listen(
-        folderContentSearchProvider(params),
+        folderContentSearchProvider(
+          'course-1',
+          chapterId: 'chapter-1',
+          type: 'video',
+          query: 'newton',
+        ),
         (_, __) {},
       );
 
@@ -209,7 +208,12 @@ void main() {
       expect(mockRepo.lastSearchType, 'video');
 
       final notifier = container.read(
-        folderContentSearchProvider(params).notifier,
+        folderContentSearchProvider(
+          'course-1',
+          chapterId: 'chapter-1',
+          type: 'video',
+          query: 'newton',
+        ).notifier,
       );
       await notifier.refresh();
       notifier.fetchNextPage();

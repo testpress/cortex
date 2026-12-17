@@ -56,14 +56,6 @@ class _ChaptersListPageState extends ConsumerState<ChaptersListPage> {
 
   bool get _isSearching => widget.showFilters && _searchQuery.isNotEmpty;
 
-  FolderContentSearchParams _searchParams(String? type) =>
-      FolderContentSearchParams(
-        courseId: widget.courseId,
-        chapterId: widget.parentId,
-        type: type,
-        query: _searchQuery,
-      );
-
   void _onScroll() {
     if (_scrollController.hasClients &&
         _scrollController.position.pixels >=
@@ -71,7 +63,12 @@ class _ChaptersListPageState extends ConsumerState<ChaptersListPage> {
       final type = _apiTypeForFilter(_resolvedActiveFilter);
       if (_isSearching) {
         ref
-            .read(folderContentSearchProvider(_searchParams(type)).notifier)
+            .read(folderContentSearchProvider(
+              widget.courseId,
+              chapterId: widget.parentId,
+              type: type,
+              query: _searchQuery,
+            ).notifier)
             .fetchNextPage();
       } else {
         ref
@@ -270,8 +267,12 @@ class _ChaptersListPageState extends ConsumerState<ChaptersListPage> {
 
           if (showLessons) {
             if (isSearching) {
-              final searchState =
-                  ref.watch(folderContentSearchProvider(_searchParams(type)));
+              final searchState = ref.watch(folderContentSearchProvider(
+                widget.courseId,
+                chapterId: widget.parentId,
+                type: type,
+                query: _searchQuery,
+              ));
               lessons.addAll(searchState.lessons);
               isLoadingFilter = searchState.isLoading;
               isLoadingMore = searchState.isLoadingMore;
@@ -342,9 +343,12 @@ class _ChaptersListPageState extends ConsumerState<ChaptersListPage> {
                     try {
                       if (isSearching) {
                         await ref
-                            .read(
-                                folderContentSearchProvider(_searchParams(type))
-                                    .notifier)
+                            .read(folderContentSearchProvider(
+                              widget.courseId,
+                              chapterId: widget.parentId,
+                              type: type,
+                              query: _searchQuery,
+                            ).notifier)
                             .refresh();
                       } else if (showChapters) {
                         final repo =
@@ -430,8 +434,11 @@ class _ChaptersListPageState extends ConsumerState<ChaptersListPage> {
                                   error: searchError,
                                   onRetry: () => ref
                                       .read(folderContentSearchProvider(
-                                              _searchParams(type))
-                                          .notifier)
+                                        widget.courseId,
+                                        chapterId: widget.parentId,
+                                        type: type,
+                                        query: _searchQuery,
+                                      ).notifier)
                                       .refresh(),
                                 )
                               : filteredLessons.isEmpty

@@ -350,21 +350,35 @@ void main() {
             subChaptersProvider('course-2', null).overrideWith(
               (ref) => Stream.value([testChapter]),
             ),
-            folderContentSearchProvider.overrideWith(
-              () => _FakeFolderContentSearch({
-                null: const FilteredLessonsState(
+            folderContentSearchProvider(
+              'course-2',
+              chapterId: null,
+              type: null,
+              query: 'newton',
+            ).overrideWith(
+              () => _FakeFolderContentSearch(
+                const FilteredLessonsState(
                   lessons: [matchingVideo],
                   isLoading: false,
                   isLoadingMore: false,
                   hasMore: false,
                 ),
-                'video': const FilteredLessonsState(
+              ),
+            ),
+            folderContentSearchProvider(
+              'course-2',
+              chapterId: null,
+              type: 'video',
+              query: 'newton',
+            ).overrideWith(
+              () => _FakeFolderContentSearch(
+                const FilteredLessonsState(
                   lessons: [],
                   isLoading: false,
                   isLoadingMore: false,
                   hasMore: false,
                 ),
-              }),
+              ),
             ),
           ],
         ),
@@ -411,15 +425,20 @@ void main() {
             subChaptersProvider('course-2', null).overrideWith(
               (ref) => Stream.value([testChapter]),
             ),
-            folderContentSearchProvider.overrideWith(
-              () => _FakeFolderContentSearch({
-                null: const FilteredLessonsState(
+            folderContentSearchProvider(
+              'course-2',
+              chapterId: null,
+              type: null,
+              query: 'newton',
+            ).overrideWith(
+              () => _FakeFolderContentSearch(
+                const FilteredLessonsState(
                   lessons: [matchingVideo],
                   isLoading: false,
                   isLoadingMore: false,
                   hasMore: false,
                 ),
-              }),
+              ),
             ),
           ],
         ),
@@ -450,16 +469,21 @@ void main() {
             subChaptersProvider('course-2', null).overrideWith(
               (ref) => Stream.value([testChapter]),
             ),
-            folderContentSearchProvider.overrideWith(
-              () => _FakeFolderContentSearch({
-                null: FilteredLessonsState(
+            folderContentSearchProvider(
+              'course-2',
+              chapterId: null,
+              type: null,
+              query: 'newton',
+            ).overrideWith(
+              () => _FakeFolderContentSearch(
+                FilteredLessonsState(
                   lessons: const [],
                   isLoading: false,
                   isLoadingMore: false,
                   hasMore: false,
                   error: Exception('Network unavailable'),
                 ),
-              }),
+              ),
             ),
           ],
         ),
@@ -601,17 +625,16 @@ class _FakeAuthLocalDataSource extends Fake implements AuthLocalDataSource {
 }
 
 class _FakeFolderContentSearch extends FolderContentSearch {
-  _FakeFolderContentSearch(this._statesByType);
+  _FakeFolderContentSearch(this._initialState);
 
-  final Map<String?, FilteredLessonsState> _statesByType;
+  final FilteredLessonsState _initialState;
 
   @override
-  FilteredLessonsState build(FolderContentSearchParams arg) =>
-      _statesByType[arg.type] ??
-      const FilteredLessonsState(
-        lessons: [],
-        isLoading: false,
-        isLoadingMore: false,
-        hasMore: false,
-      );
+  FilteredLessonsState build(
+    String courseId, {
+    String? chapterId,
+    String? type,
+    required String query,
+  }) =>
+      _initialState;
 }

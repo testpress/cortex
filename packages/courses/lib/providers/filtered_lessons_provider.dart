@@ -85,44 +85,17 @@ class FilteredLessons extends _$FilteredLessons {
   }
 }
 
-class FolderContentSearchParams {
-  const FolderContentSearchParams({
-    required this.courseId,
-    this.chapterId,
-    this.type,
-    required this.query,
-  });
-
-  final String courseId;
-  final String? chapterId;
-  final String? type;
-  final String query;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is FolderContentSearchParams &&
-          runtimeType == other.runtimeType &&
-          courseId == other.courseId &&
-          chapterId == other.chapterId &&
-          type == other.type &&
-          query == other.query;
-
-  @override
-  int get hashCode => Object.hash(courseId, chapterId, type, query);
-}
-
-final folderContentSearchProvider = NotifierProvider.autoDispose.family<
-    FolderContentSearch,
-    FilteredLessonsState,
-    FolderContentSearchParams>(FolderContentSearch.new);
-
-class FolderContentSearch extends AutoDisposeFamilyNotifier<
-    FilteredLessonsState, FolderContentSearchParams> {
+@riverpod
+class FolderContentSearch extends _$FolderContentSearch {
   LessonPaginationController? _controller;
 
   @override
-  FilteredLessonsState build(FolderContentSearchParams arg) {
+  FilteredLessonsState build(
+    String courseId, {
+    String? chapterId,
+    String? type,
+    required String query,
+  }) {
     final repoAsync = ref.watch(courseRepositoryProvider);
     final repo = repoAsync.valueOrNull;
     if (repo == null) {
@@ -135,10 +108,10 @@ class FolderContentSearch extends AutoDisposeFamilyNotifier<
     }
 
     _controller = repo.getSearchLessonsController(
-      arg.courseId,
-      chapterId: arg.chapterId,
-      type: arg.type,
-      query: arg.query,
+      courseId,
+      chapterId: chapterId,
+      type: type,
+      query: query,
     );
     return _bindPaginationController(
       ref,
