@@ -200,12 +200,17 @@ class HttpDataSource implements DataSource {
     String courseId, {
     String? chapterId,
     String? type,
+    String? search,
   }) async* {
     final String initialUrl = ApiEndpoints.courseContents(courseId);
     String? nextUrl = initialUrl;
     final Map<String, dynamic> queryParameters = {};
     if (chapterId != null) queryParameters['chapter'] = chapterId;
     if (type != null) queryParameters['type'] = type;
+    final trimmedSearch = search?.trim();
+    if (trimmedSearch != null && trimmedSearch.isNotEmpty) {
+      queryParameters['search'] = trimmedSearch;
+    }
 
     while (nextUrl != null) {
       final responseData = await performNetworkRequest(

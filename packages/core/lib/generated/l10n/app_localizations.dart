@@ -7288,6 +7288,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Already purchased on another account.'**
   String get appleIapAlreadyPurchasedAnotherAccount;
+
+  /// Placeholder text in the search bar inside a course folder
+  ///
+  /// In en, this message translates to:
+  /// **'Search learning materials...'**
+  String get courseFolderSearchHint;
+
+  /// Empty state message when course folder search returns no matching learning materials
+  ///
+  /// In en, this message translates to:
+  /// **'No results found for \"{query}\"'**
+  String courseFolderSearchEmpty(String query);
 }
 
 class _AppLocalizationsDelegate

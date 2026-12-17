@@ -4153,4 +4153,12 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get appleIapAlreadyPurchasedAnotherAccount =>
       'வேறொரு கணக்கில் ஏற்கனவே வாங்கப்பட்டது.';
+
+  @override
+  String get courseFolderSearchHint => 'Search learning materials...';
+
+  @override
+  String courseFolderSearchEmpty(String query) {
+    return 'No results found for \"$query\"';
+  }
 }

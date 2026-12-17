@@ -4089,4 +4089,12 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get appleIapAlreadyPurchasedAnotherAccount =>
       'تم الشراء بالفعل على حساب آخر.';
+
+  @override
+  String get courseFolderSearchHint => 'Search learning materials...';
+
+  @override
+  String courseFolderSearchEmpty(String query) {
+    return 'No results found for \"$query\"';
+  }
 }

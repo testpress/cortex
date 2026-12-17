@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:courses/courses.dart';
+import 'package:courses/providers/filtered_lessons_provider.dart';
 import 'package:courses/widgets/study_content_list.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -285,6 +286,218 @@ void main() {
       expect(find.text('Parent Study Screen'), findsOneWidget);
     });
   });
+
+  group('ChaptersListPage folder content search', () {
+    const normalCourse = CourseDto(
+      id: 'course-2',
+      title: 'Physics Course',
+      colorIndex: 1,
+      chapterCount: 1,
+      totalContents: 2,
+    );
+
+    final testChapter = ChapterDto(
+      id: 'chap-1',
+      courseId: 'course-2',
+      title: 'Mechanics',
+      lessonCount: 2,
+      assessmentCount: 0,
+      orderIndex: 0,
+      isLeaf: false,
+    );
+
+    const matchingVideo = LessonDto(
+      id: 'lesson-1',
+      chapterId: 'chap-1',
+      title: 'Newton Laws Video',
+      chapterTitle: 'Mechanics',
+      type: LessonType.video,
+      duration: '10 min',
+      progressStatus: LessonProgressStatus.notStarted,
+      isLocked: false,
+      orderIndex: 0,
+    );
+
+    testWidgets('hides AppSearchBar when showFilters is false', (tester) async {
+      await tester.pumpWidget(
+        wrap(
+          const ChaptersListPage(courseId: 'course-2', showFilters: false),
+          overrides: [
+            courseDetailProvider('course-2').overrideWith(
+              (ref) => Stream.value(normalCourse),
+            ),
+            subChaptersProvider('course-2', null).overrideWith(
+              (ref) => Stream.value([testChapter]),
+            ),
+          ],
+        ),
+      );
+
+      await tester.pump();
+      expect(find.byType(AppSearchBar), findsNothing);
+    });
+
+    testWidgets(
+        'debounces 300ms, searches materials, combines with filter, and restores on clear',
+        (tester) async {
+      await tester.pumpWidget(
+        wrap(
+          const ChaptersListPage(courseId: 'course-2'),
+          overrides: [
+            courseDetailProvider('course-2').overrideWith(
+              (ref) => Stream.value(normalCourse),
+            ),
+            subChaptersProvider('course-2', null).overrideWith(
+              (ref) => Stream.value([testChapter]),
+            ),
+            folderContentSearchProvider(
+              'course-2',
+              chapterId: null,
+              type: null,
+              query: 'newton',
+            ).overrideWith(
+              () => _FakeFolderContentSearch(
+                const FilteredLessonsState(
+                  lessons: [matchingVideo],
+                  isLoading: false,
+                  isLoadingMore: false,
+                  hasMore: false,
+                ),
+              ),
+            ),
+            folderContentSearchProvider(
+              'course-2',
+              chapterId: null,
+              type: 'video',
+              query: 'newton',
+            ).overrideWith(
+              () => _FakeFolderContentSearch(
+                const FilteredLessonsState(
+                  lessons: [],
+                  isLoading: false,
+                  isLoadingMore: false,
+                  hasMore: false,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+
+      await tester.pump();
+      expect(find.byType(AppSearchBar), findsOneWidget);
+      expect(find.text('Mechanics'), findsOneWidget);
+
+      // Whitespace-only input does not trigger search
+      await tester.enterText(find.byType(AppSearchBar), '   ');
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Mechanics'), findsOneWidget);
+
+      // Typing a keyword waits 300ms before switching to search results
+      await tester.enterText(find.byType(AppSearchBar), '  newton  ');
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Mechanics'), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pump();
+      expect(find.text('Newton Laws Video'), findsOneWidget);
+
+      // Switching content-type filter combines filter + search and shows empty state
+      await tester.tap(find.text('Videos'));
+      await tester.pump();
+      expect(find.text('No results found for "newton"'), findsOneWidget);
+
+      // Tapping clear restores normal folder/filter view
+      await tester.tap(find.byIcon(LucideIcons.x));
+      await tester.pump();
+      expect(find.text('No results found for "newton"'), findsNothing);
+    });
+
+    testWidgets('type, clear before the debounce fires cancels search',
+        (tester) async {
+      await tester.pumpWidget(
+        wrap(
+          const ChaptersListPage(courseId: 'course-2'),
+          overrides: [
+            courseDetailProvider('course-2').overrideWith(
+              (ref) => Stream.value(normalCourse),
+            ),
+            subChaptersProvider('course-2', null).overrideWith(
+              (ref) => Stream.value([testChapter]),
+            ),
+            folderContentSearchProvider(
+              'course-2',
+              chapterId: null,
+              type: null,
+              query: 'newton',
+            ).overrideWith(
+              () => _FakeFolderContentSearch(
+                const FilteredLessonsState(
+                  lessons: [matchingVideo],
+                  isLoading: false,
+                  isLoadingMore: false,
+                  hasMore: false,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+
+      await tester.pump();
+      expect(find.text('Mechanics'), findsOneWidget);
+
+      // Type a keyword and clear before the 300ms debounce fires
+      await tester.enterText(find.byType(AppSearchBar), 'newton');
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.tap(find.byIcon(LucideIcons.x));
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(find.text('Newton Laws Video'), findsNothing);
+      expect(find.text('Mechanics'), findsOneWidget);
+    });
+
+    testWidgets('renders AppErrorView when search fails before results arrive',
+        (tester) async {
+      await tester.pumpWidget(
+        wrap(
+          const ChaptersListPage(courseId: 'course-2'),
+          overrides: [
+            courseDetailProvider('course-2').overrideWith(
+              (ref) => Stream.value(normalCourse),
+            ),
+            subChaptersProvider('course-2', null).overrideWith(
+              (ref) => Stream.value([testChapter]),
+            ),
+            folderContentSearchProvider(
+              'course-2',
+              chapterId: null,
+              type: null,
+              query: 'newton',
+            ).overrideWith(
+              () => _FakeFolderContentSearch(
+                FilteredLessonsState(
+                  lessons: const [],
+                  isLoading: false,
+                  isLoadingMore: false,
+                  hasMore: false,
+                  error: Exception('Network unavailable'),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+
+      await tester.pump();
+      await tester.enterText(find.byType(AppSearchBar), 'newton');
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump();
+
+      expect(find.byType(AppErrorView), findsOneWidget);
+      expect(find.text('No results found for "newton"'), findsNothing);
+    });
+  });
 }
 
 class TestNavigatorObserver extends NavigatorObserver {
@@ -409,4 +622,19 @@ class _FakeWebViewPlatform extends WebViewPlatform {
 class _FakeAuthLocalDataSource extends Fake implements AuthLocalDataSource {
   @override
   Future<String?> getToken() async => 'mock_token';
+}
+
+class _FakeFolderContentSearch extends FolderContentSearch {
+  _FakeFolderContentSearch(this._initialState);
+
+  final FilteredLessonsState _initialState;
+
+  @override
+  FilteredLessonsState build(
+    String courseId, {
+    String? chapterId,
+    String? type,
+    required String query,
+  }) =>
+      _initialState;
 }
