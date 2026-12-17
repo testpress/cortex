@@ -176,12 +176,37 @@ void main() {
       await pumpEventQueue();
       expect(emitted.last, hasLength(1));
 
-      // Completing stream after page 1 must not wipe already emitted items
+      // Completing stream after page 1 (on page 2 fetch) must not wipe page 1 items
+      controller.fetchNextPage();
       await repo.searchController.close();
       await pumpEventQueue();
       expect(emitted.last, hasLength(1));
 
       await sub.cancel();
+      controller.dispose();
+    });
+
+    test('getSearchLessonsController emits error without wiping to empty list',
+        () async {
+      final controller = repo.getSearchLessonsController(
+        'course-1',
+        chapterId: 'chap-1',
+        query: 'newton',
+      );
+      final emittedLessons = <List<LessonDto>>[];
+      final emittedErrors = <Object?>[];
+      final lessonsSub = controller.lessonsStream.listen(emittedLessons.add);
+      final errorSub = controller.errorStream?.listen(emittedErrors.add);
+
+      await Future.microtask(() {});
+      repo.searchController.addError(Exception('network failure'));
+      await pumpEventQueue();
+
+      expect(emittedLessons, isEmpty);
+      expect(emittedErrors.whereType<Exception>(), hasLength(1));
+
+      await lessonsSub.cancel();
+      await errorSub?.cancel();
       controller.dispose();
     });
 

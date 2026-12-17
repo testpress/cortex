@@ -611,6 +611,7 @@ class CourseRepository {
   }) {
     final isLoadingMoreController = StreamController<bool>.broadcast();
     final hasMoreController = StreamController<bool>.broadcast();
+    final errorController = StreamController<Object?>.broadcast();
 
     bool isApiSyncing = false;
     bool hasMore = true;
@@ -625,6 +626,9 @@ class CourseRepository {
       isApiSyncing = true;
       hasMore = true;
       hasEmittedLessons = false;
+      if (!errorController.isClosed) {
+        errorController.add(null);
+      }
       if (!isLoadingMoreController.isClosed) {
         isLoadingMoreController.add(true);
       }
@@ -633,6 +637,9 @@ class CourseRepository {
 
       apiSub = apiStream.listen(
         (lessons) {
+          if (!errorController.isClosed) {
+            errorController.add(null);
+          }
           if (emitPageToLessons && !lessonsController.isClosed) {
             hasEmittedLessons = true;
             lessonsController.add(lessons);
@@ -647,10 +654,8 @@ class CourseRepository {
         onError: (e, st) {
           _sentryService.captureException(e, stackTrace: st);
           isApiSyncing = false;
-          if (emitPageToLessons &&
-              !hasEmittedLessons &&
-              !lessonsController.isClosed) {
-            lessonsController.add(const []);
+          if (!errorController.isClosed) {
+            errorController.add(e);
           }
           if (!isLoadingMoreController.isClosed) {
             isLoadingMoreController.add(false);
@@ -700,12 +705,14 @@ class CourseRepository {
       lessonsController.close();
       isLoadingMoreController.close();
       hasMoreController.close();
+      errorController.close();
     }
 
     return LessonPaginationController(
       lessonsStream: lessonsController.stream,
       isLoadingMoreStream: isLoadingMoreController.stream,
       hasMoreStream: hasMoreController.stream,
+      errorStream: errorController.stream,
       fetchNextPage: fetchNextPage,
       refresh: startApiSync,
       dispose: dispose,
@@ -1578,6 +1585,7 @@ class LessonPaginationController {
   final Stream<List<LessonDto>> lessonsStream;
   final Stream<bool> isLoadingMoreStream;
   final Stream<bool> hasMoreStream;
+  final Stream<Object?>? errorStream;
   final VoidCallback fetchNextPage;
   final Future<void> Function() refresh;
   final VoidCallback dispose;
@@ -1586,6 +1594,7 @@ class LessonPaginationController {
     required this.lessonsStream,
     required this.isLoadingMoreStream,
     required this.hasMoreStream,
+    this.errorStream,
     required this.fetchNextPage,
     required this.refresh,
     required this.dispose,

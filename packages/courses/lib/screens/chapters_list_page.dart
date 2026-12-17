@@ -38,6 +38,8 @@ class ChaptersListPage extends ConsumerStatefulWidget {
 }
 
 class _ChaptersListPageState extends ConsumerState<ChaptersListPage> {
+  static const _searchDebounceDuration = Duration(milliseconds: 300);
+
   CurriculumFilter? _activeFilter;
   late final ScrollController _scrollController;
   late final TextEditingController _searchController;
@@ -54,6 +56,14 @@ class _ChaptersListPageState extends ConsumerState<ChaptersListPage> {
 
   bool get _isSearching => widget.showFilters && _searchQuery.isNotEmpty;
 
+  FolderContentSearchParams _searchParams(String? type) =>
+      FolderContentSearchParams(
+        courseId: widget.courseId,
+        chapterId: widget.parentId,
+        type: type,
+        query: _searchQuery,
+      );
+
   void _onScroll() {
     if (_scrollController.hasClients &&
         _scrollController.position.pixels >=
@@ -61,14 +71,7 @@ class _ChaptersListPageState extends ConsumerState<ChaptersListPage> {
       final type = _apiTypeForFilter(_resolvedActiveFilter);
       if (_isSearching) {
         ref
-            .read(folderContentSearchProvider(
-              FolderContentSearchParams(
-                courseId: widget.courseId,
-                chapterId: widget.parentId,
-                type: type,
-                query: _searchQuery,
-              ),
-            ).notifier)
+            .read(folderContentSearchProvider(_searchParams(type)).notifier)
             .fetchNextPage();
       } else {
         ref
@@ -94,7 +97,7 @@ class _ChaptersListPageState extends ConsumerState<ChaptersListPage> {
       return;
     }
 
-    _searchDebounce = Timer(const Duration(milliseconds: 300), () {
+    _searchDebounce = Timer(_searchDebounceDuration, () {
       if (!mounted) return;
       if (_searchQuery != trimmed) {
         setState(() {
@@ -195,7 +198,12 @@ class _ChaptersListPageState extends ConsumerState<ChaptersListPage> {
           ),
           if (widget.showFilters) ...[
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              padding: EdgeInsets.fromLTRB(
+                design.spacing.md,
+                0,
+                design.spacing.md,
+                design.spacing.sm,
+              ),
               child: AppSearchBar(
                 controller: _searchController,
                 hintText: l10n.courseFolderSearchHint,
@@ -205,7 +213,7 @@ class _ChaptersListPageState extends ConsumerState<ChaptersListPage> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.only(bottom: 12),
+              padding: EdgeInsets.only(bottom: design.spacing.sm),
               child: ChaptersFilterTabBar(
                 activeFilter: activeFilter,
                 onFilterChanged: _onFilterChanged,
@@ -257,21 +265,17 @@ class _ChaptersListPageState extends ConsumerState<ChaptersListPage> {
           final lessons = <LessonDto>[];
           bool isLoadingFilter = false;
           bool isLoadingMore = false;
+          Object? searchError;
+          final type = _apiTypeForFilter(activeFilter);
 
           if (showLessons) {
-            final type = _apiTypeForFilter(activeFilter);
             if (isSearching) {
-              final searchState = ref.watch(folderContentSearchProvider(
-                FolderContentSearchParams(
-                  courseId: widget.courseId,
-                  chapterId: widget.parentId,
-                  type: type,
-                  query: _searchQuery,
-                ),
-              ));
+              final searchState =
+                  ref.watch(folderContentSearchProvider(_searchParams(type)));
               lessons.addAll(searchState.lessons);
               isLoadingFilter = searchState.isLoading;
               isLoadingMore = searchState.isLoadingMore;
+              searchError = searchState.error;
             } else {
               final allFilterState = ref.watch(filteredLessonsProvider(
                 widget.courseId,
@@ -337,16 +341,10 @@ class _ChaptersListPageState extends ConsumerState<ChaptersListPage> {
                   onRefresh: () async {
                     try {
                       if (isSearching) {
-                        final type = _apiTypeForFilter(activeFilter);
                         await ref
-                            .read(folderContentSearchProvider(
-                              FolderContentSearchParams(
-                                courseId: widget.courseId,
-                                chapterId: widget.parentId,
-                                type: type,
-                                query: _searchQuery,
-                              ),
-                            ).notifier)
+                            .read(
+                                folderContentSearchProvider(_searchParams(type))
+                                    .notifier)
                             .refresh();
                       } else if (showChapters) {
                         final repo =
@@ -425,85 +423,102 @@ class _ChaptersListPageState extends ConsumerState<ChaptersListPage> {
                                 );
                               },
                             )
-                          : filteredLessons.isEmpty
-                              ? CustomScrollView(
-                                  physics: const AlwaysScrollableScrollPhysics(
-                                    parent: BouncingScrollPhysics(),
-                                  ),
-                                  slivers: [
-                                    SliverFillRemaining(
-                                      hasScrollBody: false,
-                                      child: Center(
-                                        child: AppText.body(
-                                          isSearching
-                                              ? l10n.courseFolderSearchEmpty(
-                                                  _searchQuery)
-                                              : l10n.filterEmptyStateMessage(
-                                                  widget.showFilters
-                                                      ? (activeFilter
-                                                              ?.displayName(
-                                                                  context) ??
-                                                          l10n.labelContentsPlural)
-                                                      : l10n.labelExams,
-                                                ),
-                                          color: design.colors.textSecondary,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
+                          : isSearching &&
+                                  searchError != null &&
+                                  filteredLessons.isEmpty
+                              ? AppErrorView(
+                                  error: searchError,
+                                  onRetry: () => ref
+                                      .read(folderContentSearchProvider(
+                                              _searchParams(type))
+                                          .notifier)
+                                      .refresh(),
                                 )
-                              : ListView.builder(
-                                  physics: const AlwaysScrollableScrollPhysics(
-                                    parent: BouncingScrollPhysics(),
-                                  ),
-                                  controller: _scrollController,
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: design.spacing.md,
-                                    vertical: design.spacing.md,
-                                  ),
-                                  itemCount: filteredLessons.length +
-                                      (isLoadingMore || isLoadingFilter
-                                          ? 1
-                                          : 0),
-                                  itemBuilder: (context, index) {
-                                    if (index < filteredLessons.length) {
-                                      final lesson = filteredLessons[index];
-                                      return LessonListItem(
-                                        lesson: lesson,
-                                        onTap: () {
-                                          final route = switch (lesson.type) {
-                                            LessonType.video ||
-                                            LessonType.pdf ||
-                                            LessonType.notes ||
-                                            LessonType.embedContent ||
-                                            LessonType.liveStream ||
-                                            LessonType.videoConference ||
-                                            LessonType.attachment ||
-                                            LessonType.assignment =>
-                                              '${widget.basePath}/lesson/${lesson.id}',
-                                            LessonType.assessment =>
-                                              '${widget.basePath}/assessment/${lesson.id}',
-                                            LessonType.test =>
-                                              '${widget.basePath}/test/${lesson.id}',
-                                            LessonType.unknown => null,
-                                          };
-                                          if (route != null) {
-                                            context.push(route);
-                                          }
-                                        },
-                                      );
-                                    }
-                                    return Padding(
-                                      padding: EdgeInsets.only(
-                                          bottom: design.spacing.md),
-                                      child: LessonListItem(
-                                        lesson: _skeletonLessons.first,
-                                        isSkeleton:
-                                            isLoadingMore || isLoadingFilter,
+                              : filteredLessons.isEmpty
+                                  ? CustomScrollView(
+                                      physics:
+                                          const AlwaysScrollableScrollPhysics(
+                                        parent: BouncingScrollPhysics(),
                                       ),
-                                    );
-                                  },
-                                ),
+                                      slivers: [
+                                        SliverFillRemaining(
+                                          hasScrollBody: false,
+                                          child: Center(
+                                            child: AppText.body(
+                                              isSearching
+                                                  ? l10n
+                                                      .courseFolderSearchEmpty(
+                                                          _searchQuery)
+                                                  : l10n
+                                                      .filterEmptyStateMessage(
+                                                      widget.showFilters
+                                                          ? (activeFilter
+                                                                  ?.displayName(
+                                                                      context) ??
+                                                              l10n.labelContentsPlural)
+                                                          : l10n.labelExams,
+                                                    ),
+                                              color:
+                                                  design.colors.textSecondary,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    )
+                                  : ListView.builder(
+                                      physics:
+                                          const AlwaysScrollableScrollPhysics(
+                                        parent: BouncingScrollPhysics(),
+                                      ),
+                                      controller: _scrollController,
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: design.spacing.md,
+                                        vertical: design.spacing.md,
+                                      ),
+                                      itemCount: filteredLessons.length +
+                                          (isLoadingMore || isLoadingFilter
+                                              ? 1
+                                              : 0),
+                                      itemBuilder: (context, index) {
+                                        if (index < filteredLessons.length) {
+                                          final lesson = filteredLessons[index];
+                                          return LessonListItem(
+                                            lesson: lesson,
+                                            onTap: () {
+                                              final route =
+                                                  switch (lesson.type) {
+                                                LessonType.video ||
+                                                LessonType.pdf ||
+                                                LessonType.notes ||
+                                                LessonType.embedContent ||
+                                                LessonType.liveStream ||
+                                                LessonType.videoConference ||
+                                                LessonType.attachment ||
+                                                LessonType.assignment =>
+                                                  '${widget.basePath}/lesson/${lesson.id}',
+                                                LessonType.assessment =>
+                                                  '${widget.basePath}/assessment/${lesson.id}',
+                                                LessonType.test =>
+                                                  '${widget.basePath}/test/${lesson.id}',
+                                                LessonType.unknown => null,
+                                              };
+                                              if (route != null) {
+                                                context.push(route);
+                                              }
+                                            },
+                                          );
+                                        }
+                                        return Padding(
+                                          padding: EdgeInsets.only(
+                                              bottom: design.spacing.md),
+                                          child: LessonListItem(
+                                            lesson: _skeletonLessons.first,
+                                            isSkeleton: isLoadingMore ||
+                                                isLoadingFilter,
+                                          ),
+                                        );
+                                      },
+                                    ),
                 ),
               ),
             ],

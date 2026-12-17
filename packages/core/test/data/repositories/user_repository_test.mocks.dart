@@ -306,12 +306,13 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
     String? courseId, {
     String? chapterId,
     String? type,
+    String? search,
   }) =>
       (super.noSuchMethod(
             Invocation.method(
               #getCourseContents,
               [courseId],
-              {#chapterId: chapterId, #type: type},
+              {#chapterId: chapterId, #type: type, #search: search},
             ),
             returnValue: _i3.Stream<_i2.CourseCurriculumDto>.empty(),
             returnValueForMissingStub:

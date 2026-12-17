@@ -7,29 +7,35 @@ import 'course_list_provider.dart';
 part 'filtered_lessons_provider.g.dart';
 
 class FilteredLessonsState {
+  static const _noError = Object();
+
   const FilteredLessonsState({
     required this.lessons,
     required this.isLoading,
     required this.isLoadingMore,
     required this.hasMore,
+    this.error,
   });
 
   final List<LessonDto> lessons;
   final bool isLoading;
   final bool isLoadingMore;
   final bool hasMore;
+  final Object? error;
 
   FilteredLessonsState copyWith({
     List<LessonDto>? lessons,
     bool? isLoading,
     bool? isLoadingMore,
     bool? hasMore,
+    Object? error = _noError,
   }) {
     return FilteredLessonsState(
       lessons: lessons ?? this.lessons,
       isLoading: isLoading ?? this.isLoading,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       hasMore: hasMore ?? this.hasMore,
+      error: identical(error, _noError) ? this.error : error,
     );
   }
 }
@@ -159,7 +165,11 @@ FilteredLessonsState _bindPaginationController(
       updateState,
 ) {
   final lessonsSub = controller.lessonsStream.listen((lessons) {
-    updateState((s) => s.copyWith(lessons: lessons, isLoading: false));
+    updateState((s) => s.copyWith(
+          lessons: lessons,
+          isLoading: false,
+          error: null,
+        ));
   });
   final isLoadingMoreSub =
       controller.isLoadingMoreStream.listen((isLoadingMore) {
@@ -168,11 +178,18 @@ FilteredLessonsState _bindPaginationController(
   final hasMoreSub = controller.hasMoreStream.listen((hasMore) {
     updateState((s) => s.copyWith(hasMore: hasMore));
   });
+  final errorSub = controller.errorStream?.listen((error) {
+    updateState((s) => s.copyWith(
+          error: error,
+          isLoading: error != null ? false : s.isLoading,
+        ));
+  });
 
   ref.onDispose(() {
     lessonsSub.cancel();
     isLoadingMoreSub.cancel();
     hasMoreSub.cancel();
+    errorSub?.cancel();
     controller.dispose();
   });
 

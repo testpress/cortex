@@ -398,6 +398,81 @@ void main() {
       await tester.pump();
       expect(find.text('No results found for "newton"'), findsNothing);
     });
+
+    testWidgets('type, clear before the debounce fires cancels search',
+        (tester) async {
+      await tester.pumpWidget(
+        wrap(
+          const ChaptersListPage(courseId: 'course-2'),
+          overrides: [
+            courseDetailProvider('course-2').overrideWith(
+              (ref) => Stream.value(normalCourse),
+            ),
+            subChaptersProvider('course-2', null).overrideWith(
+              (ref) => Stream.value([testChapter]),
+            ),
+            folderContentSearchProvider.overrideWith(
+              () => _FakeFolderContentSearch({
+                null: const FilteredLessonsState(
+                  lessons: [matchingVideo],
+                  isLoading: false,
+                  isLoadingMore: false,
+                  hasMore: false,
+                ),
+              }),
+            ),
+          ],
+        ),
+      );
+
+      await tester.pump();
+      expect(find.text('Mechanics'), findsOneWidget);
+
+      // Type a keyword and clear before the 300ms debounce fires
+      await tester.enterText(find.byType(AppSearchBar), 'newton');
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.tap(find.byIcon(LucideIcons.x));
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(find.text('Newton Laws Video'), findsNothing);
+      expect(find.text('Mechanics'), findsOneWidget);
+    });
+
+    testWidgets('renders AppErrorView when search fails before results arrive',
+        (tester) async {
+      await tester.pumpWidget(
+        wrap(
+          const ChaptersListPage(courseId: 'course-2'),
+          overrides: [
+            courseDetailProvider('course-2').overrideWith(
+              (ref) => Stream.value(normalCourse),
+            ),
+            subChaptersProvider('course-2', null).overrideWith(
+              (ref) => Stream.value([testChapter]),
+            ),
+            folderContentSearchProvider.overrideWith(
+              () => _FakeFolderContentSearch({
+                null: FilteredLessonsState(
+                  lessons: const [],
+                  isLoading: false,
+                  isLoadingMore: false,
+                  hasMore: false,
+                  error: Exception('Network unavailable'),
+                ),
+              }),
+            ),
+          ],
+        ),
+      );
+
+      await tester.pump();
+      await tester.enterText(find.byType(AppSearchBar), 'newton');
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump();
+
+      expect(find.byType(AppErrorView), findsOneWidget);
+      expect(find.text('No results found for "newton"'), findsNothing);
+    });
   });
 }
 
