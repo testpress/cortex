@@ -462,6 +462,7 @@ class PushNotificationService {
 
   bool _isInitialized = false;
   bool _localNotificationsInitialized = false;
+  Future<void>? _localNotificationsInitFuture;
   String? _pendingDeepLink;
   DateTime? _pendingDeepLinkTimestamp;
   static const Duration _pendingLinkTtl = Duration(minutes: 30);
@@ -620,9 +621,16 @@ class PushNotificationService {
     }
   }
 
-  Future<void> _initLocalNotifications() async {
-    if (_localNotificationsInitialized) return;
-    _localNotificationsInitialized = true;
+  Future<void> _initLocalNotifications() {
+    if (_localNotificationsInitialized) return Future.value();
+    return _localNotificationsInitFuture ??= _doInitLocalNotifications()
+        .catchError((Object error, StackTrace stackTrace) {
+          _localNotificationsInitFuture = null;
+          Error.throwWithStackTrace(error, stackTrace);
+        });
+  }
+
+  Future<void> _doInitLocalNotifications() async {
     const androidSettings = AndroidInitializationSettings(
       '@mipmap/ic_launcher',
     );
@@ -648,6 +656,7 @@ class PushNotificationService {
     }
 
     await _createNotificationChannels(_localNotifications);
+    _localNotificationsInitialized = true;
   }
 
   Future<void> _showLocalNotification(RemoteMessage message) async {

@@ -650,7 +650,7 @@ void main() {
       ]);
       await pumpEventQueue();
 
-      expect(fakePush.showCalls.last.payload, '/downloads?tab=video');
+      expect(fakePush.showCalls.last.payload, '/downloads');
     },
   );
 
@@ -717,6 +717,59 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Lesson:42'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'navigates to lesson route for video_<id> tap when no DB row exists',
+    (tester) async {
+      final fakeService = _FakeDownloadsService();
+      addTearDown(fakeService.dispose);
+
+      final fakeRepo = _FakeDownloadsRepository(const {});
+
+      final rootKey = GlobalKey<NavigatorState>();
+      final router = GoRouter(
+        navigatorKey: rootKey,
+        initialLocation: '/home',
+        routes: [
+          GoRoute(
+            path: '/home',
+            builder: (_, _) => const SizedBox(key: Key('home')),
+          ),
+          GoRoute(
+            path: '/study/lesson/:id',
+            parentNavigatorKey: rootKey,
+            builder: (_, state) => Text('Lesson:${state.pathParameters['id']}'),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      final container = ProviderContainer(
+        overrides: [
+          downloadsServiceProvider.overrideWithValue(fakeService),
+          downloadsRepositoryProvider.overrideWith((_) async => fakeRepo),
+          goRouterProvider.overrideWithValue(router),
+          bootstrapProvider.overrideWithValue(BootstrapState.authenticated),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      container.read(downloadNotificationRouterProvider);
+
+      fakeService.emitTap(bg.NotificationType.complete, taskId: 'video_91');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Lesson:91'), findsOneWidget);
     },
   );
 }

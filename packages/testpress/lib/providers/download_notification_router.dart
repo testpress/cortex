@@ -190,7 +190,7 @@ final downloadNotificationRouterProvider = Provider<void>((ref) {
             : null;
         final payload = lessonId != null
             ? lessonDetailPath(lessonId)
-            : '/downloads?tab=video';
+            : '/downloads';
         unawaited(
           ref
               .read(pushNotificationServiceProvider)
