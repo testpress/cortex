@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -37,6 +38,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   bool _isInstallmentsSheetOpen = false;
   bool _isSubscriptionSheetOpen = false;
   bool _hasChosenPlan = false;
+  bool _isLaunchingExternalPayment = false;
   int _selectedSubTabIndex = 0;
   int? _selectedPlanId;
   int? _selectedDurationInDays;
@@ -408,16 +410,53 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     );
   }
 
-  void _initiatePurchase({
+  /// Launches [product.externalPaymentUri] externally on Android only.
+  /// Returns `true` if handled (or unmounted) so native checkout should stop.
+  ///
+  /// iOS is intentionally excluded per Apple App Store rules prohibiting
+  /// external purchase links for digital courses; iOS remains on in-app
+  /// checkout or Apple IAP.
+  Future<bool> _tryLaunchExternalPaymentLink(ProductDto product) async {
+    if (!ref.read(externalPaymentLinkSupportedProvider)) {
+      return false;
+    }
+
+    final paymentUri = product.externalPaymentUri;
+    if (paymentUri == null) return false;
+
+    try {
+      final launched = await launchUrl(
+        paymentUri,
+        mode: LaunchMode.externalApplication,
+      );
+      return launched || !mounted;
+    } catch (e, st) {
+      ref.read(sentryServiceProvider).captureException(e, stackTrace: st);
+      return !mounted;
+    }
+  }
+
+  Future<void> _initiatePurchase({
     required ProductDto product,
     required List<PlanDetailDto> allPlanDetails,
     required OrderDto? discountOrder,
   }) async {
+    if (_isLaunchingExternalPayment) return;
+
     if (!ref.read(isAuthenticatedProvider)) {
       final redirect = Uri.encodeComponent('/store/product/${product.slug}');
       context.push('/login?redirect=$redirect');
       return;
     }
+
+    _isLaunchingExternalPayment = true;
+    var handledExternally = false;
+    try {
+      handledExternally = await _tryLaunchExternalPaymentLink(product);
+    } finally {
+      _isLaunchingExternalPayment = false;
+    }
+    if (handledExternally || !mounted) return;
 
     if (allPlanDetails.isNotEmpty && !_hasChosenPlan) {
       setState(() {
@@ -944,11 +983,14 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                           .map((course) => _buildCourseDetails(
                                                 context,
                                                 course,
-                                                () => _initiatePurchase(
-                                                  product: product,
-                                                  allPlanDetails:
-                                                      allPlanDetails,
-                                                  discountOrder: discountOrder,
+                                                () => unawaited(
+                                                  _initiatePurchase(
+                                                    product: product,
+                                                    allPlanDetails:
+                                                        allPlanDetails,
+                                                    discountOrder:
+                                                        discountOrder,
+                                                  ),
                                                 ),
                                               ))
                                           .toList(),
@@ -1003,10 +1045,12 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                     _isSubscriptionSheetOpen = true;
                   });
                 },
-                onInitiateStandardPurchase: () => _initiatePurchase(
-                  product: product,
-                  allPlanDetails: allPlanDetails,
-                  discountOrder: discountOrder,
+                onInitiateStandardPurchase: () => unawaited(
+                  _initiatePurchase(
+                    product: product,
+                    allPlanDetails: allPlanDetails,
+                    discountOrder: discountOrder,
+                  ),
                 ),
               ),
             ],
