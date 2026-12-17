@@ -25,6 +25,8 @@ final downloadNotificationRouterProvider = Provider<void>((ref) {
   var isDisposed = false;
   final inFlightVideoIds = <String>{};
 
+  String lessonDetailPath(String lessonId) => '/study/lesson/$lessonId';
+
   String? extractLessonIdFromTaskId(String taskId) {
     if (taskId.startsWith('pdf_') && !taskId.startsWith('pdf_temp_')) {
       final id = taskId.substring(4);
@@ -43,11 +45,17 @@ final downloadNotificationRouterProvider = Provider<void>((ref) {
 
   Future<String?> resolveLessonId(DownloadNotificationTap tap) async {
     if (tap.taskId.isNotEmpty) {
+      // Video DownloadItem.id is the asset UUID, not lessonId; prefer video_ prefix.
+      if (tap.taskId.startsWith('video_')) {
+        return extractLessonIdFromTaskId(tap.taskId);
+      }
       try {
         final repo = await ref.read(downloadsRepositoryProvider.future);
         final item = await repo.getDownloadByTaskId(tap.taskId);
         if (item != null && item.id.isNotEmpty) {
-          return item.id;
+          return item.type == DownloadType.video
+              ? extractLessonIdFromTaskId(item.taskId ?? '')
+              : item.id;
         }
       } catch (e, st) {
         ref
@@ -117,7 +125,7 @@ final downloadNotificationRouterProvider = Provider<void>((ref) {
     if (lessonId != null) {
       runWithMountedNavigator((router) {
         // Matches study_routes.dart (AppRouteNames.lessonDetail: '/study/lesson/:id').
-        final targetPath = '/study/lesson/$lessonId';
+        final targetPath = lessonDetailPath(lessonId);
         final lastMatch =
             router.routerDelegate.currentConfiguration.matches.lastOrNull;
         if (lastMatch != null && lastMatch.matchedLocation == targetPath) {
@@ -181,7 +189,7 @@ final downloadNotificationRouterProvider = Provider<void>((ref) {
             ? extractLessonIdFromTaskId(taskId)
             : null;
         final payload = lessonId != null
-            ? '/study/lesson/$lessonId'
+            ? lessonDetailPath(lessonId)
             : '/downloads?tab=video';
         unawaited(
           ref
@@ -202,7 +210,9 @@ final downloadNotificationRouterProvider = Provider<void>((ref) {
   if (ref.read(bootstrapProvider) == BootstrapState.authenticated) {
     final pending = downloadsService.consumePendingNotificationTap();
     if (pending != null) {
-      scheduleMicrotask(() => handleTapNavigation(pending));
+      scheduleMicrotask(() {
+        if (!isDisposed) handleTapNavigation(pending);
+      });
     }
   }
 

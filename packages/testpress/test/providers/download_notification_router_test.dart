@@ -653,4 +653,70 @@ void main() {
       expect(fakePush.showCalls.last.payload, '/downloads?tab=video');
     },
   );
+
+  testWidgets(
+    'prefers lessonId from video_ taskId instead of asset UUID in DB row',
+    (tester) async {
+      final fakeService = _FakeDownloadsService();
+      addTearDown(fakeService.dispose);
+
+      final fakeRepo = _FakeDownloadsRepository({
+        'video_42': DownloadItem(
+          id: 'asset-uuid-42',
+          title: 'Video 42',
+          course: 'Course',
+          chapter: 'Chapter',
+          sizeInBytes: 100,
+          downloadedDate: '2026-12-17',
+          type: DownloadType.video,
+          status: DownloadStatus.completed,
+          progress: 100,
+          taskId: 'video_42',
+        ),
+      });
+
+      final rootKey = GlobalKey<NavigatorState>();
+      final router = GoRouter(
+        navigatorKey: rootKey,
+        initialLocation: '/home',
+        routes: [
+          GoRoute(
+            path: '/home',
+            builder: (_, _) => const SizedBox(key: Key('home')),
+          ),
+          GoRoute(
+            path: '/study/lesson/:id',
+            parentNavigatorKey: rootKey,
+            builder: (_, state) => Text('Lesson:${state.pathParameters['id']}'),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      final container = ProviderContainer(
+        overrides: [
+          downloadsServiceProvider.overrideWithValue(fakeService),
+          downloadsRepositoryProvider.overrideWith((_) async => fakeRepo),
+          goRouterProvider.overrideWithValue(router),
+          bootstrapProvider.overrideWithValue(BootstrapState.authenticated),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      container.read(downloadNotificationRouterProvider);
+
+      fakeService.emitTap(bg.NotificationType.complete, taskId: 'video_42');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Lesson:42'), findsOneWidget);
+    },
+  );
 }

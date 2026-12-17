@@ -326,7 +326,7 @@ class DownloadsService {
       downloadedDate: DateTime.now().toIso8601String(),
       type: DownloadType.video,
       status: _mapDownloadState(asset.state),
-      progress: asset.progress.toInt(),
+      progress: asset.progress.toInt().clamp(0, 100),
       taskId: (lessonId != null && lessonId.isNotEmpty)
           ? 'video_$lessonId'
           : null,

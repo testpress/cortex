@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:developer' as dev;
 import 'dart:io';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -550,6 +550,17 @@ class PushNotificationService {
     }
   }
 
+  AppLocalizations _resolveLocalizations() {
+    final resolvedCode =
+        WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+    final supported = LocalizationProvider.supportedLocales.any(
+      (l) => l.languageCode == resolvedCode,
+    );
+    return lookupAppLocalizations(
+      supported ? Locale(resolvedCode) : const Locale('en'),
+    );
+  }
+
   /// Posts a local notification when a video download completes so tapping it
   /// navigates to [payload] (e.g., `/study/lesson/<id>`).
   Future<void> showDownloadCompleteNotification({
@@ -559,15 +570,16 @@ class PushNotificationService {
   }) async {
     try {
       await _initLocalNotifications();
+      final l10n = _resolveLocalizations();
       final androidPlugin = _localNotifications
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
           >();
       await androidPlugin?.createNotificationChannel(
-        const AndroidNotificationChannel(
+        AndroidNotificationChannel(
           'downloads',
-          'Downloads',
-          description: 'Download completion notifications',
+          l10n.downloadsTitle,
+          description: l10n.downloadCompleted,
           importance: Importance.high,
         ),
       );
@@ -579,12 +591,12 @@ class PushNotificationService {
       await _localNotifications.show(
         notificationId,
         title,
-        'Download complete',
+        l10n.downloadCompleted,
         NotificationDetails(
           android: AndroidNotificationDetails(
             'downloads',
-            'Downloads',
-            channelDescription: 'Download completion notifications',
+            l10n.downloadsTitle,
+            channelDescription: l10n.downloadCompleted,
             importance: Importance.high,
             priority: Priority.high,
             // Replace TPStreamsAndroidPlayer's non-tappable notification
