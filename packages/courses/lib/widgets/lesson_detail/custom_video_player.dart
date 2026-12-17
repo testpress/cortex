@@ -238,6 +238,8 @@ class CustomVideoPlayerState extends ConsumerState<CustomVideoPlayer>
               autoPlay: true,
               showDownloadOption: settings?.isVideoDownloadEnabled ?? false,
               metadata: {
+                if (widget.lessonId != null && widget.lessonId!.isNotEmpty)
+                  'lesson_id': widget.lessonId!,
                 if (_courseName.isNotEmpty) 'course': _courseName,
                 if (_chapterName.isNotEmpty) 'chapter': _chapterName,
               },

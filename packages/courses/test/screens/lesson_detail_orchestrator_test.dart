@@ -3,6 +3,7 @@ import 'package:core/data/data.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:courses/providers/downloads_provider.dart';
 import 'package:courses/screens/lesson_detail_orchestrator.dart';
 import 'package:courses/widgets/lesson_detail/ask_doubt_fab.dart';
 import 'package:courses/widgets/lesson_detail/lesson_detail_skeleton.dart';
@@ -463,4 +464,214 @@ void main() {
       expect(find.text('Ask Doubt'), findsNothing);
     });
   });
+
+  group('LessonDetailOrchestrator Video Downloads', () {
+    const baseVideoLesson = LessonDto(
+      id: '301',
+      chapterId: 'chapter-1',
+      title: 'Video Lesson',
+      type: LessonType.video,
+      progressStatus: LessonProgressStatus.notStarted,
+      duration: '10 min',
+      orderIndex: 1,
+      hasEnded: false,
+      isLocked: false,
+      isDetailFetched: true,
+      uuid: 'video-uuid-301',
+    );
+
+    testWidgets(
+        'renders download icon in top header when video download is enabled even with bookmarks',
+        (tester) async {
+      final enabledSettings = InstituteSettings.fromJson({
+        'is_video_download_enabled': true,
+        'bookmarks_enabled': true,
+      });
+      final startedLessons = <LessonDto>[];
+
+      await tester.pumpWidget(wrap(
+        const LessonDetailOrchestrator(
+          lesson: baseVideoLesson,
+          enableBookmarks: true,
+        ),
+        overrides: [
+          instituteSettingsProvider.overrideWith((ref) => enabledSettings),
+          watchDownloadItemProvider('video-uuid-301')
+              .overrideWith((ref) => Stream.value(null)),
+          downloadsProvider.overrideWith(() => _FakeDownloads(startedLessons)),
+        ],
+      ));
+      await tester.pump();
+
+      final downloadButton = find.bySemanticsLabel('Download');
+      expect(downloadButton, findsOneWidget);
+      expect(find.bySemanticsLabel('Add bookmark'), findsOneWidget);
+
+      await tester.tap(downloadButton);
+      await tester.pump();
+      expect(startedLessons, [baseVideoLesson]);
+      expect(find.text('Download started'), findsNothing);
+    });
+
+    testWidgets(
+        'hides header download icon when disabled, missing uuid, locked, scheduled, ended, or transcoding',
+        (tester) async {
+      final disabledSettings = InstituteSettings.fromJson({
+        'is_video_download_enabled': false,
+      });
+      final enabledSettings = InstituteSettings.fromJson({
+        'is_video_download_enabled': true,
+      });
+
+      final hiddenCases = <(InstituteSettings, LessonDto)>[
+        (disabledSettings, baseVideoLesson),
+        (enabledSettings, baseVideoLesson.copyWith(uuid: '')),
+        (enabledSettings, baseVideoLesson.copyWith(isLocked: true)),
+        (
+          enabledSettings,
+          baseVideoLesson.copyWith(isScheduled: true),
+        ),
+        (enabledSettings, baseVideoLesson.copyWith(hasEnded: true)),
+        (
+          enabledSettings,
+          baseVideoLesson.copyWith(transcodingStatus: 'processing'),
+        ),
+      ];
+
+      for (var i = 0; i < hiddenCases.length; i++) {
+        final (settings, lesson) = hiddenCases[i];
+        await tester.pumpWidget(
+          KeyedSubtree(
+            key: ValueKey(i),
+            child: wrap(
+              LessonDetailOrchestrator(lesson: lesson),
+              overrides: [
+                instituteSettingsProvider.overrideWith((ref) => settings),
+                if (lesson.uuid != null && lesson.uuid!.isNotEmpty)
+                  watchDownloadItemProvider(lesson.uuid!)
+                      .overrideWith((ref) => Stream.value(null)),
+              ],
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.bySemanticsLabel('Download'), findsNothing);
+        expect(find.bySemanticsLabel('Downloaded'), findsNothing);
+        expect(find.byIcon(LucideIcons.download), findsNothing);
+      }
+    });
+
+    testWidgets(
+        'reflects downloading progress, completed status, and retryable error state',
+        (tester) async {
+      final enabledSettings = InstituteSettings.fromJson({
+        'is_video_download_enabled': true,
+      });
+      final startedLessons = <LessonDto>[];
+
+      DownloadItem buildItem(DownloadStatus status, {int progress = 0}) =>
+          DownloadItem(
+            id: 'video-uuid-301',
+            title: 'Video Lesson',
+            course: 'Course',
+            chapter: 'Chapter',
+            sizeInBytes: 1000,
+            downloadedDate: '2026-12-16',
+            type: DownloadType.video,
+            status: status,
+            progress: progress,
+          );
+
+      // Downloading state with progress
+      await tester.pumpWidget(
+        KeyedSubtree(
+          key: const ValueKey('downloading'),
+          child: wrap(
+            const LessonDetailOrchestrator(lesson: baseVideoLesson),
+            overrides: [
+              instituteSettingsProvider.overrideWith((ref) => enabledSettings),
+              watchDownloadItemProvider('video-uuid-301').overrideWith(
+                (ref) => Stream.value(
+                  buildItem(DownloadStatus.downloading, progress: 65),
+                ),
+              ),
+              downloadsProvider.overrideWith(
+                () => _FakeDownloads(startedLessons),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.bySemanticsLabel('Downloading 65%'), findsOneWidget);
+      expect(find.text('65%'), findsOneWidget);
+
+      // Completed state
+      await tester.pumpWidget(
+        KeyedSubtree(
+          key: const ValueKey('completed'),
+          child: wrap(
+            const LessonDetailOrchestrator(lesson: baseVideoLesson),
+            overrides: [
+              instituteSettingsProvider.overrideWith((ref) => enabledSettings),
+              watchDownloadItemProvider('video-uuid-301').overrideWith(
+                (ref) => Stream.value(
+                  buildItem(DownloadStatus.completed, progress: 100),
+                ),
+              ),
+              downloadsProvider.overrideWith(
+                () => _FakeDownloads(startedLessons),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.bySemanticsLabel('Downloaded'), findsOneWidget);
+      expect(find.byIcon(LucideIcons.circleCheck), findsOneWidget);
+
+      // Error state is retryable
+      await tester.pumpWidget(
+        KeyedSubtree(
+          key: const ValueKey('error'),
+          child: wrap(
+            const LessonDetailOrchestrator(lesson: baseVideoLesson),
+            overrides: [
+              instituteSettingsProvider.overrideWith((ref) => enabledSettings),
+              watchDownloadItemProvider('video-uuid-301').overrideWith(
+                (ref) => Stream.value(buildItem(DownloadStatus.error)),
+              ),
+              downloadsProvider.overrideWith(
+                () => _FakeDownloads(startedLessons),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final retryButton = find.bySemanticsLabel('Download');
+      expect(retryButton, findsOneWidget);
+      await tester.tap(retryButton);
+      await tester.pump();
+      expect(startedLessons, [baseVideoLesson]);
+    });
+  });
+}
+
+class _FakeDownloads extends Downloads {
+  _FakeDownloads(this.startedLessons);
+
+  final List<LessonDto> startedLessons;
+
+  @override
+  Stream<List<DownloadItem>> build() => Stream.value(const []);
+
+  @override
+  Future<void> startVideoLessonDownload(LessonDto lesson) async {
+    startedLessons.add(lesson);
+  }
 }

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:developer' as dev;
 import 'dart:io';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -461,6 +461,8 @@ class PushNotificationService {
       FlutterLocalNotificationsPlugin();
 
   bool _isInitialized = false;
+  bool _localNotificationsInitialized = false;
+  Future<void>? _localNotificationsInitFuture;
   String? _pendingDeepLink;
   DateTime? _pendingDeepLinkTimestamp;
   static const Duration _pendingLinkTtl = Duration(minutes: 30);
@@ -549,7 +551,86 @@ class PushNotificationService {
     }
   }
 
-  Future<void> _initLocalNotifications() async {
+  AppLocalizations _resolveLocalizations() {
+    final resolvedCode =
+        WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+    final supported = LocalizationProvider.supportedLocales.any(
+      (l) => l.languageCode == resolvedCode,
+    );
+    return lookupAppLocalizations(
+      supported ? Locale(resolvedCode) : const Locale('en'),
+    );
+  }
+
+  /// Posts a local notification when a video download completes so tapping it
+  /// navigates to [payload] (e.g., `/study/lesson/<id>`).
+  Future<void> showDownloadCompleteNotification({
+    required String title,
+    required String payload,
+    required int notificationId,
+  }) async {
+    try {
+      await _initLocalNotifications();
+      final l10n = _resolveLocalizations();
+      final androidPlugin = _localNotifications
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      await androidPlugin?.createNotificationChannel(
+        AndroidNotificationChannel(
+          'downloads',
+          l10n.downloadsTitle,
+          description: l10n.downloadCompleted,
+          importance: Importance.high,
+        ),
+      );
+      if (Platform.isAndroid) {
+        // Cancel TPStreamsAndroidPlayer's non-tappable notification (same
+        // Java assetId.hashCode) before posting our single tappable one.
+        await _localNotifications.cancel(notificationId);
+      }
+      await _localNotifications.show(
+        notificationId,
+        title,
+        l10n.downloadCompleted,
+        NotificationDetails(
+          android: AndroidNotificationDetails(
+            'downloads',
+            l10n.downloadsTitle,
+            channelDescription: l10n.downloadCompleted,
+            importance: Importance.high,
+            priority: Priority.high,
+            // Replace TPStreamsAndroidPlayer's non-tappable notification
+            // (same assetId.hashCode) in-place without a second alert.
+            silent: Platform.isAndroid,
+            onlyAlertOnce: true,
+          ),
+          iOS: const DarwinNotificationDetails(),
+        ),
+        payload: payload,
+      );
+    } catch (error, stackTrace) {
+      _ref
+          .read(sentryServiceProvider)
+          .captureException(
+            error,
+            stackTrace: stackTrace,
+            level: AppErrorLevel.warning,
+            tags: {'action': 'showDownloadCompleteNotification'},
+          );
+    }
+  }
+
+  Future<void> _initLocalNotifications() {
+    if (_localNotificationsInitialized) return Future.value();
+    return _localNotificationsInitFuture ??= _doInitLocalNotifications()
+        .catchError((Object error, StackTrace stackTrace) {
+          _localNotificationsInitFuture = null;
+          Error.throwWithStackTrace(error, stackTrace);
+        });
+  }
+
+  Future<void> _doInitLocalNotifications() async {
     const androidSettings = AndroidInitializationSettings(
       '@mipmap/ic_launcher',
     );
@@ -575,6 +656,7 @@ class PushNotificationService {
     }
 
     await _createNotificationChannels(_localNotifications);
+    _localNotificationsInitialized = true;
   }
 
   Future<void> _showLocalNotification(RemoteMessage message) async {
