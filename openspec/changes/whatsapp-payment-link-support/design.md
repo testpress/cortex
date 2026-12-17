@@ -19,17 +19,17 @@ Backend PR `#13427` added an optional `payment_link` string to product payloads 
 
 ## Decisions
 
-1. **Platform check via `defaultTargetPlatform == TargetPlatform.android`**
-   - *Choice:* Guard external `paymentLink` launching with `defaultTargetPlatform == TargetPlatform.android` (returning `false` when `defaultTargetPlatform != TargetPlatform.android`) rather than `Platform.isAndroid` (`dart:io`).
-   - *Rationale:* Matches the requirement to enable `payment_link` only on Android while keeping iOS on the in-app checkout/IAP flow, governs compliance behavior rather than visual styling, avoids `dart:io` coupling, and can be deterministically verified in Flutter widget tests via `debugDefaultTargetPlatformOverride`.
+1. **Core capability gate (`externalPaymentLinkSupportedProvider`)**
+   - *Choice:* Define `externalPaymentLinkSupportedProvider` in `packages/core/lib/payment/external_payment_link_capability.dart` returning `!kIsWeb && defaultTargetPlatform == TargetPlatform.android`, mirroring `appleIapSupportedProvider` in `packages/core/lib/services/apple_iap_service.dart`.
+   - *Rationale:* Keeps platform capability checks centralized in `core` rather than raw platform checks in domain screens, complies with Apple App Store guidelines prohibiting external purchase redirects for digital courses on iOS, and remains deterministically testable via `debugDefaultTargetPlatformOverride` or provider overrides.
 
-2. **Strict URI validation before launching**
-   - *Choice:* Trim `product.paymentLink`, parse with `Uri.tryParse`, and require `isAbsolute && hasAuthority && host.isNotEmpty && (scheme == 'https' || scheme == 'http')`.
-   - *Rationale:* Rejects blank strings, relative paths, and unsafe schemes (such as `javascript:` or `tel:`) before calling `launchUrl`.
+2. **URI validation on `ProductDto.externalPaymentUri`**
+   - *Choice:* Expose `Uri? get externalPaymentUri` on `ProductDto` that trims `paymentLink`, parses with `Uri.tryParse`, and requires `isAbsolute && hasAuthority && host.isNotEmpty && (scheme == 'https' || scheme == 'http')`.
+   - *Rationale:* Rejects blank strings, relative paths, and unsafe schemes (such as `javascript:` or `ftp:`), keeps the screen thin, and makes URI validation directly unit-testable.
 
-3. **Placement in `_initiatePurchase`**
-   - *Choice:* Run the `paymentLink` launch check right after the `isAuthenticatedProvider` check and right before `allPlanDetails.isNotEmpty && !_hasChosenPlan`.
-   - *Rationale:* Keeps guest login gating intact while avoiding unnecessary subscription-sheet prompts or order creation when an external payment link handles the purchase.
+3. **Placement and double-tap guard in `_initiatePurchase`**
+   - *Choice:* Make `_initiatePurchase` return `Future<void>` (invoked via `unawaited`), guard in-flight external launches with `_isLaunchingExternalPayment`, and run `_tryLaunchExternalPaymentLink` right after the `isAuthenticatedProvider` check and before `allPlanDetails.isNotEmpty && !_hasChosenPlan`.
+   - *Rationale:* Preserves guest login gating while preventing duplicate external launches or races into native checkout on rapid double taps.
 
 ## Risks / Trade-offs
 

@@ -533,7 +533,7 @@ void main() {
     );
   });
 
-  group('ProductDto v3 parsing', () {
+  group('ProductDto payment_link', () {
     test('parses and serializes payment_link', () {
       final json = {
         'id': 10,
@@ -583,6 +583,58 @@ void main() {
 
       final filtered = product.withAppleIapPlansOnly();
       expect(filtered.paymentLink, 'https://wa.me/918982068851');
+    });
+
+    test('externalPaymentUri parses trimmed http and https URLs', () {
+      const httpsProduct = ProductDto(
+        id: 12,
+        title: 'Course',
+        slug: 'course',
+        price: '100.00',
+        courses: [],
+        paymentLink: '  https://wa.me/918982068851?text=Hello  ',
+      );
+      const httpProduct = ProductDto(
+        id: 13,
+        title: 'Course',
+        slug: 'course',
+        price: '100.00',
+        courses: [],
+        paymentLink: 'http://example.com/pay',
+      );
+
+      expect(
+        httpsProduct.externalPaymentUri,
+        Uri.parse('https://wa.me/918982068851?text=Hello'),
+      );
+      expect(
+        httpProduct.externalPaymentUri,
+        Uri.parse('http://example.com/pay'),
+      );
+    });
+
+    test('externalPaymentUri returns null for missing or invalid links', () {
+      const invalidLinks = <String?>[
+        null,
+        '',
+        '   ',
+        '/relative/path',
+        'https://',
+        'javascript:alert(1)',
+        'ftp://example.com/file',
+      ];
+
+      for (final link in invalidLinks) {
+        final product = ProductDto(
+          id: 14,
+          title: 'Course',
+          slug: 'course',
+          price: '100.00',
+          courses: const [],
+          paymentLink: link,
+        );
+        expect(product.externalPaymentUri, isNull, reason: 'link=$link');
+      }
     });
   });
 }

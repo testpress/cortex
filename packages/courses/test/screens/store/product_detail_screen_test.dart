@@ -8,9 +8,7 @@ import 'package:drift/native.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:courses/courses.dart';
-// ignore: depend_on_referenced_packages
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
-// ignore: depend_on_referenced_packages
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 // ignore: depend_on_referenced_packages
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
@@ -485,6 +483,58 @@ void main() {
         expect(mockUrlLauncher.launchedUrls, ['https://wa.me/918982068851']);
         expect(fakeRepo.createAndConfirmOrderCalls, 1);
         expect(find.text('Start Learning'), findsOneWidget);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
+    testWidgets(
+        'trims whitespace-padded paymentLink and prevents duplicate launches on double tap',
+        (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      try {
+        final completer = Completer<bool>();
+        mockUrlLauncher.pendingLaunch = completer;
+        const linkProduct = ProductDto(
+          id: 533,
+          title: 'UPSC Whitespace & Double Tap',
+          slug: 'upsc-double-tap',
+          price: '4999.00',
+          courses: [372],
+          paymentLink: '  https://wa.me/918982068851?text=Hi  ',
+        );
+        final fakeRepo = FakeStoreRepository(
+          source: const MockDataSource(),
+          product: linkProduct,
+        );
+        final fakeCourseRepo = FakeCourseRepository();
+
+        await tester.pumpWidget(
+          wrapRouter(
+            const ProductDetailScreen(product: linkProduct),
+            overrides: [
+              storeRepositoryProvider.overrideWithValue(fakeRepo),
+              courseRepositoryProvider
+                  .overrideWith((ref) async => fakeCourseRepo),
+              dataSourceProvider.overrideWithValue(const MockDataSource()),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byType(AppButton));
+        await tester.pump();
+        await tester.tap(find.byType(AppButton));
+        await tester.pump();
+
+        completer.complete(true);
+        await tester.pumpAndSettle();
+
+        expect(
+          mockUrlLauncher.launchedUrls,
+          ['https://wa.me/918982068851?text=Hi'],
+        );
+        expect(fakeRepo.createAndConfirmOrderCalls, 0);
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }
@@ -2081,11 +2131,15 @@ class _MockUrlLauncherPlatform extends Fake
     with MockPlatformInterfaceMixin
     implements UrlLauncherPlatform {
   bool launchUrlResult = true;
+  Completer<bool>? pendingLaunch;
   final List<String> launchedUrls = [];
 
   @override
   Future<bool> launchUrl(String url, LaunchOptions options) async {
     launchedUrls.add(url);
+    if (pendingLaunch != null) {
+      return pendingLaunch!.future;
+    }
     return launchUrlResult;
   }
 }

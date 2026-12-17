@@ -501,6 +501,23 @@ class ProductDto {
 
   String? get thumbnailUrl => image;
 
+  /// Parsed external payment URI when [paymentLink] is a valid absolute
+  /// http/https URL with a non-empty host; otherwise `null`.
+  Uri? get externalPaymentUri {
+    final trimmed = paymentLink?.trim();
+    if (trimmed == null || trimmed.isEmpty) return null;
+
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null ||
+        !uri.isAbsolute ||
+        !uri.hasAuthority ||
+        uri.host.isEmpty ||
+        (uri.scheme != 'https' && uri.scheme != 'http')) {
+      return null;
+    }
+    return uri;
+  }
+
   /// Returns a copy of this product keeping only plans and plan details that
   /// have a non-empty [PlanDetailDto.appleProductId].
   ProductDto withAppleIapPlansOnly() {

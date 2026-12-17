@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -38,6 +38,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   bool _isInstallmentsSheetOpen = false;
   bool _isSubscriptionSheetOpen = false;
   bool _hasChosenPlan = false;
+  bool _isLaunchingExternalPayment = false;
   int _selectedSubTabIndex = 0;
   int? _selectedPlanId;
   int? _selectedDurationInDays;
@@ -409,21 +410,20 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     );
   }
 
-  /// Launches [rawPaymentLink] externally on Android when valid.
+  /// Launches [product.externalPaymentUri] externally on Android only.
   /// Returns `true` if handled (or unmounted) so native checkout should stop.
-  Future<bool> _tryLaunchExternalPaymentLink(String? rawPaymentLink) async {
-    if (defaultTargetPlatform != TargetPlatform.android) return false;
+  ///
+  /// iOS is intentionally excluded per Apple App Store rules prohibiting
+  /// external purchase links for digital courses; iOS remains on in-app
+  /// checkout or Apple IAP.
+  Future<bool> _tryLaunchExternalPaymentLink(ProductDto product) async {
+    if (widget.isIosOverride == true ||
+        !ref.read(externalPaymentLinkSupportedProvider)) {
+      return false;
+    }
 
-    final trimmed = rawPaymentLink?.trim();
-    if (trimmed == null || trimmed.isEmpty) return false;
-
-    final paymentUri = Uri.tryParse(trimmed);
-    final isValidHttpUri = paymentUri != null &&
-        paymentUri.isAbsolute &&
-        paymentUri.hasAuthority &&
-        paymentUri.host.isNotEmpty &&
-        (paymentUri.scheme == 'https' || paymentUri.scheme == 'http');
-    if (!isValidHttpUri) return false;
+    final paymentUri = product.externalPaymentUri;
+    if (paymentUri == null) return false;
 
     try {
       final launched = await launchUrl(
@@ -437,21 +437,27 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     }
   }
 
-  void _initiatePurchase({
+  Future<void> _initiatePurchase({
     required ProductDto product,
     required List<PlanDetailDto> allPlanDetails,
     required OrderDto? discountOrder,
   }) async {
+    if (_isLaunchingExternalPayment) return;
+
     if (!ref.read(isAuthenticatedProvider)) {
       final redirect = Uri.encodeComponent('/store/product/${product.slug}');
       context.push('/login?redirect=$redirect');
       return;
     }
 
-    if (await _tryLaunchExternalPaymentLink(product.paymentLink)) {
-      return;
+    _isLaunchingExternalPayment = true;
+    var handledExternally = false;
+    try {
+      handledExternally = await _tryLaunchExternalPaymentLink(product);
+    } finally {
+      _isLaunchingExternalPayment = false;
     }
-    if (!mounted) return;
+    if (handledExternally || !mounted) return;
 
     if (allPlanDetails.isNotEmpty && !_hasChosenPlan) {
       setState(() {
@@ -978,11 +984,14 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                           .map((course) => _buildCourseDetails(
                                                 context,
                                                 course,
-                                                () => _initiatePurchase(
-                                                  product: product,
-                                                  allPlanDetails:
-                                                      allPlanDetails,
-                                                  discountOrder: discountOrder,
+                                                () => unawaited(
+                                                  _initiatePurchase(
+                                                    product: product,
+                                                    allPlanDetails:
+                                                        allPlanDetails,
+                                                    discountOrder:
+                                                        discountOrder,
+                                                  ),
                                                 ),
                                               ))
                                           .toList(),
@@ -1037,10 +1046,12 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                     _isSubscriptionSheetOpen = true;
                   });
                 },
-                onInitiateStandardPurchase: () => _initiatePurchase(
-                  product: product,
-                  allPlanDetails: allPlanDetails,
-                  discountOrder: discountOrder,
+                onInitiateStandardPurchase: () => unawaited(
+                  _initiatePurchase(
+                    product: product,
+                    allPlanDetails: allPlanDetails,
+                    discountOrder: discountOrder,
+                  ),
                 ),
               ),
             ],
