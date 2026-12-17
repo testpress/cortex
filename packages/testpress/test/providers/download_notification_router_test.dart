@@ -572,9 +572,9 @@ void main() {
     },
   );
 
-  testWidgets(
+  test(
     'posts tappable completion notification with lesson route when video download finishes',
-    (tester) async {
+    () async {
       final fakeService = _FakeDownloadsService();
       addTearDown(fakeService.dispose);
       final fakePush = _FakePushNotificationService();
