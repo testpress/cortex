@@ -163,12 +163,6 @@ class AppLocalizationsMl extends AppLocalizations {
   String get loginContinue => 'തുടരുക';
 
   @override
-  String get loginSendViaSms => 'SMS വഴി അയയ്ക്കുക';
-
-  @override
-  String get loginSendViaWhatsApp => 'WhatsApp വഴി അയയ്ക്കുക';
-
-  @override
   String get loginVerifyOtpTitle => 'OTP സ്ഥിരീകരിക്കുക';
 
   @override
@@ -186,22 +180,10 @@ class AppLocalizationsMl extends AppLocalizations {
   String get loginResend => 'വീണ്ടും അയയ്ക്കുക';
 
   @override
-  String get loginResendViaSms => 'SMS വഴി വീണ്ടും അയയ്ക്കുക';
-
-  @override
-  String get loginResendViaWhatsApp => 'WhatsApp വഴി വീണ്ടും അയയ്ക്കുക';
-
-  @override
   String get loginOtpError => 'ദയവായി 4 അക്ക OTP നൽകുക';
 
   @override
   String get loginResendSuccess => 'കോഡ് വിജയകരമായി വീണ്ടും അയച്ചു!';
-
-  @override
-  String get loginResendSmsSuccess => 'കോഡ് SMS വഴി വീണ്ടും അയച്ചു.';
-
-  @override
-  String get loginResendWhatsAppSuccess => 'കോഡ് WhatsApp വഴി വീണ്ടും അയച്ചു.';
 
   @override
   String get loginResendFailed =>
@@ -305,11 +287,6 @@ class AppLocalizationsMl extends AppLocalizations {
   @override
   String loginOtpVerifySubtitle(String phone) {
     return 'നിങ്ങളുടെ $phone ലേക്ക് അയച്ച 4 അക്ക കോഡ് നൽകുക';
-  }
-
-  @override
-  String loginOtpVerifyWhatsAppSubtitle(String phone) {
-    return 'നിങ്ങളുടെ $phone ലേക്ക് WhatsApp വഴി അയച്ച 4 അക്ക കോഡ് നൽകുക';
   }
 
   @override

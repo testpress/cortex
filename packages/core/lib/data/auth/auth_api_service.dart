@@ -6,7 +6,6 @@ import '../../network/api_endpoints.dart';
 import '../services/sentry_service.dart';
 import '../exceptions/api_exception.dart';
 import 'types/auth_exception.dart';
-import 'types/otp_delivery_channel.dart';
 import 'types/registration_field.dart';
 
 class AuthApiResult {
@@ -149,15 +148,15 @@ class AuthApiService {
     required String phoneNumber,
     required String countryCode,
     String? email,
-    OtpDeliveryChannel? channel,
+    bool isResend = false,
   }) {
     final payload = _buildOtpIdentityPayload(
       phoneNumber: phoneNumber,
       countryCode: countryCode,
       email: email,
     );
-    if (channel != null) {
-      payload['channel'] = channel.name;
+    if (isResend) {
+      payload['is_resend'] = true;
     }
 
     return _post(ApiEndpoints.generateOtp, payload);

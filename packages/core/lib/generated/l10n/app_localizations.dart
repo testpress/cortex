@@ -390,18 +390,6 @@ abstract class AppLocalizations {
   /// **'Continue'**
   String get loginContinue;
 
-  /// No description provided for @loginSendViaSms.
-  ///
-  /// In en, this message translates to:
-  /// **'Send via SMS'**
-  String get loginSendViaSms;
-
-  /// No description provided for @loginSendViaWhatsApp.
-  ///
-  /// In en, this message translates to:
-  /// **'Send via WhatsApp'**
-  String get loginSendViaWhatsApp;
-
   /// No description provided for @loginVerifyOtpTitle.
   ///
   /// In en, this message translates to:
@@ -432,18 +420,6 @@ abstract class AppLocalizations {
   /// **'Resend'**
   String get loginResend;
 
-  /// No description provided for @loginResendViaSms.
-  ///
-  /// In en, this message translates to:
-  /// **'Resend via SMS'**
-  String get loginResendViaSms;
-
-  /// No description provided for @loginResendViaWhatsApp.
-  ///
-  /// In en, this message translates to:
-  /// **'Resend via WhatsApp'**
-  String get loginResendViaWhatsApp;
-
   /// No description provided for @loginOtpError.
   ///
   /// In en, this message translates to:
@@ -455,18 +431,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Code Resent Successfully!'**
   String get loginResendSuccess;
-
-  /// No description provided for @loginResendSmsSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Code sent again by SMS.'**
-  String get loginResendSmsSuccess;
-
-  /// No description provided for @loginResendWhatsAppSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Code sent again by WhatsApp.'**
-  String get loginResendWhatsAppSuccess;
 
   /// No description provided for @loginResendFailed.
   ///
@@ -653,12 +617,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter the 4 digit code sent to your {phone}'**
   String loginOtpVerifySubtitle(String phone);
-
-  /// No description provided for @loginOtpVerifyWhatsAppSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter the 4 digit code sent to your {phone} on WhatsApp'**
-  String loginOtpVerifyWhatsAppSubtitle(String phone);
 
   /// A welcome message for the user
   ///

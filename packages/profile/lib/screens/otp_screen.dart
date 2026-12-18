@@ -11,12 +11,10 @@ class OtpScreen extends ConsumerStatefulWidget {
     super.key,
     required this.phoneNumber,
     required this.countryCode,
-    this.initialChannel = OtpDeliveryChannel.sms,
   });
 
   final String phoneNumber;
   final String countryCode;
-  final OtpDeliveryChannel initialChannel;
 
   @override
   ConsumerState<OtpScreen> createState() => _OtpScreenState();
@@ -26,7 +24,6 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   static const int _otpLength = 4;
 
   final _otpController = TextEditingController();
-  late OtpDeliveryChannel _activeChannel;
   bool _isBusy = false;
   String? _errorMessage;
   String? _successMessage;
@@ -40,7 +37,6 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   void initState() {
     super.initState();
     _otpAutoReadService = ref.read(otpAutoReadServiceProvider);
-    _activeChannel = widget.initialChannel;
     _startTimer();
     WidgetsBinding.instance.addPostFrameCallback((_) => _listenForOtp());
   }
@@ -107,11 +103,6 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   Widget build(BuildContext context) {
     final design = Design.of(context);
     final l10n = L10n.of(context);
-    final showWhatsAppOtpOption =
-        ref.watch(instituteSettingsProvider)?.isWhatsappOtpEnabled ?? false;
-    final verificationSubtitle = _activeChannel == OtpDeliveryChannel.whatsapp
-        ? l10n.loginOtpVerifyWhatsAppSubtitle(_maskedPhoneNumber)
-        : l10n.loginOtpVerifySubtitle(_maskedPhoneNumber);
 
     return AppShell(
       backgroundColor: design.colors.surface,
@@ -149,7 +140,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                           ),
                           SizedBox(height: design.spacing.sm),
                           AppText.cardTitle(
-                            verificationSubtitle,
+                            l10n.loginOtpVerifySubtitle(_maskedPhoneNumber),
                             color: design.colors.textSecondary,
                           ),
                           SizedBox(height: design.spacing.xl),
@@ -194,38 +185,6 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                                     l10n.loginResendCodeIn(_formattedTime),
                                     color: design.colors.textSecondary,
                                   )
-                                : showWhatsAppOtpOption
-                                ? Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      AppText.labelBold(
-                                        l10n.loginDidntReceiveCode,
-                                        color: design.colors.textSecondary,
-                                        textAlign: TextAlign.center,
-                                      ),
-                                      SizedBox(height: design.spacing.sm),
-                                      AppButton.secondary(
-                                        label: l10n.loginResendViaSms,
-                                        fullWidth: true,
-                                        onPressed: _isBusy
-                                            ? null
-                                            : () => _handleResendOtp(
-                                                OtpDeliveryChannel.sms,
-                                              ),
-                                      ),
-                                      SizedBox(height: design.spacing.sm),
-                                      AppButton.secondary(
-                                        label: l10n.loginResendViaWhatsApp,
-                                        fullWidth: true,
-                                        onPressed: _isBusy
-                                            ? null
-                                            : () => _handleResendOtp(
-                                                OtpDeliveryChannel.whatsapp,
-                                              ),
-                                      ),
-                                    ],
-                                  )
                                 : FittedBox(
                                     fit: BoxFit.scaleDown,
                                     child: Row(
@@ -239,9 +198,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                                           label: l10n.loginResend,
                                           onTap: _isBusy
                                               ? null
-                                              : () => _handleResendOtp(
-                                                  OtpDeliveryChannel.sms,
-                                                ),
+                                              : _handleResendOtp,
                                           enabled: !_isBusy,
                                           child: ConstrainedBox(
                                             constraints: const BoxConstraints(
@@ -252,9 +209,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                                               behavior: HitTestBehavior.opaque,
                                               onTap: _isBusy
                                                   ? null
-                                                  : () => _handleResendOtp(
-                                                      OtpDeliveryChannel.sms,
-                                                    ),
+                                                  : _handleResendOtp,
                                               child: Center(
                                                 child: AppText.labelBold(
                                                   l10n.loginResend,
@@ -307,7 +262,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     );
   }
 
-  Future<void> _handleResendOtp(OtpDeliveryChannel channel) async {
+  Future<void> _handleResendOtp() async {
     if (_isBusy) return;
 
     setState(() {
@@ -322,20 +277,15 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
           .generateOtp(
             phoneNumber: widget.phoneNumber,
             countryCode: widget.countryCode,
-            channel: channel,
+            isResend: true,
           );
       if (mounted) {
         final l10n = L10n.of(context);
         setState(() {
-          _activeChannel = channel;
-          _successMessage = channel == OtpDeliveryChannel.sms
-              ? l10n.loginResendSmsSuccess
-              : l10n.loginResendWhatsAppSuccess;
+          _successMessage = l10n.loginResendSuccess;
         });
         _startTimer();
-        if (channel == OtpDeliveryChannel.sms) {
-          unawaited(_listenForOtp());
-        }
+        unawaited(_listenForOtp());
       }
     } catch (e, stack) {
       ref.read(sentryServiceProvider).captureException(e, stackTrace: stack);
