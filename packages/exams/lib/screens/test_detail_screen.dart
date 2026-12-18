@@ -29,6 +29,7 @@ class TestDetailScreen extends ConsumerWidget {
   final bool isPartial;
   final bool isOfflineMode;
   final bool isCustomTest;
+  final bool isResume;
   final VoidCallback onClose;
 
   final AttemptDto? attempt;
@@ -42,6 +43,7 @@ class TestDetailScreen extends ConsumerWidget {
     this.isPartial = false,
     this.isOfflineMode = false,
     this.isCustomTest = false,
+    this.isResume = false,
     required this.onClose,
   });
 
@@ -90,6 +92,7 @@ class TestDetailScreen extends ConsumerWidget {
       isPartial: isPartial,
       isOfflineMode: isOfflineMode,
       isCustomTest: isCustomTest,
+      isResume: isResume,
       onClose: onClose,
     );
   }
@@ -103,6 +106,7 @@ class _TestDetailContent extends ConsumerStatefulWidget {
   final bool isPartial;
   final bool isOfflineMode;
   final bool isCustomTest;
+  final bool isResume;
   final VoidCallback onClose;
 
   const _TestDetailContent({
@@ -113,6 +117,7 @@ class _TestDetailContent extends ConsumerStatefulWidget {
     this.isPartial = false,
     this.isOfflineMode = false,
     this.isCustomTest = false,
+    this.isResume = false,
     required this.onClose,
   });
 
@@ -203,7 +208,11 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
       if (widget.attempt != null) {
         ref
             .read(examAttemptProvider.notifier)
-            .startCustomExam(widget.attempt!, isQuizMode: widget.isQuizMode);
+            .startCustomExam(
+              widget.attempt!,
+              isQuizMode: widget.isQuizMode,
+              isResume: widget.isResume,
+            );
         return;
       }
 

@@ -142,6 +142,7 @@ class OfflineExamRepository implements ExamRepository {
     AttemptDto attempt, {
     bool isCustomTest = true,
     bool isQuizMode = false,
+    bool isResume = false,
   }) async {
     throw UnimplementedError("Custom exams are not supported in offline mode");
   }

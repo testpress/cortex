@@ -3,8 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
+import 'package:exams/providers/exam_providers.dart';
 import 'package:exams/repositories/custom_exam_repository.dart';
+import 'package:exams/repositories/exam_repository.dart';
 import 'package:exams/screens/custom_exam_history_screen.dart';
+import 'package:exams/screens/review_analytics/review_analytics_screen.dart';
+import 'package:exams/screens/review_analytics/widgets/metrics_grid.dart';
+
+class _FakeReviewExamRepository extends Fake implements ExamRepository {
+  @override
+  Future<List<SubjectAnalyticsDto>> getSubjectAnalytics(String url) async =>
+      const [];
+}
 
 class _FakeCustomExamRepository implements CustomExamRepository {
   _FakeCustomExamRepository({
@@ -557,6 +567,56 @@ void main() {
 
         await tester.pump(const Duration(seconds: 3));
         await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets(
+      'ReviewAnalyticsScreen renders attempt metrics with empty questions and attemptStates',
+      (tester) async {
+        final completedAttempt = _kSampleAttempts[3].toAttemptDto();
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              examRepositoryProvider.overrideWithValue(
+                _FakeReviewExamRepository(),
+              ),
+            ],
+            child: DesignProvider(
+              config: DesignConfig.light(),
+              child: LocalizationProvider(
+                child: WidgetsApp(
+                  color: const Color(0xFF000000),
+                  locale: const Locale('en'),
+                  localizationsDelegates: LocalizationProvider.delegates,
+                  pageRouteBuilder: <T>(settings, builder) =>
+                      PageRouteBuilder<T>(
+                        settings: settings,
+                        pageBuilder: (ctx, anim1, anim2) => builder(ctx),
+                      ),
+                  home: ReviewAnalyticsScreen(
+                    testId: _kSampleAttempts[3].reviewId.toString(),
+                    assessmentTitle: _kSampleAttempts[3].title,
+                    attempt: completedAttempt,
+                    questions: const [],
+                    attemptStates: const {},
+                    onBack: () {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.textContaining('Organic chemistry practice'),
+          findsOneWidget,
+        );
+        expect(find.text('Performance Overview'), findsOneWidget);
+        expect(find.byType(MetricsGrid), findsOneWidget);
+        expect(find.textContaining('18'), findsWidgets);
+        expect(find.byType(AppLoadingIndicator), findsNothing);
       },
     );
   });

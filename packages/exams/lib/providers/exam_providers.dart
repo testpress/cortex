@@ -151,10 +151,13 @@ class ExamAttempt extends _$ExamAttempt {
         isCustomTest: isCustomTest,
       );
 
-  Future<void> startCustomExam(AttemptDto attempt, {bool isQuizMode = false}) =>
-      ref
-          .read(examRepositoryProvider)
-          .startCustomExam(attempt, isQuizMode: isQuizMode);
+  Future<void> startCustomExam(
+    AttemptDto attempt, {
+    bool isQuizMode = false,
+    bool isResume = false,
+  }) => ref
+      .read(examRepositoryProvider)
+      .startCustomExam(attempt, isQuizMode: isQuizMode, isResume: isResume);
 
   Future<void> submitAnswer(String questionId, AnswerDto answer) =>
       ref.read(examRepositoryProvider).submitAnswer(questionId, answer);

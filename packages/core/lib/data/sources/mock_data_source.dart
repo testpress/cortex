@@ -2362,13 +2362,16 @@ class MockDataSource implements DataSource {
     CustomExamGenerationRequestDto request,
   ) async {
     await Future.delayed(const Duration(milliseconds: 500));
+    final isQuiz = request.testMode == 'quiz';
     // Mock response with a dummy attempt.
     return AttemptDto(
       id: 9999,
+      userExamId: 9999,
       date: '2023-01-01T00:00:00Z',
       totalQuestions: request.questionnaires.isNotEmpty
           ? request.questionnaires.first.numberOfQuestions
           : 15,
+      remainingTime: isQuiz ? null : '00:15:00',
       score: '0',
       rank: 0,
       percentile: '0',
@@ -2377,14 +2380,19 @@ class MockDataSource implements DataSource {
       incorrectCount: 0,
       timeTaken: '00:00:00',
       state: 'Running',
+      attemptType: isQuiz
+          ? AttemptDto.attemptTypeQuiz
+          : AttemptDto.attemptTypeRegular,
     );
   }
 
   static const List<CustomExamAttemptDto> _customExamHistoryMocks = [
     CustomExamAttemptDto(
       id: 1,
+      userExamId: 101,
       title: 'Physics revision',
       state: 'Running',
+      examMode: 'regular',
       remainingTime: '18:32',
       date: 'Today, 3:40 PM',
       group: 'In progress',

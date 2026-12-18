@@ -49,6 +49,56 @@ class ExamDto {
     this.allowPreemptiveSectionEnding = false,
   });
 
+  ExamDto copyWith({
+    String? id,
+    String? slug,
+    Map<String, String>? languages,
+    String? title,
+    String? duration,
+    int? questionCount,
+    bool? hasInstructions,
+    String? attemptsUrl,
+    String? state,
+    String? markPerQuestion,
+    String? negativeMarks,
+    int? pausedAttemptsCount,
+    bool? disableAttemptResume,
+    bool? enforceContinuousTimer,
+    bool? allowRetake,
+    int? maxRetakes,
+    bool? enableQuizMode,
+    String? startDate,
+    String? endDate,
+    String? gracePeriod,
+    bool? allowPreemptiveSectionEnding,
+  }) {
+    return ExamDto(
+      id: id ?? this.id,
+      slug: slug ?? this.slug,
+      languages: languages ?? this.languages,
+      title: title ?? this.title,
+      duration: duration ?? this.duration,
+      questionCount: questionCount ?? this.questionCount,
+      hasInstructions: hasInstructions ?? this.hasInstructions,
+      attemptsUrl: attemptsUrl ?? this.attemptsUrl,
+      state: state ?? this.state,
+      markPerQuestion: markPerQuestion ?? this.markPerQuestion,
+      negativeMarks: negativeMarks ?? this.negativeMarks,
+      pausedAttemptsCount: pausedAttemptsCount ?? this.pausedAttemptsCount,
+      disableAttemptResume: disableAttemptResume ?? this.disableAttemptResume,
+      enforceContinuousTimer:
+          enforceContinuousTimer ?? this.enforceContinuousTimer,
+      allowRetake: allowRetake ?? this.allowRetake,
+      maxRetakes: maxRetakes ?? this.maxRetakes,
+      enableQuizMode: enableQuizMode ?? this.enableQuizMode,
+      startDate: startDate ?? this.startDate,
+      endDate: endDate ?? this.endDate,
+      gracePeriod: gracePeriod ?? this.gracePeriod,
+      allowPreemptiveSectionEnding:
+          allowPreemptiveSectionEnding ?? this.allowPreemptiveSectionEnding,
+    );
+  }
+
   factory ExamDto.fromJson(Map<String, dynamic> json) {
     return ExamDto(
       id: (json['id'] ?? '').toString(),
