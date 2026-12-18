@@ -9,4 +9,5 @@ In `DoubtDetailScreen`, `_DoubtHeaderCard` renders at the top, followed by `_Rep
    - `watchDoubts` and `watchDoubtsForLesson` remain descending (`createdAt DESC`) so the doubts list continues showing the latest doubt at the top.
 
 2. **Gate scroll-to-bottom on user intent or bottom proximity**
-   - Track user-submitted replies (`onReplySubmitted`) and proximity to `maxScrollExtent` inside `_DoubtScrollBodyState` so background updates only scroll when already near the bottom, while user submissions always scroll to the bottom and re-settle after `AnimatedPadding` finishes keyboard dismissal (using `MotionPreferences.duration` and `design.motion.easeOut`).
+   - Coordinate reply submission and keyboard dismissal settle callbacks directly onto `_DoubtScrollBodyState` via a `GlobalKey` (avoiding parent `setState` rebuilds on `AnimatedPadding.onEnd`).
+   - Background updates only scroll when already near the bottom, while user submissions mark `_pendingSelfReplyScroll` before `submit()`, keep it set across both immediate and post-return Drift stream emits until `repliesGrew` actually arrives (or clear on failure/manual drag), and re-settle after `AnimatedPadding` finishes keyboard dismissal (using `MotionPreferences.duration` and `design.motion.easeOut`).

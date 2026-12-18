@@ -28,22 +28,11 @@ class DoubtDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _DoubtDetailScreenState extends ConsumerState<DoubtDetailScreen> {
+  final _scrollBodyKey = GlobalKey<_DoubtScrollBodyState>();
   bool _isMenuOpen = false;
-  int _replyScrollSignal = 0;
-  int _layoutSettledSignal = 0;
 
   void _openMenu() => setState(() => _isMenuOpen = true);
   void _closeMenu() => setState(() => _isMenuOpen = false);
-
-  void _handleReplySubmitted() {
-    if (!mounted) return;
-    setState(() => _replyScrollSignal++);
-  }
-
-  void _handleLayoutSettled() {
-    if (!mounted) return;
-    setState(() => _layoutSettledSignal++);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -218,7 +207,7 @@ class _DoubtDetailScreenState extends ConsumerState<DoubtDetailScreen> {
     return AnimatedPadding(
       duration: keyboardDuration,
       curve: design.motion.easeOut,
-      onEnd: _handleLayoutSettled,
+      onEnd: () => _scrollBodyKey.currentState?.onLayoutSettled(),
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
@@ -241,18 +230,22 @@ class _DoubtDetailScreenState extends ConsumerState<DoubtDetailScreen> {
           ),
           Expanded(
             child: _DoubtScrollBody(
+              key: _scrollBodyKey,
               doubt: doubt,
               repliesAsync: effectiveRepliesAsync,
               doubtId: doubtId,
-              replyScrollSignal: _replyScrollSignal,
-              layoutSettledSignal: _layoutSettledSignal,
             ),
           ),
           if (!isLoading)
             _DoubtReplyComposer(
               doubtId: doubtId,
               status: doubt.status,
-              onReplySubmitted: _handleReplySubmitted,
+              onReplySubmitting: () =>
+                  _scrollBodyKey.currentState?.onSelfReplySubmitting(),
+              onReplySubmitted: () =>
+                  _scrollBodyKey.currentState?.onSelfReplySubmitted(),
+              onReplySubmitFailed: () =>
+                  _scrollBodyKey.currentState?.onSelfReplySubmitFailed(),
             ),
         ],
       ),
@@ -268,15 +261,12 @@ class _DoubtScrollBody extends ConsumerStatefulWidget {
   final DoubtDto doubt;
   final AsyncValue<List<DoubtReplyDto>> repliesAsync;
   final String doubtId;
-  final int replyScrollSignal;
-  final int layoutSettledSignal;
 
   const _DoubtScrollBody({
+    super.key,
     required this.doubt,
     required this.repliesAsync,
     required this.doubtId,
-    required this.replyScrollSignal,
-    required this.layoutSettledSignal,
   });
 
   @override
@@ -287,6 +277,7 @@ class _DoubtScrollBodyState extends ConsumerState<_DoubtScrollBody> {
   static const double _autoScrollBottomThreshold = 120.0;
   final _scrollController = ScrollController();
   bool _pendingSelfReplyScroll = false;
+  bool _sawGrowthSinceSubmit = false;
   bool _resyncBottomOnLayoutSettled = false;
 
   bool _isNearBottom() {
@@ -296,14 +287,52 @@ class _DoubtScrollBodyState extends ConsumerState<_DoubtScrollBody> {
         _autoScrollBottomThreshold;
   }
 
-  void _scheduleScrollToBottom({bool consumeSelfPending = false}) {
+  bool _shouldWaitForKeyboardAnimation() {
+    final duration = MotionPreferences.duration(
+      context,
+      Design.of(context).motion.normal,
+    );
+    return duration > Duration.zero &&
+        MediaQuery.of(context).viewInsets.bottom > 0;
+  }
+
+  /// Marks an outgoing user reply so even a delayed stream update scrolls down.
+  void onSelfReplySubmitting() {
+    _pendingSelfReplyScroll = true;
+    _sawGrowthSinceSubmit = false;
+  }
+
+  /// Clears pending self-reply scroll tracking when submission fails.
+  void onSelfReplySubmitFailed() {
+    _pendingSelfReplyScroll = false;
+    _sawGrowthSinceSubmit = false;
+  }
+
+  /// Scrolls toward bottom after submit returns without clearing pending
+  /// stream tracking if the Drift reply update arrives in a later frame.
+  void onSelfReplySubmitted() {
+    if (!mounted) return;
+    if (_shouldWaitForKeyboardAnimation()) {
+      _resyncBottomOnLayoutSettled = true;
+    }
+    if (!_sawGrowthSinceSubmit) {
+      _scheduleScrollToBottom();
+    }
+  }
+
+  /// Re-syncs scroll position to final maxScrollExtent once AnimatedPadding
+  /// finishes keyboard dismissal.
+  void onLayoutSettled() {
+    if (!mounted || !_resyncBottomOnLayoutSettled) return;
+    _resyncBottomOnLayoutSettled = false;
+    _scheduleScrollToBottom();
+  }
+
+  void _scheduleScrollToBottom() {
     final design = Design.of(context);
     final duration = MotionPreferences.duration(context, design.motion.normal);
     final curve = design.motion.easeOut;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (consumeSelfPending) {
-        _pendingSelfReplyScroll = false;
-      }
       if (!mounted || !_scrollController.hasClients) return;
       final target = _scrollController.position.maxScrollExtent;
       if (duration == Duration.zero) {
@@ -317,38 +346,20 @@ class _DoubtScrollBodyState extends ConsumerState<_DoubtScrollBody> {
   @override
   void didUpdateWidget(covariant _DoubtScrollBody oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final selfSubmitted =
-        widget.replyScrollSignal != oldWidget.replyScrollSignal;
-    if (selfSubmitted) {
-      _pendingSelfReplyScroll = true;
-    }
-
     final oldCount = oldWidget.repliesAsync.valueOrNull?.length;
     final newCount = widget.repliesAsync.valueOrNull?.length;
     final repliesGrew =
         oldCount != null && newCount != null && newCount > oldCount;
 
-    final shouldScrollForReply =
-        selfSubmitted ||
-        (repliesGrew && (_pendingSelfReplyScroll || _isNearBottom()));
-    final layoutJustSettled =
-        widget.layoutSettledSignal != oldWidget.layoutSettledSignal &&
-        _resyncBottomOnLayoutSettled;
-
-    if (shouldScrollForReply || layoutJustSettled) {
-      if (shouldScrollForReply) {
-        final duration = MotionPreferences.duration(
-          context,
-          Design.of(context).motion.normal,
-        );
-        // Re-sync after AnimatedPadding finishes resizing for keyboard dismissal.
-        _resyncBottomOnLayoutSettled =
-            duration > Duration.zero &&
-            (MediaQuery.of(context).viewInsets.bottom > 0 || selfSubmitted);
-      } else {
-        _resyncBottomOnLayoutSettled = false;
+    if (repliesGrew && (_pendingSelfReplyScroll || _isNearBottom())) {
+      if (_pendingSelfReplyScroll) {
+        _pendingSelfReplyScroll = false;
+        _sawGrowthSinceSubmit = true;
       }
-      _scheduleScrollToBottom(consumeSelfPending: repliesGrew || selfSubmitted);
+      if (_shouldWaitForKeyboardAnimation()) {
+        _resyncBottomOnLayoutSettled = true;
+      }
+      _scheduleScrollToBottom();
     }
   }
 
@@ -763,12 +774,16 @@ class _ReplyHeader extends StatelessWidget {
 class _DoubtReplyComposer extends ConsumerStatefulWidget {
   final String doubtId;
   final DoubtStatus status;
+  final VoidCallback? onReplySubmitting;
   final VoidCallback? onReplySubmitted;
+  final VoidCallback? onReplySubmitFailed;
 
   const _DoubtReplyComposer({
     required this.doubtId,
     required this.status,
+    this.onReplySubmitting,
     this.onReplySubmitted,
+    this.onReplySubmitFailed,
   });
 
   @override
@@ -920,6 +935,7 @@ class _DoubtReplyComposerState extends ConsumerState<_DoubtReplyComposer> {
     if (text.isEmpty && _attachments.isEmpty) return;
 
     setState(() => _isSubmitting = true);
+    widget.onReplySubmitting?.call();
 
     try {
       String finalHtml = const QuillEditorService().toHtml(
@@ -949,6 +965,7 @@ class _DoubtReplyComposerState extends ConsumerState<_DoubtReplyComposer> {
       _attachments.clear();
       _focusNode.unfocus();
     } catch (e, stack) {
+      widget.onReplySubmitFailed?.call();
       ref.read(sentryServiceProvider).captureException(e, stackTrace: stack);
     } finally {
       if (mounted) {

@@ -407,5 +407,74 @@ void main() {
         expectWidgetVisibleInScrollView(tester, find.text('Self Author'));
       },
     );
+
+    testWidgets(
+      'scrolls to bottom when user reply arrives on stream after submit() returns',
+      (tester) async {
+        final repliesController =
+            StreamController<List<DoubtReplyDto>>.broadcast();
+        addTearDown(repliesController.close);
+
+        final oldReplies = buildSampleReplies();
+        var submitCompleted = false;
+
+        await tester.pumpWidget(
+          buildScreen(
+            repliesStream: repliesController.stream,
+            createPostReplyNotifier: () =>
+                _FakePostDoubtReplyNotifier((doubtId, comment) async {
+                  // Submit completes before Drift stream delivers the new row.
+                  submitCompleted = true;
+                }),
+          ),
+        );
+
+        repliesController.add(oldReplies);
+        await tester.pumpAndSettle();
+
+        final initialController = tester
+            .widget<CustomScrollView>(find.byType(CustomScrollView))
+            .controller!;
+        expect(initialController.position.maxScrollExtent, greaterThan(120.0));
+        expect(initialController.offset, 0.0);
+
+        final editorField = tester.widget<ForumEditorField>(
+          find.byType(ForumEditorField),
+        );
+        editorField.controller.document.insert(0, 'Delayed reply');
+        await tester.pump();
+
+        await tester.tap(find.byType(ForumSendButton));
+        // Let submit() return and initial post-frame callback run, while still
+        // scrolled far from bottom and before the stream delivers the reply.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 20));
+        expect(submitCompleted, isTrue);
+
+        // Delayed Drift / sync stream emission arrives on a later frame.
+        repliesController.add([
+          ...oldReplies,
+          DoubtReplyDto(
+            id: 'r_delayed',
+            doubtId: '1',
+            content: '<p>Delayed reply</p>',
+            authorName: 'Delayed Author',
+            isMentor: false,
+            createdAt: DateTime(2026, 1, 1, 12),
+          ),
+        ]);
+        await tester.pumpAndSettle();
+
+        final updatedController = tester
+            .widget<CustomScrollView>(find.byType(CustomScrollView))
+            .controller!;
+        expect(updatedController.position.maxScrollExtent, greaterThan(0.0));
+        expect(
+          updatedController.offset,
+          updatedController.position.maxScrollExtent,
+        );
+        expectWidgetVisibleInScrollView(tester, find.text('Delayed Author'));
+      },
+    );
   });
 }
