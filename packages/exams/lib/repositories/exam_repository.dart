@@ -118,6 +118,7 @@ abstract class ExamRepository {
     AttemptDto attempt, {
     bool isCustomTest = true,
     bool isQuizMode = false,
+    bool isResume = false,
   });
   Future<void> stopCountdown();
   void stopHeartbeat();
@@ -461,6 +462,7 @@ class OnlineExamRepository implements ExamRepository {
     AttemptDto attempt, {
     bool isCustomTest = true,
     bool isQuizMode = false,
+    bool isResume = false,
   }) async {
     // Create a dummy ExamDto to satisfy the repository's internal state.
     // Custom exams don't have a backing ExamDto.
@@ -487,7 +489,7 @@ class OnlineExamRepository implements ExamRepository {
       await _initializeAttempt(
         dummyExam,
         attempt,
-        isResume: true,
+        isResume: isResume,
         isQuizMode: isQuizMode || attempt.isQuizMode,
         isCustomTest: isCustomTest,
       );
@@ -578,19 +580,31 @@ class OnlineExamRepository implements ExamRepository {
       await db.setQuizModeAttempt(attempt.activeId!.toString());
     }
     final resumePausedTimer =
-        isResume && !isCustomTest && !effectiveQuizMode && exam.pausesTimer;
+        isResume && !effectiveQuizMode && exam.pausesTimer;
+    bool heartbeatFetched = false;
     if (resumePausedTimer) {
-      final resumed = await _dataSource.startAttempt(
-        attempt.activeId!.toString(),
-      );
-      currentAttempt = resumed.copyWith(
-        contentAttemptId: attempt.contentAttemptId,
-        remainingTime: resumed.remainingTime ?? attempt.remainingTime,
-        sections: resumed.sections ?? attempt.sections,
-      );
+      try {
+        final resumed = await _dataSource.startAttempt(
+          attempt.activeId!.toString(),
+        );
+        currentAttempt = resumed.copyWith(
+          contentAttemptId: attempt.contentAttemptId,
+          remainingTime: resumed.remainingTime ?? attempt.remainingTime,
+          sections: resumed.sections ?? attempt.sections,
+        );
+        heartbeatFetched = true;
+      } catch (e, st) {
+        // Older backends may fail /start/ when attempt.exam is null; fall back
+        // to the supplied attempt + heartbeat so custom exams can still open.
+        if (!isCustomTest) rethrow;
+        _sentryService.captureException(
+          e,
+          stackTrace: st,
+          level: AppErrorLevel.warning,
+        );
+      }
     }
 
-    bool heartbeatFetched = resumePausedTimer;
     // If we are resuming and sections are missing, fetch the full details via heartbeat first.
     if (!heartbeatFetched &&
         !isCustomTest &&

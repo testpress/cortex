@@ -250,6 +250,7 @@ class ExamsRoutes {
             final isOffline = state.uri.queryParameters['isOffline'] == 'true';
             final isCustomTest =
                 state.uri.queryParameters['isCustomTest'] == 'true';
+            final isResume = state.uri.queryParameters['isResume'] == 'true';
             return TestDetailScreen(
               testId: id,
               lesson: lesson,
@@ -258,6 +259,7 @@ class ExamsRoutes {
               isPartial: isPartial,
               isOfflineMode: isOffline,
               isCustomTest: isCustomTest,
+              isResume: isResume,
               onClose: () => context.pop(),
             );
           },

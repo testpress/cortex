@@ -60,6 +60,7 @@ class FakeExamRepository implements ExamRepository {
     AttemptDto attempt, {
     bool isCustomTest = true,
     bool isQuizMode = false,
+    bool isResume = false,
   }) async {}
 
   @override

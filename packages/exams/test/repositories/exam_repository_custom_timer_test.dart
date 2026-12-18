@@ -16,11 +16,19 @@ class _FakeAppDatabase extends Fake implements AppDatabase {
 }
 
 class _FakeCustomTimerDataSource extends Fake implements DataSource {
-  _FakeCustomTimerDataSource({this.heartbeatAttempt, this.createdAttempt});
+  _FakeCustomTimerDataSource({
+    this.heartbeatAttempt,
+    this.createdAttempt,
+    this.startedAttempt,
+    this.throwOnStartAttempt = false,
+  });
 
   AttemptDto? heartbeatAttempt;
   AttemptDto? createdAttempt;
+  AttemptDto? startedAttempt;
+  bool throwOnStartAttempt;
   int heartbeatCalls = 0;
+  int startAttemptCalls = 0;
 
   @override
   Future<List<AttemptDto>> getAttempts(String attemptsUrl) async => const [];
@@ -30,6 +38,17 @@ class _FakeCustomTimerDataSource extends Fake implements DataSource {
     String attemptsUrl, {
     Map<String, dynamic>? data,
   }) async => createdAttempt ?? heartbeatAttempt!;
+
+  @override
+  Future<AttemptDto> startAttempt(String attemptId) async {
+    startAttemptCalls++;
+    if (throwOnStartAttempt) {
+      throw Exception('Start attempt failed');
+    }
+    if (startedAttempt != null) return startedAttempt!;
+    if (heartbeatAttempt != null) return heartbeatAttempt!;
+    throw Exception('No started attempt');
+  }
 
   @override
   Future<List<QuestionDto>> getQuestions(String attemptId) async => const [];
@@ -210,7 +229,8 @@ void main() {
 
       expect(repo.state.remainingSeconds, 18 * 60 + 32);
       expect(repo.state.exam?.duration, '18:32');
-      expect(dataSource.heartbeatCalls, 1);
+      expect(dataSource.heartbeatCalls, 0);
+      expect(dataSource.startAttemptCalls, 0);
     },
   );
 
@@ -362,6 +382,87 @@ void main() {
 
       expect(repo.state.status, ExamAttemptStatus.inProgress);
       expect(repo.state.remainingSeconds, 3600);
+    },
+  );
+
+  test(
+    'startCustomExam with isResume calls startAttempt and skips initial heartbeat',
+    () async {
+      const pausedAttempt = AttemptDto(
+        id: 9,
+        userExamId: 900,
+        state: 'Running',
+        remainingTime: '00:08:30',
+        totalQuestions: 10,
+      );
+      const startedAttempt = AttemptDto(
+        id: 900,
+        userExamId: 900,
+        state: 'Running',
+        remainingTime: '00:08:30',
+        totalQuestions: 10,
+      );
+      final dataSource = _FakeCustomTimerDataSource(
+        startedAttempt: startedAttempt,
+        heartbeatAttempt: const AttemptDto(
+          id: 900,
+          userExamId: 900,
+          state: 'Running',
+          remainingTime: '00:05:00',
+          totalQuestions: 10,
+        ),
+      );
+      final repo = OnlineExamRepository(
+        dataSource: dataSource,
+        dbFuture: Future.value(db),
+        sentryService: fakeSentry,
+      );
+      addTearDown(repo.dispose);
+
+      await repo.startCustomExam(
+        pausedAttempt,
+        isQuizMode: false,
+        isResume: true,
+      );
+
+      expect(dataSource.startAttemptCalls, 1);
+      expect(dataSource.heartbeatCalls, 0);
+      expect(repo.state.remainingSeconds, 510);
+      expect(repo.state.exam?.duration, '00:08:30');
+    },
+  );
+
+  test(
+    'startCustomExam with isResume falls back cleanly when startAttempt fails',
+    () async {
+      const pausedAttempt = AttemptDto(
+        id: 10,
+        userExamId: 910,
+        state: 'Running',
+        remainingTime: '00:07:00',
+        totalQuestions: 10,
+      );
+      final dataSource = _FakeCustomTimerDataSource(
+        throwOnStartAttempt: true,
+        heartbeatAttempt: pausedAttempt,
+      );
+      final repo = OnlineExamRepository(
+        dataSource: dataSource,
+        dbFuture: Future.value(db),
+        sentryService: fakeSentry,
+      );
+      addTearDown(repo.dispose);
+
+      await repo.startCustomExam(
+        pausedAttempt,
+        isQuizMode: false,
+        isResume: true,
+      );
+
+      expect(dataSource.startAttemptCalls, 1);
+      expect(dataSource.heartbeatCalls, 1);
+      expect(repo.state.status, ExamAttemptStatus.inProgress);
+      expect(repo.state.remainingSeconds, 420);
     },
   );
 }

@@ -5,8 +5,8 @@
 
 ## 2. Exams Timer and History Actions
 
-- [x] 2.1 Enable Regular mode custom exam countdown timer and heartbeat fallback in `OnlineExamRepository._initializeAttempt` using `ExamDto.copyWith` and a custom-only `_remainingSecondsOrZero` helper while keeping `_parseDuration` unchanged for non-custom paths
-- [x] 2.2 Preserve `examMode` in `CustomExamHistory.renameAttempt` fallback, extract a shared custom exam player route helper, and pass `AttemptDto`, `isQuizMode`, `subjects`, and `ReviewRoutePayload` from `CustomExamHistoryScreen`
+- [x] 2.1 Enable Regular mode custom exam countdown timer and heartbeat fallback in `OnlineExamRepository._initializeAttempt` using `ExamDto.copyWith` and a custom-only `_remainingSecondsOrZero` helper while keeping `_parseDuration` unchanged for non-custom paths; call `startAttempt` when `isResume` is true for timed custom exams (with safe fallback on error) so paused time is preserved
+- [x] 2.2 Preserve `examMode` in `CustomExamHistory.renameAttempt` fallback, extract a shared custom exam player route helper (passing `isResume: true` only on Resume), wire `isResume` through GoRouter / `TestDetailScreen` / `ExamAttempt`, and pass `AttemptDto`, `isQuizMode`, `subjects`, and `ReviewRoutePayload` from `CustomExamHistoryScreen`
 
 ## 3. Verification
 

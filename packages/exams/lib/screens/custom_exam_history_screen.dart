@@ -61,8 +61,13 @@ class _CustomExamHistoryScreenState
     });
   }
 
-  String _buildPlayerRoute(int attemptId, {required bool isQuizMode}) =>
-      '/exams/test/$attemptId/player?isQuizMode=$isQuizMode&isCustomTest=true';
+  String _buildPlayerRoute(
+    int attemptId, {
+    required bool isQuizMode,
+    bool isResume = false,
+  }) =>
+      '/exams/test/$attemptId/player?isQuizMode=$isQuizMode&isCustomTest=true'
+      '${isResume ? '&isResume=true' : ''}';
 
   void _handleResume(CustomExamAttemptDto item) {
     _closeOptionsSheet();
@@ -72,7 +77,11 @@ class _CustomExamHistoryScreenState
       final attempt = item.toAttemptDto();
       final attemptId = item.activeId;
       context.push(
-        _buildPlayerRoute(attemptId, isQuizMode: item.isQuizMode),
+        _buildPlayerRoute(
+          attemptId,
+          isQuizMode: item.isQuizMode,
+          isResume: true,
+        ),
         extra: attempt,
       );
     }

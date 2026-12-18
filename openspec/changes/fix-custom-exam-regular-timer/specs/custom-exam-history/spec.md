@@ -5,7 +5,7 @@ The system SHALL parse `exam_mode` and questionnaire `subjects` on history items
 
 #### Scenario: Resuming an in-progress attempt from History
 - **WHEN** a learner selects "Resume" on an in-progress custom exam attempt
-- **THEN** navigation passes `AttemptDto` (`toAttemptDto()`) via `extra` and sets `isQuizMode=${item.isQuizMode}` (inferring `'regular'` if `exam_mode` is missing and `remaining_time > 0`, otherwise defaulting to `'quiz'`)
+- **THEN** navigation passes `AttemptDto` (`toAttemptDto()`) via `extra` and sets `isQuizMode=${item.isQuizMode}` and `isResume=true` (inferring `'regular'` if `exam_mode` is missing and `remaining_time > 0`, otherwise defaulting to `'quiz'`), calling `startAttempt` in timed mode so the paused duration is preserved
 
 #### Scenario: Retaking a completed attempt from History
 - **WHEN** a learner confirms "Retake" on a completed custom exam attempt
