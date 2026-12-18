@@ -122,6 +122,7 @@ class _LessonCardWidgetState extends State<LessonCardWidget>
             child: Padding(
               padding: compact
                   ? EdgeInsets.all(design.spacing.sm)
+                  // Preserved pre-PR phone card insets (no 9/10/12dp tokens in DesignSpacing).
                   : (isResume
                         ? const EdgeInsets.fromLTRB(12, 10, 12, 10)
                         : const EdgeInsets.fromLTRB(12, 9, 12, 9)),
@@ -141,6 +142,7 @@ class _LessonCardWidgetState extends State<LessonCardWidget>
                               overflow: TextOverflow.ellipsis,
                             ),
                             if (hasChapter) ...[
+                              // Preserved 1dp phone title-to-chapter gap.
                               SizedBox(height: compact ? 2 : 1),
                               AppText.cardSubtitle(
                                 lesson.chapterTitle!,
@@ -165,6 +167,7 @@ class _LessonCardWidgetState extends State<LessonCardWidget>
                     // Metadata
                     if (lesson.remainingDuration != null ||
                         lesson.totalDuration != null) ...[
+                      // Preserved 6dp phone metadata gap (no 6dp token in DesignSpacing).
                       SizedBox(height: compact ? design.spacing.xs : 6),
                       AppText.cardCaption(
                         (lesson.remainingDuration != null && !isCompleted)
@@ -182,6 +185,7 @@ class _LessonCardWidgetState extends State<LessonCardWidget>
                         const Spacer(),
                         SizedBox(height: design.spacing.xs),
                       ] else
+                        // Preserved 10dp phone progress-bar top gap.
                         const SizedBox(height: 10),
                       AppSemantics.progressValue(
                         value: (lesson.progress! / 100).clamp(0.0, 1.0),

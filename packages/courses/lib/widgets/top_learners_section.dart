@@ -17,6 +17,7 @@ const _dummyLearner = LearnerDto(
   points: 1200,
 );
 
+// Preserved from pre-PR phone layout (no 200dp height token in DesignSpacing).
 const double _kCarouselHeight = 200;
 const double _kCurveHeight = 114;
 const double _kCompactCurveHeight = 82;
@@ -79,6 +80,7 @@ class TopLearnersSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _SectionHeader(horizontalPadding: sectionPadding),
+            // Preserved 12dp phone header-to-carousel gap (between spacing.sm and spacing.md).
             const SizedBox(height: 12),
             _LearnersCarousel(
               learners:
@@ -189,6 +191,7 @@ class _LearnersCarousel extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final horizontalPadding = design.spacing.md * 2;
+        // Preserved 12dp phone inter-card gap (between spacing.sm and spacing.md).
         final totalGap = 12.0 * math.max(0, learners.length - 1);
         final availableWidthForCards =
             constraints.maxWidth - horizontalPadding - totalGap;
@@ -212,6 +215,7 @@ class _LearnersCarousel extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               padding: EdgeInsets.symmetric(horizontal: design.spacing.md),
               itemCount: learners.length,
+              // Matches totalGap (12dp phone inter-card spacing).
               separatorBuilder: (context, index) => const SizedBox(width: 12),
               itemBuilder: (context, index) {
                 final learner = learners[index];
