@@ -7312,6 +7312,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not check exam languages. Try again.'**
   String get examLanguageLookupFailed;
+
+  /// No description provided for @examLanguageWithCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Language ({code})'**
+  String examLanguageWithCode(String code);
 }
 
 class _AppLocalizationsDelegate

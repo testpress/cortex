@@ -1,6 +1,8 @@
 import 'package:core/core.dart';
 import 'package:flutter/widgets.dart';
 
+const _languageAutonyms = {'en': 'English', 'hi': 'हिन्दी'};
+
 Future<String?> showExamLanguagePicker(
   BuildContext context, {
   required Map<String, String> languages,
@@ -8,23 +10,29 @@ Future<String?> showExamLanguagePicker(
   String? confirmLabel,
 }) {
   final design = Design.of(context);
-  final title = L10n.of(context).examChooseLanguage;
+  final l10n = L10n.of(context);
+  final title = l10n.examChooseLanguage;
   var selected = languages.containsKey(selectedLanguage)
       ? selectedLanguage!
       : languages.keys.first;
 
+  // Give the picker its own route so Back dismisses it before the player
+  // handles Back as a pause request. The route also returns the selection.
   return showGeneralDialog<String>(
     context: context,
     useRootNavigator: false,
     barrierDismissible: true,
-    barrierLabel: L10n.of(context).labelCancel,
+    barrierLabel: l10n.labelCancel,
     barrierColor: design.colors.overlay,
     transitionDuration: MotionPreferences.shouldAnimate(context)
         ? design.motion.normal
         : Duration.zero,
     transitionBuilder: (context, animation, _, child) => SlideTransition(
       position: animation.drive(
-        Tween(begin: const Offset(0, 1), end: Offset.zero),
+        Tween(
+          begin: const Offset(0, 1),
+          end: Offset.zero,
+        ).chain(CurveTween(curve: design.motion.easeOut)),
       ),
       child: child,
     ),
@@ -57,14 +65,13 @@ Future<String?> showExamLanguagePicker(
                         children: [
                           for (final entry in languages.entries)
                             _LanguageOption(
-                              label: switch (entry.key) {
-                                'en' => 'English',
-                                'hi' => 'हिन्दी',
-                                _ =>
-                                  entry.value.isEmpty
-                                      ? entry.key.toUpperCase()
-                                      : entry.value,
-                              },
+                              label:
+                                  _languageAutonyms[entry.key] ??
+                                  (entry.value.trim().isEmpty
+                                      ? l10n.examLanguageWithCode(
+                                          entry.key.toUpperCase(),
+                                        )
+                                      : entry.value),
                               selected: selected == entry.key,
                               onTap: () {
                                 if (confirmLabel == null) {

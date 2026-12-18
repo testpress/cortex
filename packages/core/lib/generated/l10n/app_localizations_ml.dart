@@ -4166,4 +4166,9 @@ class AppLocalizationsMl extends AppLocalizations {
   @override
   String get examLanguageLookupFailed =>
       'പരീക്ഷാ ഭാഷകൾ പരിശോധിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.';
+
+  @override
+  String examLanguageWithCode(String code) {
+    return 'ഭാഷ ($code)';
+  }
 }

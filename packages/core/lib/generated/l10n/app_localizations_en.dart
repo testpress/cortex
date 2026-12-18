@@ -4101,4 +4101,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get examLanguageLookupFailed =>
       'Could not check exam languages. Try again.';
+
+  @override
+  String examLanguageWithCode(String code) {
+    return 'Language ($code)';
+  }
 }

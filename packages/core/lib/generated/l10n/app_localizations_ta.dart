@@ -4168,4 +4168,9 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get examLanguageLookupFailed =>
       'தேர்வு மொழிகளைச் சரிபார்க்க முடியவில்லை. மீண்டும் முயலவும்.';
+
+  @override
+  String examLanguageWithCode(String code) {
+    return 'மொழி ($code)';
+  }
 }

@@ -87,6 +87,7 @@ void main() {
       ),
     );
     String? selected;
+    var starts = 0;
     await tester.pumpWidget(
       buildAppWith(
         Navigator(
@@ -97,6 +98,7 @@ void main() {
               onClose: () {},
               onStartAttempt:
                   (mode, {isOffline = false, isPartial = false}) async {
+                    starts++;
                     expect(isPartial, isTrue);
                     expect(isOffline, isFalse);
                     selected = ProviderScope.containerOf(
@@ -119,10 +121,21 @@ void main() {
 
     await tester.tap(find.text('हिन्दी'));
     await tester.pumpAndSettle();
-    expect(selected, isNull);
+    expect(starts, 0);
+
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose exam language'), findsNothing);
+    expect(starts, 0);
+
+    await tester.tap(find.text('Retake Incorrect'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('हिन्दी'));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Retake Incorrect').hitTestable());
     await tester.pumpAndSettle();
+    expect(starts, 1);
     expect(selected, 'hi');
   });
 

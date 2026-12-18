@@ -1505,5 +1505,6 @@
   "appleIapRestoreVerifyFailed": "പുനഃസ്ഥാപിച്ച പർച്ചേസുകൾ സ്ഥിരീകരിക്കാനായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.",
   "appleIapAlreadyPurchasedAnotherAccount": "മറ്റൊരു അക്കൗണ്ടിൽ ഇതിനകം വാങ്ങിയിട്ടുണ്ട്.",
   "examChooseLanguage": "പരീക്ഷാ ഭാഷ തിരഞ്ഞെടുക്കുക",
-  "examLanguageLookupFailed": "പരീക്ഷാ ഭാഷകൾ പരിശോധിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക."
+  "examLanguageLookupFailed": "പരീക്ഷാ ഭാഷകൾ പരിശോധിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.",
+  "examLanguageWithCode": "ഭാഷ ({code})"
 }
