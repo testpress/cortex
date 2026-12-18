@@ -4,6 +4,7 @@ import 'package:core/core.dart';
 class VideoMcqInitialCard extends StatelessWidget {
   final String difficulty;
   final int questionCount;
+  final String? subtitle;
   final VoidCallback onGenerate;
   final VoidCallback? onOpenFilterSheet;
 
@@ -11,6 +12,7 @@ class VideoMcqInitialCard extends StatelessWidget {
     super.key,
     required this.difficulty,
     required this.questionCount,
+    this.subtitle,
     required this.onGenerate,
     this.onOpenFilterSheet,
   });
@@ -67,7 +69,7 @@ class VideoMcqInitialCard extends StatelessWidget {
               ),
               SizedBox(height: design.spacing.xs),
               AppText.cardSubtitle(
-                l10n.videoMcqPracticeQuizSubtitle,
+                subtitle ?? l10n.videoMcqPracticeQuizSubtitle,
                 color: design.colors.textSecondary,
                 textAlign: TextAlign.center,
               ),

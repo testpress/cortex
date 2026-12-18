@@ -65,6 +65,9 @@ class LearnLensNetworkClient {
   }
 
   static LearnLensException parseDioException(DioException e) {
+    if (e.response == null && e.error is DioException) {
+      return parseDioException(e.error as DioException);
+    }
     if (e.type == DioExceptionType.cancel) {
       return LearnLensException(
         message: 'Request cancelled',

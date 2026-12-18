@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
@@ -14,6 +13,7 @@ import '../widgets/lesson_detail/ask_doubt_fab.dart';
 import '../widgets/lesson_detail/lesson_detail_skeleton.dart';
 import '../widgets/lesson_detail/video_mcq_filter_sheet.dart';
 import '../widgets/lesson_detail/assignment_viewer.dart';
+import '../widgets/lesson_detail/pdf_lesson_viewer.dart';
 import '../providers/downloads_provider.dart';
 
 /// Orchestrator that decides which viewer to show for a given lesson.
@@ -78,6 +78,15 @@ class _LessonDetailOrchestratorState
   final ValueNotifier<bool> _isMcqFilterSheetOpen = ValueNotifier<bool>(false);
   String _mcqDifficulty = 'medium';
   int _mcqQuestionCount = 5;
+  PdfLessonTab _activePdfTab = PdfLessonTab.document;
+
+  @override
+  void didUpdateWidget(LessonDetailOrchestrator oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.lesson.id != widget.lesson.id) {
+      _activePdfTab = PdfLessonTab.document;
+    }
+  }
 
   @override
   void dispose() {
@@ -285,7 +294,9 @@ class _LessonDetailOrchestratorState
                   lesson.isScheduled ||
                   widget.error != null ||
                   (lesson.type != LessonType.video &&
-                      lesson.type != LessonType.liveStream)),
+                      lesson.type != LessonType.liveStream &&
+                      !(lesson.type == LessonType.pdf &&
+                          lesson.isLearnlensAiAvailable))),
           child: _buildLessonContent(context),
         ),
         if (widget.enableHelpdesk &&
@@ -299,7 +310,10 @@ class _LessonDetailOrchestratorState
               LessonType.notes,
               LessonType.embedContent,
               LessonType.attachment,
-            ].contains(lesson.type))
+            ].contains(lesson.type) &&
+            !(lesson.type == LessonType.pdf &&
+                lesson.isLearnlensAiAvailable &&
+                _activePdfTab != PdfLessonTab.document))
           Positioned(
             bottom: 106,
             right: 24,
@@ -456,9 +470,24 @@ class _LessonDetailOrchestratorState
           mcqQuestionCount: _mcqQuestionCount,
         );
       case LessonType.pdf:
-        return _PdfLessonViewer(
+        return PdfLessonViewer(
           lesson: lesson,
           onProgressChanged: (progress) => _readingProgress.value = progress,
+          footerBuilder: lesson.isLearnlensAiAvailable
+              ? (context) => LessonDetailShell.buildStaticFooter(
+                    context,
+                    onNext: onNext,
+                    onPrevious: onPrevious,
+                  )
+              : null,
+          onOpenMcqFilterSheet: () => _isMcqFilterSheetOpen.value = true,
+          mcqDifficulty: _mcqDifficulty,
+          mcqQuestionCount: _mcqQuestionCount,
+          onTabChanged: (tab) {
+            if (_activePdfTab != tab) {
+              setState(() => _activePdfTab = tab);
+            }
+          },
         );
       case LessonType.notes:
       case LessonType.embedContent:
@@ -563,47 +592,5 @@ class _LessonDetailOrchestratorState
         color: design.colors.textSecondary,
       ),
     );
-  }
-}
-
-class _PdfLessonViewer extends ConsumerWidget {
-  final LessonDto lesson;
-  final ValueChanged<double>? onProgressChanged;
-
-  const _PdfLessonViewer({
-    required this.lesson,
-    this.onProgressChanged,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final downloadItemAsync = ref.watch(watchDownloadItemProvider(lesson.id));
-
-    final downloadItem = downloadItemAsync.valueOrNull;
-    final filePath = downloadItem?.filePath;
-    final isDownloaded =
-        downloadItem?.status == DownloadStatus.completed && filePath != null;
-
-    if (!downloadItemAsync.hasValue) {
-      return LessonDetailSkeleton(lessonType: LessonType.pdf);
-    }
-
-    if (isDownloaded) {
-      return AppPdfViewer.file(
-        key: ValueKey('pdf_file_${lesson.id}'),
-        file: File(filePath),
-        onProgressChanged: onProgressChanged,
-      );
-    }
-
-    if (lesson.contentUrl != null) {
-      return AppPdfViewer.network(
-        key: ValueKey('pdf_network_${lesson.id}'),
-        url: lesson.contentUrl!,
-        onProgressChanged: onProgressChanged,
-      );
-    }
-
-    return const SizedBox.shrink();
   }
 }

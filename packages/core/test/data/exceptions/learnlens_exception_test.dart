@@ -196,5 +196,35 @@ void main() {
         );
       },
     );
+
+    test(
+      'unwraps nested DioException in error when outer response is null',
+      () {
+        final inner = DioException(
+          requestOptions: RequestOptions(
+            path: '/api/v3/contents/2278/ai-sessions/create/',
+          ),
+          type: DioExceptionType.badResponse,
+          response: Response(
+            requestOptions: RequestOptions(
+              path: '/api/v3/contents/2278/ai-sessions/create/',
+            ),
+            statusCode: 503,
+            data: {'detail': 'LearnLens request failed.'},
+          ),
+        );
+        final outer = DioException(
+          requestOptions: RequestOptions(path: '/api/v2/org/assets/a/chat/'),
+          error: inner,
+          type: DioExceptionType.unknown,
+        );
+
+        final exception = LearnLensNetworkClient.parseDioException(outer);
+
+        expect(exception.statusCode, 503);
+        expect(exception.type, ApiErrorType.serverError);
+        expect(exception.message, 'LearnLens request failed.');
+      },
+    );
   });
 }

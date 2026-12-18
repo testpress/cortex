@@ -976,4 +976,81 @@ void main() {
     expect(m(t, n, false).isExpired, isTrue);
     expect(m(v, c, false).isExpired, isTrue);
   });
+
+  group('LessonDto.isLearnlensAiAvailable', () {
+    LessonDto pdfLesson({
+      bool isAiEnabled = false,
+      bool canEnableLearnlensAi = false,
+      String? learnlensAssetStatus,
+    }) => LessonDto(
+      id: '10',
+      chapterId: '1',
+      title: 'PDF Lesson',
+      type: LessonType.pdf,
+      progressStatus: LessonProgressStatus.notStarted,
+      isLocked: false,
+      duration: '',
+      orderIndex: 1,
+      isAiEnabled: isAiEnabled,
+      canEnableLearnlensAi: canEnableLearnlensAi,
+      learnlensAssetStatus: learnlensAssetStatus,
+    );
+
+    test(
+      'returns true only when AI is enabled and asset status is completed',
+      () {
+        expect(
+          pdfLesson(
+            isAiEnabled: true,
+            canEnableLearnlensAi: true,
+            learnlensAssetStatus: 'Completed',
+          ).isLearnlensAiAvailable,
+          isTrue,
+        );
+        expect(
+          pdfLesson(
+            isAiEnabled: true,
+            canEnableLearnlensAi: true,
+            learnlensAssetStatus: 'completed',
+          ).isLearnlensAiAvailable,
+          isTrue,
+        );
+      },
+    );
+
+    test('returns false when AI is disabled or asset is not processed', () {
+      expect(
+        pdfLesson(
+          isAiEnabled: false,
+          canEnableLearnlensAi: true,
+          learnlensAssetStatus: 'Completed',
+        ).isLearnlensAiAvailable,
+        isFalse,
+      );
+      expect(
+        pdfLesson(
+          isAiEnabled: true,
+          canEnableLearnlensAi: false,
+          learnlensAssetStatus: 'Completed',
+        ).isLearnlensAiAvailable,
+        isFalse,
+      );
+      expect(
+        pdfLesson(
+          isAiEnabled: true,
+          canEnableLearnlensAi: true,
+          learnlensAssetStatus: 'Processing',
+        ).isLearnlensAiAvailable,
+        isFalse,
+      );
+      expect(
+        pdfLesson(
+          isAiEnabled: true,
+          canEnableLearnlensAi: true,
+          learnlensAssetStatus: null,
+        ).isLearnlensAiAvailable,
+        isFalse,
+      );
+    });
+  });
 }

@@ -251,11 +251,7 @@ class _VideoLessonViewerState extends ConsumerState<VideoLessonViewer>
       tabs.add(VideoLessonTab.askDoubt);
     }
 
-    final bool isAiAvailable = lesson.isAiEnabled &&
-        lesson.canEnableLearnlensAi &&
-        lesson.learnlensAssetStatus?.toLowerCase() == 'completed';
-
-    if (isAiAvailable) {
+    if (lesson.isLearnlensAiAvailable) {
       tabs.add(VideoLessonTab.aiSupport);
       tabs.add(VideoLessonTab.aiMcq);
     }

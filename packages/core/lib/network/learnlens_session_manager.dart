@@ -226,6 +226,9 @@ class LearnLensSessionInterceptor extends Interceptor {
 
       handler.next(options);
     } catch (e) {
+      if (e is DioException) {
+        return handler.reject(e);
+      }
       handler.reject(
         DioException(
           requestOptions: options,

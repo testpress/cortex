@@ -118,6 +118,12 @@ class LessonDto {
   bool get isTranscodingProcessing =>
       type == LessonType.video && !isTranscodingCompleted;
 
+  /// Whether LearnLens AI (Chat and Practice Quiz) is enabled and processed for this lesson.
+  bool get isLearnlensAiAvailable =>
+      isAiEnabled &&
+      canEnableLearnlensAi &&
+      learnlensAssetStatus?.toLowerCase() == 'completed';
+
   /// Whether this live stream or conference uses Zoom.
   bool get isZoom =>
       liveStreamProvider?.toLowerCase().contains('zoom') ?? false;

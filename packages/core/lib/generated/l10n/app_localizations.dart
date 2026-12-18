@@ -7498,6 +7498,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'yesterday, {time}'**
   String customExamHistoryYesterdayTime(String time);
+
+  /// Tab label for viewing the PDF document in a PDF lesson with AI tabs
+  ///
+  /// In en, this message translates to:
+  /// **'PDF'**
+  String get pdfLessonTabDocument;
+
+  /// Initial AI assistant greeting shown in the PDF lesson AI chat tab
+  ///
+  /// In en, this message translates to:
+  /// **'Hello! I\'m your AI study assistant. Ask me anything about this document!'**
+  String get pdfAiGreeting;
+
+  /// Subtitle on the initial AI Practice Quiz card for PDF lessons
+  ///
+  /// In en, this message translates to:
+  /// **'Generate multiple-choice questions tailored to this document.'**
+  String get pdfMcqPracticeQuizSubtitle;
+
+  /// Empty-state description when no AI practice MCQs are generated for a PDF lesson
+  ///
+  /// In en, this message translates to:
+  /// **'There are no practice MCQs available for this document yet.'**
+  String get pdfMcqNoQuestionsDesc;
 }
 
 class _AppLocalizationsDelegate

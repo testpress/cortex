@@ -105,6 +105,9 @@ class _VideoMcqTabState extends ConsumerState<VideoMcqTab>
       return VideoMcqInitialCard(
         difficulty: widget.difficulty,
         questionCount: widget.questionCount,
+        subtitle: widget.lesson.type == LessonType.pdf
+            ? l10n.pdfMcqPracticeQuizSubtitle
+            : null,
         onGenerate: _loadQuiz,
         onOpenFilterSheet: widget.onOpenFilterSheet,
       );
@@ -179,7 +182,9 @@ class _VideoMcqTabState extends ConsumerState<VideoMcqTab>
               ),
               SizedBox(height: design.spacing.xs),
               AppText.caption(
-                l10n.videoMcqNoQuestionsDesc,
+                widget.lesson.type == LessonType.pdf
+                    ? l10n.pdfMcqNoQuestionsDesc
+                    : l10n.videoMcqNoQuestionsDesc,
                 color: design.colors.textSecondary,
                 textAlign: TextAlign.center,
               ),

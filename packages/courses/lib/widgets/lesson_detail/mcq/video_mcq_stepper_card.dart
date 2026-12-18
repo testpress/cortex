@@ -122,6 +122,9 @@ class VideoMcqStepperCard extends StatelessWidget {
     DesignConfig design, {
     Color? textColor,
   }) {
+    if (onSeek == null) {
+      return AppMarkdown(data: text);
+    }
     // Convert bare timestamps like "4:23" to markdown links "[4:23](timestamp:4:23)"
     // so AppMarkdown renders them as tappable blue links — consistent with ai_tab.dart.
     final converted = text.replaceAllMapped(
