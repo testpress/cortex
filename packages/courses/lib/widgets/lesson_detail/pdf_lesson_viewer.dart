@@ -185,6 +185,7 @@ class _PdfLessonViewerState extends ConsumerState<PdfLessonViewer> {
           return Expanded(
             child: AppSemantics.button(
               label: label,
+              selected: isSelected,
               onTap: () => _selectTab(tab),
               child: AppFocusable(
                 onTap: () => _selectTab(tab),

@@ -137,6 +137,31 @@ void main() {
       expect(find.text('Ask AI'), findsOneWidget);
       expect(find.text('MCQ'), findsOneWidget);
 
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('PDF')),
+        matchesSemantics(
+          label: 'PDF',
+          isButton: true,
+          isEnabled: true,
+          hasEnabledState: true,
+          isSelected: true,
+          hasSelectedState: true,
+          hasTapAction: true,
+        ),
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Ask AI')),
+        matchesSemantics(
+          label: 'Ask AI',
+          isButton: true,
+          isEnabled: true,
+          hasEnabledState: true,
+          isSelected: false,
+          hasSelectedState: true,
+          hasTapAction: true,
+        ),
+      );
+
       await tester.tap(find.text('Ask AI'));
       await tester.pump();
 
