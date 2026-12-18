@@ -115,6 +115,10 @@ void main() {
           expect(tester.takeException(), isNull, reason: 'Failed at $size');
           expect(find.byType(AppCarousel), findsNWidgets(3));
           expect(find.byType(HorizontalThreeTileRow), findsNothing);
+          expect(
+            find.bySemanticsLabel('Resume Learning, 4 items'),
+            findsOneWidget,
+          );
         }
       },
     );

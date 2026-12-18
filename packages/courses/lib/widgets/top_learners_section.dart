@@ -74,7 +74,7 @@ class TopLearnersSection extends StatelessWidget {
     return Skeletonizer(
       enabled: isSkeleton,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        padding: EdgeInsets.symmetric(vertical: design.spacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -86,7 +86,7 @@ class TopLearnersSection extends StatelessWidget {
               isTablet: isTablet,
             ),
             if (otherLearners.isNotEmpty || isSkeleton) ...[
-              const SizedBox(height: 16),
+              SizedBox(height: design.spacing.md),
               _LeaderboardCard(
                 learners:
                     isSkeleton ? List.filled(5, _dummyLearner) : otherLearners,

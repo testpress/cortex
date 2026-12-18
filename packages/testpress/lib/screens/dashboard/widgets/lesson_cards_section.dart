@@ -165,7 +165,7 @@ class _LessonCardWidgetState extends State<LessonCardWidget>
                     // Metadata
                     if (lesson.remainingDuration != null ||
                         lesson.totalDuration != null) ...[
-                      SizedBox(height: compact ? 4 : 6),
+                      SizedBox(height: compact ? design.spacing.xs : 6),
                       AppText.cardCaption(
                         (lesson.remainingDuration != null && !isCompleted)
                             ? '${lesson.remainingDuration!} left'
@@ -180,7 +180,7 @@ class _LessonCardWidgetState extends State<LessonCardWidget>
                     if (lesson.progress != null && !isCompleted) ...[
                       if (compact) ...[
                         const Spacer(),
-                        const SizedBox(height: 4),
+                        SizedBox(height: design.spacing.xs),
                       ] else
                         const SizedBox(height: 10),
                       AppSemantics.progressValue(
@@ -261,7 +261,6 @@ class _LessonCardWidgetState extends State<LessonCardWidget>
 class LessonCardsSectionWidget extends StatelessWidget {
   static const double _cardContentHeightWithMetadata = 80.0;
   static const double _cardContentHeightCompact = 50.0;
-  static const double _carouselBottomMargin = 16.0;
 
   final List<DashboardContentDto> resumeLessons;
   final List<DashboardContentDto> whatsNewLessons;
@@ -355,7 +354,7 @@ class LessonCardsSectionWidget extends StatelessWidget {
             tabletBuilder: (context, constraints) => HorizontalThreeTileRow(
               itemCount: itemCount,
               semanticsLabel: title,
-              bottomMargin: _carouselBottomMargin,
+              bottomMargin: design.spacing.md,
               heightBuilder: (context, tileWidth) => _calculateCardHeight(
                 context,
                 design,
@@ -386,9 +385,7 @@ class LessonCardsSectionWidget extends StatelessWidget {
               final scale = textScaler.scale(1.0).clamp(1.0, double.infinity);
               final contentHeight = baseContentHeight * scale;
               final calculatedHeight =
-                  (itemWidth / (16 / 9)) +
-                  contentHeight +
-                  _carouselBottomMargin;
+                  (itemWidth / (16 / 9)) + contentHeight + design.spacing.md;
 
               return AppSemantics.scrollableList(
                 itemCount: itemCount,
@@ -402,9 +399,7 @@ class LessonCardsSectionWidget extends StatelessWidget {
                   itemPadding: EdgeInsets.only(left: design.spacing.md),
                   itemBuilder: (context, index) {
                     return Container(
-                      margin: const EdgeInsets.only(
-                        bottom: _carouselBottomMargin,
-                      ),
+                      margin: EdgeInsets.only(bottom: design.spacing.md),
                       child: _buildLessonItem(
                         context,
                         design,
@@ -502,9 +497,12 @@ class LessonCardsSectionWidget extends StatelessWidget {
               )
             : 0.0);
 
-    // Fixed vertical chrome: card padding (8*2) + title/subtitle gap (2)
-    // + rounding buffer (4), plus resume caption gap (4) + progress gap (4) + bar (4).
-    final fixedChromeHeight = showMetadata ? 34.0 : 22.0;
+    // Fixed vertical chrome: card padding (spacing.sm*2) + title/subtitle gap (2)
+    // + rounding buffer (4), plus resume caption gap (spacing.xs) + progress gap (spacing.xs) + bar (4).
+    final baseChrome = (design.spacing.sm * 2) + 6.0;
+    final fixedChromeHeight = showMetadata
+        ? baseChrome + (design.spacing.xs * 2) + 4.0
+        : baseChrome;
     final imageHeight = tileWidth / (16 / 9);
     return imageHeight + fixedChromeHeight + textHeight;
   }

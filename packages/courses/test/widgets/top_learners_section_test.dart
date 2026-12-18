@@ -87,7 +87,11 @@ void main() {
 
         final card0 = tester.getRect(find.byKey(const ValueKey('learner_0_0')));
         expect(card0.left, closeTo(design.spacing.md, 0.01));
-        expect(card0.width, greaterThanOrEqualTo(160.0));
+        expect(
+          card0.width,
+          greaterThanOrEqualTo(ThreeTileRowMetrics.phoneMinLearnerCardWidth),
+        );
+        expect(card0.height, greaterThanOrEqualTo(200.0));
       },
     );
 
