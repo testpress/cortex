@@ -11,6 +11,8 @@ class ThreeTileRowMetrics {
   ThreeTileRowMetrics._();
 
   static const int tilesPerRow = 3;
+  static const double phoneCarouselViewportFraction = 0.45;
+  static const double phoneMinLearnerCardWidth = 160.0;
 
   /// Returns `true` when the device is a tablet/unfolded foldable AND the
   /// current [availableWidth] is wide enough for a 3-tile row (preventing
@@ -44,6 +46,33 @@ class ThreeTileRowMetrics {
     final fontSize = style.fontSize ?? defaultSize;
     final lineHeight = style.height ?? defaultHeight;
     return math.max(fontSize, textScaler.scale(fontSize)) * lineHeight;
+  }
+}
+
+/// Branches between [phoneBuilder] and [tabletBuilder] using
+/// [ThreeTileRowMetrics.isTabletLayout] so Home sections share one breakpoint rule.
+class ResponsiveHomeRow extends StatelessWidget {
+  const ResponsiveHomeRow({
+    super.key,
+    required this.phoneBuilder,
+    required this.tabletBuilder,
+  });
+
+  final Widget Function(BuildContext context, BoxConstraints constraints)
+  phoneBuilder;
+  final Widget Function(BuildContext context, BoxConstraints constraints)
+  tabletBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (ThreeTileRowMetrics.isTabletLayout(context, constraints.maxWidth)) {
+          return tabletBuilder(context, constraints);
+        }
+        return phoneBuilder(context, constraints);
+      },
+    );
   }
 }
 

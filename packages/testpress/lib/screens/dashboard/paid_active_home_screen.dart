@@ -259,34 +259,30 @@ class DashboardProductsSection extends ConsumerWidget {
             ),
           ),
           SizedBox(height: design.spacing.sm),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              if (ThreeTileRowMetrics.isTabletLayout(
-                context,
-                constraints.maxWidth,
-              )) {
-                return HorizontalThreeTileRow(
-                  itemCount: displayItems.length,
-                  semanticsLabel: title,
-                  heightBuilder: (context, tileWidth) =>
-                      _calculateProductCardHeight(context, design, tileWidth),
-                  itemBuilder: (context, index, tileWidth, cardHeight) {
-                    return _buildProductItem(
-                      ref,
-                      displayItems[index],
-                      index: index,
-                      isSkeleton: isSkeleton,
-                      compact: true,
-                      isIos: isIos,
-                      catalog: catalog,
-                    );
-                  },
+          ResponsiveHomeRow(
+            tabletBuilder: (context, constraints) => HorizontalThreeTileRow(
+              itemCount: displayItems.length,
+              semanticsLabel: title,
+              heightBuilder: (context, tileWidth) =>
+                  _calculateProductCardHeight(context, design, tileWidth),
+              itemBuilder: (context, index, tileWidth, cardHeight) {
+                return _buildProductItem(
+                  ref,
+                  displayItems[index],
+                  index: index,
+                  isSkeleton: isSkeleton,
+                  compact: true,
+                  isIos: isIos,
+                  catalog: catalog,
                 );
-              }
-
+              },
+            ),
+            phoneBuilder: (context, constraints) {
               final cardWidth = math.max(
                 0.0,
-                (constraints.maxWidth * 0.45) - design.spacing.md,
+                (constraints.maxWidth *
+                        ThreeTileRowMetrics.phoneCarouselViewportFraction) -
+                    design.spacing.md,
               );
               return SingleChildScrollView(
                 scrollDirection: Axis.horizontal,

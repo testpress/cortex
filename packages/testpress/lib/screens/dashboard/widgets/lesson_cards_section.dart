@@ -261,7 +261,6 @@ class _LessonCardWidgetState extends State<LessonCardWidget>
 class LessonCardsSectionWidget extends StatelessWidget {
   static const double _cardContentHeightWithMetadata = 80.0;
   static const double _cardContentHeightCompact = 50.0;
-  static const double _phoneViewportFraction = 0.45;
   static const double _carouselBottomMargin = 16.0;
 
   final List<DashboardContentDto> resumeLessons;
@@ -352,40 +351,35 @@ class LessonCardsSectionWidget extends StatelessWidget {
             ),
           ),
           SizedBox(height: design.spacing.sm),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final isTablet = ThreeTileRowMetrics.isTabletLayout(
+          ResponsiveHomeRow(
+            tabletBuilder: (context, constraints) => HorizontalThreeTileRow(
+              itemCount: itemCount,
+              semanticsLabel: title,
+              bottomMargin: _carouselBottomMargin,
+              heightBuilder: (context, tileWidth) => _calculateCardHeight(
                 context,
-                constraints.maxWidth,
-              );
-              if (isTablet) {
-                return HorizontalThreeTileRow(
-                  itemCount: itemCount,
-                  semanticsLabel: title,
-                  bottomMargin: _carouselBottomMargin,
-                  heightBuilder: (context, tileWidth) => _calculateCardHeight(
-                    context,
-                    design,
-                    tileWidth,
-                    showMetadata: showMetadata,
-                  ),
-                  itemBuilder: (context, index, tileWidth, cardHeight) {
-                    return _buildLessonItem(
-                      context,
-                      design,
-                      index: index,
-                      isSkeleton: isSkeleton,
-                      lessons: lessons,
-                      isCompleted: isCompleted,
-                      isResume: isResume,
-                      compact: true,
-                    );
-                  },
+                design,
+                tileWidth,
+                showMetadata: showMetadata,
+              ),
+              itemBuilder: (context, index, tileWidth, cardHeight) {
+                return _buildLessonItem(
+                  context,
+                  design,
+                  index: index,
+                  isSkeleton: isSkeleton,
+                  lessons: lessons,
+                  isCompleted: isCompleted,
+                  isResume: isResume,
+                  compact: true,
                 );
-              }
-
+              },
+            ),
+            phoneBuilder: (context, constraints) {
               final textScaler = MediaQuery.textScalerOf(context);
-              final itemWidth = constraints.maxWidth * _phoneViewportFraction;
+              final itemWidth =
+                  constraints.maxWidth *
+                  ThreeTileRowMetrics.phoneCarouselViewportFraction;
               final baseContentHeight = showMetadata
                   ? _cardContentHeightWithMetadata
                   : _cardContentHeightCompact;
@@ -399,7 +393,8 @@ class LessonCardsSectionWidget extends StatelessWidget {
               return AppCarousel(
                 itemCount: itemCount,
                 height: calculatedHeight,
-                viewportFraction: _phoneViewportFraction,
+                viewportFraction:
+                    ThreeTileRowMetrics.phoneCarouselViewportFraction,
                 padEnds: false,
                 itemPadding: EdgeInsets.only(left: design.spacing.md),
                 itemBuilder: (context, index) {
@@ -439,27 +434,34 @@ class LessonCardsSectionWidget extends StatelessWidget {
     required bool compact,
   }) {
     final lesson = isSkeleton ? _skeletonLesson : lessons[index];
+    void openLesson() {
+      if (!isSkeleton) {
+        LessonRouter.navigateToLesson(
+          context,
+          id: lesson.id,
+          type: lesson.contentType,
+          extra: lesson.toLessonDto(),
+        );
+      }
+    }
+
     return KeyedSubtree(
       key: ValueKey('${lesson.id}_$index'),
-      child: AppFocusable(
-        onTap: () {
-          if (!isSkeleton) {
-            LessonRouter.navigateToLesson(
-              context,
-              id: lesson.id,
-              type: lesson.contentType,
-              extra: lesson.toLessonDto(),
-            );
-          }
-        },
-        borderRadius: BorderRadius.circular(design.spacing.md),
-        child: ExcludeSemantics(
-          excluding: isSkeleton,
-          child: LessonCardWidget(
-            lesson: lesson,
-            isCompleted: isCompleted,
-            isResume: isResume,
-            compact: compact,
+      child: AppSemantics.button(
+        label: lesson.title,
+        enabled: !isSkeleton,
+        onTap: isSkeleton ? null : openLesson,
+        child: AppFocusable(
+          onTap: openLesson,
+          borderRadius: BorderRadius.circular(design.spacing.md),
+          child: ExcludeSemantics(
+            excluding: isSkeleton,
+            child: LessonCardWidget(
+              lesson: lesson,
+              isCompleted: isCompleted,
+              isResume: isResume,
+              compact: compact,
+            ),
           ),
         ),
       ),

@@ -50,42 +50,52 @@ class TopLearnersSection extends StatelessWidget {
     }
 
     final design = Design.of(context);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isTablet = ThreeTileRowMetrics.isTabletLayout(
-          context,
-          constraints.maxWidth,
-        );
-        final sectionPadding = isTablet ? design.spacing.lg : design.spacing.md;
+    return ResponsiveHomeRow(
+      tabletBuilder: (context, constraints) => _buildContent(
+        design,
+        isSkeleton: isSkeleton,
+        isTablet: true,
+      ),
+      phoneBuilder: (context, constraints) => _buildContent(
+        design,
+        isSkeleton: isSkeleton,
+        isTablet: false,
+      ),
+    );
+  }
 
-        return Skeletonizer(
-          enabled: isSkeleton,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _SectionHeader(horizontalPadding: sectionPadding),
-                const SizedBox(height: 12),
-                _LearnersCarousel(
-                  learners:
-                      isSkeleton ? List.filled(3, _dummyLearner) : topLearners,
-                  isTablet: isTablet,
-                ),
-                if (otherLearners.isNotEmpty || isSkeleton) ...[
-                  const SizedBox(height: 16),
-                  _LeaderboardCard(
-                    learners: isSkeleton
-                        ? List.filled(5, _dummyLearner)
-                        : otherLearners,
-                    horizontalPadding: sectionPadding,
-                  ),
-                ],
-              ],
+  Widget _buildContent(
+    DesignConfig design, {
+    required bool isSkeleton,
+    required bool isTablet,
+  }) {
+    final sectionPadding = isTablet ? design.spacing.lg : design.spacing.md;
+
+    return Skeletonizer(
+      enabled: isSkeleton,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _SectionHeader(horizontalPadding: sectionPadding),
+            const SizedBox(height: 12),
+            _LearnersCarousel(
+              learners:
+                  isSkeleton ? List.filled(3, _dummyLearner) : topLearners,
+              isTablet: isTablet,
             ),
-          ),
-        );
-      },
+            if (otherLearners.isNotEmpty || isSkeleton) ...[
+              const SizedBox(height: 16),
+              _LeaderboardCard(
+                learners:
+                    isSkeleton ? List.filled(5, _dummyLearner) : otherLearners,
+                horizontalPadding: sectionPadding,
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
@@ -183,7 +193,7 @@ class _LearnersCarousel extends StatelessWidget {
         final availableWidthForCards =
             constraints.maxWidth - horizontalPadding - totalGap;
         final cardWidth = math.max(
-          160.0,
+          ThreeTileRowMetrics.phoneMinLearnerCardWidth,
           availableWidthForCards / math.max(1, learners.length),
         );
         final cardHeight = math.max(
