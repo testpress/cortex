@@ -189,7 +189,10 @@ void main() {
       );
       await tester.pump();
       expect(tester.takeException(), isNull);
-      expect(find.text('Student Name'), findsNWidgets(3));
+      expect(find.byKey(const ValueKey('skeleton_0')), findsOneWidget);
+      expect(find.byKey(const ValueKey('skeleton_1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('skeleton_2')), findsOneWidget);
+      expect(find.byKey(const ValueKey('skeleton_3')), findsNothing);
 
       final skeletonRect = tester.getRect(
         find.byKey(const ValueKey('skeleton_0')),
