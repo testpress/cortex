@@ -92,11 +92,45 @@ void main() {
     ];
   }
 
-  group('Home Popular Courses & Recently Added 3-tile consistency', () {
+  group('Home Popular Courses & Recently Added phone vs tablet layout', () {
     testWidgets(
-      'displays 3 ProductCard tiles per row with symmetric insets and uniform height',
+      'restores 0.45-width horizontal Row on phones and narrow split-screen',
       (tester) async {
         const viewportWidth = 390.0;
+        final design = DesignConfig.defaults();
+        final expectedPhoneCardWidth =
+            (viewportWidth * 0.45) - design.spacing.md;
+
+        await tester.pumpWidget(
+          wrapSections(
+            baseOverrides(
+              popular: buildProducts(4, prefix: 'Popular'),
+              recentlyAdded: buildProducts(3, prefix: 'Recent'),
+            ),
+            width: viewportWidth,
+            height: 844,
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        expect(find.byType(HorizontalThreeTileRow), findsNothing);
+
+        final p0 = tester.getRect(
+          find.ancestor(
+            of: find.text('Popular Title 1'),
+            matching: find.byType(ProductCard),
+          ),
+        );
+        expect(p0.left, closeTo(design.spacing.md, 0.01));
+        expect(p0.width, closeTo(expectedPhoneCardWidth, 0.01));
+      },
+    );
+
+    testWidgets(
+      'displays 3 ProductCard tiles per row with symmetric insets on tablets',
+      (tester) async {
+        const viewportWidth = 768.0;
+        const viewportHeight = 1024.0;
         final design = DesignConfig.defaults();
         final expectedTileWidth = ThreeTileRowMetrics.tileWidth(
           maxWidth: viewportWidth,
@@ -111,10 +145,12 @@ void main() {
               recentlyAdded: buildProducts(3, prefix: 'Recent'),
             ),
             width: viewportWidth,
+            height: viewportHeight,
           ),
         );
         await tester.pump();
         expect(tester.takeException(), isNull);
+        expect(find.byType(HorizontalThreeTileRow), findsNWidgets(2));
 
         final p0 = tester.getRect(
           find.ancestor(
@@ -157,42 +193,45 @@ void main() {
     testWidgets(
       'renders without overflow on compact widths and elevated text scaling',
       (tester) async {
-        await tester.pumpWidget(
-          wrapSections(
-            baseOverrides(
-              popular: const [
-                ProductDto(
-                  id: 1,
-                  title: 'Short',
-                  slug: 'short',
-                  price: '0.00',
-                  courses: [],
-                ),
-                ProductDto(
-                  id: 2,
-                  title:
-                      'UltraLongCourseTitleWithoutSpacesThatMustEllipsizeCleanly',
-                  slug: 'long',
-                  price: '1999.00',
-                  courses: [],
-                ),
-              ],
-              recentlyAdded: buildProducts(3, prefix: 'Recent'),
+        for (final size in const [Size(320, 568), Size(768, 1024)]) {
+          await tester.pumpWidget(
+            wrapSections(
+              baseOverrides(
+                popular: const [
+                  ProductDto(
+                    id: 1,
+                    title: 'Short',
+                    slug: 'short',
+                    price: '0.00',
+                    courses: [],
+                  ),
+                  ProductDto(
+                    id: 2,
+                    title:
+                        'UltraLongCourseTitleWithoutSpacesThatMustEllipsizeCleanly',
+                    slug: 'long',
+                    price: '1999.00',
+                    courses: [],
+                  ),
+                ],
+                recentlyAdded: buildProducts(3, prefix: 'Recent'),
+              ),
+              width: size.width,
+              height: size.height,
+              textScaler: const TextScaler.linear(2.0),
             ),
-            width: 320,
-            textScaler: const TextScaler.linear(2.0),
-          ),
-        );
-        await tester.pump();
-        expect(tester.takeException(), isNull);
+          );
+          await tester.pump();
+          expect(tester.takeException(), isNull, reason: 'Failed at $size');
+        }
       },
     );
 
     testWidgets(
-      'renders 3 skeleton ProductCards per section with loaded parity',
+      'renders 3 skeleton ProductCards per section with loaded parity on tablet',
       (tester) async {
         await tester.pumpWidget(
-          wrapSections(baseOverrides(loading: true), width: 390),
+          wrapSections(baseOverrides(loading: true), width: 768, height: 1024),
         );
         await tester.pump();
         expect(tester.takeException(), isNull);
@@ -208,7 +247,8 @@ void main() {
               recentlyAdded: buildProducts(3, prefix: 'Recent'),
               loading: false,
             ),
-            width: 390,
+            width: 768,
+            height: 1024,
           ),
         );
         await tester.pump();

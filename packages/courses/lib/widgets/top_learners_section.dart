@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+
 import '../screens/leaderboard/top_learners_screen.dart';
 import 'leaderboard/leaderboard_list_item.dart';
 
@@ -14,6 +17,8 @@ const _dummyLearner = LearnerDto(
   points: 1200,
 );
 
+// Preserved from pre-PR phone layout (no 200dp height token in DesignSpacing).
+const double _kCarouselHeight = 200;
 const double _kCurveHeight = 114;
 const double _kCompactCurveHeight = 82;
 // Chosen so name text falls just below the curved background section.
@@ -45,24 +50,49 @@ class TopLearnersSection extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
+    final design = Design.of(context);
+    return ResponsiveHomeRow(
+      tabletBuilder: (context, constraints) => _buildContent(
+        design,
+        isSkeleton: isSkeleton,
+        isTablet: true,
+      ),
+      phoneBuilder: (context, constraints) => _buildContent(
+        design,
+        isSkeleton: isSkeleton,
+        isTablet: false,
+      ),
+    );
+  }
+
+  Widget _buildContent(
+    DesignConfig design, {
+    required bool isSkeleton,
+    required bool isTablet,
+  }) {
+    final sectionPadding = isTablet ? design.spacing.lg : design.spacing.md;
+
     return Skeletonizer(
       enabled: isSkeleton,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        padding: EdgeInsets.symmetric(vertical: design.spacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const _SectionHeader(),
+            _SectionHeader(horizontalPadding: sectionPadding),
+            // Preserved 12dp phone header-to-carousel gap (between spacing.sm and spacing.md).
             const SizedBox(height: 12),
             _LearnersCarousel(
               learners:
                   isSkeleton ? List.filled(3, _dummyLearner) : topLearners,
+              isTablet: isTablet,
             ),
             if (otherLearners.isNotEmpty || isSkeleton) ...[
-              const SizedBox(height: 16),
+              SizedBox(height: design.spacing.md),
               _LeaderboardCard(
                 learners:
                     isSkeleton ? List.filled(5, _dummyLearner) : otherLearners,
+                horizontalPadding: sectionPadding,
               ),
             ],
           ],
@@ -77,7 +107,8 @@ class TopLearnersSection extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader();
+  const _SectionHeader({required this.horizontalPadding});
+  final double horizontalPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -85,13 +116,14 @@ class _SectionHeader extends StatelessWidget {
     final l10n = L10n.of(context);
 
     void openTopLearners() {
-      Navigator.of(context, rootNavigator: true).push(
-        AppRoute(page: const TopLearnersScreen()),
-      );
+      Navigator.of(
+        context,
+        rootNavigator: true,
+      ).push(AppRoute(page: const TopLearnersScreen()));
     }
 
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: design.spacing.lg),
+      padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -113,10 +145,7 @@ class _SectionHeader extends StatelessWidget {
               behavior: HitTestBehavior.opaque,
               onTap: openTopLearners,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minWidth: 48,
-                  minHeight: 48,
-                ),
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                 child: Align(
                   alignment: AlignmentDirectional.centerEnd,
                   widthFactor: 1.0,
@@ -135,23 +164,69 @@ class _SectionHeader extends StatelessWidget {
 }
 
 class _LearnersCarousel extends StatelessWidget {
-  const _LearnersCarousel({required this.learners});
+  const _LearnersCarousel({required this.learners, required this.isTablet});
   final List<LearnerDto> learners;
+  final bool isTablet;
 
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
 
-    return HorizontalThreeTileRow(
-      itemCount: learners.length,
-      semanticsLabel: L10n.of(context).topLearnersTitle,
-      heightBuilder: (context, tileWidth) =>
-          _calculateCardHeight(context, design, tileWidth),
-      itemBuilder: (context, index, tileWidth, cardHeight) {
-        final learner = learners[index];
-        return KeyedSubtree(
-          key: ValueKey('${learner.id}_$index'),
-          child: _LearnerCard(learner: learner, tileWidth: tileWidth),
+    if (isTablet) {
+      return HorizontalThreeTileRow(
+        itemCount: learners.length,
+        semanticsLabel: L10n.of(context).topLearnersTitle,
+        heightBuilder: (context, tileWidth) =>
+            _calculateCardHeight(context, design, tileWidth),
+        itemBuilder: (context, index, tileWidth, cardHeight) {
+          final learner = learners[index];
+          return KeyedSubtree(
+            key: ValueKey('${learner.id}_$index'),
+            child: _LearnerCard(learner: learner, tileWidth: tileWidth),
+          );
+        },
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final horizontalPadding = design.spacing.md * 2;
+        // Preserved 12dp phone inter-card gap (between spacing.sm and spacing.md).
+        final totalGap = 12.0 * math.max(0, learners.length - 1);
+        final availableWidthForCards =
+            constraints.maxWidth - horizontalPadding - totalGap;
+        // Intentional fixed 160dp floor on phones (~2 tiles per row) so cards
+        // do not shrink when 3+ learners are shown.
+        final cardWidth = math.max(
+          ThreeTileRowMetrics.phoneMinLearnerCardWidth,
+          availableWidthForCards / math.max(1, learners.length),
+        );
+        final cardHeight = math.max(
+          _kCarouselHeight,
+          _calculateCardHeight(context, design, cardWidth),
+        );
+
+        return SizedBox(
+          height: cardHeight,
+          child: AppSemantics.scrollableList(
+            itemCount: learners.length,
+            label: L10n.of(context).topLearnersTitle,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.symmetric(horizontal: design.spacing.md),
+              itemCount: learners.length,
+              // Matches totalGap (12dp phone inter-card spacing).
+              separatorBuilder: (context, index) => const SizedBox(width: 12),
+              itemBuilder: (context, index) {
+                final learner = learners[index];
+                return SizedBox(
+                  key: ValueKey('${learner.id}_$index'),
+                  width: cardWidth,
+                  child: _LearnerCard(learner: learner, tileWidth: cardWidth),
+                );
+              },
+            ),
+          ),
         );
       },
     );
@@ -196,14 +271,18 @@ class _LearnersCarousel extends StatelessWidget {
 }
 
 class _LeaderboardCard extends StatelessWidget {
-  const _LeaderboardCard({required this.learners});
+  const _LeaderboardCard({
+    required this.learners,
+    required this.horizontalPadding,
+  });
   final List<LearnerDto> learners;
+  final double horizontalPadding;
 
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: design.spacing.lg),
+      padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
       child: Container(
         decoration: BoxDecoration(
           color: design.colors.card,
@@ -216,9 +295,8 @@ class _LeaderboardCard extends StatelessWidget {
           padding: EdgeInsets.zero,
           itemCount: learners.length,
           separatorBuilder: (_, __) => RowDivider(color: design.colors.divider),
-          itemBuilder: (context, index) => LeaderboardListItem(
-            learner: learners[index],
-          ),
+          itemBuilder: (context, index) =>
+              LeaderboardListItem(learner: learners[index]),
         ),
       ),
     );
@@ -330,34 +408,38 @@ class _LearnerCard extends StatelessWidget {
                         Positioned(
                           top: isCompact ? 18 : 25,
                           left: isCompact ? -12 : -25,
-                          child: Icon(LucideIcons.sparkles,
-                              size: isCompact ? 12 : 16,
-                              color:
-                                  design.colors.rank2.withValues(alpha: 0.6)),
+                          child: Icon(
+                            LucideIcons.sparkles,
+                            size: isCompact ? 12 : 16,
+                            color: design.colors.rank2.withValues(alpha: 0.6),
+                          ),
                         ),
                         Positioned(
                           top: 5,
                           right: isCompact ? -10 : -20,
-                          child: Icon(LucideIcons.sparkle,
-                              size: isCompact ? 10 : 14,
-                              color:
-                                  design.colors.rank1.withValues(alpha: 0.8)),
+                          child: Icon(
+                            LucideIcons.sparkle,
+                            size: isCompact ? 10 : 14,
+                            color: design.colors.rank1.withValues(alpha: 0.8),
+                          ),
                         ),
                         Positioned(
                           bottom: 2,
                           left: isCompact ? -10 : -20,
-                          child: Icon(LucideIcons.sparkle,
-                              size: isCompact ? 10 : 12,
-                              color:
-                                  design.colors.rank3.withValues(alpha: 0.7)),
+                          child: Icon(
+                            LucideIcons.sparkle,
+                            size: isCompact ? 10 : 12,
+                            color: design.colors.rank3.withValues(alpha: 0.7),
+                          ),
                         ),
                         Positioned(
                           top: isCompact ? -10 : -15,
                           right: 5,
-                          child: Icon(LucideIcons.sparkles,
-                              size: isCompact ? 8 : 10,
-                              color:
-                                  design.colors.rank1.withValues(alpha: 0.5)),
+                          child: Icon(
+                            LucideIcons.sparkles,
+                            size: isCompact ? 8 : 10,
+                            color: design.colors.rank1.withValues(alpha: 0.5),
+                          ),
                         ),
                       ],
                       LearnerAvatar(
@@ -376,7 +458,9 @@ class _LearnerCard extends StatelessWidget {
                               color: badgeBgColor,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                  color: design.colors.card, width: 2),
+                                color: design.colors.card,
+                                width: 2,
+                              ),
                             ),
                             alignment: Alignment.center,
                             child: Icon(
@@ -402,8 +486,11 @@ class _LearnerCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(LucideIcons.trophy,
-                          size: 14, color: design.colors.rank3),
+                      Icon(
+                        LucideIcons.trophy,
+                        size: 14,
+                        color: design.colors.rank3,
+                      ),
                       const SizedBox(width: 4),
                       Flexible(
                         child: AppText.labelBold(
@@ -433,8 +520,9 @@ class _LearnerCard extends StatelessWidget {
                   learner.rank.toString(),
                   color: badgeTextColor,
                   style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: isCompact ? 11 : 13),
+                    fontWeight: FontWeight.w900,
+                    fontSize: isCompact ? 11 : 13,
+                  ),
                 ),
               ),
             ),
