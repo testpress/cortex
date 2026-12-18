@@ -108,10 +108,9 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
             )
           : languages.keys.firstOrNull;
       if (!mounted || (languages.length > 1 && selected == null)) return false;
-      ref.read(provider.notifier).state = (
-        selected: selected,
-        labels: languages,
-      );
+      ref
+          .read(provider.notifier)
+          .setAvailableLanguages(languages, selected: selected);
       return true;
     } catch (_) {
       if (mounted) {

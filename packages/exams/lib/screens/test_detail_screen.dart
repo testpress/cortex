@@ -300,10 +300,7 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
       confirmLabel: confirmLabel,
     );
     if (!mounted || language == null) return false;
-    ref.read(provider.notifier).state = (
-      selected: language,
-      labels: preference.labels,
-    );
+    ref.read(provider.notifier).selectLanguage(language);
     return true;
   }
 

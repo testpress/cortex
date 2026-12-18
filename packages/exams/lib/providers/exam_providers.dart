@@ -10,10 +10,23 @@ import 'package:core/network/file_downloader.dart';
 part 'exam_providers.g.dart';
 
 /// The prescreen and its player route share this display preference.
-final examQuestionLanguageProvider = StateProvider.autoDispose
-    .family<({String? selected, Map<String, String> labels}), String>(
-      (ref, testId) => (selected: null, labels: const {}),
-    );
+@riverpod
+class ExamQuestionLanguage extends _$ExamQuestionLanguage {
+  @override
+  ({String? selected, Map<String, String> labels}) build(String testId) =>
+      (selected: null, labels: const {});
+
+  void setAvailableLanguages(
+    Map<String, String> labels, {
+    required String? selected,
+  }) {
+    state = (selected: selected, labels: Map.unmodifiable(labels));
+  }
+
+  void selectLanguage(String code) {
+    state = (selected: code, labels: state.labels);
+  }
+}
 
 const _onlineExamSettingsTimeout = Duration(seconds: 10);
 
