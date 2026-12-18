@@ -589,16 +589,59 @@ void main() {
       final appDrawer = tester.widget<AppDrawer>(find.byType(AppDrawer));
       expect(appDrawer.fullPage, isFalse);
 
+      final viewportSize = tester.getSize(find.byType(AppDrawer));
+      final maxDrawerWidth = viewportSize.width * 0.85;
+      final expectedWidth = DesignLayout.defaults().drawerWidth > maxDrawerWidth
+          ? maxDrawerWidth
+          : DesignLayout.defaults().drawerWidth;
+
       final drawerSize = tester.getSize(
         find.descendant(
           of: find.byType(AppDrawer),
           matching: find.byType(SlideTransition),
         ),
       );
-      expect(drawerSize.width, DesignLayout.defaults().drawerWidth);
-      expect(drawerSize.width, lessThan(800.0));
+      expect(drawerSize.width, expectedWidth);
+      expect(drawerSize.width, lessThan(viewportSize.width));
       expect(find.text('Underlying Content'), findsOneWidget);
     });
+
+    testWidgets(
+      'clamps drawer width on narrow viewports so underlying screen remains visible',
+      (tester) async {
+        final container = ProviderContainer(
+          overrides: [isHomeDrawerOpenProvider.overrideWith((ref) => true)],
+        );
+        addTearDown(container.dispose);
+
+        const narrowWidth = 280.0;
+        await tester.pumpWidget(
+          Center(
+            child: SizedBox(
+              width: narrowWidth,
+              height: 600,
+              child: buildTestApp(
+                container: container,
+                designConfig: DesignConfig.defaults(),
+                underlying: const SizedBox.expand(
+                  child: Text('Underlying Content'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final drawerSize = tester.getSize(
+          find.descendant(
+            of: find.byType(AppDrawer),
+            matching: find.byType(SlideTransition),
+          ),
+        );
+        expect(drawerSize.width, narrowWidth * 0.85);
+        expect(drawerSize.width, lessThan(narrowWidth));
+      },
+    );
 
     testWidgets('tapping dimmed backdrop outside drawer closes drawer', (
       tester,
@@ -616,7 +659,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tapAt(const Offset(700, 300));
+      final drawerRect = tester.getRect(
+        find.descendant(
+          of: find.byType(AppDrawer),
+          matching: find.byType(SlideTransition),
+        ),
+      );
+      await tester.tapAt(Offset(drawerRect.right + 50, drawerRect.center.dy));
       await tester.pumpAndSettle();
 
       expect(container.read(isHomeDrawerOpenProvider), isFalse);
