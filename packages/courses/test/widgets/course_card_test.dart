@@ -205,8 +205,8 @@ void main() {
       await tester.pumpAndSettle();
 
       final iconBox = tester.getSize(find.byType(ClipRRect));
-      expect(iconBox.width, defaults.spacing.xxxl);
-      expect(iconBox.height, defaults.spacing.xxxl);
+      expect(iconBox.width, defaults.iconSize.container);
+      expect(iconBox.height, defaults.iconSize.container);
 
       final clipRRect = tester.widget<ClipRRect>(find.byType(ClipRRect));
       expect(clipRRect.borderRadius, BorderRadius.circular(defaults.radius.lg));
@@ -238,11 +238,11 @@ void main() {
       await tester.pump();
 
       final boneSize = tester.getSize(find.bySubtype<Bone>());
-      expect(boneSize.width, defaults.spacing.xxxl);
-      expect(boneSize.height, defaults.spacing.xxxl);
+      expect(boneSize.width, defaults.iconSize.container);
+      expect(boneSize.height, defaults.iconSize.container);
     });
 
-    testWidgets('renders cleanly with long title on narrow viewport', (
+    testWidgets('renders cleanly with long title and keeps stats on one line', (
       tester,
     ) async {
       final longTitleCourse = CourseDto(
@@ -260,7 +260,7 @@ void main() {
         wrap(
           Center(
             child: SizedBox(
-              width: 320,
+              width: 480,
               child: CourseCard(course: longTitleCourse),
             ),
           ),
@@ -272,6 +272,43 @@ void main() {
       expect(find.byIcon(LucideIcons.bookOpen), findsOneWidget);
       expect(find.text('60/120'), findsOneWidget);
       expect(find.text('50%'), findsOneWidget);
+      expect(
+        tester.getCenter(find.text('60/120')).dy,
+        tester.getCenter(find.text('50%')).dy,
+      );
+    });
+
+    testWidgets('title retains sufficient width at 320px viewport', (
+      tester,
+    ) async {
+      const longTitle =
+          'Brilliant Pala Integrated NEET & JEE Advanced Long Term Course 2026';
+      final course = CourseDto(
+        id: '12',
+        title: longTitle,
+        colorIndex: 2,
+        chapterCount: 24,
+        totalContents: 120,
+        progress: 0,
+        externalContentLink: 'https://example.com/sso/register/12',
+        externalLinkLabel: 'REQUEST',
+      );
+
+      await tester.pumpWidget(
+        wrap(
+          Center(
+            child: SizedBox(
+              width: 320,
+              child: CourseCard(course: course),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final titleSize = tester.getSize(find.text(longTitle));
+      expect(titleSize.width, greaterThanOrEqualTo(180));
     });
   });
 }

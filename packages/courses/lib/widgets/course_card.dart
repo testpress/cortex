@@ -32,7 +32,7 @@ class CourseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
-    final iconContainerSize = design.spacing.xxxl;
+    final iconContainerSize = design.iconSize.container;
     final fallbackIconSize = design.iconSize.xl;
     final iconBorderRadius = BorderRadius.circular(design.radius.lg);
     final hasImage = course.image != null && course.image!.isNotEmpty;
@@ -124,25 +124,19 @@ class CourseCard extends StatelessWidget {
                     ),
                   ] else if (_isMobileAllowed) ...[
                     SizedBox(height: design.spacing.md),
-                    SizedBox(
-                      width: double.infinity,
-                      child: Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: design.spacing.sm,
-                        runSpacing: design.spacing.xs,
-                        children: [
-                          _ProgressStat(
-                            value:
-                                '${course.completedLessons ?? 0}/${course.totalContents}',
-                            label: L10n.of(context).labelLessonsPlural,
-                          ),
-                          _ProgressStat(
-                            value: course.formattedProgress,
-                            label: L10n.of(context).labelCompleted,
-                          ),
-                        ],
-                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _ProgressStat(
+                          value:
+                              '${course.completedLessons ?? 0}/${course.totalContents}',
+                          label: L10n.of(context).labelLessonsPlural,
+                        ),
+                        _ProgressStat(
+                          value: course.formattedProgress,
+                          label: L10n.of(context).labelCompleted,
+                        ),
+                      ],
                     ),
                     SizedBox(height: design.spacing.sm),
                     Semantics(
