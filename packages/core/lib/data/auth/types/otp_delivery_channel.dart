@@ -1,1 +1,0 @@
-enum OtpDeliveryChannel { sms, whatsapp }

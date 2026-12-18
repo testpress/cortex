@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart';
 
 import 'auth_api_service.dart';
 import 'auth_local_data_source.dart';
-import 'types/otp_delivery_channel.dart';
 import 'types/registration_field.dart';
 import '../exceptions/api_exception.dart';
 import '../services/sentry_service.dart';
@@ -122,13 +121,11 @@ class AuthRepository {
     required String phoneNumber,
     required String countryCode,
     String? email,
-    OtpDeliveryChannel? channel,
   }) {
     return _apiService.generateOtp(
       phoneNumber: phoneNumber,
       countryCode: countryCode,
       email: email,
-      channel: channel,
     );
   }
 
