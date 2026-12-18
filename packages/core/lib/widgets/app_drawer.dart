@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import '../design/design_provider.dart';
 import '../accessibility/app_semantics.dart';
 import '../accessibility/app_focusable.dart';
@@ -55,6 +56,8 @@ class AppDrawer extends StatefulWidget {
 
 class _AppDrawerState extends State<AppDrawer>
     with SingleTickerProviderStateMixin {
+  static const double _maxWidthFactor = 0.85;
+
   late AnimationController _controller;
   late Animation<Offset> _slideAnimation;
   late Animation<double> _fadeAnimation;
@@ -127,89 +130,104 @@ class _AppDrawerState extends State<AppDrawer>
             return const SizedBox.shrink();
           }
 
-          return Stack(
-            children: [
-              // Backdrop (only if not fullPage)
-              if (!widget.fullPage)
-                GestureDetector(
-                  onTap: widget.onClose,
-                  child: FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: Container(color: design.colors.overlay),
-                  ),
-                ),
-              // Drawer Container
-              Align(
-                alignment: widget.slideFromRight
-                    ? Alignment.centerRight
-                    : Alignment.centerLeft,
-                child: SlideTransition(
-                  position: _slideAnimation,
-                  child: Container(
-                    width: widget.fullPage
-                        ? double.infinity
-                        : design.layout.drawerWidth,
-                    decoration: BoxDecoration(
-                      color: design.colors.surface,
-                      boxShadow: widget.fullPage
-                          ? null
-                          : [
-                              BoxShadow(
-                                color: design.colors.shadow,
-                                blurRadius: 16,
-                                offset: Offset(
-                                  widget.slideFromRight ? -8 : 8,
-                                  0,
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final availableWidth = constraints.hasBoundedWidth
+                  ? constraints.maxWidth
+                  : MediaQuery.sizeOf(context).width;
+              final maxDrawerWidth = availableWidth * _maxWidthFactor;
+              final drawerWidth = design.layout.drawerWidth > maxDrawerWidth
+                  ? maxDrawerWidth
+                  : design.layout.drawerWidth;
+
+              return Stack(
+                children: [
+                  // Backdrop (only if not fullPage)
+                  if (!widget.fullPage)
+                    GestureDetector(
+                      onTap: widget.onClose,
+                      child: FadeTransition(
+                        opacity: _fadeAnimation,
+                        child: Container(color: design.colors.overlay),
+                      ),
+                    ),
+                  // Drawer Container
+                  Align(
+                    alignment: widget.slideFromRight
+                        ? Alignment.centerRight
+                        : Alignment.centerLeft,
+                    child: SlideTransition(
+                      position: _slideAnimation,
+                      child: Container(
+                        width: widget.fullPage ? double.infinity : drawerWidth,
+                        decoration: BoxDecoration(
+                          color: design.colors.surface,
+                          boxShadow: widget.fullPage
+                              ? null
+                              : [
+                                  BoxShadow(
+                                    color: design.colors.shadow,
+                                    blurRadius: 16,
+                                    offset: Offset(
+                                      widget.slideFromRight ? -8 : 8,
+                                      0,
+                                    ),
+                                  ),
+                                ],
+                          border: widget.fullPage
+                              ? null
+                              : Border(
+                                  left: widget.slideFromRight
+                                      ? BorderSide(
+                                          color: design.colors.border,
+                                          width: design.isDark ? 0 : 1,
+                                        )
+                                      : BorderSide.none,
+                                  right: !widget.slideFromRight
+                                      ? BorderSide(
+                                          color: design.colors.border,
+                                          width: design.isDark ? 0 : 1,
+                                        )
+                                      : BorderSide.none,
+                                ),
+                        ),
+                        child: SafeArea(
+                          child: Column(
+                            children: [
+                              // Header
+                              _buildHeader(context),
+                              // Scrollable content
+                              Expanded(
+                                child: ListView.separated(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 8,
+                                  ),
+                                  itemCount: widget.sections.length,
+                                  separatorBuilder: (context, index) =>
+                                      Container(
+                                        height: 1,
+                                        margin: const EdgeInsets.symmetric(
+                                          vertical: 8,
+                                        ),
+                                        color: design.colors.border,
+                                      ),
+                                  itemBuilder: (context, index) {
+                                    return _buildSection(
+                                      context,
+                                      widget.sections[index],
+                                    );
+                                  },
                                 ),
                               ),
                             ],
-                      border: widget.fullPage
-                          ? null
-                          : Border(
-                              left: widget.slideFromRight
-                                  ? BorderSide(
-                                      color: design.colors.border,
-                                      width: design.isDark ? 0 : 1,
-                                    )
-                                  : BorderSide.none,
-                              right: !widget.slideFromRight
-                                  ? BorderSide(
-                                      color: design.colors.border,
-                                      width: design.isDark ? 0 : 1,
-                                    )
-                                  : BorderSide.none,
-                            ),
-                    ),
-                    child: SafeArea(
-                      child: Column(
-                        children: [
-                          // Header
-                          _buildHeader(context),
-                          // Scrollable content
-                          Expanded(
-                            child: ListView.separated(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              itemCount: widget.sections.length,
-                              separatorBuilder: (context, index) => Container(
-                                height: 1,
-                                margin: const EdgeInsets.symmetric(vertical: 8),
-                                color: design.colors.border,
-                              ),
-                              itemBuilder: (context, index) {
-                                return _buildSection(
-                                  context,
-                                  widget.sections[index],
-                                );
-                              },
-                            ),
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
-            ],
+                ],
+              );
+            },
           );
         },
       ),

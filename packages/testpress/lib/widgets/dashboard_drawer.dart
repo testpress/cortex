@@ -59,7 +59,7 @@ class DashboardDrawer extends ConsumerWidget {
 
     return AppDrawer(
       isOpen: isOpen,
-      fullPage: true,
+      fullPage: false,
       slideFromRight: false,
       title: l10n.drawerMenuTitle,
       onClose: () {
