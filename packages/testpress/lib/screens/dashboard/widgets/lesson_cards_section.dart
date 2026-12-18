@@ -15,12 +15,14 @@ class LessonCardWidget extends StatefulWidget {
   final DashboardContentDto lesson;
   final bool isCompleted;
   final bool isResume;
+  final bool compact;
 
   const LessonCardWidget({
     super.key,
     required this.lesson,
     this.isCompleted = false,
     this.isResume = false,
+    this.compact = false,
   });
 
   @override
@@ -47,6 +49,7 @@ class _LessonCardWidgetState extends State<LessonCardWidget>
         lesson.chapterTitle != null && lesson.chapterTitle!.isNotEmpty;
     final hasDuration = duration != null && duration.isNotEmpty;
 
+    final compact = widget.compact;
     final hasCoverImage =
         lesson.coverImage != null && lesson.coverImage!.isNotEmpty;
 
@@ -117,7 +120,11 @@ class _LessonCardWidgetState extends State<LessonCardWidget>
           // Content Area
           Expanded(
             child: Padding(
-              padding: EdgeInsets.all(design.spacing.sm),
+              padding: compact
+                  ? EdgeInsets.all(design.spacing.sm)
+                  : (isResume
+                        ? const EdgeInsets.fromLTRB(12, 10, 12, 10)
+                        : const EdgeInsets.fromLTRB(12, 9, 12, 9)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -130,11 +137,11 @@ class _LessonCardWidgetState extends State<LessonCardWidget>
                           children: [
                             AppText.cardTitle(
                               lesson.title,
-                              maxLines: 2,
+                              maxLines: compact ? 2 : 1,
                               overflow: TextOverflow.ellipsis,
                             ),
                             if (hasChapter) ...[
-                              const SizedBox(height: 2),
+                              SizedBox(height: compact ? 2 : 1),
                               AppText.cardSubtitle(
                                 lesson.chapterTitle!,
                                 maxLines: 1,
@@ -149,7 +156,7 @@ class _LessonCardWidgetState extends State<LessonCardWidget>
                       ),
                       Icon(
                         LucideIcons.chevronRight,
-                        size: 14,
+                        size: compact ? 14 : 16,
                         color: textMuted,
                       ),
                     ],
@@ -158,7 +165,7 @@ class _LessonCardWidgetState extends State<LessonCardWidget>
                     // Metadata
                     if (lesson.remainingDuration != null ||
                         lesson.totalDuration != null) ...[
-                      const SizedBox(height: 4),
+                      SizedBox(height: compact ? 4 : 6),
                       AppText.cardCaption(
                         (lesson.remainingDuration != null && !isCompleted)
                             ? '${lesson.remainingDuration!} left'
@@ -171,8 +178,11 @@ class _LessonCardWidgetState extends State<LessonCardWidget>
                     ],
                     // Progress Bar
                     if (lesson.progress != null && !isCompleted) ...[
-                      const Spacer(),
-                      const SizedBox(height: 4),
+                      if (compact) ...[
+                        const Spacer(),
+                        const SizedBox(height: 4),
+                      ] else
+                        const SizedBox(height: 10),
                       AppSemantics.progressValue(
                         value: (lesson.progress! / 100).clamp(0.0, 1.0),
                         label: lesson.title,
@@ -249,6 +259,9 @@ class _LessonCardWidgetState extends State<LessonCardWidget>
 }
 
 class LessonCardsSectionWidget extends StatelessWidget {
+  static const double _cardContentHeightWithMetadata = 80.0;
+  static const double _cardContentHeightCompact = 50.0;
+  static const double _phoneViewportFraction = 0.45;
   static const double _carouselBottomMargin = 16.0;
 
   final List<DashboardContentDto> resumeLessons;
@@ -339,46 +352,116 @@ class LessonCardsSectionWidget extends StatelessWidget {
             ),
           ),
           SizedBox(height: design.spacing.sm),
-          HorizontalThreeTileRow(
-            itemCount: itemCount,
-            semanticsLabel: title,
-            bottomMargin: _carouselBottomMargin,
-            heightBuilder: (context, tileWidth) => _calculateCardHeight(
-              context,
-              design,
-              tileWidth,
-              showMetadata: showMetadata,
-            ),
-            itemBuilder: (context, index, tileWidth, cardHeight) {
-              final lesson = isSkeleton ? _skeletonLesson : lessons[index];
-              return KeyedSubtree(
-                key: ValueKey('${lesson.id}_$index'),
-                child: AppFocusable(
-                  onTap: () {
-                    if (!isSkeleton) {
-                      LessonRouter.navigateToLesson(
-                        context,
-                        id: lesson.id,
-                        type: lesson.contentType,
-                        extra: lesson.toLessonDto(),
-                      );
-                    }
-                  },
-                  borderRadius: BorderRadius.circular(design.spacing.md),
-                  child: ExcludeSemantics(
-                    excluding: isSkeleton,
-                    child: LessonCardWidget(
-                      lesson: lesson,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isTablet = ThreeTileRowMetrics.isTabletLayout(
+                context,
+                constraints.maxWidth,
+              );
+              if (isTablet) {
+                return HorizontalThreeTileRow(
+                  itemCount: itemCount,
+                  semanticsLabel: title,
+                  bottomMargin: _carouselBottomMargin,
+                  heightBuilder: (context, tileWidth) => _calculateCardHeight(
+                    context,
+                    design,
+                    tileWidth,
+                    showMetadata: showMetadata,
+                  ),
+                  itemBuilder: (context, index, tileWidth, cardHeight) {
+                    return _buildLessonItem(
+                      context,
+                      design,
+                      index: index,
+                      isSkeleton: isSkeleton,
+                      lessons: lessons,
                       isCompleted: isCompleted,
                       isResume: isResume,
+                      compact: true,
+                    );
+                  },
+                );
+              }
+
+              final textScaler = MediaQuery.textScalerOf(context);
+              final itemWidth = constraints.maxWidth * _phoneViewportFraction;
+              final baseContentHeight = showMetadata
+                  ? _cardContentHeightWithMetadata
+                  : _cardContentHeightCompact;
+              final scale = textScaler.scale(1.0).clamp(1.0, double.infinity);
+              final contentHeight = baseContentHeight * scale;
+              final calculatedHeight =
+                  (itemWidth / (16 / 9)) +
+                  contentHeight +
+                  _carouselBottomMargin;
+
+              return AppCarousel(
+                itemCount: itemCount,
+                height: calculatedHeight,
+                viewportFraction: _phoneViewportFraction,
+                padEnds: false,
+                itemPadding: EdgeInsets.only(left: design.spacing.md),
+                itemBuilder: (context, index) {
+                  return Container(
+                    margin: const EdgeInsets.only(
+                      bottom: _carouselBottomMargin,
                     ),
-                  ),
-                ),
+                    child: _buildLessonItem(
+                      context,
+                      design,
+                      index: index,
+                      isSkeleton: isSkeleton,
+                      lessons: lessons,
+                      isCompleted: isCompleted,
+                      isResume: isResume,
+                      compact: false,
+                    ),
+                  );
+                },
               );
             },
           ),
           SizedBox(height: design.spacing.xs),
         ],
+      ),
+    );
+  }
+
+  Widget _buildLessonItem(
+    BuildContext context,
+    DesignConfig design, {
+    required int index,
+    required bool isSkeleton,
+    required List<DashboardContentDto> lessons,
+    required bool isCompleted,
+    required bool isResume,
+    required bool compact,
+  }) {
+    final lesson = isSkeleton ? _skeletonLesson : lessons[index];
+    return KeyedSubtree(
+      key: ValueKey('${lesson.id}_$index'),
+      child: AppFocusable(
+        onTap: () {
+          if (!isSkeleton) {
+            LessonRouter.navigateToLesson(
+              context,
+              id: lesson.id,
+              type: lesson.contentType,
+              extra: lesson.toLessonDto(),
+            );
+          }
+        },
+        borderRadius: BorderRadius.circular(design.spacing.md),
+        child: ExcludeSemantics(
+          excluding: isSkeleton,
+          child: LessonCardWidget(
+            lesson: lesson,
+            isCompleted: isCompleted,
+            isResume: isResume,
+            compact: compact,
+          ),
+        ),
       ),
     );
   }

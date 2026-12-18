@@ -28,10 +28,7 @@ void main() {
   }) {
     final design = DesignConfig.defaults();
     return MediaQuery(
-      data: MediaQueryData(
-        size: Size(width, height),
-        textScaler: textScaler,
-      ),
+      data: MediaQueryData(size: Size(width, height), textScaler: textScaler),
       child: DesignProvider(
         config: design,
         child: LocalizationProvider(
@@ -67,11 +64,38 @@ void main() {
     );
   }
 
-  group('TopLearnersSection 3-tiles-per-row layout', () {
+  group('TopLearnersSection phone vs tablet layout', () {
     testWidgets(
-      'displays 3 top learner tiles per row with symmetric insets and uniform height',
+      'restores 160dp min-width phone layout on phones and narrow split-screen',
       (tester) async {
         const viewportWidth = 390.0;
+        final design = DesignConfig.defaults();
+
+        await tester.pumpWidget(
+          wrapWidget(
+            TopLearnersSection(
+              topLearners: buildLearners(3),
+              otherLearners: const [],
+            ),
+            width: viewportWidth,
+            height: 844,
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        expect(find.byType(HorizontalThreeTileRow), findsNothing);
+
+        final card0 = tester.getRect(find.byKey(const ValueKey('learner_0_0')));
+        expect(card0.left, closeTo(design.spacing.md, 0.01));
+        expect(card0.width, greaterThanOrEqualTo(160.0));
+      },
+    );
+
+    testWidgets(
+      'displays 3 top learner tiles per row with symmetric insets on tablets',
+      (tester) async {
+        const viewportWidth = 768.0;
+        const viewportHeight = 1024.0;
         final design = DesignConfig.defaults();
         final expectedTileWidth = ThreeTileRowMetrics.tileWidth(
           maxWidth: viewportWidth,
@@ -86,10 +110,12 @@ void main() {
               otherLearners: const [],
             ),
             width: viewportWidth,
+            height: viewportHeight,
           ),
         );
         await tester.pump();
         expect(tester.takeException(), isNull);
+        expect(find.byType(HorizontalThreeTileRow), findsOneWidget);
 
         final card0 = tester.getRect(find.byKey(const ValueKey('learner_0_0')));
         final card1 = tester.getRect(find.byKey(const ValueKey('learner_1_1')));
@@ -107,53 +133,61 @@ void main() {
     );
 
     testWidgets(
-        'renders without overflow on compact, split-screen, and tablet widths',
-        (
-      tester,
-    ) async {
-      for (final width in [260.0, 320.0, 768.0, 1024.0]) {
-        await tester.pumpWidget(
-          wrapWidget(
-            TopLearnersSection(
-              topLearners: buildLearners(3),
-              otherLearners: const [],
+      'renders without overflow across compact phone, foldable, and tablet sizes',
+      (tester) async {
+        for (final size in const [
+          Size(320, 568),
+          Size(390, 844),
+          Size(673, 841),
+          Size(768, 1024),
+          Size(1024, 768),
+        ]) {
+          await tester.pumpWidget(
+            wrapWidget(
+              TopLearnersSection(
+                topLearners: buildLearners(3),
+                otherLearners: const [],
+              ),
+              width: size.width,
+              height: size.height,
             ),
-            width: width,
-          ),
-        );
-        await tester.pump();
-        expect(tester.takeException(), isNull,
-            reason: 'Failed at width $width');
-      }
-    });
+          );
+          await tester.pump();
+          expect(tester.takeException(), isNull, reason: 'Failed at $size');
+        }
+      },
+    );
 
     testWidgets(
-        'adapts card height under elevated text scaling without overflow', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        wrapWidget(
-          TopLearnersSection(
-            topLearners: buildLearners(3, namePrefix: 'Very Long Student Name'),
-            otherLearners: const [],
-          ),
-          width: 320,
-          textScaler: const TextScaler.linear(2.0),
-        ),
-      );
-      await tester.pump();
-      expect(tester.takeException(), isNull);
-    });
+      'adapts card height under elevated text scaling without overflow',
+      (tester) async {
+        for (final size in const [Size(320, 568), Size(768, 1024)]) {
+          await tester.pumpWidget(
+            wrapWidget(
+              TopLearnersSection(
+                topLearners: buildLearners(
+                  3,
+                  namePrefix: 'Very Long Student Name',
+                ),
+                otherLearners: const [],
+              ),
+              width: size.width,
+              height: size.height,
+              textScaler: const TextScaler.linear(2.0),
+            ),
+          );
+          await tester.pump();
+          expect(tester.takeException(), isNull, reason: 'Failed at $size');
+        }
+      },
+    );
 
     testWidgets('handles empty, partial rows (1-2), and RTL cleanly', (
       tester,
     ) async {
       await tester.pumpWidget(
         wrapWidget(
-          const TopLearnersSection(
-            topLearners: [],
-            otherLearners: [],
-          ),
+          const TopLearnersSection(topLearners: [], otherLearners: []),
         ),
       );
       await tester.pump();
@@ -165,6 +199,8 @@ void main() {
             topLearners: buildLearners(2),
             otherLearners: const [],
           ),
+          width: 768,
+          height: 1024,
           textDirection: TextDirection.rtl,
         ),
       );
@@ -173,48 +209,52 @@ void main() {
       expect(find.byType(HorizontalThreeTileRow), findsOneWidget);
     });
 
-    testWidgets('renders 3 skeleton tiles matching loaded dimensions', (
-      tester,
-    ) async {
-      const viewportWidth = 390.0;
-      await tester.pumpWidget(
-        wrapWidget(
-          const TopLearnersSection(
-            topLearners: [],
-            otherLearners: [],
-            isLoading: true,
+    testWidgets(
+      'renders 3 skeleton tiles matching loaded dimensions on tablet',
+      (tester) async {
+        const viewportWidth = 768.0;
+        const viewportHeight = 1024.0;
+        await tester.pumpWidget(
+          wrapWidget(
+            const TopLearnersSection(
+              topLearners: [],
+              otherLearners: [],
+              isLoading: true,
+            ),
+            width: viewportWidth,
+            height: viewportHeight,
           ),
-          width: viewportWidth,
-        ),
-      );
-      await tester.pump();
-      expect(tester.takeException(), isNull);
-      expect(find.byKey(const ValueKey('skeleton_0')), findsOneWidget);
-      expect(find.byKey(const ValueKey('skeleton_1')), findsOneWidget);
-      expect(find.byKey(const ValueKey('skeleton_2')), findsOneWidget);
-      expect(find.byKey(const ValueKey('skeleton_3')), findsNothing);
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const ValueKey('skeleton_0')), findsOneWidget);
+        expect(find.byKey(const ValueKey('skeleton_1')), findsOneWidget);
+        expect(find.byKey(const ValueKey('skeleton_2')), findsOneWidget);
+        expect(find.byKey(const ValueKey('skeleton_3')), findsNothing);
 
-      final skeletonRect = tester.getRect(
-        find.byKey(const ValueKey('skeleton_0')),
-      );
+        final skeletonRect = tester.getRect(
+          find.byKey(const ValueKey('skeleton_0')),
+        );
 
-      await tester.pumpWidget(
-        wrapWidget(
-          TopLearnersSection(
-            topLearners: buildLearners(3),
-            otherLearners: const [],
-            isLoading: false,
+        await tester.pumpWidget(
+          wrapWidget(
+            TopLearnersSection(
+              topLearners: buildLearners(3),
+              otherLearners: const [],
+              isLoading: false,
+            ),
+            width: viewportWidth,
+            height: viewportHeight,
           ),
-          width: viewportWidth,
-        ),
-      );
-      await tester.pump();
+        );
+        await tester.pump();
 
-      final loadedRect = tester.getRect(
-        find.byKey(const ValueKey('learner_0_0')),
-      );
-      expect(skeletonRect.width, closeTo(loadedRect.width, 0.01));
-      expect(skeletonRect.height, closeTo(loadedRect.height, 0.01));
-    });
+        final loadedRect = tester.getRect(
+          find.byKey(const ValueKey('learner_0_0')),
+        );
+        expect(skeletonRect.width, closeTo(loadedRect.width, 0.01));
+        expect(skeletonRect.height, closeTo(loadedRect.height, 0.01));
+      },
+    );
   });
 }

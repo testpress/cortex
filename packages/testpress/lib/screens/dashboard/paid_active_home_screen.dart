@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart' as dto;
 import 'package:courses/courses.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+
 import '../../navigation/app_route_visibility.dart';
 import 'widgets/dashboard_header_widget.dart';
 import 'widgets/greeting_section_widget.dart';
@@ -256,41 +259,97 @@ class DashboardProductsSection extends ConsumerWidget {
             ),
           ),
           SizedBox(height: design.spacing.sm),
-          HorizontalThreeTileRow(
-            itemCount: displayItems.length,
-            semanticsLabel: title,
-            heightBuilder: (context, tileWidth) =>
-                _calculateProductCardHeight(context, design, tileWidth),
-            itemBuilder: (context, index, tileWidth, cardHeight) {
-              final item = displayItems[index];
-              final appleId = item.defaultAppleProductId;
-              return KeyedSubtree(
-                key: ValueKey('product_${item.id}_$index'),
-                child: ExcludeSemantics(
-                  excluding: isSkeleton,
-                  child: ProductCard(
-                    product: item,
-                    isSkeleton: isSkeleton,
-                    compact: true,
-                    isIosOverride: isIos,
-                    localizedPriceOverride: appleId != null
-                        ? catalog[appleId]?.price
-                        : null,
-                    isPriceLoading:
-                        isIos &&
-                        item.appleIapEnabled &&
-                        !item.isFree &&
-                        appleId != null &&
-                        catalog[appleId] == null &&
-                        ref
-                            .read(appleIapCatalogProvider.notifier)
-                            .isPendingFor(appleId),
-                  ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              if (ThreeTileRowMetrics.isTabletLayout(
+                context,
+                constraints.maxWidth,
+              )) {
+                return HorizontalThreeTileRow(
+                  itemCount: displayItems.length,
+                  semanticsLabel: title,
+                  heightBuilder: (context, tileWidth) =>
+                      _calculateProductCardHeight(context, design, tileWidth),
+                  itemBuilder: (context, index, tileWidth, cardHeight) {
+                    return _buildProductItem(
+                      ref,
+                      displayItems[index],
+                      index: index,
+                      isSkeleton: isSkeleton,
+                      compact: true,
+                      isIos: isIos,
+                      catalog: catalog,
+                    );
+                  },
+                );
+              }
+
+              final cardWidth = math.max(
+                0.0,
+                (constraints.maxWidth * 0.45) - design.spacing.md,
+              );
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                padding: EdgeInsets.symmetric(horizontal: design.spacing.md),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (int i = 0; i < displayItems.length; i++) ...[
+                      if (i > 0) SizedBox(width: design.spacing.md),
+                      SizedBox(
+                        width: cardWidth,
+                        child: _buildProductItem(
+                          ref,
+                          displayItems[i],
+                          index: i,
+                          isSkeleton: isSkeleton,
+                          compact: false,
+                          isIos: isIos,
+                          catalog: catalog,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               );
             },
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildProductItem(
+    WidgetRef ref,
+    dto.ProductDto item, {
+    required int index,
+    required bool isSkeleton,
+    required bool compact,
+    required bool isIos,
+    required Map<String, ProductDetails> catalog,
+  }) {
+    final appleId = item.defaultAppleProductId;
+    return KeyedSubtree(
+      key: ValueKey('product_${item.id}_$index'),
+      child: ExcludeSemantics(
+        excluding: isSkeleton,
+        child: ProductCard(
+          product: item,
+          isSkeleton: isSkeleton,
+          compact: compact,
+          isIosOverride: isIos,
+          localizedPriceOverride: appleId != null
+              ? catalog[appleId]?.price
+              : null,
+          isPriceLoading:
+              isIos &&
+              item.appleIapEnabled &&
+              !item.isFree &&
+              appleId != null &&
+              catalog[appleId] == null &&
+              ref.read(appleIapCatalogProvider.notifier).isPendingFor(appleId),
+        ),
       ),
     );
   }
