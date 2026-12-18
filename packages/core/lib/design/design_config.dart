@@ -1770,6 +1770,7 @@ class DesignIconSize {
     required this.action,
     required this.display,
     required this.nav,
+    this.container = 64.0,
   });
 
   final double xs; // 12.0
@@ -1777,6 +1778,7 @@ class DesignIconSize {
   final double md; // 20.0 - standard list icons
   final double lg; // 24.0 - major display icons
   final double xl; // 32.0 - hero icons
+  final double container; // 64.0 - large icon/thumbnail containers
 
   // Semantic aliases
   final double action;
@@ -1793,6 +1795,7 @@ class DesignIconSize {
       action: 20.0,
       display: 24.0,
       nav: 24.0,
+      container: 64.0,
     );
   }
 
@@ -1805,13 +1808,15 @@ class DesignIconSize {
         other.md == md &&
         other.lg == lg &&
         other.xl == xl &&
+        other.container == container &&
         other.action == action &&
         other.display == display &&
         other.nav == nav;
   }
 
   @override
-  int get hashCode => Object.hash(xs, sm, md, lg, xl, action, display, nav);
+  int get hashCode =>
+      Object.hash(xs, sm, md, lg, xl, container, action, display, nav);
 }
 
 /// Shadow token group.

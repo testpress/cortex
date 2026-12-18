@@ -32,6 +32,17 @@ class CourseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
+    final iconContainerSize = design.iconSize.container;
+    final fallbackIconSize = design.iconSize.xl;
+    final iconBorderRadius = BorderRadius.circular(design.radius.lg);
+    final hasImage = course.image != null && course.image!.isNotEmpty;
+    final shortcutColors = design.shortcutPalette.atIndex(1);
+
+    final fallbackIcon = Icon(
+      LucideIcons.bookOpen,
+      color: shortcutColors.foreground,
+      size: fallbackIconSize,
+    );
 
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -40,35 +51,28 @@ class CourseCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Skeleton.replace(
-              width: 48,
-              height: 48,
-              replacement: const Bone.circle(size: 48),
+              width: iconContainerSize,
+              height: iconContainerSize,
+              replacement: Bone.square(
+                size: iconContainerSize,
+                borderRadius: iconBorderRadius,
+              ),
               child: Container(
-                width: 48,
-                height: 48,
+                width: iconContainerSize,
+                height: iconContainerSize,
                 decoration: BoxDecoration(
-                  color: (course.image != null && course.image!.isNotEmpty)
-                      ? null
-                      : design.shortcutPalette.atIndex(1).background,
-                  borderRadius: BorderRadius.circular(design.radius.md),
+                  color: hasImage ? null : shortcutColors.background,
+                  borderRadius: iconBorderRadius,
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(design.radius.md),
-                  child: (course.image != null && course.image!.isNotEmpty)
+                  borderRadius: iconBorderRadius,
+                  child: hasImage
                       ? CachedNetworkImage(
                           imageUrl: course.image!,
                           fit: BoxFit.cover,
-                          errorWidget: (context, url, error) => Icon(
-                            LucideIcons.bookOpen,
-                            color: design.shortcutPalette.atIndex(1).foreground,
-                            size: 24,
-                          ),
+                          errorWidget: (context, url, error) => fallbackIcon,
                         )
-                      : Icon(
-                          LucideIcons.bookOpen,
-                          color: design.shortcutPalette.atIndex(1).foreground,
-                          size: 24,
-                        ),
+                      : fallbackIcon,
                 ),
               ),
             ),
