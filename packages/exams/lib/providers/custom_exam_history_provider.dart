@@ -22,11 +22,11 @@ class CustomExamHistory extends _$CustomExamHistory {
       customTestId: id,
       title: newTitle,
     );
-    state.whenData((items) {
+    if (state case AsyncData(:final value)) {
       final resolvedTitle = updatedItem.title.isNotEmpty
           ? updatedItem.title
           : newTitle;
-      final updated = items.map((item) {
+      final updated = value.map((item) {
         if (item.id.toString() == id) {
           // Preserve all existing card metadata in case PATCH omits fields.
           return item.copyWith(title: resolvedTitle);
@@ -34,7 +34,9 @@ class CustomExamHistory extends _$CustomExamHistory {
         return item;
       }).toList();
       state = AsyncData(updated);
-    });
+    } else {
+      ref.invalidateSelf();
+    }
     return updatedItem;
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:core/data/data.dart';
 import '../../network/network_utils.dart';
 import 'curriculum_parser.dart';
@@ -1716,22 +1717,26 @@ class HttpDataSource implements DataSource {
     return performNetworkRequest(
       _dio.get(ApiEndpoints.customTestHistory(courseId)),
       fromJson: (json) {
-        if (json is List) {
-          return json
-              .map(
-                (item) =>
-                    CustomExamAttemptDto.fromJson(item as Map<String, dynamic>),
-              )
-              .toList();
-        } else if (json is Map<String, dynamic> && json['results'] is List) {
-          return (json['results'] as List)
-              .map(
-                (item) =>
-                    CustomExamAttemptDto.fromJson(item as Map<String, dynamic>),
-              )
-              .toList();
+        final List<dynamic>? rawList = switch (json) {
+          List<dynamic> list => list,
+          Map<String, dynamic> map when map['results'] is List<dynamic> =>
+            map['results'] as List<dynamic>,
+          _ => null,
+        };
+        if (rawList == null) {
+          if (kDebugMode) {
+            debugPrint(
+              'HttpDataSource.getCustomTestHistory: unexpected payload type ${json.runtimeType}',
+            );
+          }
+          return <CustomExamAttemptDto>[];
         }
-        return <CustomExamAttemptDto>[];
+        return rawList
+            .map(
+              (item) =>
+                  CustomExamAttemptDto.fromJson(item as Map<String, dynamic>),
+            )
+            .toList();
       },
     );
   }

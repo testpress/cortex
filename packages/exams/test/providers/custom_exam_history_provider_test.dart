@@ -5,9 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeCustomExamRepository implements CustomExamRepository {
-  _FakeCustomExamRepository({required this.history, this.renameHandler});
+  _FakeCustomExamRepository({
+    List<CustomExamAttemptDto>? history,
+    this.historyHandler,
+    this.renameHandler,
+  }) : _history = history ?? const [];
 
-  final List<CustomExamAttemptDto> history;
+  final List<CustomExamAttemptDto> _history;
+  final Future<List<CustomExamAttemptDto>> Function(String courseId)?
+  historyHandler;
   final Future<CustomExamAttemptDto> Function(
     String courseId,
     String customTestId,
@@ -36,7 +42,12 @@ class _FakeCustomExamRepository implements CustomExamRepository {
   @override
   Future<List<CustomExamAttemptDto>> getCustomTestHistory(
     String courseId,
-  ) async => history;
+  ) async {
+    if (historyHandler != null) {
+      return historyHandler!(courseId);
+    }
+    return _history;
+  }
 
   @override
   Future<CustomExamAttemptDto> renameCustomTest({
@@ -146,6 +157,57 @@ void main() {
             .read(customExamHistoryProvider('101'))
             .requireValue;
         expect(items.single.title, 'Original Running Title');
+      },
+    );
+
+    test(
+      'invalidates provider as fallback when rename finishes while not loaded',
+      () async {
+        var fetchCount = 0;
+        final fakeRepo = _FakeCustomExamRepository(
+          historyHandler: (_) async {
+            fetchCount++;
+            if (fetchCount == 1) {
+              throw Exception('Temporary load failure');
+            }
+            return [initialRunning.copyWith(title: 'Refreshed Title')];
+          },
+          renameHandler: (courseId, customTestId, title) async =>
+              CustomExamAttemptDto(
+                id: int.parse(customTestId),
+                title: title,
+                state: 'Running',
+              ),
+        );
+
+        final container = ProviderContainer(
+          overrides: [customExamRepositoryProvider.overrideWithValue(fakeRepo)],
+        );
+        addTearDown(container.dispose);
+
+        // Keep provider alive across error and invalidation.
+        final sub = container.listen(
+          customExamHistoryProvider('101'),
+          (_, _) {},
+          fireImmediately: true,
+        );
+        addTearDown(sub.close);
+
+        await expectLater(
+          container.read(customExamHistoryProvider('101').future),
+          throwsException,
+        );
+        expect(fetchCount, 1);
+
+        await container
+            .read(customExamHistoryProvider('101').notifier)
+            .renameAttempt(id: '1', newTitle: 'Refreshed Title');
+
+        final refreshed = await container.read(
+          customExamHistoryProvider('101').future,
+        );
+        expect(fetchCount, 2);
+        expect(refreshed.single.title, 'Refreshed Title');
       },
     );
   });
