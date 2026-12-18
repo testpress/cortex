@@ -2,7 +2,7 @@
 
 When embedded YouTube videos are paused or finish playing in lesson content, YouTube displays arbitrary third-party recommendations by default, distracting learners and potentially showing irrelevant or competing content. Additionally, tapping related videos or player share buttons triggers top-level WebView navigation, pulling students away from the lesson.
 
-Injecting `rel=0` ensures video recommendations remain restricted to the uploader's channel, while intercepting outbound YouTube navigation and social share intents keeps learners focused inside the lesson view.
+Injecting `rel=0` ensures video recommendations remain restricted to the uploader's channel (note: YouTube deprecated disabling related videos completely in 2018, so recommendations are restricted rather than removed), while intercepting outbound YouTube navigation and social share intents keeps learners focused inside the lesson view.
 
 ## What Changes
 

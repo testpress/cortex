@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: YouTube Iframe Embed Sanitization in HTML Content
-The `LessonWebView` SHALL intercept YouTube iframe `src` URLs in HTML lesson content (e.g., notes and `embedContent`) during HTML styling and ensure the `rel=0` query parameter is present to prevent external video suggestions.
+The `LessonWebView` SHALL intercept YouTube iframe `src` URLs in HTML lesson content (e.g., notes and `embedContent`) during HTML styling and ensure the `rel=0` query parameter is present to restrict end-screen suggestions to the same channel. Sanitization targets quoted `src` attributes (`src="..."` or `src='...'`) on `<iframe>` elements; unquoted `src` attributes or lazy-loaded `data-src` attributes are not modified.
 
 #### Scenario: Injecting rel=0 into YouTube embed iframe in lesson HTML
 - **WHEN** lesson HTML containing `<iframe src="https://www.youtube.com/embed/xyz"></iframe>` is rendered
@@ -20,7 +20,7 @@ The `LessonWebView` SHALL intercept YouTube iframe `src` URLs in HTML lesson con
 - **THEN** `rel=0` is appended and the single-quote attribute delimiters are preserved symmetrically
 
 ### Requirement: Outbound YouTube Navigation Suppression
-The `LessonWebView` SHALL intercept top-level navigation requests targeting YouTube hosts (`youtube.com`, `youtube-nocookie.com`, `youtu.be`) as well as third-party sharing intents containing YouTube payloads (such as sharing to WhatsApp, Facebook, Reddit, or Twitter from the embed share dialog) and prevent them without delegating to `url_launcher`, ensuring learners cannot navigate out of the lesson embed. Non-YouTube external links (e.g., Google Meet, Zoom, Drive) SHALL continue to be delegated to `url_launcher`.
+The `LessonWebView` SHALL intercept top-level navigation requests targeting YouTube hosts (`youtube.com`, `youtube-nocookie.com`, `youtu.be`) as well as third-party sharing intents containing YouTube payloads (such as sharing to WhatsApp, Facebook, Reddit, or Twitter from the embed share dialog) and prevent them without delegating to `url_launcher`, ensuring learners cannot navigate out of the lesson embed. Because suppression is host-based, direct anchor links (`<a href="...">`) to `youtube.com` or `youtu.be` in lesson HTML are also silently suppressed rather than opening externally. Non-YouTube external links (e.g., Google Meet, Zoom, Drive) SHALL continue to be delegated to `url_launcher`.
 
 #### Scenario: Blocking outbound YouTube navigation in lesson webview
 - **WHEN** a navigation request targeting a YouTube host (e.g. `https://www.youtube.com/watch?v=123` or `https://youtu.be/123`) occurs with `isMainFrame == true`

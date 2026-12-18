@@ -9,104 +9,47 @@ import 'package:webview_flutter_platform_interface/webview_flutter_platform_inte
 void main() {
   group('LessonWebView.handleNavigationRequest', () {
     test(
-        'allows navigation and server redirects when host matches initialUrl host',
-        () {
-      const initialUrl =
-          'https://teammatesacademy.testpress.in/sso/token?next=/embed/123';
+      'allows navigation and server redirects when host matches initialUrl host',
+      () {
+        const initialUrl =
+            'https://teammatesacademy.testpress.in/sso/token?next=/embed/123';
 
-      final testUrls = [
-        'https://teammatesacademy.testpress.in/sso/token?next=/embed/123',
-        'https://teammatesacademy.testpress.in/embed/123',
-        'https://teammatesacademy.testpress.in/embed/123/',
-      ];
+        final testUrls = [
+          'https://teammatesacademy.testpress.in/sso/token?next=/embed/123',
+          'https://teammatesacademy.testpress.in/embed/123',
+          'https://teammatesacademy.testpress.in/embed/123/',
+        ];
 
-      for (final url in testUrls) {
-        final request = NavigationRequest(
-          url: url,
+        for (final url in testUrls) {
+          final request = NavigationRequest(url: url, isMainFrame: true);
+
+          final decision = LessonWebView.handleNavigationRequest(
+            request: request,
+            initialUrl: initialUrl,
+          );
+
+          expect(
+            decision,
+            NavigationDecision.navigate,
+            reason: 'Expected $url on same host to be allowed',
+          );
+        }
+      },
+    );
+
+    test(
+      'allows main-frame navigation for baseUrl without external launch',
+      () {
+        bool launchCalled = false;
+
+        const request = NavigationRequest(
+          url: LessonWebView.defaultBaseUrl,
           isMainFrame: true,
         );
 
         final decision = LessonWebView.handleNavigationRequest(
           request: request,
-          initialUrl: initialUrl,
-        );
-
-        expect(decision, NavigationDecision.navigate,
-            reason: 'Expected $url on same host to be allowed');
-      }
-    });
-
-    test('allows main-frame navigation for baseUrl without external launch',
-        () {
-      bool launchCalled = false;
-
-      const request = NavigationRequest(
-        url: LessonWebView.defaultBaseUrl,
-        isMainFrame: true,
-      );
-
-      final decision = LessonWebView.handleNavigationRequest(
-        request: request,
-        initialUrl: LessonWebView.defaultBaseUrl,
-        urlLauncher: (uri,
-            {LaunchMode mode = LaunchMode.platformDefault}) async {
-          launchCalled = true;
-          return true;
-        },
-      );
-
-      expect(decision, NavigationDecision.navigate);
-      expect(launchCalled, isFalse);
-    });
-
-    test(
-        'prevents navigation and delegates to launchUrl for external http/https URLs',
-        () async {
-      Uri? launchedUri;
-      LaunchMode? launchedMode;
-
-      const request = NavigationRequest(
-        url: 'https://meet.google.com/abc-defg-hij',
-        isMainFrame: true,
-      );
-
-      final decision = LessonWebView.handleNavigationRequest(
-        request: request,
-        initialUrl: 'https://teammatesacademy.testpress.in/embed/123',
-        urlLauncher: (uri,
-            {LaunchMode mode = LaunchMode.platformDefault}) async {
-          launchedUri = uri;
-          launchedMode = mode;
-          return true;
-        },
-      );
-
-      expect(decision, NavigationDecision.prevent);
-      expect(launchedUri, Uri.parse('https://meet.google.com/abc-defg-hij'));
-      expect(launchedMode, LaunchMode.inAppBrowserView);
-    });
-
-    test(
-        'prevents outbound main-frame navigation to YouTube without calling launchUrl',
-        () {
-      bool launchCalled = false;
-
-      final youtubeUrls = [
-        'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-        'https://m.youtube.com/watch?v=dQw4w9WgXcQ',
-        'https://youtube.com/channel/UC12345',
-        'https://youtu.be/dQw4w9WgXcQ',
-        'https://www.youtube-nocookie.com/watch?v=dQw4w9WgXcQ',
-      ];
-
-      for (final url in youtubeUrls) {
-        final request = NavigationRequest(
-          url: url,
-          isMainFrame: true,
-        );
-
-        final decision = LessonWebView.handleNavigationRequest(
-          request: request,
+          initialUrl: LessonWebView.defaultBaseUrl,
           urlLauncher: (uri,
               {LaunchMode mode = LaunchMode.platformDefault}) async {
             launchCalled = true;
@@ -114,47 +57,116 @@ void main() {
           },
         );
 
-        expect(decision, NavigationDecision.prevent,
-            reason: 'Expected $url to be blocked from navigating out');
-        expect(launchCalled, isFalse,
-            reason: 'Expected launchUrl NOT to be called for $url');
-      }
-    });
+        expect(decision, NavigationDecision.navigate);
+        expect(launchCalled, isFalse);
+      },
+    );
 
     test(
-        'prevents outbound sharing of YouTube links (WhatsApp, Facebook, Reddit, Twitter) without calling launchUrl',
-        () {
-      bool launchCalled = false;
+      'prevents navigation and delegates to launchUrl for external http/https URLs',
+      () async {
+        Uri? launchedUri;
+        LaunchMode? launchedMode;
 
-      final shareUrls = [
-        'https://api.whatsapp.com/send?text=https%3A%2F%2Fyoutu.be%2F-18akWrJY9A%3Fsi%3Dx9cgEaK4Sswq9V8y',
-        'https://www.facebook.com/dialog/share?app_id=87741124305&href=https%3A%2F%2Fyoutube.com%2Fwatch%3Fv%3D123',
-        'https://www.reddit.com/submit?url=https%3A%2F%2Fyoutu.be%2F123&title=Check+this',
-        'https://twitter.com/intent/tweet?url=https%3A%2F%2Fyoutu.be%2F123',
-        'https://x.com/intent/post?url=https%3A%2F%2Fyoutu.be%2F123',
-      ];
-
-      for (final url in shareUrls) {
-        final request = NavigationRequest(
-          url: url,
+        const request = NavigationRequest(
+          url: 'https://meet.google.com/abc-defg-hij',
           isMainFrame: true,
         );
 
         final decision = LessonWebView.handleNavigationRequest(
           request: request,
+          initialUrl: 'https://teammatesacademy.testpress.in/embed/123',
           urlLauncher: (uri,
               {LaunchMode mode = LaunchMode.platformDefault}) async {
-            launchCalled = true;
+            launchedUri = uri;
+            launchedMode = mode;
             return true;
           },
         );
 
-        expect(decision, NavigationDecision.prevent,
-            reason: 'Expected share link $url to be blocked');
-        expect(launchCalled, isFalse,
-            reason: 'Expected launchUrl NOT to be called for share link $url');
-      }
-    });
+        expect(decision, NavigationDecision.prevent);
+        expect(launchedUri, Uri.parse('https://meet.google.com/abc-defg-hij'));
+        expect(launchedMode, LaunchMode.inAppBrowserView);
+      },
+    );
+
+    test(
+      'prevents outbound main-frame navigation to YouTube without calling launchUrl',
+      () {
+        bool launchCalled = false;
+
+        final youtubeUrls = [
+          'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+          'https://m.youtube.com/watch?v=dQw4w9WgXcQ',
+          'https://youtube.com/channel/UC12345',
+          'https://youtu.be/dQw4w9WgXcQ',
+          'https://www.youtube-nocookie.com/watch?v=dQw4w9WgXcQ',
+        ];
+
+        for (final url in youtubeUrls) {
+          final request = NavigationRequest(url: url, isMainFrame: true);
+
+          final decision = LessonWebView.handleNavigationRequest(
+            request: request,
+            urlLauncher: (uri,
+                {LaunchMode mode = LaunchMode.platformDefault}) async {
+              launchCalled = true;
+              return true;
+            },
+          );
+
+          expect(
+            decision,
+            NavigationDecision.prevent,
+            reason: 'Expected $url to be blocked from navigating out',
+          );
+          expect(
+            launchCalled,
+            isFalse,
+            reason: 'Expected launchUrl NOT to be called for $url',
+          );
+        }
+      },
+    );
+
+    test(
+      'prevents outbound sharing of YouTube links (WhatsApp, Facebook, Reddit, Twitter) without calling launchUrl',
+      () {
+        bool launchCalled = false;
+
+        final shareUrls = [
+          'https://api.whatsapp.com/send?text=https%3A%2F%2Fyoutu.be%2F-18akWrJY9A%3Fsi%3Dx9cgEaK4Sswq9V8y',
+          'https://www.facebook.com/dialog/share?app_id=87741124305&href=https%3A%2F%2Fyoutube.com%2Fwatch%3Fv%3D123',
+          'https://www.reddit.com/submit?url=https%3A%2F%2Fyoutu.be%2F123&title=Check+this',
+          'https://twitter.com/intent/tweet?url=https%3A%2F%2Fyoutu.be%2F123',
+          'https://x.com/intent/post?url=https%3A%2F%2Fyoutu.be%2F123',
+        ];
+
+        for (final url in shareUrls) {
+          final request = NavigationRequest(url: url, isMainFrame: true);
+
+          final decision = LessonWebView.handleNavigationRequest(
+            request: request,
+            urlLauncher: (uri,
+                {LaunchMode mode = LaunchMode.platformDefault}) async {
+              launchCalled = true;
+              return true;
+            },
+          );
+
+          expect(
+            decision,
+            NavigationDecision.prevent,
+            reason: 'Expected share link $url to be blocked',
+          );
+          expect(
+            launchCalled,
+            isFalse,
+            reason: 'Expected launchUrl NOT to be called for share link $url',
+          );
+        }
+      },
+    );
 
     test('continues delegating non-YouTube external links to launchUrl', () {
       Uri? launchedUri;
@@ -170,10 +182,7 @@ void main() {
       ];
 
       for (final link in testLinks) {
-        final request = NavigationRequest(
-          url: link,
-          isMainFrame: true,
-        );
+        final request = NavigationRequest(url: link, isMainFrame: true);
 
         final decision = LessonWebView.handleNavigationRequest(
           request: request,
@@ -191,51 +200,54 @@ void main() {
       }
     });
 
-    test('prevents navigation for non-http/https schemes without launching',
-        () {
-      bool launchCalled = false;
+    test(
+      'prevents navigation for non-http/https schemes without launching',
+      () {
+        bool launchCalled = false;
 
-      const request = NavigationRequest(
-        url: 'intent://some-host#Intent;scheme=something;end',
-        isMainFrame: true,
-      );
+        const request = NavigationRequest(
+          url: 'intent://some-host#Intent;scheme=something;end',
+          isMainFrame: true,
+        );
 
-      final decision = LessonWebView.handleNavigationRequest(
-        request: request,
-        urlLauncher: (uri,
-            {LaunchMode mode = LaunchMode.platformDefault}) async {
-          launchCalled = true;
-          return true;
-        },
-      );
+        final decision = LessonWebView.handleNavigationRequest(
+          request: request,
+          urlLauncher: (uri,
+              {LaunchMode mode = LaunchMode.platformDefault}) async {
+            launchCalled = true;
+            return true;
+          },
+        );
 
-      expect(decision, NavigationDecision.prevent);
-      expect(launchCalled, isFalse);
-    });
+        expect(decision, NavigationDecision.prevent);
+        expect(launchCalled, isFalse);
+      },
+    );
 
     test(
-        'allows subframe navigation for embedded iframes even when initialUrl host differs',
-        () {
-      bool launchCalled = false;
+      'allows subframe navigation for embedded iframes even when initialUrl host differs',
+      () {
+        bool launchCalled = false;
 
-      const request = NavigationRequest(
-        url: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
-        isMainFrame: false,
-      );
+        const request = NavigationRequest(
+          url: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+          isMainFrame: false,
+        );
 
-      final decision = LessonWebView.handleNavigationRequest(
-        request: request,
-        initialUrl: 'https://teammatesacademy.testpress.in/embed/123',
-        urlLauncher: (uri,
-            {LaunchMode mode = LaunchMode.platformDefault}) async {
-          launchCalled = true;
-          return true;
-        },
-      );
+        final decision = LessonWebView.handleNavigationRequest(
+          request: request,
+          initialUrl: 'https://teammatesacademy.testpress.in/embed/123',
+          urlLauncher: (uri,
+              {LaunchMode mode = LaunchMode.platformDefault}) async {
+            launchCalled = true;
+            return true;
+          },
+        );
 
-      expect(decision, NavigationDecision.navigate);
-      expect(launchCalled, isFalse);
-    });
+        expect(decision, NavigationDecision.navigate);
+        expect(launchCalled, isFalse);
+      },
+    );
 
     test('allows subframe navigation for embedded http/https iframes', () {
       bool launchCalled = false;
@@ -257,6 +269,46 @@ void main() {
       expect(decision, NavigationDecision.navigate);
       expect(launchCalled, isFalse);
     });
+
+    test(
+      'prevents subframe navigation for YouTube share intents and non-embed YouTube URLs',
+      () {
+        bool launchCalled = false;
+
+        final blockedSubframeUrls = [
+          'https://api.whatsapp.com/send?text=https%3A%2F%2Fyoutu.be%2F123',
+          'https://www.facebook.com/dialog/share?href=https%3A%2F%2Fyoutube.com%2Fwatch%3Fv%3D123',
+          'https://x.com/intent/post?url=https%3A%2F%2Fyoutu.be%2F123',
+          'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+          'https://youtu.be/dQw4w9WgXcQ',
+          'https://www.youtube.com/channel/UC12345',
+        ];
+
+        for (final url in blockedSubframeUrls) {
+          final request = NavigationRequest(url: url, isMainFrame: false);
+
+          final decision = LessonWebView.handleNavigationRequest(
+            request: request,
+            urlLauncher: (uri,
+                {LaunchMode mode = LaunchMode.platformDefault}) async {
+              launchCalled = true;
+              return true;
+            },
+          );
+
+          expect(
+            decision,
+            NavigationDecision.prevent,
+            reason: 'Expected subframe $url to be blocked',
+          );
+          expect(
+            launchCalled,
+            isFalse,
+            reason: 'Expected launchUrl NOT to be called for subframe $url',
+          );
+        }
+      },
+    );
 
     test('prevents subframe navigation for non-http/https schemes', () {
       bool launchCalled = false;
@@ -285,9 +337,7 @@ void main() {
         isMainFrame: true,
       );
 
-      final decision = LessonWebView.handleNavigationRequest(
-        request: request,
-      );
+      final decision = LessonWebView.handleNavigationRequest(request: request);
 
       expect(decision, NavigationDecision.prevent);
     });
@@ -426,24 +476,26 @@ void main() {
       expect(html, contains('a { color: $lightPrimaryHex;'));
     });
 
-    test('sanitizes embedded YouTube iframes in htmlContent and description',
-        () {
-      final html = LessonWebView.buildStyledHtml(
-        htmlContent:
-            '<iframe src="https://www.youtube.com/embed/content1"></iframe>',
-        description:
-            '<iframe src="https://www.youtube.com/embed/desc1"></iframe>',
-      );
+    test(
+      'sanitizes embedded YouTube iframes in htmlContent and description',
+      () {
+        final html = LessonWebView.buildStyledHtml(
+          htmlContent:
+              '<iframe src="https://www.youtube.com/embed/content1"></iframe>',
+          description:
+              '<iframe src="https://www.youtube.com/embed/desc1"></iframe>',
+        );
 
-      expect(
-        html,
-        contains('src="https://www.youtube.com/embed/content1?rel=0"'),
-      );
-      expect(
-        html,
-        contains('src="https://www.youtube.com/embed/desc1?rel=0"'),
-      );
-    });
+        expect(
+          html,
+          contains('src="https://www.youtube.com/embed/content1?rel=0"'),
+        );
+        expect(
+          html,
+          contains('src="https://www.youtube.com/embed/desc1?rel=0"'),
+        );
+      },
+    );
   });
 
   group('LessonWebView widget-level tests', () {
@@ -452,62 +504,72 @@ void main() {
     });
 
     testWidgets(
-        'renders LessonWebView and loads HTML with responsive table CSS',
-        (tester) async {
-      _FakePlatformWebViewController.lastLoadedHtmlString = null;
+      'renders LessonWebView and loads HTML with responsive table CSS',
+      (tester) async {
+        _FakePlatformWebViewController.lastLoadedHtmlString = null;
 
-      await tester.pumpWidget(
-        DesignProvider(
-          config: DesignConfig.defaults(),
-          child: const Directionality(
-            textDirection: TextDirection.ltr,
-            child: LessonWebView(
-              htmlContent: '<table><tr><td>Data</td></tr></table>',
+        await tester.pumpWidget(
+          DesignProvider(
+            config: DesignConfig.defaults(),
+            child: const Directionality(
+              textDirection: TextDirection.ltr,
+              child: LessonWebView(
+                htmlContent: '<table><tr><td>Data</td></tr></table>',
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pump();
+        );
+        await tester.pump();
 
-      final loadedHtml = _FakePlatformWebViewController.lastLoadedHtmlString;
-      expect(loadedHtml, isNotNull);
-      expect(loadedHtml, contains('table {'));
-      expect(loadedHtml, contains('max-width: 100% !important;'));
-      expect(loadedHtml, contains('display: block;'));
-      expect(loadedHtml, contains('overflow-x: auto;'));
-      expect(loadedHtml, contains('-webkit-overflow-scrolling: touch;'));
-      expect(loadedHtml, contains('<table><tr><td>Data</td></tr></table>'));
-      expect(_FakePlatformWebViewController.lastLoadedBaseUrl,
-          'https://www.testpress.in');
-    });
+        final loadedHtml = _FakePlatformWebViewController.lastLoadedHtmlString;
+        expect(loadedHtml, isNotNull);
+        expect(loadedHtml, contains('table {'));
+        expect(loadedHtml, contains('max-width: 100% !important;'));
+        expect(loadedHtml, contains('display: block;'));
+        expect(loadedHtml, contains('overflow-x: auto;'));
+        expect(loadedHtml, contains('-webkit-overflow-scrolling: touch;'));
+        expect(loadedHtml, contains('<table><tr><td>Data</td></tr></table>'));
+        expect(
+          _FakePlatformWebViewController.lastLoadedBaseUrl,
+          'https://www.testpress.in',
+        );
+      },
+    );
 
     testWidgets(
-        'initial HTML load with baseUrl renders in webview without external launch',
-        (tester) async {
-      _FakePlatformWebViewController.lastLoadedHtmlString = null;
-      _FakePlatformWebViewController.lastLoadedBaseUrl = null;
+      'initial HTML load with baseUrl renders in webview without external launch',
+      (tester) async {
+        _FakePlatformWebViewController.lastLoadedHtmlString = null;
+        _FakePlatformWebViewController.lastLoadedBaseUrl = null;
 
-      await tester.pumpWidget(
-        DesignProvider(
-          config: DesignConfig.defaults(),
-          child: const Directionality(
-            textDirection: TextDirection.ltr,
-            child: LessonWebView(
-              htmlContent: '<p>Lesson notes with baseUrl origin</p>',
+        await tester.pumpWidget(
+          DesignProvider(
+            config: DesignConfig.defaults(),
+            child: const Directionality(
+              textDirection: TextDirection.ltr,
+              child: LessonWebView(
+                htmlContent: '<p>Lesson notes with baseUrl origin</p>',
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pump();
+        );
+        await tester.pump();
 
-      expect(_FakePlatformWebViewController.lastLoadedHtmlString,
-          contains('<p>Lesson notes with baseUrl origin</p>'));
-      expect(_FakePlatformWebViewController.lastLoadedBaseUrl,
-          'https://www.testpress.in');
-    });
+        expect(
+          _FakePlatformWebViewController.lastLoadedHtmlString,
+          contains('<p>Lesson notes with baseUrl origin</p>'),
+        );
+        expect(
+          _FakePlatformWebViewController.lastLoadedBaseUrl,
+          'https://www.testpress.in',
+        );
+      },
+    );
 
     testWidgets('loads HTML with rel=0 injected into embedded YouTube iframes',
-        (tester) async {
+        (
+      tester,
+    ) async {
       _FakePlatformWebViewController.lastLoadedHtmlString = null;
       _FakePlatformWebViewController.lastLoadedBaseUrl = null;
 

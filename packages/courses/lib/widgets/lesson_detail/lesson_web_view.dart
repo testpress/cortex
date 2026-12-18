@@ -14,8 +14,10 @@ class LessonWebView extends StatefulWidget {
     this.description,
     this.url,
     this.padding,
-  }) : assert(htmlContent != null || url != null,
-            'Either htmlContent or url must be provided');
+  }) : assert(
+          htmlContent != null || url != null,
+          'Either htmlContent or url must be provided',
+        );
 
   /// The raw HTML content or embed code to render.
   final String? htmlContent;
@@ -53,8 +55,28 @@ class LessonWebView extends StatefulWidget {
     final uri = Uri.tryParse(request.url);
     if (uri == null) return NavigationDecision.prevent;
 
-    // Allow subframes (e.g. embedded iframes) to load inline.
+    final host = uri.host.toLowerCase();
+    final isYouTube = host == 'youtube.com' ||
+        host.endsWith('.youtube.com') ||
+        host == 'youtube-nocookie.com' ||
+        host.endsWith('.youtube-nocookie.com') ||
+        host == 'youtu.be';
+
+    final isShareHost = _socialShareHosts.any(
+      (shareHost) => host == shareHost || host.endsWith('.$shareHost'),
+    );
+
+    final rawUrl = request.url.toLowerCase();
+    final isSharingYouTube = isShareHost &&
+        (rawUrl.contains('youtu.be') || rawUrl.contains('youtube.com'));
+
+    // Suppress YouTube share dialogs and non-embed YouTube targets in subframes as well,
+    // while still allowing the YouTube /embed/ iframe itself to load inline.
+    final isYouTubeEmbed = isYouTube && uri.path.startsWith('/embed/');
     if (!request.isMainFrame) {
+      if (isSharingYouTube || (isYouTube && !isYouTubeEmbed)) {
+        return NavigationDecision.prevent;
+      }
       return ['http', 'https'].contains(uri.scheme)
           ? NavigationDecision.navigate
           : NavigationDecision.prevent;
@@ -71,21 +93,6 @@ class LessonWebView extends StatefulWidget {
     }
 
     // Suppress outbound navigation to YouTube and social player share dialogs.
-    final host = uri.host.toLowerCase();
-    final isYouTube = host == 'youtube.com' ||
-        host.endsWith('.youtube.com') ||
-        host == 'youtube-nocookie.com' ||
-        host.endsWith('.youtube-nocookie.com') ||
-        host == 'youtu.be';
-
-    final isShareHost = _socialShareHosts.any(
-      (shareHost) => host == shareHost || host.endsWith('.$shareHost'),
-    );
-
-    final rawUrl = request.url.toLowerCase();
-    final isSharingYouTube = isShareHost &&
-        (rawUrl.contains('youtu.be') || rawUrl.contains('youtube.com'));
-
     if (isYouTube || isSharingYouTube) {
       return NavigationDecision.prevent;
     }
@@ -95,8 +102,9 @@ class LessonWebView extends StatefulWidget {
       unawaited(
         launcher(uri, mode: LaunchMode.inAppBrowserView).then((launched) {
           if (!launched) {
-            SentryService()
-                .captureMessage('Failed to launch external URL: $uri');
+            SentryService().captureMessage(
+              'Failed to launch external URL: $uri',
+            );
           }
         }).catchError((Object error, StackTrace stackTrace) {
           SentryService().captureException(error, stackTrace: stackTrace);
@@ -294,8 +302,10 @@ class _LessonWebViewState extends State<LessonWebView> {
       description: widget.description,
     );
 
-    _controller.loadHtmlString(styledHtml,
-        baseUrl: LessonWebView.defaultBaseUrl);
+    _controller.loadHtmlString(
+      styledHtml,
+      baseUrl: LessonWebView.defaultBaseUrl,
+    );
   }
 
   Future<void> _applyInputFocusStabilityFix() async {
