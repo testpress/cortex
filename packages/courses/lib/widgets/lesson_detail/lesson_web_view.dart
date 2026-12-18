@@ -14,8 +14,10 @@ class LessonWebView extends StatefulWidget {
     this.description,
     this.url,
     this.padding,
-  }) : assert(htmlContent != null || url != null,
-            'Either htmlContent or url must be provided');
+  }) : assert(
+          htmlContent != null || url != null,
+          'Either htmlContent or url must be provided',
+        );
 
   /// The raw HTML content or embed code to render.
   final String? htmlContent;
@@ -32,6 +34,18 @@ class LessonWebView extends StatefulWidget {
   /// Default origin used when rendering HTML content strings.
   static const defaultBaseUrl = 'https://www.testpress.in';
 
+  static const _socialShareHosts = {
+    'whatsapp.com',
+    'wa.me',
+    'facebook.com',
+    'reddit.com',
+    'twitter.com',
+    'x.com',
+    'linkedin.com',
+    'pinterest.com',
+    't.me',
+  };
+
   /// Static helper to handle navigation requests with external link delegation.
   static NavigationDecision handleNavigationRequest({
     required NavigationRequest request,
@@ -41,8 +55,28 @@ class LessonWebView extends StatefulWidget {
     final uri = Uri.tryParse(request.url);
     if (uri == null) return NavigationDecision.prevent;
 
-    // Allow subframes (e.g. embedded iframes) to load inline.
+    final host = uri.host.toLowerCase();
+    final isYouTube = host == 'youtube.com' ||
+        host.endsWith('.youtube.com') ||
+        host == 'youtube-nocookie.com' ||
+        host.endsWith('.youtube-nocookie.com') ||
+        host == 'youtu.be';
+
+    final isShareHost = _socialShareHosts.any(
+      (shareHost) => host == shareHost || host.endsWith('.$shareHost'),
+    );
+
+    final rawUrl = request.url.toLowerCase();
+    final isSharingYouTube = isShareHost &&
+        (rawUrl.contains('youtu.be') || rawUrl.contains('youtube.com'));
+
+    // Suppress YouTube share dialogs and non-embed YouTube targets in subframes as well,
+    // while still allowing the YouTube /embed/ iframe itself to load inline.
+    final isYouTubeEmbed = isYouTube && uri.path.startsWith('/embed/');
     if (!request.isMainFrame) {
+      if (isSharingYouTube || (isYouTube && !isYouTubeEmbed)) {
+        return NavigationDecision.prevent;
+      }
       return ['http', 'https'].contains(uri.scheme)
           ? NavigationDecision.navigate
           : NavigationDecision.prevent;
@@ -58,13 +92,19 @@ class LessonWebView extends StatefulWidget {
       }
     }
 
+    // Suppress outbound navigation to YouTube and social player share dialogs.
+    if (isYouTube || isSharingYouTube) {
+      return NavigationDecision.prevent;
+    }
+
     if (['http', 'https'].contains(uri.scheme)) {
       final launcher = urlLauncher ?? launchUrl;
       unawaited(
         launcher(uri, mode: LaunchMode.inAppBrowserView).then((launched) {
           if (!launched) {
-            SentryService()
-                .captureMessage('Failed to launch external URL: $uri');
+            SentryService().captureMessage(
+              'Failed to launch external URL: $uri',
+            );
           }
         }).catchError((Object error, StackTrace stackTrace) {
           SentryService().captureException(error, stackTrace: stackTrace);
@@ -81,6 +121,30 @@ class LessonWebView extends StatefulWidget {
   static final String _documentLinkColor =
       _colorToHexString(DesignColors.light().primary);
 
+  static final _iframeRegex = RegExp(
+    r'''(<iframe\b[^>]*?\bsrc=(["']))([^"']+)(\2)''',
+    caseSensitive: false,
+  );
+
+  /// Injects `rel=0` into YouTube iframe embed URLs in raw HTML.
+  static String sanitizeIframeEmbeds(String rawHtml) {
+    if (rawHtml.isEmpty) return rawHtml;
+
+    return rawHtml.replaceAllMapped(_iframeRegex, (match) {
+      final prefix = match.group(1)!;
+      final rawSrc = match.group(3)!;
+      final suffix = match.group(4)!;
+
+      // Unescape &amp; in query strings so URI parsing correctly detects parameters
+      final unescapedSrc = rawSrc.replaceAll('&amp;', '&');
+      final sanitized = AppIframeView.sanitizeYouTubeEmbedUrl(unescapedSrc);
+      // Re-escape & as &amp; in the HTML attribute
+      final escapedSrc = sanitized.replaceAll('&', '&amp;');
+
+      return '$prefix$escapedSrc$suffix';
+    });
+  }
+
   /// Formats raw HTML with responsive styling and typography.
   static String buildStyledHtml({
     required String? htmlContent,
@@ -89,6 +153,12 @@ class LessonWebView extends StatefulWidget {
     final textColor = _colorToHexString(_documentTextColor);
     final backgroundColor = _colorToHexString(_documentCanvasColor);
     final primaryColor = _documentLinkColor;
+
+    final sanitizedContent =
+        htmlContent != null ? sanitizeIframeEmbeds(htmlContent) : '';
+    final sanitizedDescription = description != null && description.isNotEmpty
+        ? sanitizeIframeEmbeds(description)
+        : null;
 
     return '''
       <!DOCTYPE html>
@@ -132,8 +202,8 @@ class LessonWebView extends StatefulWidget {
         </head>
         <body>
           <div class="content-wrapper">
-            ${htmlContent ?? ''}
-            ${description != null && description.isNotEmpty ? '<div style="margin-top: 16px;">$description</div>' : ''}
+            $sanitizedContent
+            ${sanitizedDescription != null ? '<div style="margin-top: 16px;">$sanitizedDescription</div>' : ''}
           </div>
         </body>
       </html>
@@ -232,8 +302,10 @@ class _LessonWebViewState extends State<LessonWebView> {
       description: widget.description,
     );
 
-    _controller.loadHtmlString(styledHtml,
-        baseUrl: LessonWebView.defaultBaseUrl);
+    _controller.loadHtmlString(
+      styledHtml,
+      baseUrl: LessonWebView.defaultBaseUrl,
+    );
   }
 
   Future<void> _applyInputFocusStabilityFix() async {
