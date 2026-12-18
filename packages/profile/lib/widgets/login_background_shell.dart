@@ -134,14 +134,18 @@ class _LoginBackgroundShellState extends State<LoginBackgroundShell> {
           final availability = imagePath.isEmpty
               ? false
               : _assetAvailability[imagePath];
-          if (availability == true) {
-            _lastVerifiedImagePath = imagePath;
-          }
           final isWaitingProbe = imagePath.isNotEmpty && availability == null;
           final activeImagePath = availability == true
               ? imagePath
               : (isWaitingProbe ? _lastVerifiedImagePath : null);
+          if (availability == true && _lastVerifiedImagePath != imagePath) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _lastVerifiedImagePath = imagePath;
+            });
+          }
           final hasBackgroundImage = activeImagePath != null;
+          // Hide LoginBranding while resolving a configured background so it
+          // does not flash briefly before the background artwork appears.
           final isWaitingWithHiddenBranding =
               hideBrandingWhenActive && isWaitingProbe && !hasBackgroundImage;
           final hideBranding =
