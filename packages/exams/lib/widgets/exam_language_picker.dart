@@ -8,7 +8,9 @@ Future<String?> showExamLanguagePicker(
   required Map<String, String> languages,
   String? selectedLanguage,
   String? confirmLabel,
-}) {
+}) async {
+  if (languages.length < 2) return null;
+
   final design = Design.of(context);
   final l10n = L10n.of(context);
   final title = l10n.examChooseLanguage;
