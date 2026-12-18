@@ -36,3 +36,21 @@ The `LessonWebView` SHALL intercept top-level navigation requests targeting YouT
 - **WHEN** a navigation request targeting a non-YouTube external host (e.g. `https://meet.google.com/abc-xyz` or an article like `https://example.com/article?source=youtube.com`) occurs with `isMainFrame == true`
 - **THEN** navigation is intercepted with `NavigationDecision.prevent`
 - **AND** `url_launcher` is invoked in `LaunchMode.inAppBrowserView`
+
+### Requirement: Subframe YouTube Navigation Filtering
+The `LessonWebView` SHALL allow YouTube `/embed/` iframe subframes (`isMainFrame == false` with a YouTube host and path starting with `/embed/`) to load inline, while intercepting and preventing subframe navigation requests targeting third-party social share endpoints containing YouTube payloads or non-`/embed/` YouTube URLs without delegating to `url_launcher`.
+
+#### Scenario: Allowing YouTube /embed/ iframe subframes
+- **WHEN** a subframe navigation request (`isMainFrame == false`) targets a YouTube `/embed/` URL
+- **THEN** navigation is allowed with `NavigationDecision.navigate`
+- **AND** `url_launcher` is NOT invoked
+
+#### Scenario: Blocking social share intents in subframes
+- **WHEN** a subframe navigation request (`isMainFrame == false`) targets a social share host embedding a YouTube link
+- **THEN** navigation is intercepted with `NavigationDecision.prevent`
+- **AND** `url_launcher` is NOT invoked
+
+#### Scenario: Blocking non-embed YouTube targets in subframes
+- **WHEN** a subframe navigation request (`isMainFrame == false`) targets a non-`/embed/` YouTube URL
+- **THEN** navigation is intercepted with `NavigationDecision.prevent`
+- **AND** `url_launcher` is NOT invoked
