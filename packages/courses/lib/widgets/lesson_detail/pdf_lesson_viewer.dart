@@ -43,19 +43,35 @@ class PdfLessonViewer extends ConsumerStatefulWidget {
 
 class _PdfLessonViewerState extends ConsumerState<PdfLessonViewer> {
   PdfLessonTab _activeTab = PdfLessonTab.document;
+  final Set<PdfLessonTab> _visitedTabs = {PdfLessonTab.document};
 
   @override
   void didUpdateWidget(PdfLessonViewer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.lesson.id != widget.lesson.id ||
-        !widget.lesson.isLearnlensAiAvailable) {
-      _selectTab(PdfLessonTab.document);
+    final lessonChanged = oldWidget.lesson.id != widget.lesson.id;
+    final aiBecameUnavailable = !widget.lesson.isLearnlensAiAvailable;
+    if (lessonChanged || aiBecameUnavailable) {
+      final previousTab = _activeTab;
+      _activeTab = PdfLessonTab.document;
+      _visitedTabs
+        ..clear()
+        ..add(PdfLessonTab.document);
+      if (previousTab != PdfLessonTab.document) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            widget.onTabChanged?.call(PdfLessonTab.document);
+          }
+        });
+      }
     }
   }
 
   void _selectTab(PdfLessonTab tab) {
     if (_activeTab == tab) return;
-    setState(() => _activeTab = tab);
+    setState(() {
+      _activeTab = tab;
+      _visitedTabs.add(tab);
+    });
     widget.onTabChanged?.call(tab);
   }
 
@@ -75,19 +91,23 @@ class _PdfLessonViewerState extends ConsumerState<PdfLessonViewer> {
             index: _activeTab.index,
             children: [
               _buildDocumentTab(context),
-              AITab(
-                lesson: widget.lesson,
-                footerBuilder: widget.footerBuilder,
-              ),
-              LessonTabScrollContainer(
-                footerBuilder: widget.footerBuilder,
-                child: VideoMcqTab(
-                  lesson: widget.lesson,
-                  onOpenFilterSheet: widget.onOpenMcqFilterSheet,
-                  difficulty: widget.mcqDifficulty,
-                  questionCount: widget.mcqQuestionCount,
-                ),
-              ),
+              _visitedTabs.contains(PdfLessonTab.aiSupport)
+                  ? AITab(
+                      lesson: widget.lesson,
+                      footerBuilder: widget.footerBuilder,
+                    )
+                  : const SizedBox.shrink(),
+              _visitedTabs.contains(PdfLessonTab.aiMcq)
+                  ? LessonTabScrollContainer(
+                      footerBuilder: widget.footerBuilder,
+                      child: VideoMcqTab(
+                        lesson: widget.lesson,
+                        onOpenFilterSheet: widget.onOpenMcqFilterSheet,
+                        difficulty: widget.mcqDifficulty,
+                        questionCount: widget.mcqQuestionCount,
+                      ),
+                    )
+                  : const SizedBox.shrink(),
             ],
           ),
         ),

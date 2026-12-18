@@ -277,5 +277,64 @@ void main() {
       await tester.pump();
       expect(find.byType(AskDoubtFab), findsOneWidget);
     });
+
+    testWidgets(
+        'resets to document tab without setState-during-build when AI becomes unavailable on same lesson',
+        (tester) async {
+      final aiLesson = buildPdfLesson(
+        id: '403',
+        isAiEnabled: true,
+        canEnableLearnlensAi: true,
+        learnlensAssetStatus: 'Completed',
+        learnlensAssetId: 'asset-pdf-403',
+      );
+      final nonAiLesson = buildPdfLesson(
+        id: '403',
+        isAiEnabled: false,
+      );
+      final settings = InstituteSettings.fromJson({
+        'helpdesk_enabled': true,
+        'bookmarks_enabled': false,
+      });
+
+      await tester.pumpWidget(
+        wrap(
+          LessonDetailOrchestrator(
+            lesson: aiLesson,
+            enableHelpdesk: true,
+          ),
+          overrides: [
+            instituteSettingsProvider.overrideWith((ref) => settings),
+            watchDownloadItemProvider(aiLesson.id)
+                .overrideWith((ref) => Stream.value(null)),
+          ],
+        ),
+      );
+      await tester.pump();
+
+      // Switch to Ask AI tab so _activePdfTab != document.
+      await tester.tap(find.text('Ask AI'));
+      await tester.pump();
+      expect(find.byType(AskDoubtFab), findsNothing);
+
+      // Update the same lesson with AI disabled; must not throw during build.
+      await tester.pumpWidget(
+        wrap(
+          LessonDetailOrchestrator(
+            lesson: nonAiLesson,
+            enableHelpdesk: true,
+          ),
+          overrides: [
+            instituteSettingsProvider.overrideWith((ref) => settings),
+            watchDownloadItemProvider(nonAiLesson.id)
+                .overrideWith((ref) => Stream.value(null)),
+          ],
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('Ask AI'), findsNothing);
+      expect(find.byType(AskDoubtFab), findsOneWidget);
+    });
   });
 }
