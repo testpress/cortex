@@ -91,5 +91,41 @@ void main() {
         expect(cachedReplies.map((r) => r.id).toList(), ['r1', 'r2', 'r3']);
       },
     );
+
+    test(
+      'orders replies with identical createdAt timestamps deterministically by id ascending',
+      () async {
+        final sameTime = DateTime(2026, 12, 18, 10, 0);
+        final tiedRepo = DoubtRepository(
+          dataSource: _FakeDoubtDataSource(baseDoubt, [
+            DoubtReplyDto(
+              id: 'r2',
+              doubtId: 'doubt_1',
+              content: 'Second by id',
+              authorName: 'Mentor',
+              isMentor: true,
+              createdAt: sameTime,
+            ),
+            DoubtReplyDto(
+              id: 'r1',
+              doubtId: 'doubt_1',
+              content: 'First by id',
+              authorName: 'Student',
+              isMentor: false,
+              createdAt: sameTime,
+            ),
+          ]),
+          db: db,
+        );
+
+        await tiedRepo.syncReplies('doubt_1');
+
+        final watched = await tiedRepo.watchReplies('doubt_1').first;
+        final cached = await tiedRepo.getDoubtReplies('doubt_1');
+
+        expect(watched.map((r) => r.id).toList(), ['r1', 'r2']);
+        expect(cached.map((r) => r.id).toList(), ['r1', 'r2']);
+      },
+    );
   });
 }

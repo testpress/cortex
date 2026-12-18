@@ -5,6 +5,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:discussions/screens/doubt_detail_screen.dart';
+import 'package:discussions/widgets/forum_composer.dart';
+
+class _FakePostDoubtReplyNotifier extends PostDoubtReplyNotifier {
+  _FakePostDoubtReplyNotifier(this.onSubmit);
+
+  final Future<void> Function(String doubtId, String? comment) onSubmit;
+
+  @override
+  FutureOr<void> build() {}
+
+  @override
+  Future<void> submit({
+    required String doubtId,
+    String? comment,
+    bool? shouldClose,
+    List<String> attachments = const [],
+  }) => onSubmit(doubtId, comment);
+}
 
 void main() {
   final testDoubt = DoubtDto(
@@ -47,6 +65,7 @@ void main() {
     DoubtDto? doubt,
     List<DoubtReplyDto> replies = const [],
     Stream<List<DoubtReplyDto>>? repliesStream,
+    PostDoubtReplyNotifier Function()? createPostReplyNotifier,
   }) {
     final effectiveDoubt = doubt ?? testDoubt;
     return ProviderScope(
@@ -55,6 +74,8 @@ void main() {
         doubtRepliesProvider(
           '1',
         ).overrideWith((ref) => repliesStream ?? Stream.value(replies)),
+        if (createPostReplyNotifier != null)
+          postDoubtReplyNotifierProvider.overrideWith(createPostReplyNotifier),
       ],
       child: DesignProvider(
         config: DesignConfig.defaults(),
@@ -204,24 +225,34 @@ void main() {
   });
 
   group('DoubtDetailScreen chronological reply ordering', () {
+    List<DoubtReplyDto> buildSampleReplies() => List<DoubtReplyDto>.generate(
+      8,
+      (i) => DoubtReplyDto(
+        id: 'r$i',
+        doubtId: '1',
+        content: '<p>Message $i</p>',
+        authorName: 'Author $i',
+        isMentor: i.isOdd,
+        createdAt: DateTime(2026, 1, 1, i + 1),
+      ),
+    );
+
+    void expectWidgetVisibleInScrollView(WidgetTester tester, Finder finder) {
+      expect(finder, findsOneWidget);
+      final viewportRect = tester.getRect(find.byType(CustomScrollView));
+      final targetRect = tester.getRect(finder);
+      expect(targetRect.top, greaterThanOrEqualTo(viewportRect.top));
+      expect(targetRect.bottom, lessThanOrEqualTo(viewportRect.bottom));
+    }
+
     testWidgets(
-      'renders older reply above newer reply and scrolls down on new reply',
+      'renders older reply above newer reply and scrolls to maxScrollExtent when near bottom',
       (tester) async {
         final repliesController =
             StreamController<List<DoubtReplyDto>>.broadcast();
         addTearDown(repliesController.close);
 
-        final oldReplies = List<DoubtReplyDto>.generate(
-          8,
-          (i) => DoubtReplyDto(
-            id: 'r$i',
-            doubtId: '1',
-            content: '<p>Message $i</p>',
-            authorName: 'Author $i',
-            isMentor: i.isOdd,
-            createdAt: DateTime(2026, 1, 1, i + 1),
-          ),
-        );
+        final oldReplies = buildSampleReplies();
 
         await tester.pumpWidget(
           buildScreen(repliesStream: repliesController.stream),
@@ -234,12 +265,16 @@ void main() {
         final secondY = tester.getTopLeft(find.text('Author 1')).dy;
         expect(firstY, lessThan(secondY));
 
-        final scrollable = tester.widget<CustomScrollView>(
-          find.byType(CustomScrollView),
-        );
-        expect(scrollable.controller?.offset, 0.0);
+        final initialController = tester
+            .widget<CustomScrollView>(find.byType(CustomScrollView))
+            .controller!;
+        expect(initialController.offset, 0.0);
 
-        // Append a new reply below existing messages
+        // User scrolls to the bottom before a new reply arrives.
+        initialController.jumpTo(initialController.position.maxScrollExtent);
+        await tester.pumpAndSettle();
+
+        // Append a new reply below existing messages.
         repliesController.add([
           ...oldReplies,
           DoubtReplyDto(
@@ -253,8 +288,123 @@ void main() {
         ]);
         await tester.pumpAndSettle();
 
-        expect(find.text('Latest Author'), findsOneWidget);
-        expect(scrollable.controller?.offset, greaterThan(0.0));
+        final updatedController = tester
+            .widget<CustomScrollView>(find.byType(CustomScrollView))
+            .controller!;
+        expect(updatedController.position.maxScrollExtent, greaterThan(0.0));
+        expect(
+          updatedController.offset,
+          updatedController.position.maxScrollExtent,
+        );
+        expectWidgetVisibleInScrollView(tester, find.text('Latest Author'));
+      },
+    );
+
+    testWidgets(
+      'preserves scroll position when background reply arrives while scrolled up',
+      (tester) async {
+        final repliesController =
+            StreamController<List<DoubtReplyDto>>.broadcast();
+        addTearDown(repliesController.close);
+
+        final oldReplies = buildSampleReplies();
+
+        await tester.pumpWidget(
+          buildScreen(repliesStream: repliesController.stream),
+        );
+
+        repliesController.add(oldReplies);
+        await tester.pumpAndSettle();
+
+        final initialController = tester
+            .widget<CustomScrollView>(find.byType(CustomScrollView))
+            .controller!;
+        expect(initialController.position.maxScrollExtent, greaterThan(120.0));
+        expect(initialController.offset, 0.0);
+
+        // Background sync delivers a new reply while user is reading the top.
+        repliesController.add([
+          ...oldReplies,
+          DoubtReplyDto(
+            id: 'r_bg',
+            doubtId: '1',
+            content: '<p>Background reply</p>',
+            authorName: 'Background Author',
+            isMentor: true,
+            createdAt: DateTime(2026, 1, 1, 12),
+          ),
+        ]);
+        await tester.pumpAndSettle();
+
+        final updatedController = tester
+            .widget<CustomScrollView>(find.byType(CustomScrollView))
+            .controller!;
+        expect(updatedController.offset, 0.0);
+      },
+    );
+
+    testWidgets(
+      'scrolls to bottom on user submission even when scrolled up and keyboard closes',
+      (tester) async {
+        final repliesController =
+            StreamController<List<DoubtReplyDto>>.broadcast();
+        addTearDown(repliesController.close);
+        addTearDown(tester.view.resetViewInsets);
+
+        final oldReplies = buildSampleReplies();
+
+        await tester.pumpWidget(
+          buildScreen(
+            repliesStream: repliesController.stream,
+            createPostReplyNotifier: () =>
+                _FakePostDoubtReplyNotifier((doubtId, comment) async {
+                  repliesController.add([
+                    ...oldReplies,
+                    DoubtReplyDto(
+                      id: 'r_self',
+                      doubtId: doubtId,
+                      content: comment ?? '',
+                      authorName: 'Self Author',
+                      isMentor: false,
+                      createdAt: DateTime(2026, 1, 1, 12),
+                    ),
+                  ]);
+                  // Simulate platform keyboard closing alongside unfocus().
+                  tester.view.viewInsets = FakeViewPadding.zero;
+                }),
+          ),
+        );
+
+        repliesController.add(oldReplies);
+        await tester.pumpAndSettle();
+
+        // Simulate keyboard open while user has scrolled to top.
+        tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+        await tester.pumpAndSettle();
+
+        final initialController = tester
+            .widget<CustomScrollView>(find.byType(CustomScrollView))
+            .controller!;
+        expect(initialController.offset, 0.0);
+
+        final editorField = tester.widget<ForumEditorField>(
+          find.byType(ForumEditorField),
+        );
+        editorField.controller.document.insert(0, 'My follow-up');
+        await tester.pump();
+
+        await tester.tap(find.byType(ForumSendButton));
+        await tester.pumpAndSettle();
+
+        final updatedController = tester
+            .widget<CustomScrollView>(find.byType(CustomScrollView))
+            .controller!;
+        expect(updatedController.position.maxScrollExtent, greaterThan(0.0));
+        expect(
+          updatedController.offset,
+          updatedController.position.maxScrollExtent,
+        );
+        expectWidgetVisibleInScrollView(tester, find.text('Self Author'));
       },
     );
   });

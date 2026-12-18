@@ -29,9 +29,21 @@ class DoubtDetailScreen extends ConsumerStatefulWidget {
 
 class _DoubtDetailScreenState extends ConsumerState<DoubtDetailScreen> {
   bool _isMenuOpen = false;
+  int _replyScrollSignal = 0;
+  int _layoutSettledSignal = 0;
 
   void _openMenu() => setState(() => _isMenuOpen = true);
   void _closeMenu() => setState(() => _isMenuOpen = false);
+
+  void _handleReplySubmitted() {
+    if (!mounted) return;
+    setState(() => _replyScrollSignal++);
+  }
+
+  void _handleLayoutSettled() {
+    if (!mounted) return;
+    setState(() => _layoutSettledSignal++);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -198,9 +210,15 @@ class _DoubtDetailScreenState extends ConsumerState<DoubtDetailScreen> {
         ? const AsyncValue<List<DoubtReplyDto>>.loading()
         : repliesAsync;
 
+    final keyboardDuration = MotionPreferences.duration(
+      context,
+      design.motion.normal,
+    );
+
     return AnimatedPadding(
-      duration: const Duration(milliseconds: 250),
-      curve: Curves.easeOutCubic,
+      duration: keyboardDuration,
+      curve: design.motion.easeOut,
+      onEnd: _handleLayoutSettled,
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
@@ -226,10 +244,16 @@ class _DoubtDetailScreenState extends ConsumerState<DoubtDetailScreen> {
               doubt: doubt,
               repliesAsync: effectiveRepliesAsync,
               doubtId: doubtId,
+              replyScrollSignal: _replyScrollSignal,
+              layoutSettledSignal: _layoutSettledSignal,
             ),
           ),
           if (!isLoading)
-            _DoubtReplyComposer(doubtId: doubtId, status: doubt.status),
+            _DoubtReplyComposer(
+              doubtId: doubtId,
+              status: doubt.status,
+              onReplySubmitted: _handleReplySubmitted,
+            ),
         ],
       ),
     );
@@ -244,11 +268,15 @@ class _DoubtScrollBody extends ConsumerStatefulWidget {
   final DoubtDto doubt;
   final AsyncValue<List<DoubtReplyDto>> repliesAsync;
   final String doubtId;
+  final int replyScrollSignal;
+  final int layoutSettledSignal;
 
   const _DoubtScrollBody({
     required this.doubt,
     required this.repliesAsync,
     required this.doubtId,
+    required this.replyScrollSignal,
+    required this.layoutSettledSignal,
   });
 
   @override
@@ -256,29 +284,71 @@ class _DoubtScrollBody extends ConsumerStatefulWidget {
 }
 
 class _DoubtScrollBodyState extends ConsumerState<_DoubtScrollBody> {
+  static const double _autoScrollBottomThreshold = 120.0;
   final _scrollController = ScrollController();
+  bool _pendingSelfReplyScroll = false;
+  bool _resyncBottomOnLayoutSettled = false;
+
+  bool _isNearBottom() {
+    if (!_scrollController.hasClients) return false;
+    final position = _scrollController.position;
+    return (position.maxScrollExtent - position.pixels) <=
+        _autoScrollBottomThreshold;
+  }
+
+  void _scheduleScrollToBottom({bool consumeSelfPending = false}) {
+    final design = Design.of(context);
+    final duration = MotionPreferences.duration(context, design.motion.normal);
+    final curve = design.motion.easeOut;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (consumeSelfPending) {
+        _pendingSelfReplyScroll = false;
+      }
+      if (!mounted || !_scrollController.hasClients) return;
+      final target = _scrollController.position.maxScrollExtent;
+      if (duration == Duration.zero) {
+        _scrollController.jumpTo(target);
+      } else {
+        _scrollController.animateTo(target, duration: duration, curve: curve);
+      }
+    });
+  }
 
   @override
   void didUpdateWidget(covariant _DoubtScrollBody oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final selfSubmitted =
+        widget.replyScrollSignal != oldWidget.replyScrollSignal;
+    if (selfSubmitted) {
+      _pendingSelfReplyScroll = true;
+    }
+
     final oldCount = oldWidget.repliesAsync.valueOrNull?.length;
     final newCount = widget.repliesAsync.valueOrNull?.length;
-    if (oldCount != null && newCount != null && newCount > oldCount) {
-      final design = Design.of(context);
-      final duration = MotionPreferences.duration(
-        context,
-        design.motion.normal,
-      );
-      final curve = design.motion.easeOut;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !_scrollController.hasClients) return;
-        final target = _scrollController.position.maxScrollExtent;
-        if (duration == Duration.zero) {
-          _scrollController.jumpTo(target);
-        } else {
-          _scrollController.animateTo(target, duration: duration, curve: curve);
-        }
-      });
+    final repliesGrew =
+        oldCount != null && newCount != null && newCount > oldCount;
+
+    final shouldScrollForReply =
+        selfSubmitted ||
+        (repliesGrew && (_pendingSelfReplyScroll || _isNearBottom()));
+    final layoutJustSettled =
+        widget.layoutSettledSignal != oldWidget.layoutSettledSignal &&
+        _resyncBottomOnLayoutSettled;
+
+    if (shouldScrollForReply || layoutJustSettled) {
+      if (shouldScrollForReply) {
+        final duration = MotionPreferences.duration(
+          context,
+          Design.of(context).motion.normal,
+        );
+        // Re-sync after AnimatedPadding finishes resizing for keyboard dismissal.
+        _resyncBottomOnLayoutSettled =
+            duration > Duration.zero &&
+            (MediaQuery.of(context).viewInsets.bottom > 0 || selfSubmitted);
+      } else {
+        _resyncBottomOnLayoutSettled = false;
+      }
+      _scheduleScrollToBottom(consumeSelfPending: repliesGrew || selfSubmitted);
     }
   }
 
@@ -292,99 +362,108 @@ class _DoubtScrollBodyState extends ConsumerState<_DoubtScrollBody> {
   Widget build(BuildContext context) {
     final design = Design.of(context);
     final l10n = L10n.of(context);
-    return AppRefreshIndicator(
-      onRefresh: () async {
-        final repo = await ref.read(doubtRepositoryProvider.future);
-        await repo.syncReplies(widget.doubtId);
+    return NotificationListener<ScrollStartNotification>(
+      onNotification: (notification) {
+        if (notification.dragDetails != null) {
+          _pendingSelfReplyScroll = false;
+          _resyncBottomOnLayoutSettled = false;
+        }
+        return false;
       },
-      child: CustomScrollView(
-        controller: _scrollController,
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        slivers: [
-          if (widget.doubt.status == DoubtStatus.resolved)
-            SliverToBoxAdapter(
-              child: Container(
-                margin: EdgeInsets.fromLTRB(
-                  design.spacing.md,
-                  design.spacing.md,
-                  design.spacing.md,
-                  0,
-                ),
-                padding: EdgeInsets.symmetric(
-                  horizontal: design.spacing.md,
-                  vertical: design.spacing.sm,
-                ),
-                decoration: BoxDecoration(
-                  color: design.colors.accent2.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(design.radius.md),
-                  border: Border.all(
-                    color: design.colors.accent2.withValues(alpha: 0.3),
+      child: AppRefreshIndicator(
+        onRefresh: () async {
+          final repo = await ref.read(doubtRepositoryProvider.future);
+          await repo.syncReplies(widget.doubtId);
+        },
+        child: CustomScrollView(
+          controller: _scrollController,
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          slivers: [
+            if (widget.doubt.status == DoubtStatus.resolved)
+              SliverToBoxAdapter(
+                child: Container(
+                  margin: EdgeInsets.fromLTRB(
+                    design.spacing.md,
+                    design.spacing.md,
+                    design.spacing.md,
+                    0,
+                  ),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: design.spacing.md,
+                    vertical: design.spacing.sm,
+                  ),
+                  decoration: BoxDecoration(
+                    color: design.colors.accent2.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(design.radius.md),
+                    border: Border.all(
+                      color: design.colors.accent2.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        LucideIcons.checkCircle,
+                        color: design.colors.accent2,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: AppText.bodySmall(
+                          l10n.messageDoubtResolved,
+                          color: design.colors.accent2,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                child: Row(
-                  children: [
-                    Icon(
-                      LucideIcons.checkCircle,
-                      color: design.colors.accent2,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: AppText.bodySmall(
-                        l10n.messageDoubtResolved,
-                        color: design.colors.accent2,
+              ),
+            if (widget.doubt.status == DoubtStatus.closed)
+              SliverToBoxAdapter(
+                child: Container(
+                  margin: EdgeInsets.fromLTRB(
+                    design.spacing.md,
+                    design.spacing.md,
+                    design.spacing.md,
+                    0,
+                  ),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: design.spacing.md,
+                    vertical: design.spacing.sm,
+                  ),
+                  decoration: BoxDecoration(
+                    color: design.colors.textTertiary.withValues(alpha: 0.05),
+                    borderRadius: BorderRadius.circular(design.radius.md),
+                    border: Border.all(color: design.colors.divider),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        LucideIcons.lock,
+                        color: design.colors.textTertiary,
+                        size: 20,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: AppText.bodySmall(
+                          l10n.messageDiscussionClosed,
+                          color: design.colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
+            SliverToBoxAdapter(child: _DoubtHeaderCard(doubt: widget.doubt)),
+            const SliverToBoxAdapter(child: SizedBox(height: 8)),
+            _RepliesList(
+              repliesAsync: widget.repliesAsync,
+              doubtId: widget.doubtId,
             ),
-          if (widget.doubt.status == DoubtStatus.closed)
-            SliverToBoxAdapter(
-              child: Container(
-                margin: EdgeInsets.fromLTRB(
-                  design.spacing.md,
-                  design.spacing.md,
-                  design.spacing.md,
-                  0,
-                ),
-                padding: EdgeInsets.symmetric(
-                  horizontal: design.spacing.md,
-                  vertical: design.spacing.sm,
-                ),
-                decoration: BoxDecoration(
-                  color: design.colors.textTertiary.withValues(alpha: 0.05),
-                  borderRadius: BorderRadius.circular(design.radius.md),
-                  border: Border.all(color: design.colors.divider),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      LucideIcons.lock,
-                      color: design.colors.textTertiary,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: AppText.bodySmall(
-                        l10n.messageDiscussionClosed,
-                        color: design.colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          SliverToBoxAdapter(child: _DoubtHeaderCard(doubt: widget.doubt)),
-          const SliverToBoxAdapter(child: SizedBox(height: 8)),
-          _RepliesList(
-            repliesAsync: widget.repliesAsync,
-            doubtId: widget.doubtId,
-          ),
-          const SliverToBoxAdapter(child: SizedBox(height: 100)),
-        ],
+            const SliverToBoxAdapter(child: SizedBox(height: 100)),
+          ],
+        ),
       ),
     );
   }
@@ -684,8 +763,13 @@ class _ReplyHeader extends StatelessWidget {
 class _DoubtReplyComposer extends ConsumerStatefulWidget {
   final String doubtId;
   final DoubtStatus status;
+  final VoidCallback? onReplySubmitted;
 
-  const _DoubtReplyComposer({required this.doubtId, required this.status});
+  const _DoubtReplyComposer({
+    required this.doubtId,
+    required this.status,
+    this.onReplySubmitted,
+  });
 
   @override
   ConsumerState<_DoubtReplyComposer> createState() =>
@@ -841,9 +925,9 @@ class _DoubtReplyComposerState extends ConsumerState<_DoubtReplyComposer> {
       String finalHtml = const QuillEditorService().toHtml(
         _controller.document,
       );
-      final repo = await ref.read(doubtRepositoryProvider.future);
 
       if (_attachments.isNotEmpty) {
+        final repo = await ref.read(doubtRepositoryProvider.future);
         final uploadFutures = _attachments.map(
           (path) => repo.uploadDoubtImage(
             path,
@@ -860,6 +944,7 @@ class _DoubtReplyComposerState extends ConsumerState<_DoubtReplyComposer> {
           .read(postDoubtReplyNotifierProvider.notifier)
           .submit(doubtId: widget.doubtId, comment: finalHtml);
 
+      widget.onReplySubmitted?.call();
       _controller.clear();
       _attachments.clear();
       _focusNode.unfocus();
