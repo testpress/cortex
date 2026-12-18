@@ -1,12 +1,13 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 
 import 'ai_tab.dart';
 import 'lesson_detail_skeleton.dart';
+import 'lesson_tab_scroll_container.dart';
 import 'video_mcq_tab.dart';
 
 /// Tabs available when LearnLens AI is enabled and processed for a PDF lesson.
@@ -40,66 +41,27 @@ class PdfLessonViewer extends ConsumerStatefulWidget {
   ConsumerState<PdfLessonViewer> createState() => _PdfLessonViewerState();
 }
 
-class _PdfLessonViewerState extends ConsumerState<PdfLessonViewer>
-    with TickerProviderStateMixin {
-  TabController? _tabController;
-  int _currentTabIndex = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _syncTabController();
-  }
+class _PdfLessonViewerState extends ConsumerState<PdfLessonViewer> {
+  PdfLessonTab _activeTab = PdfLessonTab.document;
 
   @override
   void didUpdateWidget(PdfLessonViewer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _syncTabController();
-    if (oldWidget.lesson.id != widget.lesson.id && _tabController != null) {
-      _currentTabIndex = 0;
-      _tabController!.index = 0;
-      widget.onTabChanged?.call(PdfLessonTab.document);
+    if (oldWidget.lesson.id != widget.lesson.id ||
+        !widget.lesson.isLearnlensAiAvailable) {
+      _selectTab(PdfLessonTab.document);
     }
   }
 
-  void _syncTabController() {
-    final isAiAvailable = widget.lesson.isLearnlensAiAvailable;
-    if (isAiAvailable && _tabController == null) {
-      _tabController = TabController(
-        length: PdfLessonTab.values.length,
-        vsync: this,
-        animationDuration: Duration.zero,
-      );
-      _currentTabIndex = _tabController!.index;
-      _tabController!.addListener(_handleTabSelection);
-    } else if (!isAiAvailable && _tabController != null) {
-      _tabController!.removeListener(_handleTabSelection);
-      _tabController!.dispose();
-      _tabController = null;
-      _currentTabIndex = 0;
-    }
-  }
-
-  void _handleTabSelection() {
-    final controller = _tabController;
-    if (controller == null) return;
-    if (controller.index != _currentTabIndex) {
-      _currentTabIndex = controller.index;
-      widget.onTabChanged?.call(PdfLessonTab.values[_currentTabIndex]);
-    }
-  }
-
-  @override
-  void dispose() {
-    _tabController?.removeListener(_handleTabSelection);
-    _tabController?.dispose();
-    super.dispose();
+  void _selectTab(PdfLessonTab tab) {
+    if (_activeTab == tab) return;
+    setState(() => _activeTab = tab);
+    widget.onTabChanged?.call(tab);
   }
 
   @override
   Widget build(BuildContext context) {
-    final controller = _tabController;
-    if (controller == null) {
+    if (!widget.lesson.isLearnlensAiAvailable) {
       return _buildPdfContent();
     }
 
@@ -107,22 +69,25 @@ class _PdfLessonViewerState extends ConsumerState<PdfLessonViewer>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: double.infinity,
-          color: design.colors.card,
-          child: _buildTabBar(context, design, controller),
-        ),
+        _buildTabBar(context, design),
         Expanded(
-          child: TabBarView(
-            controller: controller,
-            physics: const NeverScrollableScrollPhysics(),
+          child: IndexedStack(
+            index: _activeTab.index,
             children: [
               _buildDocumentTab(context),
               AITab(
                 lesson: widget.lesson,
                 footerBuilder: widget.footerBuilder,
               ),
-              _buildMcqTab(context, design),
+              LessonTabScrollContainer(
+                footerBuilder: widget.footerBuilder,
+                child: VideoMcqTab(
+                  lesson: widget.lesson,
+                  onOpenFilterSheet: widget.onOpenMcqFilterSheet,
+                  difficulty: widget.mcqDifficulty,
+                  questionCount: widget.mcqQuestionCount,
+                ),
+              ),
             ],
           ),
         ),
@@ -139,41 +104,6 @@ class _PdfLessonViewerState extends ConsumerState<PdfLessonViewer>
         Expanded(child: _buildPdfContent()),
         widget.footerBuilder!(context),
       ],
-    );
-  }
-
-  Widget _buildMcqTab(BuildContext context, DesignConfig design) {
-    return Container(
-      color: design.colors.card,
-      child: CustomScrollView(
-        physics: const ClampingScrollPhysics(),
-        slivers: [
-          SliverToBoxAdapter(
-            child: VideoMcqTab(
-              lesson: widget.lesson,
-              onOpenFilterSheet: widget.onOpenMcqFilterSheet,
-              difficulty: widget.mcqDifficulty,
-              questionCount: widget.mcqQuestionCount,
-            ),
-          ),
-          if (widget.footerBuilder != null)
-            SliverFillRemaining(
-              hasScrollBody: false,
-              fillOverscroll: false,
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: Container(
-                  width: double.infinity,
-                  color: design.colors.surface,
-                  padding: EdgeInsets.only(bottom: design.spacing.sm),
-                  child: widget.footerBuilder!(context),
-                ),
-              ),
-            )
-          else
-            SliverToBoxAdapter(child: SizedBox(height: design.spacing.sm)),
-        ],
-      ),
     );
   }
 
@@ -208,40 +138,63 @@ class _PdfLessonViewerState extends ConsumerState<PdfLessonViewer>
     return const SizedBox.shrink();
   }
 
-  Tab _buildTabHeader(BuildContext context, PdfLessonTab tab) {
+  String _tabLabel(BuildContext context, PdfLessonTab tab) {
     final l10n = L10n.of(context);
     switch (tab) {
       case PdfLessonTab.document:
-        return Tab(text: l10n.pdfLessonTabDocument);
+        return l10n.pdfLessonTabDocument;
       case PdfLessonTab.aiSupport:
-        return Tab(text: l10n.videoLessonTabAiSupport);
+        return l10n.videoLessonTabAiSupport;
       case PdfLessonTab.aiMcq:
-        return Tab(text: l10n.videoLessonTabMcq);
+        return l10n.videoLessonTabMcq;
     }
   }
 
-  Widget _buildTabBar(
-    BuildContext context,
-    DesignConfig design,
-    TabController controller,
-  ) {
-    return TabBar(
-      controller: controller,
-      isScrollable: false,
-      tabAlignment: TabAlignment.fill,
-      dividerColor: design.colors.transparent,
-      indicator: BoxDecoration(
-        color: design.colors.primaryContainer,
+  Widget _buildTabBar(BuildContext context, DesignConfig design) {
+    return Container(
+      width: double.infinity,
+      color: design.colors.card,
+      child: Row(
+        children: PdfLessonTab.values.map((tab) {
+          final isSelected = _activeTab == tab;
+          final label = _tabLabel(context, tab);
+          return Expanded(
+            child: AppSemantics.button(
+              label: label,
+              onTap: () => _selectTab(tab),
+              child: AppFocusable(
+                onTap: () => _selectTab(tab),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Container(
+                    alignment: Alignment.center,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: design.spacing.sm,
+                      vertical: design.spacing.sm,
+                    ),
+                    color: isSelected
+                        ? design.colors.primaryContainer
+                        : design.colors.transparent,
+                    child: isSelected
+                        ? AppText.labelBold(
+                            label,
+                            color: design.colors.primary,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          )
+                        : AppText.label(
+                            label,
+                            color: design.colors.textSecondary,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
       ),
-      indicatorSize: TabBarIndicatorSize.tab,
-      labelColor: design.colors.primary,
-      unselectedLabelColor: design.colors.textSecondary,
-      labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-      unselectedLabelStyle:
-          const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-      tabs: PdfLessonTab.values
-          .map((tab) => _buildTabHeader(context, tab))
-          .toList(),
     );
   }
 }

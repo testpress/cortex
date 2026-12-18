@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'custom_video_player.dart';
+import 'lesson_tab_scroll_container.dart';
 import 'video_processing_view.dart';
 import 'video_tabs.dart';
 import 'video_mcq_tab.dart';
@@ -533,32 +534,10 @@ class _VideoLessonViewerState extends ConsumerState<VideoLessonViewer>
   }
 
   Widget _buildTabContent(Widget child, {bool isSliver = false}) {
-    final design = Design.of(context);
-
-    return Container(
-      color: design.colors.card,
-      child: CustomScrollView(
-        physics: const ClampingScrollPhysics(),
-        slivers: [
-          isSliver ? child : SliverToBoxAdapter(child: child),
-          if (widget.footerBuilder != null)
-            SliverFillRemaining(
-              hasScrollBody: false,
-              fillOverscroll: false,
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: Container(
-                  width: double.infinity,
-                  color: design.colors.surface,
-                  padding: EdgeInsets.only(bottom: design.spacing.sm),
-                  child: widget.footerBuilder!(context),
-                ),
-              ),
-            )
-          else
-            SliverToBoxAdapter(child: SizedBox(height: design.spacing.sm)),
-        ],
-      ),
+    return LessonTabScrollContainer(
+      isSliver: isSliver,
+      footerBuilder: widget.footerBuilder,
+      child: child,
     );
   }
 

@@ -1,6 +1,6 @@
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:courses/screens/lesson_detail_orchestrator.dart';
@@ -77,7 +77,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.byType(TabBar), findsNothing);
+      expect(find.text('PDF'), findsNothing);
       expect(find.text('Ask AI'), findsNothing);
       expect(find.text('MCQ'), findsNothing);
     });
@@ -101,7 +101,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.byType(TabBar), findsNothing);
+      expect(find.text('PDF'), findsNothing);
       expect(find.text('Ask AI'), findsNothing);
       expect(find.text('MCQ'), findsNothing);
     });
@@ -133,7 +133,6 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.byType(TabBar), findsOneWidget);
       expect(find.text('PDF'), findsOneWidget);
       expect(find.text('Ask AI'), findsOneWidget);
       expect(find.text('MCQ'), findsOneWidget);
@@ -165,6 +164,69 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Quiz Options'));
       await tester.pump();
       expect(filterOpened, isTrue);
+    });
+
+    testWidgets(
+        'fires onTabChanged once per user tap and once on lesson-id reset',
+        (tester) async {
+      final lessonA = buildPdfLesson(
+        id: '410',
+        isAiEnabled: true,
+        canEnableLearnlensAi: true,
+        learnlensAssetStatus: 'Completed',
+        learnlensAssetId: 'asset-pdf-410',
+      );
+      final lessonB = buildPdfLesson(
+        id: '411',
+        isAiEnabled: true,
+        canEnableLearnlensAi: true,
+        learnlensAssetStatus: 'Completed',
+        learnlensAssetId: 'asset-pdf-411',
+      );
+      final tabChanges = <PdfLessonTab>[];
+
+      await tester.pumpWidget(
+        wrap(
+          PdfLessonViewer(
+            lesson: lessonA,
+            onTabChanged: tabChanges.add,
+          ),
+          overrides: [
+            watchDownloadItemProvider(lessonA.id)
+                .overrideWith((ref) => Stream.value(null)),
+            watchDownloadItemProvider(lessonB.id)
+                .overrideWith((ref) => Stream.value(null)),
+          ],
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.text('Ask AI'));
+      await tester.pump();
+      expect(tabChanges, [PdfLessonTab.aiSupport]);
+
+      // Tapping the already-active tab does not emit a duplicate event.
+      await tester.tap(find.text('Ask AI'));
+      await tester.pump();
+      expect(tabChanges, [PdfLessonTab.aiSupport]);
+
+      // Switching lesson ID resets back to document tab and fires once.
+      await tester.pumpWidget(
+        wrap(
+          PdfLessonViewer(
+            lesson: lessonB,
+            onTabChanged: tabChanges.add,
+          ),
+          overrides: [
+            watchDownloadItemProvider(lessonA.id)
+                .overrideWith((ref) => Stream.value(null)),
+            watchDownloadItemProvider(lessonB.id)
+                .overrideWith((ref) => Stream.value(null)),
+          ],
+        ),
+      );
+      await tester.pump();
+      expect(tabChanges, [PdfLessonTab.aiSupport, PdfLessonTab.document]);
     });
   });
 
