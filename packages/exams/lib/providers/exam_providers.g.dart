@@ -591,7 +591,7 @@ class _ExamAttemptsProviderElement
 }
 
 String _$examQuestionLanguageHash() =>
-    r'b58980e51e73dffd08c89d31f14263286b6dd336';
+    r'cb8906fd3ca2d83f66aad7ab7ee8fb6d8c530bfd';
 
 abstract class _$ExamQuestionLanguage
     extends

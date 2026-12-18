@@ -83,6 +83,7 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
     if (_isChoosingLanguage) return false;
     setState(() => _isChoosingLanguage = true);
     final provider = examQuestionLanguageProvider(widget.testId);
+    final sentry = ref.read(sentryServiceProvider);
     try {
       final Map<String, String> languages;
       if (offline) {
@@ -95,8 +96,8 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
         };
       } else {
         languages = await ref
-            .read(dataSourceProvider)
-            .discoverExamLanguages(exam, fallbackSlug: fallbackSlug);
+            .read(provider.notifier)
+            .loadOnlineLanguages(exam, fallbackSlug: fallbackSlug);
       }
       if (!mounted) return false;
       final selected = languages.length > 1
@@ -112,7 +113,12 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
           .read(provider.notifier)
           .setAvailableLanguages(languages, selected: selected);
       return true;
-    } catch (_) {
+    } catch (error, stackTrace) {
+      sentry.captureException(
+        error,
+        stackTrace: stackTrace,
+        level: AppErrorLevel.warning,
+      );
       if (mounted) {
         AppToast.show(
           context,
@@ -134,6 +140,7 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
     required bool showModeSelection,
     required bool isResuming,
   }) async {
+    // Resume goes straight to the player, where the language can be switched.
     if (!isResuming &&
         !await _chooseLanguage(
           exam: exam,

@@ -16,6 +16,13 @@ class ExamQuestionLanguage extends _$ExamQuestionLanguage {
   ({String? selected, Map<String, String> labels}) build(String testId) =>
       (selected: null, labels: const {});
 
+  Future<Map<String, String>> loadOnlineLanguages(
+    ExamDto? exam, {
+    String? fallbackSlug,
+  }) => ref
+      .read(dataSourceProvider)
+      .discoverExamLanguages(exam, fallbackSlug: fallbackSlug);
+
   void setAvailableLanguages(
     Map<String, String> labels, {
     required String? selected,
