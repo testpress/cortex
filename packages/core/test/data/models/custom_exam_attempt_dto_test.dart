@@ -224,7 +224,7 @@ void main() {
         });
 
         expect(dto.examMode, isNull);
-        expect(dto.effectiveExamMode, 'regular');
+        expect(dto.effectiveExamMode, CustomExamAttemptDto.examModeRegular);
         expect(dto.isQuizMode, isFalse);
         expect(dto.toAttemptDto().attemptType, AttemptDto.attemptTypeRegular);
 
@@ -234,8 +234,26 @@ void main() {
           'state': 'Running',
           'remaining_time': '18:32',
         });
-        expect(mmssDto.effectiveExamMode, 'regular');
+        expect(mmssDto.effectiveExamMode, CustomExamAttemptDto.examModeRegular);
         expect(mmssDto.isQuizMode, isFalse);
+      },
+    );
+
+    test(
+      'falls back to quiz when exam_mode is missing and remaining_time is expired zero',
+      () {
+        final dto = CustomExamAttemptDto.fromJson({
+          'id': 6,
+          'userexam_id': 600,
+          'title': 'Expired Legacy Attempt',
+          'state': 'Running',
+          'remaining_time': '00:00:00',
+        });
+
+        expect(dto.examMode, isNull);
+        expect(dto.effectiveExamMode, CustomExamAttemptDto.examModeQuiz);
+        expect(dto.isQuizMode, isTrue);
+        expect(dto.toAttemptDto().attemptType, AttemptDto.attemptTypeQuiz);
       },
     );
 

@@ -63,6 +63,9 @@ class CustomExamQuestionnaireDto {
 
 /// DTO representing an attempt item returned by `GET /api/v3/courses/<course_id>/custom-test/`
 class CustomExamAttemptDto {
+  static const String examModeQuiz = 'quiz';
+  static const String examModeRegular = 'regular';
+
   final int id;
   final String title;
   final String state;
@@ -98,21 +101,23 @@ class CustomExamAttemptDto {
   bool get isRunning => state.toLowerCase() == 'running';
   bool get isCompleted => state.toLowerCase() == 'completed';
 
-  /// Effective mode, inferring `'regular'` when `exam_mode` is missing but a
-  /// positive `remainingTime` is present, and otherwise defaulting to `'quiz'`
-  /// so Resume and Retake stay consistent.
+  /// Effective mode for Resume and Retake flows.
+  ///
+  /// When `exam_mode` is missing/empty, infers [examModeRegular] only while a
+  /// positive `remainingTime` is present; legacy attempts with expired/zero
+  /// (`'00:00:00'`) or null `remainingTime` fall back to [examModeQuiz].
   String get effectiveExamMode {
     if (examMode != null && examMode!.trim().isNotEmpty) {
       return examMode!.trim();
     }
     if (remainingTime != null &&
         TimeFormatter.parseDuration(remainingTime!).inSeconds > 0) {
-      return 'regular';
+      return examModeRegular;
     }
-    return 'quiz';
+    return examModeQuiz;
   }
 
-  bool get isQuizMode => effectiveExamMode.toLowerCase() == 'quiz';
+  bool get isQuizMode => effectiveExamMode.toLowerCase() == examModeQuiz;
 
   /// Primary attempt identifier used for player/resume flows.
   int get activeId => userExamId ?? id;

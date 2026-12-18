@@ -284,4 +284,84 @@ void main() {
       expect(dataSource.heartbeatCalls, 0);
     },
   );
+
+  test(
+    'non-custom exam with empty exam.duration keeps 3600s default fallback',
+    () async {
+      const emptyDurationExam = ExamDto(
+        id: '100',
+        title: 'Legacy Empty Duration Exam',
+        duration: '',
+        questionCount: 5,
+        attemptsUrl: '/attempts',
+      );
+      const attempt = AttemptDto(
+        id: 7,
+        userExamId: 700,
+        state: 'Running',
+        remainingTime: null,
+        totalQuestions: 5,
+      );
+      final dataSource = _FakeCustomTimerDataSource(
+        createdAttempt: attempt,
+        heartbeatAttempt: attempt,
+      );
+      final repo = OnlineExamRepository(
+        dataSource: dataSource,
+        dbFuture: Future.value(db),
+        sentryService: fakeSentry,
+      );
+      addTearDown(repo.dispose);
+
+      await repo.startStandaloneExam(emptyDurationExam);
+
+      expect(repo.state.status, ExamAttemptStatus.inProgress);
+      expect(repo.state.remainingSeconds, 3600);
+      expect(repo.state.exam?.duration, '');
+    },
+  );
+
+  test(
+    'non-custom sectioned exam with empty section duration keeps 3600s default fallback',
+    () async {
+      const sectionedExam = ExamDto(
+        id: '101',
+        title: 'Legacy Sectioned Exam',
+        duration: '',
+        questionCount: 5,
+        attemptsUrl: '/attempts',
+      );
+      const attempt = AttemptDto(
+        id: 8,
+        userExamId: 800,
+        state: 'Running',
+        remainingTime: null,
+        totalQuestions: 5,
+        sections: [
+          SectionDto(
+            id: 's1',
+            name: 'Section 1',
+            state: 'Running',
+            duration: '',
+            order: 1,
+          ),
+        ],
+      );
+      final dataSource = _FakeCustomTimerDataSource(
+        createdAttempt: attempt,
+        heartbeatAttempt: attempt,
+      );
+      final repo = OnlineExamRepository(
+        dataSource: dataSource,
+        dbFuture: Future.value(db),
+        sentryService: fakeSentry,
+      );
+      addTearDown(repo.dispose);
+
+      await repo.startStandaloneExam(sectionedExam);
+
+      expect(repo.state.status, ExamAttemptStatus.inProgress);
+      expect(repo.state.remainingSeconds, 3600);
+    },
+  );
 }

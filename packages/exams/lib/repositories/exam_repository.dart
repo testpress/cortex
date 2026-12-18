@@ -614,14 +614,15 @@ class OnlineExamRepository implements ExamRepository {
       }
     }
 
-    // Kick off background heartbeat query concurrently if remainingTime is null
-    // (or <= 0 for custom tests) OR it's a resumed attempt in timed (non-quiz)
-    // mode and we haven't already fetched the fresh details above.
+    // Non-custom attempts trigger on null remainingTime or resume; custom
+    // attempts also trigger on empty/'00:00:00' remainingTime via
+    // _remainingSecondsOrZero while keeping non-custom behavior unchanged.
     final Future<AttemptDto?> heartbeatFuture =
         (!effectiveQuizMode &&
             !heartbeatFetched &&
             (attempt.remainingTime == null ||
-                (isCustomTest && _parseDuration(attempt.remainingTime!) <= 0) ||
+                (isCustomTest &&
+                    _remainingSecondsOrZero(attempt.remainingTime) <= 0) ||
                 isResume))
         ? _dataSource
               .sendHeartbeat(attempt.activeId!.toString())
@@ -773,7 +774,9 @@ class OnlineExamRepository implements ExamRepository {
       );
       _emit(state);
     } else {
-      remainingSeconds = _parseDuration(attempt.remainingTime ?? exam.duration);
+      remainingSeconds = isCustomTest
+          ? _remainingSecondsOrZero(attempt.remainingTime ?? exam.duration)
+          : _parseDuration(attempt.remainingTime ?? exam.duration);
 
       final attemptIdStr = attempt.activeId!.toString();
       final questionsFuture = _loadQuestions(
@@ -797,12 +800,15 @@ class OnlineExamRepository implements ExamRepository {
       questions = List<QuestionDto>.from(results[1] as List<QuestionDto>);
       _sortQuestions(questions, updatedAttempt.sections);
 
-      remainingSeconds = _parseDuration(
-        updatedAttempt.remainingTime ?? exam.duration,
-      );
+      remainingSeconds = isCustomTest
+          ? _remainingSecondsOrZero(
+              updatedAttempt.remainingTime ?? exam.duration,
+            )
+          : _parseDuration(updatedAttempt.remainingTime ?? exam.duration);
       final effectiveExam =
-          (_parseDuration(exam.duration) <= 0 &&
-              _parseDuration(updatedAttempt.remainingTime ?? '') > 0)
+          (isCustomTest &&
+              _remainingSecondsOrZero(exam.duration) <= 0 &&
+              _remainingSecondsOrZero(updatedAttempt.remainingTime) > 0)
           ? exam.copyWith(duration: updatedAttempt.remainingTime!)
           : exam;
 
@@ -1568,12 +1574,22 @@ class OnlineExamRepository implements ExamRepository {
     }
   }
 
-  int _parseDuration(String duration) {
-    final trimmed = duration.trim();
+  /// Parses `HH:MM:SS` or `MM:SS` durations for custom exams, returning `0`
+  /// when null, empty, or invalid instead of defaulting to 3600s.
+  int _remainingSecondsOrZero(String? duration) {
+    final trimmed = duration?.trim() ?? '';
     if (trimmed.isEmpty) return 0;
     final parts = trimmed.split(':');
-    if (parts.length != 2 && parts.length != 3) return 3600;
+    if (parts.length != 2 && parts.length != 3) return 0;
     return TimeFormatter.parseDuration(trimmed).inSeconds;
+  }
+
+  int _parseDuration(String duration) {
+    final parts = duration.split(':');
+    if (parts.length != 3) return 3600;
+    return int.parse(parts[0]) * 3600 +
+        int.parse(parts[1]) * 60 +
+        double.parse(parts[2]).toInt();
   }
 
   void dispose() {
