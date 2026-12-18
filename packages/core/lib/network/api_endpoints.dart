@@ -89,7 +89,7 @@ class ApiEndpoints {
       '/api/v2.3/content_attempts/$id/end/';
 
   static String solutionsReview(String attemptId) =>
-      '/api/v2.3/attempts/$attemptId/review/';
+      '/api/v2.2.1/attempts/$attemptId/review/';
   static String reportQuestion(String questionId) =>
       '/api/v2.5/questions/$questionId/reportees/';
 

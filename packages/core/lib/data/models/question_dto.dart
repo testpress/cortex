@@ -116,7 +116,9 @@ class QuestionDto {
       return copyWith(
         text: translation.text.isEmpty ? text : translation.text,
         directionHtml: translation.directionHtml,
-        explanation: translation.explanation,
+        explanation: translation.explanation?.isNotEmpty == true
+            ? translation.explanation
+            : explanation,
         options: [
           for (final option in options)
             option.copyWith(text: optionText[option.id]),

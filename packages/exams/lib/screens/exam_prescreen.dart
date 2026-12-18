@@ -40,22 +40,28 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
   @override
   void initState() {
     super.initState();
-    // If there is already an active in-progress attempt for this exam,
-    // skip the prescreen entirely and go straight to the player.
-    Future.microtask(() async {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-
-      final current = ref.read(examAttemptProvider);
-      final examId = current.exam?.id;
-      final isActiveAttempt =
-          current.status == ExamAttemptStatus.inProgress ||
-          current.status == ExamAttemptStatus.submitting;
-
-      if (isActiveAttempt && examId == widget.testId) {
-        await _startAttemptAndRefresh(current.isQuizMode);
-        return;
-      }
+      final active = _activeOnlineAttempt();
+      if (active == null) return;
+      await _handleOnlineStart(
+        exam: active.exam,
+        actionLabel: L10n.of(context).resumeExamOnline,
+        fallbackSlug: widget.lesson?.slug,
+        isPartial: false,
+        showModeSelection: false,
+        isResuming: true,
+      );
     });
+  }
+
+  ExamAttemptState? _activeOnlineAttempt() {
+    if (widget.isOfflineOnly) return null;
+    final current = ref.read(examAttemptProvider);
+    final isActive =
+        current.status == ExamAttemptStatus.inProgress ||
+        current.status == ExamAttemptStatus.submitting;
+    return isActive && current.exam?.id == widget.testId ? current : null;
   }
 
   Future<void> _startAttemptAndRefresh(
@@ -79,6 +85,7 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
     required String actionLabel,
     String? fallbackSlug,
     bool offline = false,
+    Set<String> knownLanguages = const {},
   }) async {
     if (_isChoosingLanguage) return false;
     setState(() => _isChoosingLanguage = true);
@@ -93,6 +100,12 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
         final downloaded = await repository.getDownloadedLanguages();
         languages = {
           for (final code in downloaded) code: exam?.languages[code] ?? '',
+        };
+      } else if (knownLanguages.isNotEmpty) {
+        final labels = ref.read(provider).labels;
+        languages = {
+          for (final code in knownLanguages)
+            code: labels[code] ?? exam?.languages[code] ?? '',
         };
       } else {
         languages = await ref
@@ -140,13 +153,13 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
     required bool showModeSelection,
     required bool isResuming,
   }) async {
-    // Resume goes straight to the player, where the language can be switched.
-    if (!isResuming &&
-        !await _chooseLanguage(
-          exam: exam,
-          actionLabel: actionLabel,
-          fallbackSlug: fallbackSlug,
-        )) {
+    final active = isResuming ? _activeOnlineAttempt() : null;
+    if (!await _chooseLanguage(
+      exam: exam,
+      actionLabel: actionLabel,
+      fallbackSlug: fallbackSlug,
+      knownLanguages: active?.questionLanguages ?? const {},
+    )) {
       return;
     }
     if (!mounted) return;
@@ -156,8 +169,11 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
         _isModeSheetOpen = true;
       });
     } else {
-      ref.read(examAttemptProvider.notifier).reset();
-      await _startAttemptAndRefresh(false, isPartial: isPartial);
+      if (active == null) ref.read(examAttemptProvider.notifier).reset();
+      await _startAttemptAndRefresh(
+        active?.isQuizMode ?? false,
+        isPartial: isPartial,
+      );
     }
   }
 
@@ -334,7 +350,9 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
                   onStartOnline: () => _handleOnlineStart(
                     exam: exam,
                     fallbackSlug: lesson?.slug,
-                    actionLabel: isRetaking
+                    actionLabel: isResuming
+                        ? l10n.resumeExamOnline
+                        : isRetaking
                         ? l10n.retakeExamOnline
                         : l10n.startExamOnline,
                     isResuming: isResuming,

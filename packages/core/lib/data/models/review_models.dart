@@ -145,6 +145,8 @@ class ReviewQuestionDto {
   final String type;
   final String? subject;
   final List<ReviewAnswerDto> answers;
+  final String? language;
+  final List<QuestionDto> translations;
 
   const ReviewQuestionDto({
     required this.id,
@@ -154,6 +156,8 @@ class ReviewQuestionDto {
     required this.type,
     this.subject,
     required this.answers,
+    this.language,
+    this.translations = const [],
   });
 
   factory ReviewQuestionDto.fromJson(Map<String, dynamic> json) {
@@ -166,6 +170,11 @@ class ReviewQuestionDto {
           .toString(),
       type: (json['type'] ?? 'R').toString(),
       subject: json['subject']?.toString(),
+      language: (json['language'] as String?)?.trim().toLowerCase(),
+      translations: [
+        for (final value in json['translations'] as List? ?? const [])
+          if (value is Map<String, dynamic>) QuestionDto.fromJson(value),
+      ],
       answers: answersList
           .map((a) => ReviewAnswerDto.fromJson(a as Map<String, dynamic>))
           .toList(),
@@ -181,6 +190,9 @@ class ReviewQuestionDto {
       'type': type,
       'subject': subject,
       'answers': answers.map((a) => a.toJson()).toList(),
+      if (language != null) 'language': language,
+      if (translations.isNotEmpty)
+        'translations': translations.map((value) => value.toJson()).toList(),
     };
   }
 }
@@ -267,6 +279,8 @@ class ReviewItemDto {
       directionHtml: question.direction,
       type: QuestionDto.normalizeType(question.type),
       explanation: question.explanationHtml,
+      language: question.language,
+      translations: question.translations,
       options: question.answers
           .map(
             (ans) =>

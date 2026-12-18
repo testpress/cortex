@@ -90,7 +90,7 @@ void main() {
 
   Widget buildReviewScreen({
     required InstituteSettings settings,
-    ReviewItemDto? fileAnswer,
+    ReviewItemDto? reviewItem,
     DesignConfig? design,
   }) {
     return ProviderScope(
@@ -110,11 +110,11 @@ void main() {
               onGenerateRoute: (_) => PageRouteBuilder<void>(
                 pageBuilder: (_, _, _) => ReviewAnswerDetailScreen(
                   assessmentTitle: 'Sample Exam Review',
-                  questions: [fileAnswer?.toQuestionDto() ?? testQuestion],
-                  attemptStates: fileAnswer == null
+                  questions: [reviewItem?.toQuestionDto() ?? testQuestion],
+                  attemptStates: reviewItem == null
                       ? const {}
                       : {
-                          fileAnswer.question.id.toString(): fileAnswer
+                          reviewItem.question.id.toString(): reviewItem
                               .toAnswerDto(),
                         },
                   onBack: () {},
@@ -127,6 +127,56 @@ void main() {
       ),
     );
   }
+
+  testWidgets('switches review question, choices and explanation in place', (
+    tester,
+  ) async {
+    final item = ReviewItemDto.fromJson({
+      'id': 101,
+      'selected_answers': [12],
+      'question': {
+        'id': 101,
+        'language': 'en',
+        'question_html': 'English question',
+        'explanation_html': 'English explanation',
+        'answers': [
+          {'id': 12, 'text_html': 'English answer', 'is_correct': true},
+        ],
+        'translations': [
+          {
+            'language': 'hi',
+            'question_html': 'हिन्दी प्रश्न',
+            'explanation': 'हिन्दी व्याख्या',
+            'answers': [
+              {'id': 12, 'text_html': 'हिन्दी उत्तर'},
+            ],
+          },
+        ],
+      },
+    });
+
+    await tester.pumpWidget(
+      buildReviewScreen(
+        settings: InstituteSettings.fromJson({}),
+        reviewItem: item,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final htmlView = find.byType(AppHtml);
+    expect(tester.widget<AppHtml>(htmlView).data, contains('English question'));
+    expect(find.text('Correct'), findsWidgets);
+
+    await tester.tap(find.byIcon(LucideIcons.languages));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hindi'));
+    await tester.pumpAndSettle();
+
+    final translated = tester.widget<AppHtml>(htmlView).data;
+    expect(translated, contains('हिन्दी प्रश्न'));
+    expect(translated, contains('हिन्दी उत्तर'));
+    expect(translated, contains('हिन्दी व्याख्या'));
+    expect(find.text('Correct'), findsWidgets);
+  });
 
   for (final isDark in [false, true]) {
     testWidgets(
@@ -243,7 +293,7 @@ void main() {
     await tester.pumpWidget(
       buildReviewScreen(
         settings: InstituteSettings.fromJson({}),
-        fileAnswer: item,
+        reviewItem: item,
       ),
     );
     await tester.pumpAndSettle();

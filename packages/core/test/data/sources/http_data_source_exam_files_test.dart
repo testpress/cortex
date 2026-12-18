@@ -49,6 +49,58 @@ void main() {
   }
 
   test(
+    'loads translated review questions and submitted answers in one request',
+    () async {
+      final reviewUrl = ApiEndpoints.solutionsReview('118688');
+      final requests = <String>[];
+      final source = sourceWith((request) {
+        requests.add(request.path);
+        return {
+          'results': [
+            {
+              'id': 9774605,
+              'selected_answers': [12],
+              'files': [
+                {'url': 'https://cdn.testpress.example/$oldFile'},
+              ],
+              'question': {
+                'id': 101,
+                'language': 'en',
+                'question_html': 'Question',
+                'answers': [
+                  {'id': 12, 'text_html': 'Answer', 'is_correct': true},
+                ],
+                'translations': [
+                  {
+                    'language': 'hi',
+                    'question_html': 'प्रश्न',
+                    'explanation': 'व्याख्या',
+                    'answers': [
+                      {'id': 12, 'text_html': 'उत्तर'},
+                    ],
+                  },
+                ],
+              },
+            },
+          ],
+        };
+      });
+
+      final review = (await source.getReviewItems(reviewUrl)).single;
+      final question = review.toQuestionDto().inLanguage('hi');
+
+      expect(requests, ['/api/v2.2.1/attempts/118688/review/']);
+      expect(question.id, '101');
+      expect(question.text, 'प्रश्न');
+      expect(question.explanation, 'व्याख्या');
+      expect(question.options.single.text, 'उत्तर');
+      expect(question.correctOptionIds, ['12']);
+      expect(review.selectedAnswers, [12]);
+      expect(review.fileUrls, ['https://cdn.testpress.example/$oldFile']);
+    },
+  );
+
+  test(
     'loads saved files for V3 file questions using the user-answer ID',
     () async {
       final requests = <String>[];
