@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -275,10 +276,13 @@ class _DoubtScrollBody extends ConsumerStatefulWidget {
 
 class _DoubtScrollBodyState extends ConsumerState<_DoubtScrollBody> {
   static const double _autoScrollBottomThreshold = 120.0;
+  static const Duration _selfReplyScrollTimeout = Duration(seconds: 5);
   final _scrollController = ScrollController();
   bool _pendingSelfReplyScroll = false;
+  bool _awaitingPostSubmitEmit = false;
   bool _sawGrowthSinceSubmit = false;
   bool _resyncBottomOnLayoutSettled = false;
+  Timer? _selfReplyExpiryTimer;
 
   bool _isNearBottom() {
     if (!_scrollController.hasClients) return false;
@@ -296,26 +300,42 @@ class _DoubtScrollBodyState extends ConsumerState<_DoubtScrollBody> {
         MediaQuery.of(context).viewInsets.bottom > 0;
   }
 
+  void _resetSelfReplyTracking() {
+    _selfReplyExpiryTimer?.cancel();
+    _selfReplyExpiryTimer = null;
+    _pendingSelfReplyScroll = false;
+    _awaitingPostSubmitEmit = false;
+  }
+
   /// Marks an outgoing user reply so even a delayed stream update scrolls down.
   void onSelfReplySubmitting() {
+    _selfReplyExpiryTimer?.cancel();
+    _selfReplyExpiryTimer = null;
     _pendingSelfReplyScroll = true;
+    _awaitingPostSubmitEmit = false;
     _sawGrowthSinceSubmit = false;
   }
 
   /// Clears pending self-reply scroll tracking when submission fails.
   void onSelfReplySubmitFailed() {
-    _pendingSelfReplyScroll = false;
+    _resetSelfReplyTracking();
     _sawGrowthSinceSubmit = false;
   }
 
-  /// Scrolls toward bottom after submit returns without clearing pending
-  /// stream tracking if the Drift reply update arrives in a later frame.
+  /// Scrolls toward bottom after submit returns and bounds pending stream
+  /// tracking to the next data emit or timeout if count never grows.
   void onSelfReplySubmitted() {
     if (!mounted) return;
     if (_shouldWaitForKeyboardAnimation()) {
       _resyncBottomOnLayoutSettled = true;
     }
     if (!_sawGrowthSinceSubmit) {
+      _awaitingPostSubmitEmit = true;
+      _selfReplyExpiryTimer?.cancel();
+      _selfReplyExpiryTimer = Timer(
+        _selfReplyScrollTimeout,
+        _resetSelfReplyTracking,
+      );
       _scheduleScrollToBottom();
     }
   }
@@ -350,21 +370,32 @@ class _DoubtScrollBodyState extends ConsumerState<_DoubtScrollBody> {
     final newCount = widget.repliesAsync.valueOrNull?.length;
     final repliesGrew =
         oldCount != null && newCount != null && newCount > oldCount;
+    final hasNewReplyData =
+        !identical(widget.repliesAsync, oldWidget.repliesAsync) &&
+        widget.repliesAsync.hasValue;
 
     if (repliesGrew && (_pendingSelfReplyScroll || _isNearBottom())) {
       if (_pendingSelfReplyScroll) {
-        _pendingSelfReplyScroll = false;
+        // Note: a concurrent third-party reply arriving before the user's reply
+        // commits locally consumes this single-shot flag (narrow window since
+        // Drift inserts locally during postDoubtReply).
+        _resetSelfReplyTracking();
         _sawGrowthSinceSubmit = true;
       }
       if (_shouldWaitForKeyboardAnimation()) {
         _resyncBottomOnLayoutSettled = true;
       }
       _scheduleScrollToBottom();
+    } else if (hasNewReplyData && _awaitingPostSubmitEmit) {
+      // Clear pending scroll on the first post-submit data emit even when count
+      // did not grow (e.g. server dedupe), avoiding stale jumps later.
+      _resetSelfReplyTracking();
     }
   }
 
   @override
   void dispose() {
+    _selfReplyExpiryTimer?.cancel();
     _scrollController.dispose();
     super.dispose();
   }
@@ -376,7 +407,7 @@ class _DoubtScrollBodyState extends ConsumerState<_DoubtScrollBody> {
     return NotificationListener<ScrollStartNotification>(
       onNotification: (notification) {
         if (notification.dragDetails != null) {
-          _pendingSelfReplyScroll = false;
+          _resetSelfReplyTracking();
           _resyncBottomOnLayoutSettled = false;
         }
         return false;

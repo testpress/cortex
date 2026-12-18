@@ -476,5 +476,123 @@ void main() {
         expectWidgetVisibleInScrollView(tester, find.text('Delayed Author'));
       },
     );
+
+    testWidgets(
+      'clears pending self-reply flag on next unchanged stream emit so later replies stay at scroll position',
+      (tester) async {
+        final repliesController =
+            StreamController<List<DoubtReplyDto>>.broadcast();
+        addTearDown(repliesController.close);
+
+        final oldReplies = buildSampleReplies();
+
+        await tester.pumpWidget(
+          buildScreen(
+            repliesStream: repliesController.stream,
+            createPostReplyNotifier: () =>
+                _FakePostDoubtReplyNotifier((doubtId, comment) async {}),
+          ),
+        );
+
+        repliesController.add(oldReplies);
+        await tester.pumpAndSettle();
+
+        final editorField = tester.widget<ForumEditorField>(
+          find.byType(ForumEditorField),
+        );
+        editorField.controller.document.insert(0, 'Deduped reply');
+        await tester.pump();
+
+        await tester.tap(find.byType(ForumSendButton));
+        await tester.pumpAndSettle();
+
+        // Scroll back to top programmatically (no dragDetails) before server
+        // re-emits the same list (e.g. deduped reply / unchanged sync).
+        tester
+            .widget<CustomScrollView>(find.byType(CustomScrollView))
+            .controller!
+            .jumpTo(0.0);
+        await tester.pump();
+
+        repliesController.add([...oldReplies]);
+        await tester.pumpAndSettle();
+
+        // Later third-party reply must NOT force-scroll the user to bottom.
+        repliesController.add([
+          ...oldReplies,
+          DoubtReplyDto(
+            id: 'r_other',
+            doubtId: '1',
+            content: '<p>Third party reply</p>',
+            authorName: 'Other Author',
+            isMentor: true,
+            createdAt: DateTime(2026, 1, 1, 12),
+          ),
+        ]);
+        await tester.pumpAndSettle();
+
+        final updatedController = tester
+            .widget<CustomScrollView>(find.byType(CustomScrollView))
+            .controller!;
+        expect(updatedController.offset, 0.0);
+      },
+    );
+
+    testWidgets(
+      'clears pending self-reply flag after timeout when submit triggers no stream emit',
+      (tester) async {
+        final repliesController =
+            StreamController<List<DoubtReplyDto>>.broadcast();
+        addTearDown(repliesController.close);
+
+        final oldReplies = buildSampleReplies();
+
+        await tester.pumpWidget(
+          buildScreen(
+            repliesStream: repliesController.stream,
+            createPostReplyNotifier: () =>
+                _FakePostDoubtReplyNotifier((doubtId, comment) async {}),
+          ),
+        );
+
+        repliesController.add(oldReplies);
+        await tester.pumpAndSettle();
+
+        final editorField = tester.widget<ForumEditorField>(
+          find.byType(ForumEditorField),
+        );
+        editorField.controller.document.insert(0, 'No-op reply');
+        await tester.pump();
+
+        await tester.tap(find.byType(ForumSendButton));
+        await tester.pumpAndSettle();
+
+        // Return to top programmatically and advance past the 5s expiry timer.
+        tester
+            .widget<CustomScrollView>(find.byType(CustomScrollView))
+            .controller!
+            .jumpTo(0.0);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 6));
+
+        repliesController.add([
+          ...oldReplies,
+          DoubtReplyDto(
+            id: 'r_later',
+            doubtId: '1',
+            content: '<p>Later reply</p>',
+            authorName: 'Later Author',
+            isMentor: true,
+            createdAt: DateTime(2026, 1, 1, 12),
+          ),
+        ]);
+        await tester.pumpAndSettle();
+
+        final updatedController = tester
+            .widget<CustomScrollView>(find.byType(CustomScrollView))
+            .controller!;
+        expect(updatedController.offset, 0.0);
+      },
+    );
   });
 }
