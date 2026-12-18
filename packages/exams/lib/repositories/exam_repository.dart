@@ -536,10 +536,12 @@ class OnlineExamRepository implements ExamRepository {
     ExamDto exam,
   ) async {
     try {
-      return await _dataSource
-          .discoverExamLanguages(exam)
-          .then<Map<String, QuestionDto>>((languages) async {
-            if (languages.length < 2) return {};
+      final languages = exam.languages.isNotEmpty
+          ? Future.value(exam.languages)
+          : _dataSource.discoverExamLanguages(exam);
+      return await languages
+          .then<Map<String, QuestionDto>>((available) async {
+            if (available.length < 2) return {};
             return _dataSource.getTranslatedAttemptQuestions(attemptId);
           })
           .timeout(const Duration(seconds: 10));
