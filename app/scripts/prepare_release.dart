@@ -102,10 +102,7 @@ void main(List<String> args) async {
     }
   }
 
-  // 4. Update Zoom dependency if configured
-  await updateZoomDependency(appDir.path, client.zoomEnabled);
-
-  // 5. Generate native launcher icons
+  // 4. Generate native launcher icons
   await generateNativeIcons(appDir.path, platform: platform);
 
   // 6. Generate dart_defines.json for Flutter to consume safely without shell quoting issues
