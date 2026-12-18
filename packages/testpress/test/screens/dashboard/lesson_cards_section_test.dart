@@ -59,7 +59,7 @@ void main() {
                       ),
                     ),
                     child: Align(
-                      alignment: Alignment.topCenter,
+                      alignment: Alignment.topLeft,
                       child: SizedBox(
                         width: width,
                         child: SingleChildScrollView(child: child),
