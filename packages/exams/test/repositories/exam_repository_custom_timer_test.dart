@@ -147,4 +147,34 @@ void main() {
       expect(repo.state.remainingSeconds, 600);
     },
   );
+
+  test(
+    'startCustomExam in timed mode leaves attempt active when remainingTime stays zero',
+    () async {
+      const zeroAttempt = AttemptDto(
+        id: 3,
+        userExamId: 300,
+        state: 'Running',
+        remainingTime: '00:00:00',
+        totalQuestions: 10,
+        attemptType: AttemptDto.attemptTypeRegular,
+      );
+      final dataSource = _FakeCustomTimerDataSource(
+        heartbeatAttempt: zeroAttempt,
+      );
+      final repo = OnlineExamRepository(
+        dataSource: dataSource,
+        dbFuture: Future.value(db),
+        sentryService: fakeSentry,
+      );
+      addTearDown(repo.dispose);
+
+      await repo.startCustomExam(zeroAttempt, isQuizMode: false);
+
+      expect(repo.state.status, ExamAttemptStatus.inProgress);
+      expect(repo.state.isQuizMode, isFalse);
+      expect(repo.state.remainingSeconds, 0);
+      expect(dataSource.heartbeatCalls, 1);
+    },
+  );
 }

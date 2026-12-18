@@ -186,8 +186,51 @@ void main() {
       });
 
       expect(dto.isQuizMode, isTrue);
+      expect(dto.effectiveExamMode, 'quiz');
+      expect(dto.activeId, 200);
       expect(dto.toAttemptDto().isQuizMode, isTrue);
+      expect(dto.toAttemptDto().attemptType, AttemptDto.attemptTypeQuiz);
       expect(dto.toAttemptDto().activeId, 200);
+    });
+
+    test('defaults missing exam_mode to quiz across helpers', () {
+      final dto = CustomExamAttemptDto.fromJson({
+        'id': 3,
+        'exam_id': 77,
+        'title': 'Legacy Attempt',
+        'state': 'Running',
+      });
+
+      expect(dto.examMode, isNull);
+      expect(dto.effectiveExamMode, 'quiz');
+      expect(dto.isQuizMode, isTrue);
+      expect(dto.activeId, 3);
+      expect(dto.reviewId, 77);
+      expect(dto.toAttemptDto().attemptType, AttemptDto.attemptTypeQuiz);
+    });
+
+    test('ExamDto.copyWith updates duration while preserving fields', () {
+      const original = ExamDto(
+        id: '10',
+        slug: 'custom-10',
+        title: 'Custom Exam',
+        duration: '00:00:00',
+        questionCount: 25,
+        attemptsUrl: '/attempts',
+        allowRetake: false,
+        enableQuizMode: true,
+      );
+
+      final updated = original.copyWith(duration: '00:15:00');
+
+      expect(updated.duration, '00:15:00');
+      expect(updated.id, original.id);
+      expect(updated.slug, original.slug);
+      expect(updated.title, original.title);
+      expect(updated.questionCount, original.questionCount);
+      expect(updated.attemptsUrl, original.attemptsUrl);
+      expect(updated.allowRetake, isFalse);
+      expect(updated.enableQuizMode, isTrue);
     });
   });
 }

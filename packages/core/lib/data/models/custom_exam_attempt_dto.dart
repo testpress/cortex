@@ -96,7 +96,21 @@ class CustomExamAttemptDto {
 
   bool get isRunning => state.toLowerCase() == 'running';
   bool get isCompleted => state.toLowerCase() == 'completed';
-  bool get isQuizMode => examMode?.toLowerCase() == 'quiz';
+
+  /// Effective mode, defaulting missing/empty `exam_mode` to `'quiz'`
+  /// so legacy attempts behave consistently across Resume and Retake.
+  String get effectiveExamMode =>
+      (examMode != null && examMode!.trim().isNotEmpty)
+      ? examMode!.trim()
+      : 'quiz';
+
+  bool get isQuizMode => effectiveExamMode.toLowerCase() == 'quiz';
+
+  /// Primary attempt identifier used for player/resume flows.
+  int get activeId => userExamId ?? id;
+
+  /// Identifier used when navigating to review analytics/solutions.
+  int get reviewId => userExamId ?? examId ?? id;
 
   int get calculatedTotalQuestions {
     if (totalQuestions != null && totalQuestions! > 0) return totalQuestions!;
@@ -114,7 +128,7 @@ class CustomExamAttemptDto {
 
   /// Maps this history item into an [AttemptDto] for resume/review flows.
   AttemptDto toAttemptDto() => AttemptDto(
-    id: userExamId ?? id,
+    id: activeId,
     userExamId: userExamId,
     date: date,
     state: state,
@@ -123,7 +137,9 @@ class CustomExamAttemptDto {
     correctCount: correctCount,
     incorrectCount: incorrectCount,
     totalQuestions: calculatedTotalQuestions,
-    attemptType: isQuizMode ? 1 : 0,
+    attemptType: isQuizMode
+        ? AttemptDto.attemptTypeQuiz
+        : AttemptDto.attemptTypeRegular,
   );
 
   CustomExamAttemptDto copyWith({

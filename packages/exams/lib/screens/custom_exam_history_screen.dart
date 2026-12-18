@@ -67,7 +67,7 @@ class _CustomExamHistoryScreenState
       widget.onResumeAttempt!(item);
     } else {
       final attempt = item.toAttemptDto();
-      final attemptId = attempt.activeId ?? item.id;
+      final attemptId = item.activeId;
       context.push(
         '/exams/test/$attemptId/player?isQuizMode=${item.isQuizMode}&isCustomTest=true',
         extra: attempt,
@@ -82,7 +82,7 @@ class _CustomExamHistoryScreenState
     } else {
       final l10n = context.l10n;
       final attempt = item.toAttemptDto();
-      final reviewId = (item.userExamId ?? item.examId ?? item.id).toString();
+      final reviewId = item.reviewId.toString();
       context.push(
         '/exams/test/$reviewId/review-analytics',
         extra: ReviewRoutePayload(
@@ -118,8 +118,8 @@ class _CustomExamHistoryScreenState
       } else {
         AppToast.show(context, message: l10n.customExamHistoryRetakeStarting);
         try {
-          final testMode = item.examMode ?? 'quiz';
-          final retakeQuizMode = testMode.toLowerCase() == 'quiz';
+          final testMode = item.effectiveExamMode;
+          final retakeQuizMode = item.isQuizMode;
           final request = CustomExamGenerationRequestDto(
             courseId: widget.courseId,
             testMode: testMode,

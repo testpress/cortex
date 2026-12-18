@@ -2,6 +2,9 @@ import 'section_dto.dart';
 
 /// Attempt DTO — represents an active or completed exam attempt.
 class AttemptDto {
+  static const int attemptTypeRegular = 0;
+  static const int attemptTypeQuiz = 1;
+
   final int? id;
   final int? contentAttemptId;
   final int? userExamId;
@@ -247,5 +250,5 @@ class AttemptDto {
 
   bool get hasNoSectionalLock => !hasSectionalLock;
 
-  bool get isQuizMode => attemptType == 1;
+  bool get isQuizMode => attemptType == attemptTypeQuiz;
 }

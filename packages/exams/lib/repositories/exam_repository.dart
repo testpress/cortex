@@ -618,9 +618,7 @@ class OnlineExamRepository implements ExamRepository {
     final Future<AttemptDto?> heartbeatFuture =
         (!effectiveQuizMode &&
             !heartbeatFetched &&
-            (attempt.remainingTime == null ||
-                attempt.remainingTime == '00:00:00' ||
-                isResume))
+            (_parseDuration(attempt.remainingTime ?? '') <= 0 || isResume))
         ? _dataSource
               .sendHeartbeat(attempt.activeId!.toString())
               .then<AttemptDto?>((val) => val)
@@ -801,29 +799,7 @@ class OnlineExamRepository implements ExamRepository {
       final effectiveExam =
           (_parseDuration(exam.duration) <= 0 &&
               _parseDuration(updatedAttempt.remainingTime ?? '') > 0)
-          ? ExamDto(
-              id: exam.id,
-              slug: exam.slug,
-              languages: exam.languages,
-              title: exam.title,
-              duration: updatedAttempt.remainingTime!,
-              questionCount: exam.questionCount,
-              hasInstructions: exam.hasInstructions,
-              attemptsUrl: exam.attemptsUrl,
-              state: exam.state,
-              markPerQuestion: exam.markPerQuestion,
-              negativeMarks: exam.negativeMarks,
-              pausedAttemptsCount: exam.pausedAttemptsCount,
-              disableAttemptResume: exam.disableAttemptResume,
-              enforceContinuousTimer: exam.enforceContinuousTimer,
-              allowRetake: exam.allowRetake,
-              maxRetakes: exam.maxRetakes,
-              enableQuizMode: exam.enableQuizMode,
-              startDate: exam.startDate,
-              endDate: exam.endDate,
-              gracePeriod: exam.gracePeriod,
-              allowPreemptiveSectionEnding: exam.allowPreemptiveSectionEnding,
-            )
+          ? exam.copyWith(duration: updatedAttempt.remainingTime!)
           : exam;
 
       final initialAnswers = Map<String, AnswerDto>.from(_currentState.answers);
@@ -875,6 +851,9 @@ class OnlineExamRepository implements ExamRepository {
     } else if (!isCustomTest) {
       _handleTimeOut();
     }
+    // Custom tests with remainingSeconds <= 0 (e.g. legacy payloads returning
+    // '00:00:00' or null) intentionally stay active without starting a timer
+    // or heartbeat, avoiding false auto-submission.
   }
 
   void _startCountdown() {
