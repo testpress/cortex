@@ -83,7 +83,7 @@ class CustomExamHistoryFormatter {
     }
     if (local.year == current.year && local.month == current.month) {
       final monthName = DateFormat('MMMM', locale).format(local);
-      return 'Earlier in $monthName';
+      return l10n.customExamHistoryGroupEarlierInMonth(monthName);
     }
     return DateFormat('MMMM yyyy', locale).format(local);
   }

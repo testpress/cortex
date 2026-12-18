@@ -7151,6 +7151,12 @@ abstract class AppLocalizations {
   /// **'This week'**
   String get customExamHistoryGroupThisWeek;
 
+  /// Section header for earlier attempts in the current month
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier in {month}'**
+  String customExamHistoryGroupEarlierInMonth(String month);
+
   /// Relative date format for an attempt started today
   ///
   /// In en, this message translates to:

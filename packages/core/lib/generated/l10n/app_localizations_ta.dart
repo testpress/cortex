@@ -4064,6 +4064,11 @@ class AppLocalizationsTa extends AppLocalizations {
   String get customExamHistoryGroupThisWeek => 'This week';
 
   @override
+  String customExamHistoryGroupEarlierInMonth(String month) {
+    return 'Earlier in $month';
+  }
+
+  @override
   String customExamHistoryTodayTime(String time) {
     return 'today, $time';
   }

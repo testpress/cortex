@@ -2230,6 +2230,15 @@
   "@customExamHistoryGroupThisWeek": {
     "description": "Fallback section header for completed custom exam attempts"
   },
+  "customExamHistoryGroupEarlierInMonth": "Earlier in {month}",
+  "@customExamHistoryGroupEarlierInMonth": {
+    "description": "Section header for earlier attempts in the current month",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
   "customExamHistoryTodayTime": "today, {time}",
   "@customExamHistoryTodayTime": {
     "description": "Relative date format for an attempt started today",

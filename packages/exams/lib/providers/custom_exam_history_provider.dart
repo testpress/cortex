@@ -23,9 +23,13 @@ class CustomExamHistory extends _$CustomExamHistory {
       title: newTitle,
     );
     state.whenData((items) {
+      final resolvedTitle = updatedItem.title.isNotEmpty
+          ? updatedItem.title
+          : newTitle;
       final updated = items.map((item) {
         if (item.id.toString() == id) {
-          return updatedItem.copyWith(group: updatedItem.group ?? item.group);
+          // Preserve all existing card metadata in case PATCH omits fields.
+          return item.copyWith(title: resolvedTitle);
         }
         return item;
       }).toList();
