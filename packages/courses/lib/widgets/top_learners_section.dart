@@ -84,6 +84,12 @@ class _SectionHeader extends StatelessWidget {
     final design = Design.of(context);
     final l10n = L10n.of(context);
 
+    void openTopLearners() {
+      Navigator.of(context, rootNavigator: true).push(
+        AppRoute(page: const TopLearnersScreen()),
+      );
+    }
+
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: design.spacing.lg),
       child: Row(
@@ -102,14 +108,23 @@ class _SectionHeader extends StatelessWidget {
           SizedBox(width: design.spacing.sm),
           AppSemantics.button(
             label: l10n.viewAllAction,
+            onTap: openTopLearners,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => Navigator.of(context, rootNavigator: true).push(
-                AppRoute(page: const TopLearnersScreen()),
-              ),
-              child: AppText.labelSmall(
-                l10n.viewAllAction,
-                color: design.colors.primary,
+              onTap: openTopLearners,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minWidth: 48,
+                  minHeight: 48,
+                ),
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  widthFactor: 1.0,
+                  child: AppText.labelSmall(
+                    l10n.viewAllAction,
+                    color: design.colors.primary,
+                  ),
+                ),
               ),
             ),
           ),
@@ -130,7 +145,6 @@ class _LearnersCarousel extends StatelessWidget {
     return HorizontalThreeTileRow(
       itemCount: learners.length,
       semanticsLabel: L10n.of(context).topLearnersTitle,
-      bottomMargin: 12.0,
       heightBuilder: (context, tileWidth) =>
           _calculateCardHeight(context, design, tileWidth),
       itemBuilder: (context, index, tileWidth, cardHeight) {
@@ -150,11 +164,11 @@ class _LearnersCarousel extends StatelessWidget {
   ) {
     final isCompact = tileWidth < _kCompactBreakpoint;
     final cardPadding = isCompact ? design.spacing.sm : design.spacing.md;
-    final topSpacing = isCompact ? 12.0 : 8.0;
+    final topSpacing = design.spacing.sm;
     final avatarRingSize = isCompact ? 48.0 : 64.0;
     final avatarTextSpacing =
         isCompact ? _kCompactAvatarTextSpacing : _kAvatarTextSpacing;
-    final namePointsGap = isCompact ? 6.0 : 12.0;
+    final namePointsGap = isCompact ? design.spacing.xs : design.spacing.sm;
 
     final textScaler = MediaQuery.textScalerOf(context);
     final nameHeight = ThreeTileRowMetrics.scaledLineHeight(
@@ -234,8 +248,8 @@ class _LearnerCard extends StatelessWidget {
     final cardPadding = isCompact ? design.spacing.sm : design.spacing.md;
     final avatarTextSpacing =
         isCompact ? _kCompactAvatarTextSpacing : _kAvatarTextSpacing;
-    final topSpacing = isCompact ? 12.0 : 8.0;
-    final namePointsGap = isCompact ? 6.0 : 12.0;
+    final topSpacing = design.spacing.sm;
+    final namePointsGap = isCompact ? design.spacing.xs : design.spacing.sm;
 
     Color badgeBgColor;
     Color badgeTextColor;

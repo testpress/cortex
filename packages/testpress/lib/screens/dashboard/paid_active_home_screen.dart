@@ -234,9 +234,19 @@ class _DashboardProductsSection extends ConsumerWidget {
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: () => context.go('/store'),
-                      child: AppText.labelSmall(
-                        l10n.viewAllAction,
-                        color: design.colors.primary,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 48,
+                        ),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          widthFactor: 1.0,
+                          child: AppText.labelSmall(
+                            l10n.viewAllAction,
+                            color: design.colors.primary,
+                          ),
+                        ),
                       ),
                     ),
                   ),

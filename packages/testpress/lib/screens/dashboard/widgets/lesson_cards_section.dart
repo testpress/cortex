@@ -318,9 +318,19 @@ class LessonCardsSectionWidget extends StatelessWidget {
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: onViewAll,
-                      child: AppText.labelSmall(
-                        l10n.viewAllAction,
-                        color: design.colors.primary,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 48,
+                        ),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          widthFactor: 1.0,
+                          child: AppText.labelSmall(
+                            l10n.viewAllAction,
+                            color: design.colors.primary,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -355,10 +365,13 @@ class LessonCardsSectionWidget extends StatelessWidget {
                     }
                   },
                   borderRadius: BorderRadius.circular(design.spacing.md),
-                  child: LessonCardWidget(
-                    lesson: lesson,
-                    isCompleted: isCompleted,
-                    isResume: isResume,
+                  child: ExcludeSemantics(
+                    excluding: isSkeleton,
+                    child: LessonCardWidget(
+                      lesson: lesson,
+                      isCompleted: isCompleted,
+                      isResume: isResume,
+                    ),
                   ),
                 ),
               );

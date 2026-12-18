@@ -44,7 +44,7 @@ class HorizontalThreeTileRow extends StatelessWidget {
     required this.semanticsLabel,
     required this.heightBuilder,
     required this.itemBuilder,
-    this.bottomMargin = 16.0,
+    this.bottomMargin,
   });
 
   final int itemCount;
@@ -57,13 +57,14 @@ class HorizontalThreeTileRow extends StatelessWidget {
     double cardHeight,
   )
   itemBuilder;
-  final double bottomMargin;
+  final double? bottomMargin;
 
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
     final horizontalPadding = design.spacing.lg;
     final tileSpacing = design.spacing.sm;
+    final effectiveBottomMargin = bottomMargin ?? design.spacing.md;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -75,7 +76,7 @@ class HorizontalThreeTileRow extends StatelessWidget {
         final cardHeight = math.max(0.0, heightBuilder(context, tileWidth));
 
         return SizedBox(
-          height: cardHeight + bottomMargin,
+          height: cardHeight + effectiveBottomMargin,
           child: AppSemantics.scrollableList(
             itemCount: itemCount,
             label: semanticsLabel,
@@ -86,7 +87,7 @@ class HorizontalThreeTileRow extends StatelessWidget {
                 horizontalPadding,
                 0,
                 horizontalPadding,
-                bottomMargin,
+                effectiveBottomMargin,
               ),
               itemCount: itemCount,
               separatorBuilder: (_, _) => SizedBox(width: tileSpacing),
