@@ -1,11 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:profile/screens/mobile_login_screen.dart';
+import 'package:profile/widgets/login_branding.dart';
 
 class _GenerateOtpCall {
   const _GenerateOtpCall({
@@ -305,4 +308,69 @@ void main() {
       });
     },
   );
+
+  testWidgets(
+    'renders configured background and hides duplicate branding when asset exists',
+    (tester) async {
+      const mobileBgPath = 'assets/images/brilliant_pala_login_bg_mobile.jpg';
+      AppConfig.loginBackgroundMobilePathOverride = mobileBgPath;
+      AppConfig.hideLoginBrandingOnBackgroundOverride = true;
+      addTearDown(() {
+        AppConfig.loginBackgroundMobilePathOverride = null;
+        AppConfig.hideLoginBrandingOnBackgroundOverride = null;
+      });
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final bundle = _FakeMobileLoginAssetBundle({mobileBgPath});
+
+      await tester.pumpWidget(
+        DefaultAssetBundle(bundle: bundle, child: createTestApp()),
+      );
+      await tester.pumpAndSettle();
+
+      final image = tester.widget<Image>(find.byType(Image));
+      expect((image.image as AssetImage).assetName, mobileBgPath);
+      expect(image.excludeFromSemantics, isTrue);
+      expect(find.byType(LoginBranding), findsNothing);
+    },
+  );
+}
+
+final _mobileTestPngBytes = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+);
+
+class _FakeMobileLoginAssetBundle extends CachingAssetBundle {
+  _FakeMobileLoginAssetBundle(this.assets);
+
+  final Set<String> assets;
+
+  @override
+  Future<ByteData> load(String key) async {
+    if (key == 'AssetManifest.bin') {
+      final manifest = <String, List<Object>>{
+        for (final asset in assets)
+          asset: <Object>[
+            <String, Object>{'asset': asset},
+          ],
+      };
+      return const StandardMessageCodec().encodeMessage(manifest)!;
+    }
+    if (key == 'AssetManifest.json') {
+      final manifest = <String, List<String>>{
+        for (final asset in assets) asset: <String>[asset],
+      };
+      final bytes = utf8.encode(jsonEncode(manifest));
+      return ByteData.sublistView(Uint8List.fromList(bytes));
+    }
+    if (assets.contains(key)) {
+      return ByteData.sublistView(_mobileTestPngBytes);
+    }
+    throw FlutterError('Unable to load asset: "$key".');
+  }
 }
