@@ -600,11 +600,21 @@ class AppDatabase extends _$AppDatabase {
 
   // ── Doubts ────────────────────────────────────────────────────────────────
 
+  SimpleSelectStatement<$DoubtRepliesTableTable, DoubtRepliesTableData>
+  _repliesForDoubtQuery(String doubtId) => select(doubtRepliesTable)
+    ..where((t) => t.doubtId.equals(doubtId))
+    ..orderBy([
+      (t) => OrderingTerm.asc(t.createdAt),
+      (t) => OrderingTerm.asc(t.id),
+    ]);
+
+  /// Watches cached replies for [doubtId] ordered chronologically.
   Stream<List<DoubtRepliesTableData>> watchRepliesForDoubt(String doubtId) =>
-      (select(doubtRepliesTable)
-            ..where((t) => t.doubtId.equals(doubtId))
-            ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
-          .watch();
+      _repliesForDoubtQuery(doubtId).watch();
+
+  /// Returns cached replies for [doubtId] ordered chronologically.
+  Future<List<DoubtRepliesTableData>> getRepliesForDoubt(String doubtId) =>
+      _repliesForDoubtQuery(doubtId).get();
 
   Future<void> upsertDoubtReplies(List<DoubtRepliesTableCompanion> rows) =>
       batch((b) => b.insertAllOnConflictUpdate(doubtRepliesTable, rows));

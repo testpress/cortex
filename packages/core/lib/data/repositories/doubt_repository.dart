@@ -121,11 +121,7 @@ class DoubtRepository {
 
   /// Fetch replies for a specific doubt thread.
   Future<List<DoubtReplyDto>> getDoubtReplies(String doubtId) async {
-    final cached =
-        await (_db.select(_db.doubtRepliesTable)
-              ..where((t) => t.doubtId.equals(doubtId))
-              ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
-            .get();
+    final cached = await _db.getRepliesForDoubt(doubtId);
 
     if (cached.isNotEmpty) {
       syncReplies(doubtId).ignore();

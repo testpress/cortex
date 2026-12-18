@@ -1,0 +1,131 @@
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:core/data/data.dart';
+
+class _FakeDoubtDataSource extends MockDataSource {
+  _FakeDoubtDataSource(this._doubt, this._replies);
+
+  final DoubtDto _doubt;
+  final List<DoubtReplyDto> _replies;
+
+  @override
+  Future<({DoubtDto doubt, List<DoubtReplyDto> replies})> getDoubtReplies(
+    String doubtId,
+  ) async {
+    return (doubt: _doubt, replies: _replies);
+  }
+}
+
+void main() {
+  late AppDatabase db;
+  late DoubtRepository repository;
+
+  final baseDoubt = DoubtDto(
+    id: 'doubt_1',
+    title: 'Sample Doubt',
+    content: 'Initial question',
+    studentName: 'Student',
+    status: DoubtStatus.active,
+    createdAt: DateTime(2026, 12, 18, 9, 0),
+  );
+
+  // Deliberately unsorted / newest-first to verify local query enforces ASC.
+  final repliesFromApi = [
+    DoubtReplyDto(
+      id: 'r3',
+      doubtId: 'doubt_1',
+      content: 'Newest reply',
+      authorName: 'Mentor',
+      isMentor: true,
+      createdAt: DateTime(2026, 12, 18, 12, 0),
+    ),
+    DoubtReplyDto(
+      id: 'r1',
+      doubtId: 'doubt_1',
+      content: 'Oldest reply',
+      authorName: 'Mentor',
+      isMentor: true,
+      createdAt: DateTime(2026, 12, 18, 10, 0),
+    ),
+    DoubtReplyDto(
+      id: 'r2',
+      doubtId: 'doubt_1',
+      content: 'Middle reply',
+      authorName: 'Student',
+      isMentor: false,
+      createdAt: DateTime(2026, 12, 18, 11, 0),
+    ),
+  ];
+
+  setUp(() {
+    db = AppDatabase(NativeDatabase.memory());
+    repository = DoubtRepository(
+      dataSource: _FakeDoubtDataSource(baseDoubt, repliesFromApi),
+      db: db,
+    );
+  });
+
+  tearDown(() async {
+    await db.close();
+  });
+
+  group('DoubtRepository reply ordering', () {
+    test(
+      'watchReplies emits replies in ascending chronological order',
+      () async {
+        await repository.syncReplies('doubt_1');
+
+        final replies = await repository.watchReplies('doubt_1').first;
+
+        expect(replies.map((r) => r.id).toList(), ['r1', 'r2', 'r3']);
+      },
+    );
+
+    test(
+      'getDoubtReplies returns cached replies in ascending chronological order',
+      () async {
+        await repository.syncReplies('doubt_1');
+
+        final cachedReplies = await repository.getDoubtReplies('doubt_1');
+
+        expect(cachedReplies.map((r) => r.id).toList(), ['r1', 'r2', 'r3']);
+      },
+    );
+
+    test(
+      'orders replies with identical createdAt timestamps deterministically by id ascending',
+      () async {
+        final sameTime = DateTime(2026, 12, 18, 10, 0);
+        final tiedRepo = DoubtRepository(
+          dataSource: _FakeDoubtDataSource(baseDoubt, [
+            DoubtReplyDto(
+              id: 'r2',
+              doubtId: 'doubt_1',
+              content: 'Second by id',
+              authorName: 'Mentor',
+              isMentor: true,
+              createdAt: sameTime,
+            ),
+            DoubtReplyDto(
+              id: 'r1',
+              doubtId: 'doubt_1',
+              content: 'First by id',
+              authorName: 'Student',
+              isMentor: false,
+              createdAt: sameTime,
+            ),
+          ]),
+          db: db,
+        );
+
+        await tiedRepo.syncReplies('doubt_1');
+
+        final watched = await tiedRepo.watchReplies('doubt_1').first;
+        final cached = await tiedRepo.getDoubtReplies('doubt_1');
+
+        expect(watched.map((r) => r.id).toList(), ['r1', 'r2']);
+        expect(cached.map((r) => r.id).toList(), ['r1', 'r2']);
+      },
+    );
+  });
+}
