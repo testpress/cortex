@@ -192,6 +192,8 @@ class _LearnersCarousel extends StatelessWidget {
         final totalGap = 12.0 * math.max(0, learners.length - 1);
         final availableWidthForCards =
             constraints.maxWidth - horizontalPadding - totalGap;
+        // Intentional fixed 160dp floor on phones (~2 tiles per row) so cards
+        // do not shrink when 3+ learners are shown.
         final cardWidth = math.max(
           ThreeTileRowMetrics.phoneMinLearnerCardWidth,
           availableWidthForCards / math.max(1, learners.length),

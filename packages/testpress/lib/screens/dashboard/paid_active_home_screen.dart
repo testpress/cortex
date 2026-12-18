@@ -279,34 +279,38 @@ class DashboardProductsSection extends ConsumerWidget {
             ),
             phoneBuilder: (context, constraints) {
               final cardWidth = math.max(
-                0.0,
+                ThreeTileRowMetrics.phoneMinProductCardWidth,
                 (constraints.maxWidth *
                         ThreeTileRowMetrics.phoneCarouselViewportFraction) -
                     design.spacing.md,
               );
-              return SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                padding: EdgeInsets.symmetric(horizontal: design.spacing.md),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (int i = 0; i < displayItems.length; i++) ...[
-                      if (i > 0) SizedBox(width: design.spacing.md),
-                      SizedBox(
-                        width: cardWidth,
-                        child: _buildProductItem(
-                          ref,
-                          displayItems[i],
-                          index: i,
-                          isSkeleton: isSkeleton,
-                          compact: false,
-                          isIos: isIos,
-                          catalog: catalog,
+              return AppSemantics.scrollableList(
+                itemCount: displayItems.length,
+                label: title,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  padding: EdgeInsets.symmetric(horizontal: design.spacing.md),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (int i = 0; i < displayItems.length; i++) ...[
+                        if (i > 0) SizedBox(width: design.spacing.md),
+                        SizedBox(
+                          width: cardWidth,
+                          child: _buildProductItem(
+                            ref,
+                            displayItems[i],
+                            index: i,
+                            isSkeleton: isSkeleton,
+                            compact: false,
+                            isIos: isIos,
+                            catalog: catalog,
+                          ),
                         ),
-                      ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               );
             },

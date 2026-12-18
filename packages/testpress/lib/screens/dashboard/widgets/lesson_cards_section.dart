@@ -390,30 +390,34 @@ class LessonCardsSectionWidget extends StatelessWidget {
                   contentHeight +
                   _carouselBottomMargin;
 
-              return AppCarousel(
+              return AppSemantics.scrollableList(
                 itemCount: itemCount,
-                height: calculatedHeight,
-                viewportFraction:
-                    ThreeTileRowMetrics.phoneCarouselViewportFraction,
-                padEnds: false,
-                itemPadding: EdgeInsets.only(left: design.spacing.md),
-                itemBuilder: (context, index) {
-                  return Container(
-                    margin: const EdgeInsets.only(
-                      bottom: _carouselBottomMargin,
-                    ),
-                    child: _buildLessonItem(
-                      context,
-                      design,
-                      index: index,
-                      isSkeleton: isSkeleton,
-                      lessons: lessons,
-                      isCompleted: isCompleted,
-                      isResume: isResume,
-                      compact: false,
-                    ),
-                  );
-                },
+                label: title,
+                child: AppCarousel(
+                  itemCount: itemCount,
+                  height: calculatedHeight,
+                  viewportFraction:
+                      ThreeTileRowMetrics.phoneCarouselViewportFraction,
+                  padEnds: false,
+                  itemPadding: EdgeInsets.only(left: design.spacing.md),
+                  itemBuilder: (context, index) {
+                    return Container(
+                      margin: const EdgeInsets.only(
+                        bottom: _carouselBottomMargin,
+                      ),
+                      child: _buildLessonItem(
+                        context,
+                        design,
+                        index: index,
+                        isSkeleton: isSkeleton,
+                        lessons: lessons,
+                        isCompleted: isCompleted,
+                        isResume: isResume,
+                        compact: false,
+                      ),
+                    );
+                  },
+                ),
               );
             },
           ),
