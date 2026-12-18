@@ -104,10 +104,7 @@ void main(List<String> args) async {
     }
   }
 
-  // 4. Update Zoom dependency if configured
-  await updateZoomDependency(appDir.path, client.zoomEnabled);
-
-  // 5. Resolve Flutter build settings and generate the matching launcher icon.
+  // 4. Resolve Flutter build settings and generate the matching launcher icon.
   final definesMap = <String, String>{
     'API_BASE_URL': client.apiBaseUrl,
     'DEEP_LINK_HOST': client.deepLinkHost,
@@ -130,13 +127,13 @@ void main(List<String> args) async {
     christmas: isChristmasSeason(override: definesMap['CHRISTMAS_DECORATIONS']),
   );
 
-  // 6. Generate dart_defines.json for Flutter to consume safely without shell quoting issues
+  // 5. Generate dart_defines.json for Flutter to consume safely without shell quoting issues
   final jsonContent = const JsonEncoder.withIndent('  ').convert(definesMap);
   await File('${appDir.path}/dart_defines.json').writeAsString(jsonContent);
   await File('dart_defines.json').writeAsString(jsonContent);
   Logger.success('Generated dart_defines.json for Flutter build');
 
-  // 7. Write GitHub Actions environment outputs (if GITHUB_OUTPUT is set)
+  // 6. Write GitHub Actions environment outputs (if GITHUB_OUTPUT is set)
   final githubOutput = Platform.environment['GITHUB_OUTPUT'];
   final defines = client.toDartDefines(
     configPath: configPath,
