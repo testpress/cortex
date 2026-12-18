@@ -40,25 +40,19 @@ void main() {
       );
     });
 
-    test(
-      'falls back to loginScreenImageLocalPath when variant paths are unset',
-      () {
-        AppConfig.loginBackgroundMobilePathOverride = '';
-        AppConfig.loginBackgroundTabletPortraitPathOverride = '';
-        AppConfig.loginBackgroundTabletLandscapePathOverride = '';
+    test('returns empty string when variant paths are unset (opt-in)', () {
+      AppConfig.loginBackgroundMobilePathOverride = '';
+      AppConfig.loginBackgroundTabletPortraitPathOverride = '';
+      AppConfig.loginBackgroundTabletLandscapePathOverride = '';
 
-        expect(
-          AppConfig.loginBackgroundImagePath(
-            isTablet: false,
-            isLandscape: false,
-          ),
-          AppConfig.loginScreenImageLocalPath,
-        );
-        expect(
-          AppConfig.loginBackgroundImagePath(isTablet: true, isLandscape: true),
-          AppConfig.loginScreenImageLocalPath,
-        );
-      },
-    );
+      expect(
+        AppConfig.loginBackgroundImagePath(isTablet: false, isLandscape: false),
+        isEmpty,
+      );
+      expect(
+        AppConfig.loginBackgroundImagePath(isTablet: true, isLandscape: true),
+        isEmpty,
+      );
+    });
   });
 }

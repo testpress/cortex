@@ -221,7 +221,8 @@ class AppConfig {
       _hideLoginBrandingOnBackgroundFromEnv;
 
   /// Returns the login background asset path for the active configuration,
-  /// selecting configured responsive variants by form factor and orientation.
+  /// selecting configured responsive variants by form factor and orientation,
+  /// or `''` when no login background is configured.
   static String loginBackgroundImagePath({
     required bool isTablet,
     required bool isLandscape,
@@ -237,7 +238,7 @@ class AppConfig {
     if (loginBackgroundMobilePath.isNotEmpty) {
       return loginBackgroundMobilePath;
     }
-    return loginScreenImageLocalPath;
+    return '';
   }
 
   static const String splashScreenImage =

@@ -38,20 +38,54 @@ class _LoginBackgroundShellState extends State<LoginBackgroundShell> {
   static const double _lightScrimAlpha = 0.08;
   static const double _actionChipAlpha = 0.88;
 
-  AssetBundle? _lastBundle;
-  String? _lastPath;
-  Future<bool>? _assetExistsFuture;
+  AssetBundle? _bundle;
+  final Map<String, bool> _assetAvailability = <String, bool>{};
+  final Set<String> _inFlightPaths = <String>{};
+  String? _lastVerifiedImagePath;
 
-  Future<bool> _probeAsset(AssetBundle bundle, String assetPath) {
-    if (identical(_lastBundle, bundle) &&
-        _lastPath == assetPath &&
-        _assetExistsFuture != null) {
-      return _assetExistsFuture!;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final bundle = DefaultAssetBundle.of(context);
+    if (!identical(_bundle, bundle)) {
+      _bundle = bundle;
+      _assetAvailability.clear();
+      _inFlightPaths.clear();
+      _lastVerifiedImagePath = null;
     }
-    _lastBundle = bundle;
-    _lastPath = assetPath;
-    _assetExistsFuture = _checkAssetExists(bundle, assetPath);
-    return _assetExistsFuture!;
+    _preprobeConfiguredVariants(bundle);
+  }
+
+  void _preprobeConfiguredVariants(AssetBundle bundle) {
+    final candidates = <String>{
+      AppConfig.loginBackgroundMobilePath,
+      AppConfig.loginBackgroundTabletPortraitPath,
+      AppConfig.loginBackgroundTabletLandscapePath,
+    };
+    for (final path in candidates) {
+      if (path.isNotEmpty) {
+        _ensureProbed(bundle, path);
+      }
+    }
+  }
+
+  void _ensureProbed(AssetBundle bundle, String assetPath) {
+    if (assetPath.isEmpty ||
+        _assetAvailability.containsKey(assetPath) ||
+        _inFlightPaths.contains(assetPath)) {
+      return;
+    }
+    _inFlightPaths.add(assetPath);
+    _checkAssetExists(bundle, assetPath).then((exists) {
+      if (!mounted || !identical(_bundle, bundle)) return;
+      _inFlightPaths.remove(assetPath);
+      setState(() {
+        _assetAvailability[assetPath] = exists;
+        if (exists) {
+          _lastVerifiedImagePath = assetPath;
+        }
+      });
+    });
   }
 
   Future<bool> _checkAssetExists(AssetBundle bundle, String assetPath) async {
@@ -72,7 +106,7 @@ class _LoginBackgroundShellState extends State<LoginBackgroundShell> {
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
-    final bundle = DefaultAssetBundle.of(context);
+    final bundle = _bundle ?? DefaultAssetBundle.of(context);
     final hideBrandingWhenActive = AppConfig.hideLoginBrandingOnBackground;
 
     return ColoredBox(
@@ -87,134 +121,146 @@ class _LoginBackgroundShellState extends State<LoginBackgroundShell> {
             isLandscape: isLandscape,
           );
 
-          return FutureBuilder<bool>(
-            future: _probeAsset(bundle, imagePath),
-            builder: (context, snapshot) {
-              final hasBackgroundImage = snapshot.data == true;
-              final isWaitingWithHiddenBranding =
-                  hideBrandingWhenActive &&
-                  snapshot.connectionState == ConnectionState.waiting;
-              final hideBranding =
-                  hideBrandingWhenActive &&
-                  (hasBackgroundImage || isWaitingWithHiddenBranding);
+          if (imagePath.isNotEmpty &&
+              !_assetAvailability.containsKey(imagePath) &&
+              !_inFlightPaths.contains(imagePath)) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                _ensureProbed(bundle, imagePath);
+              }
+            });
+          }
 
-              final formCard = Container(
-                width: double.infinity,
-                constraints: BoxConstraints(
-                  maxWidth: isTablet ? _tabletCardMaxWidth : _phoneCardMaxWidth,
-                ),
-                padding: EdgeInsets.all(design.spacing.lg),
-                decoration: hasBackgroundImage
-                    ? BoxDecoration(
-                        color: design.colors.card.withValues(
-                          alpha: design.isDark
-                              ? _darkCardAlpha
-                              : _lightCardAlpha,
-                        ),
-                        borderRadius: design.radius.card,
-                        border: Border.all(
-                          color: design.colors.border.withValues(
-                            alpha: _cardBorderAlpha,
-                          ),
-                        ),
-                        boxShadow: design.shadows.floating,
-                      )
-                    : BoxDecoration(
-                        color: design.colors.card,
-                        borderRadius: design.radius.card,
-                      ),
-                child: widget.formContent,
-              );
+          final availability = imagePath.isEmpty
+              ? false
+              : _assetAvailability[imagePath];
+          if (availability == true) {
+            _lastVerifiedImagePath = imagePath;
+          }
+          final isWaitingProbe = imagePath.isNotEmpty && availability == null;
+          final activeImagePath = availability == true
+              ? imagePath
+              : (isWaitingProbe ? _lastVerifiedImagePath : null);
+          final hasBackgroundImage = activeImagePath != null;
+          final isWaitingWithHiddenBranding =
+              hideBrandingWhenActive && isWaitingProbe && !hasBackgroundImage;
+          final hideBranding =
+              hideBrandingWhenActive &&
+              (hasBackgroundImage || isWaitingWithHiddenBranding);
 
-              final topLogoSpacer =
-                  (constraints.maxHeight *
-                          (isLandscape
-                              ? _landscapeTopSpacerRatio
-                              : _portraitTopSpacerRatio))
-                      .clamp(_minTopSpacer, _maxTopSpacer);
-
-              final scrollContent = SingleChildScrollView(
-                padding: EdgeInsets.only(
-                  left: design.spacing.md,
-                  right: design.spacing.md,
-                  top: hideBranding ? topLogoSpacer : design.spacing.md,
-                  bottom: design.spacing.xl,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (!hideBranding) ...[
-                      const LoginBranding(),
-                      SizedBox(height: design.spacing.xxl),
-                    ],
-                    formCard,
-                  ],
-                ),
-              );
-
-              return Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (hasBackgroundImage) ...[
-                    Positioned.fill(
-                      child: Image.asset(
-                        imagePath,
-                        fit: BoxFit.cover,
-                        alignment: Alignment.center,
-                        excludeFromSemantics: true,
-                        errorBuilder: (_, _, _) =>
-                            ColoredBox(color: design.colors.surface),
+          final formCard = Container(
+            width: double.infinity,
+            constraints: BoxConstraints(
+              maxWidth: isTablet ? _tabletCardMaxWidth : _phoneCardMaxWidth,
+            ),
+            padding: EdgeInsets.all(design.spacing.lg),
+            decoration: hasBackgroundImage
+                ? BoxDecoration(
+                    color: design.colors.card.withValues(
+                      alpha: design.isDark ? _darkCardAlpha : _lightCardAlpha,
+                    ),
+                    borderRadius: design.radius.card,
+                    border: Border.all(
+                      color: design.colors.border.withValues(
+                        alpha: _cardBorderAlpha,
                       ),
                     ),
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: ColoredBox(
-                          color: design.isDark
-                              ? design.colors.overlay.withValues(
-                                  alpha: _darkScrimAlpha,
-                                )
-                              : design.colors.card.withValues(
-                                  alpha: _lightScrimAlpha,
-                                ),
-                        ),
-                      ),
-                    ),
-                  ],
-                  SafeArea(
-                    bottom: !hasBackgroundImage,
-                    child: Stack(
-                      children: [
-                        Align(
-                          alignment: hideBranding
-                              ? Alignment.topCenter
-                              : widget.fallbackAlignment,
-                          child: scrollContent,
-                        ),
-                        if (widget.topLeftAction != null)
-                          Positioned(
-                            top: design.spacing.md,
-                            left: design.spacing.md,
-                            child: hasBackgroundImage
-                                ? DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      color: design.colors.card.withValues(
-                                        alpha: _actionChipAlpha,
-                                      ),
-                                      borderRadius: design.radius.button,
-                                      border: Border.all(
-                                        color: design.colors.border,
-                                      ),
-                                    ),
-                                    child: widget.topLeftAction!,
-                                  )
-                                : widget.topLeftAction!,
-                          ),
-                      ],
+                    boxShadow: design.shadows.floating,
+                  )
+                : BoxDecoration(
+                    color: design.colors.card,
+                    borderRadius: design.radius.card,
+                  ),
+            child: widget.formContent,
+          );
+
+          final topLogoSpacer =
+              (constraints.maxHeight *
+                      (isLandscape
+                          ? _landscapeTopSpacerRatio
+                          : _portraitTopSpacerRatio))
+                  .clamp(_minTopSpacer, _maxTopSpacer);
+
+          final scrollContent = SingleChildScrollView(
+            padding: EdgeInsets.only(
+              left: design.spacing.md,
+              right: design.spacing.md,
+              top: hideBranding ? topLogoSpacer : design.spacing.md,
+              bottom: design.spacing.xl,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (!hideBranding) ...[
+                  const LoginBranding(),
+                  SizedBox(height: design.spacing.xxl),
+                ],
+                formCard,
+              ],
+            ),
+          );
+
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              if (hasBackgroundImage) ...[
+                Positioned.fill(
+                  child: Image.asset(
+                    activeImagePath,
+                    fit: BoxFit.cover,
+                    alignment: Alignment.center,
+                    excludeFromSemantics: true,
+                    errorBuilder: (_, _, _) =>
+                        ColoredBox(color: design.colors.surface),
+                  ),
+                ),
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: ColoredBox(
+                      color: design.isDark
+                          ? design.colors.overlay.withValues(
+                              alpha: _darkScrimAlpha,
+                            )
+                          : design.colors.card.withValues(
+                              alpha: _lightScrimAlpha,
+                            ),
                     ),
                   ),
-                ],
-              );
-            },
+                ),
+              ],
+              SafeArea(
+                bottom: !hasBackgroundImage,
+                child: Stack(
+                  children: [
+                    Align(
+                      alignment: hideBranding
+                          ? Alignment.topCenter
+                          : widget.fallbackAlignment,
+                      child: scrollContent,
+                    ),
+                    if (widget.topLeftAction != null)
+                      Positioned(
+                        top: design.spacing.md,
+                        left: design.spacing.md,
+                        child: hasBackgroundImage
+                            ? DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: design.colors.card.withValues(
+                                    alpha: _actionChipAlpha,
+                                  ),
+                                  borderRadius: design.radius.button,
+                                  border: Border.all(
+                                    color: design.colors.border,
+                                  ),
+                                ),
+                                child: widget.topLeftAction!,
+                              )
+                            : widget.topLeftAction!,
+                      ),
+                  ],
+                ),
+              ),
+            ],
           );
         },
       ),

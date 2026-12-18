@@ -202,5 +202,39 @@ void main() {
         expect(find.byType(LoginBranding), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'switches tablet portrait to landscape without dropping background image',
+      (tester) async {
+        enableConfiguredBackgrounds();
+        final bundle = _FakeLoginAssetBundle(allConfiguredAssets);
+        await setViewportSize(tester, const Size(800, 1280));
+
+        await tester.pumpWidget(
+          buildTestApp(bundle: bundle, surfaceSize: const Size(800, 1280)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          (tester.widget<Image>(find.byType(Image)).image as AssetImage)
+              .assetName,
+          tabletPortraitBgPath,
+        );
+
+        await setViewportSize(tester, const Size(1280, 800));
+        await tester.pumpWidget(
+          buildTestApp(bundle: bundle, surfaceSize: const Size(1280, 800)),
+        );
+        // Immediate frame after resize/rotation should still render background image.
+        await tester.pump();
+
+        expect(find.byType(Image), findsOneWidget);
+        expect(
+          (tester.widget<Image>(find.byType(Image)).image as AssetImage)
+              .assetName,
+          tabletLandscapeBgPath,
+        );
+      },
+    );
   });
 }

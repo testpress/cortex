@@ -23,16 +23,16 @@ Each Brilliant Pala image includes `"SINCE 1984 Brilliant STUDY CENTRE, PALA / E
 ## Decisions
 
 1. **Generic config-driven responsive asset resolution in `AppConfig`**
-   - *Choice:* Read `LOGIN_BACKGROUND_MOBILE_PATH`, `LOGIN_BACKGROUND_TABLET_PORTRAIT_PATH`, `LOGIN_BACKGROUND_TABLET_LANDSCAPE_PATH`, and `HIDE_LOGIN_BRANDING_ON_BACKGROUND` from `--dart-define` / `--dart-define-from-file` (configured in `config/elearn_brilliantpala.json`, with `@visibleForTesting` overrides) and resolve them in `AppConfig.loginBackgroundImagePath({required bool isTablet, required bool isLandscape})`, falling back to `loginScreenImageLocalPath` when unset.
-   - *Rationale:* Follows the repository's feature-flag pattern (`enableAiDoubt`, `showExamTab`), avoids hardcoding client domains or client-specific asset paths in `core`, and scales to any future white-label client needing responsive variants.
+   - *Choice:* Read `LOGIN_BACKGROUND_MOBILE_PATH`, `LOGIN_BACKGROUND_TABLET_PORTRAIT_PATH`, `LOGIN_BACKGROUND_TABLET_LANDSCAPE_PATH`, and `HIDE_LOGIN_BRANDING_ON_BACKGROUND` from `--dart-define` / `--dart-define-from-file` (configured in `config/elearn_brilliantpala.json`, with `@visibleForTesting` overrides) and resolve them in `AppConfig.loginBackgroundImagePath({required bool isTablet, required bool isLandscape})`, returning `''` when unset.
+   - *Rationale:* Follows the repository's feature-flag pattern (`enableAiDoubt`, `showExamTab`), avoids hardcoding client domains or client-specific asset paths in `core`, and keeps login backgrounds strictly opt-in so unconfigured clients do not accidentally render `assets/images/login_screen_image.png`.
 
 2. **Shared `LoginBackgroundShell` in `packages/profile`**
    - *Choice:* Extract `LoginBackgroundShell` into `packages/profile/lib/widgets/login_background_shell.dart` and use it in both `LoginScreen` and `MobileLoginScreen`.
    - *Rationale:* Eliminates duplicate layout, scrim, card decoration, and asset-probe logic between the two login screens.
 
-3. **Asset availability check via `DefaultAssetBundle.of(context).load(assetPath)`**
-   - *Choice:* Verify whether the resolved `assetPath` exists in the active `AssetBundle` before switching to background-image mode, log missing-asset errors in debug builds, and keep an `errorBuilder` fallback on `Image.asset` (rendered with `excludeFromSemantics: true`).
-   - *Rationale:* Generic builds (like `lmsdemo.testpress.in` or package unit tests) do not bundle `assets/images/login_screen_image.png`. Checking the bundle ensures missing assets gracefully keep the solid background and `LoginBranding()` while keeping missing-asset issues diagnosable in debug logs.
+3. **Pre-probed asset availability cache via `DefaultAssetBundle.of(context).load(assetPath)`**
+   - *Choice:* Pre-probe all configured non-empty variant paths in `didChangeDependencies` and cache per-path results in `LoginBackgroundShell` (retaining the last verified image path while any uncached path resolves, plus debug-mode `debugPrint` on load failure and `errorBuilder` fallback on `Image.asset` with `excludeFromSemantics: true`).
+   - *Rationale:* Unconfigured builds immediately see `''` and stay on `design.colors.surface` + `LoginBranding()`, while configured builds already have portrait and landscape assets verified before rotation/resize so there is zero frame flicker.
 
 4. **Contrast, scrim, and vertical placement**
    - *Choice:* Render a subtle full-screen scrim using design tokens (`design.colors.overlay` in dark mode, `design.colors.card` at low alpha in light mode), reserve proportional top spacing using named layout constants inside `SingleChildScrollView` when `hideLoginBrandingOnBackground` is enabled so baked-in top branding stays visible, and style the form container with `design.colors.card.withValues(alpha: ...)`, `design.colors.border`, and `design.shadows.floating`.
