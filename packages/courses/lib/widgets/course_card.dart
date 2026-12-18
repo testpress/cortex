@@ -124,19 +124,25 @@ class CourseCard extends StatelessWidget {
                     ),
                   ] else if (_isMobileAllowed) ...[
                     SizedBox(height: design.spacing.md),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        _ProgressStat(
-                          value:
-                              '${course.completedLessons ?? 0}/${course.totalContents}',
-                          label: L10n.of(context).labelLessonsPlural,
-                        ),
-                        _ProgressStat(
-                          value: course.formattedProgress,
-                          label: L10n.of(context).labelCompleted,
-                        ),
-                      ],
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: design.spacing.sm,
+                        runSpacing: design.spacing.xs,
+                        children: [
+                          _ProgressStat(
+                            value:
+                                '${course.completedLessons ?? 0}/${course.totalContents}',
+                            label: L10n.of(context).labelLessonsPlural,
+                          ),
+                          _ProgressStat(
+                            value: course.formattedProgress,
+                            label: L10n.of(context).labelCompleted,
+                          ),
+                        ],
+                      ),
                     ),
                     SizedBox(height: design.spacing.sm),
                     Semantics(

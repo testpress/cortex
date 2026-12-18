@@ -187,11 +187,10 @@ void main() {
   });
 
   group('CourseCard Icon & Skeleton Sizing', () {
-    final defaults = DesignConfig.defaults();
-
     testWidgets('renders 64x64 icon container and 32px fallback icon', (
       tester,
     ) async {
+      final defaults = DesignConfig.defaults();
       final course = CourseDto(
         id: '10',
         title: 'Physics Foundation',
@@ -221,6 +220,7 @@ void main() {
     testWidgets('skeleton placeholder matches 64x64 icon dimensions', (
       tester,
     ) async {
+      final defaults = DesignConfig.defaults();
       final skeletonCourse = CourseDto(
         id: 'skeleton-0',
         title: 'Loading course title text',
@@ -237,7 +237,7 @@ void main() {
       );
       await tester.pump();
 
-      final boneSize = tester.getSize(find.byType(Bone));
+      final boneSize = tester.getSize(find.bySubtype<Bone>());
       expect(boneSize.width, defaults.spacing.xxxl);
       expect(boneSize.height, defaults.spacing.xxxl);
     });
