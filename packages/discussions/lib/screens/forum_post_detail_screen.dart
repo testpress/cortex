@@ -414,7 +414,7 @@ class _AuthorInfo extends StatelessWidget {
       children: [
         AppText.labelBold(name, color: design.colors.textPrimary),
         AppText.caption(
-          _formatDateSafe(createdAt),
+          DateFormatter.formatApiDateTime(createdAt) ?? '',
           color: design.colors.textSecondary,
         ),
       ],
@@ -660,7 +660,7 @@ class _CommentAuthorInfo extends StatelessWidget {
         Row(
           children: [
             AppText.caption(
-              _formatDateSafe(comment.createdAt),
+              DateFormatter.formatApiDateTime(comment.createdAt) ?? '',
               color: design.colors.textSecondary,
             ),
             if (!comment.isPublic) ...[
@@ -1005,15 +1005,6 @@ class _PendingModerationBadge extends StatelessWidget {
       ),
     );
   }
-}
-
-String _formatDateSafe(String dateStr) {
-  if (dateStr.isEmpty) return '';
-  final dt = DateTime.tryParse(dateStr);
-  if (dt != null) {
-    return DateFormatter.formatDateTime(dt.toLocal());
-  }
-  return dateStr;
 }
 
 final _mockSkeletonComments = List.generate(

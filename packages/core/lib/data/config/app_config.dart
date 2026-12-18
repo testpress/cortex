@@ -103,6 +103,16 @@ class AppConfig {
     defaultValue: true,
   );
 
+  static const bool showPopularCoursesSection = bool.fromEnvironment(
+    'SHOW_POPULAR_COURSES_SECTION',
+    defaultValue: true,
+  );
+
+  static const bool showRecentlyAddedSection = bool.fromEnvironment(
+    'SHOW_RECENTLY_ADDED_SECTION',
+    defaultValue: true,
+  );
+
   static const bool showExamTab = bool.fromEnvironment(
     'SHOW_EXAM_TAB',
     defaultValue: false,
@@ -138,21 +148,6 @@ class AppConfig {
     return apiBaseUrl.contains('brilliantpalalms.testpress.in');
   }
 
-  static const bool _showWhatsAppOtpOptionFromEnvironment =
-      bool.fromEnvironment('SHOW_WHATSAPP_OTP_OPTION', defaultValue: false);
-
-  static bool get showWhatsAppOtpOption =>
-      _showWhatsAppOtpOptionFromEnvironment || isWhatsAppOtpHost(apiBaseUrl);
-
-  static bool isWhatsAppOtpHost(String baseUrl) {
-    final host = Uri.tryParse(baseUrl)?.host.toLowerCase();
-    return const {
-      'lmsdemo.testpress.in',
-      'staging.testpress.in',
-      'cortexlms.testpress.in',
-    }.contains(host);
-  }
-
   static const String _instituteLogoPathFromEnv = String.fromEnvironment(
     'INSTITUTE_LOGO_PATH',
     defaultValue: '',
@@ -172,6 +167,79 @@ class AppConfig {
 
   static const String loginScreenImageLocalPath =
       'assets/images/login_screen_image.png';
+
+  static const String _loginBackgroundMobilePathFromEnv =
+      String.fromEnvironment('LOGIN_BACKGROUND_MOBILE_PATH', defaultValue: '');
+
+  static const String _loginBackgroundTabletPortraitPathFromEnv =
+      String.fromEnvironment(
+        'LOGIN_BACKGROUND_TABLET_PORTRAIT_PATH',
+        defaultValue: '',
+      );
+
+  static const String _loginBackgroundTabletLandscapePathFromEnv =
+      String.fromEnvironment(
+        'LOGIN_BACKGROUND_TABLET_LANDSCAPE_PATH',
+        defaultValue: '',
+      );
+
+  static const bool _hideLoginBrandingOnBackgroundFromEnv =
+      bool.fromEnvironment(
+        'HIDE_LOGIN_BRANDING_ON_BACKGROUND',
+        defaultValue: false,
+      );
+
+  @visibleForTesting
+  static String? loginBackgroundMobilePathOverride;
+
+  @visibleForTesting
+  static String? loginBackgroundTabletPortraitPathOverride;
+
+  @visibleForTesting
+  static String? loginBackgroundTabletLandscapePathOverride;
+
+  @visibleForTesting
+  static bool? hideLoginBrandingOnBackgroundOverride;
+
+  /// Configured mobile login background asset path, if provided.
+  static String get loginBackgroundMobilePath =>
+      loginBackgroundMobilePathOverride ?? _loginBackgroundMobilePathFromEnv;
+
+  /// Configured tablet portrait login background asset path, if provided.
+  static String get loginBackgroundTabletPortraitPath =>
+      loginBackgroundTabletPortraitPathOverride ??
+      _loginBackgroundTabletPortraitPathFromEnv;
+
+  /// Configured tablet landscape login background asset path, if provided.
+  static String get loginBackgroundTabletLandscapePath =>
+      loginBackgroundTabletLandscapePathOverride ??
+      _loginBackgroundTabletLandscapePathFromEnv;
+
+  /// Whether the login background already renders institute branding.
+  static bool get hideLoginBrandingOnBackground =>
+      hideLoginBrandingOnBackgroundOverride ??
+      _hideLoginBrandingOnBackgroundFromEnv;
+
+  /// Returns the login background asset path for the active configuration,
+  /// selecting configured responsive variants by form factor and orientation,
+  /// or `''` when no login background is configured.
+  static String loginBackgroundImagePath({
+    required bool isTablet,
+    required bool isLandscape,
+  }) {
+    if (isTablet &&
+        isLandscape &&
+        loginBackgroundTabletLandscapePath.isNotEmpty) {
+      return loginBackgroundTabletLandscapePath;
+    }
+    if (isTablet && loginBackgroundTabletPortraitPath.isNotEmpty) {
+      return loginBackgroundTabletPortraitPath;
+    }
+    if (loginBackgroundMobilePath.isNotEmpty) {
+      return loginBackgroundMobilePath;
+    }
+    return '';
+  }
 
   static const String splashScreenImage =
       'assets/images/splash_screen_image.png';

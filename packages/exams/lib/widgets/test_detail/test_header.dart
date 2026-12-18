@@ -7,6 +7,7 @@ class TestHeader extends StatelessWidget {
   final String timeFormatted;
   final VoidCallback onExit;
   final bool isQuizMode;
+  final VoidCallback? onChooseLanguage;
 
   const TestHeader({
     super.key,
@@ -14,6 +15,7 @@ class TestHeader extends StatelessWidget {
     required this.timeFormatted,
     required this.onExit,
     this.isQuizMode = false,
+    this.onChooseLanguage,
   });
 
   @override
@@ -27,30 +29,30 @@ class TestHeader extends StatelessWidget {
         left: design.spacing.md,
         right: design.spacing.md,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              GestureDetector(
-                onTap: onExit,
-                child: Row(
-                  children: [
-                    Icon(
-                      LucideIcons.chevronLeft,
-                      color: design.colors.textPrimary,
-                      size: 20,
-                    ),
-                    SizedBox(width: design.spacing.xs),
-                    AppText.body(
-                      l10n.testExit,
-                      color: design.colors.textPrimary,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                  ],
+          GestureDetector(
+            onTap: onExit,
+            child: Row(
+              children: [
+                Icon(
+                  LucideIcons.chevronLeft,
+                  color: design.colors.textPrimary,
+                  size: 20,
                 ),
-              ),
+                SizedBox(width: design.spacing.xs),
+                AppText.body(
+                  l10n.testExit,
+                  color: design.colors.textPrimary,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               if (!isQuizMode && exam.duration.isNotEmpty)
                 Container(
                   constraints: const BoxConstraints(minWidth: 72),
@@ -86,12 +88,15 @@ class TestHeader extends StatelessWidget {
                     ],
                   ),
                 ),
+              if (onChooseLanguage case final onTap?)
+                AppIconButton(
+                  icon: LucideIcons.languages,
+                  onTap: onTap,
+                  accessibilityLabel: l10n.examChooseLanguage,
+                  size: design.iconSize.action,
+                  color: design.colors.textPrimary,
+                ),
             ],
-          ),
-          SizedBox(height: design.spacing.lg),
-          AppText.headline(
-            '${l10n.filterTest}: ${exam.title}',
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
         ],
       ),

@@ -97,6 +97,17 @@ class AppSemantics {
     return Semantics(container: true, label: label, child: child);
   }
 
+  /// Names content within a route that already provides a semantics scope.
+  static Widget routeName({required String label, required Widget child}) {
+    return Semantics(
+      container: true,
+      namesRoute: true,
+      explicitChildNodes: true,
+      label: label,
+      child: child,
+    );
+  }
+
   /// Wraps a list with scrollable semantics.
   ///
   /// Screen readers will announce "scrollable list" and item count.
@@ -115,5 +126,45 @@ class AppSemantics {
     required Widget child,
   }) {
     return Semantics(label: '$label, $itemCount items', child: child);
+  }
+
+  /// Wraps a dropdown trigger with button, value, and expanded semantics.
+  static Widget dropdown({
+    Key? key,
+    required String label,
+    required String value,
+    required bool expanded,
+    VoidCallback? onTap,
+    required Widget child,
+  }) {
+    return Semantics(
+      key: key,
+      button: true,
+      expanded: expanded,
+      label: label,
+      value: value,
+      onTap: onTap,
+      child: child,
+    );
+  }
+
+  /// Wraps a checkbox or toggle control with checked semantics.
+  static Widget checkbox({
+    required String label,
+    required bool checked,
+    VoidCallback? onTap,
+    required Widget child,
+  }) {
+    return Semantics(
+      label: label,
+      checked: checked,
+      onTap: onTap,
+      child: child,
+    );
+  }
+
+  /// Marks content as an accessibility live region for dynamic status updates.
+  static Widget liveRegion({String? label, required Widget child}) {
+    return Semantics(label: label, liveRegion: true, child: child);
   }
 }

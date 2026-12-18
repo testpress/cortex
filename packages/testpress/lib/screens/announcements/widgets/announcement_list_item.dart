@@ -12,14 +12,10 @@ class AnnouncementListItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final design = Design.of(context);
 
-    DateTime? date;
-    try {
-      date = DateTime.parse(post.publishedDate);
-    } catch (_) {}
-
-    final formattedDate = date != null
-        ? DateFormatter.formatFullDate(date)
-        : '';
+    final formattedDate = DateFormatter.formatApiDate(
+      post.publishedDate,
+      locale: L10n.of(context).localeName,
+    );
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -34,7 +30,7 @@ class AnnouncementListItem extends StatelessWidget {
           children: [
             Row(
               children: [
-                if (formattedDate.isNotEmpty) ...[
+                if (formattedDate != null) ...[
                   AppText.cardSubtitle(formattedDate),
                   if (post.categoryName != null &&
                       post.categoryName!.isNotEmpty)

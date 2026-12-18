@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 import 'package:core/core.dart';
-import 'package:core/data/data.dart';
 import 'store_formatters.dart';
 
 /// Card representing a subscription plan tier with radio selection.
@@ -11,6 +11,8 @@ class ProductPlanCard extends StatelessWidget {
   final int totalBenefitsCount;
   final bool isSelected;
   final VoidCallback onSelect;
+  final String? localizedPriceOverride;
+  final bool isPriceLoading;
 
   const ProductPlanCard({
     super.key,
@@ -20,6 +22,8 @@ class ProductPlanCard extends StatelessWidget {
     required this.totalBenefitsCount,
     required this.isSelected,
     required this.onSelect,
+    this.localizedPriceOverride,
+    this.isPriceLoading = false,
   });
 
   @override
@@ -43,13 +47,19 @@ class ProductPlanCard extends StatelessWidget {
         availableDurations.map((d) => formatPlanDuration(l10n, d)).join(', ');
 
     final priceStr = isAvailable ? activePlanDetail!.price : '';
-    final strikeStr = activePlanDetail?.strikeThroughPrice;
+    final showPriceSkeleton =
+        isAvailable && isPriceLoading && localizedPriceOverride == null;
+    final displayPrice =
+        localizedPriceOverride ?? (priceStr.isNotEmpty ? '₹$priceStr' : '');
+    final strikeStr = (!showPriceSkeleton && localizedPriceOverride == null)
+        ? activePlanDetail?.strikeThroughPrice
+        : null;
 
     final semanticLabel = !isAvailable
         ? '${plan.name}: ${l10n.storePlanNotAvailableForDuration(selectedDurationText)}'
         : (isSelected
-            ? l10n.storePlanSelected(plan.name, priceStr)
-            : l10n.storePlanUnselected(plan.name, priceStr));
+            ? l10n.storePlanSelected(plan.name, displayPrice)
+            : l10n.storePlanUnselected(plan.name, displayPrice));
 
     return AppSemantics.button(
       label: semanticLabel,
@@ -105,9 +115,22 @@ class ProductPlanCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
                     children: [
-                      if (priceStr.isNotEmpty)
+                      if (showPriceSkeleton)
+                        Skeletonizer(
+                          enabled: true,
+                          ignoreContainers: true,
+                          effect: ShimmerEffect(
+                            baseColor: design.colors.skeleton,
+                            highlightColor: design.colors.onSkeleton,
+                          ),
+                          child: AppText.body(
+                            '₹$priceStr',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        )
+                      else if (displayPrice.isNotEmpty)
                         AppText.body(
-                          '₹$priceStr',
+                          displayPrice,
                           color: design.colors.textPrimary,
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),

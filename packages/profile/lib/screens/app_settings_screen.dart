@@ -13,6 +13,9 @@ class AppSettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final design = Design.of(context);
     final l10n = L10n.of(context);
+    final isIos = ref.watch(appleIapSupportedProvider);
+    final appleIapEnabled =
+        ref.watch(instituteSettingsProvider)?.appleIapEnabled ?? false;
 
     return AppShell(
       backgroundColor: design.colors.canvas,
@@ -39,6 +42,10 @@ class AppSettingsScreen extends ConsumerWidget {
                 _AccessibilitySection(),
                 SizedBox(height: design.spacing.xl),
                 _LanguageSection(),
+                if (isIos && appleIapEnabled) ...[
+                  SizedBox(height: design.spacing.xl),
+                  _AppleIapRestoreSection(),
+                ],
               ],
             ),
           ),
@@ -780,4 +787,107 @@ Widget _buildToggleOption({
       ),
     ),
   );
+}
+
+class _AppleIapRestoreSection extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final design = Design.of(context);
+    final l10n = L10n.of(context);
+    final recoveryState = ref.watch(appleIapRecoveryControllerProvider);
+    final isRestoring =
+        recoveryState.status == AppleIapRecoveryStatus.restoring;
+    final resolvedMessage = recoveryState.resolveMessage(l10n);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionHeader(title: l10n.settingsPurchasesSection),
+        SizedBox(height: design.spacing.md),
+        AppCard(
+          showShadow: true,
+          padding: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppSemantics.button(
+                label: l10n.appleIapRestorePurchases,
+                onTap: isRestoring
+                    ? null
+                    : () => ref
+                          .read(appleIapRecoveryControllerProvider.notifier)
+                          .restorePurchases(),
+                child: GestureDetector(
+                  onTap: isRestoring
+                      ? null
+                      : () => ref
+                            .read(appleIapRecoveryControllerProvider.notifier)
+                            .restorePurchases(),
+                  behavior: HitTestBehavior.opaque,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: design.spacing.md,
+                        vertical: design.spacing.md,
+                      ),
+                      child: Row(
+                        children: [
+                          _IconContainer(
+                            icon: LucideIcons.rotateCcw,
+                            color: design.colors.primary,
+                          ),
+                          SizedBox(
+                            width: (design.spacing.md + design.spacing.sm) / 2,
+                          ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                AppText.cardTitle(
+                                  l10n.appleIapRestorePurchases,
+                                ),
+                                SizedBox(height: design.spacing.xs),
+                                AppText.cardSubtitle(
+                                  isRestoring
+                                      ? l10n.appleIapRestoreChecking
+                                      : l10n.appleIapRestoreSubtitle,
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (isRestoring)
+                            const AppLoadingIndicator(size: 18)
+                          else
+                            Icon(
+                              LucideIcons.chevronRight,
+                              size: design.iconSize.sm,
+                              color: design.colors.textTertiary,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (resolvedMessage != null && resolvedMessage.isNotEmpty) ...[
+                _Divider(),
+                Padding(
+                  padding: EdgeInsets.all(design.spacing.md),
+                  child: AppText.caption(
+                    resolvedMessage,
+                    color: switch (recoveryState.status) {
+                      AppleIapRecoveryStatus.success => design.colors.success,
+                      AppleIapRecoveryStatus.error => design.colors.error,
+                      _ => design.colors.textSecondary,
+                    },
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }

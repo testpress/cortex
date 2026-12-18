@@ -3,31 +3,61 @@ import 'package:exams/providers/custom_exam_history_provider.dart';
 import 'package:exams/repositories/custom_exam_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/mockito.dart';
 
-class _MockCustomExamRepository extends Mock implements CustomExamRepository {
+class _FakeCustomExamRepository implements CustomExamRepository {
+  _FakeCustomExamRepository({required this.history, this.renameHandler});
+
+  final List<CustomExamAttemptDto> history;
+  final Future<CustomExamAttemptDto> Function(
+    String courseId,
+    String customTestId,
+    String title,
+  )?
+  renameHandler;
+
+  final List<({String courseId, String customTestId, String title})>
+  renameCalls = [];
+
   @override
-  Future<List<CustomExamAttemptDto>> getCustomTestHistory(String courseId) =>
-      super.noSuchMethod(
-        Invocation.method(#getCustomTestHistory, [courseId]),
-        returnValue: Future.value(const <CustomExamAttemptDto>[]),
-      );
+  Future<List<CourseDto>> getCustomTestCourses({
+    required int page,
+    required int pageSize,
+  }) async => const [];
+
+  @override
+  Future<CustomTestConfigDto> getCustomTestConfig(String courseId) =>
+      throw UnimplementedError();
+
+  @override
+  Future<AttemptDto> generateCustomExam(
+    CustomExamGenerationRequestDto request,
+  ) => throw UnimplementedError();
+
+  @override
+  Future<List<CustomExamAttemptDto>> getCustomTestHistory(
+    String courseId,
+  ) async => history;
 
   @override
   Future<CustomExamAttemptDto> renameCustomTest({
     required String courseId,
     required String customTestId,
     required String title,
-  }) => super.noSuchMethod(
-    Invocation.method(#renameCustomTest, const [], {
-      #courseId: courseId,
-      #customTestId: customTestId,
-      #title: title,
-    }),
-    returnValue: Future.value(
-      const CustomExamAttemptDto(id: 0, title: '', state: 'Completed'),
-    ),
-  );
+  }) async {
+    renameCalls.add((
+      courseId: courseId,
+      customTestId: customTestId,
+      title: title,
+    ));
+    if (renameHandler != null) {
+      return renameHandler!(courseId, customTestId, title);
+    }
+    return CustomExamAttemptDto(
+      id: int.tryParse(customTestId) ?? 0,
+      title: title,
+      state: 'Completed',
+    );
+  }
 }
 
 void main() {
@@ -52,27 +82,19 @@ void main() {
     test(
       'updates title via repository and preserves existing metadata when PATCH response is sparse',
       () async {
-        final mockRepo = _MockCustomExamRepository();
-        when(
-          mockRepo.getCustomTestHistory('101'),
-        ).thenAnswer((_) async => const [initialRunning]);
-        when(
-          mockRepo.renameCustomTest(
-            courseId: '101',
-            customTestId: '1',
-            title: 'Renamed Title',
-          ),
-        ).thenAnswer(
-          (_) async => const CustomExamAttemptDto(
-            id: 1,
-            title: 'Renamed Title',
-            // Simulate a sparse backend/mock response without group/date/running state.
-            state: 'Completed',
-          ),
+        final fakeRepo = _FakeCustomExamRepository(
+          history: const [initialRunning],
+          renameHandler: (courseId, customTestId, title) async =>
+              CustomExamAttemptDto(
+                id: int.parse(customTestId),
+                title: title,
+                // Simulate a sparse backend/mock response without group/date/running state.
+                state: 'Completed',
+              ),
         );
 
         final container = ProviderContainer(
-          overrides: [customExamRepositoryProvider.overrideWithValue(mockRepo)],
+          overrides: [customExamRepositoryProvider.overrideWithValue(fakeRepo)],
         );
         addTearDown(container.dispose);
 
@@ -82,41 +104,32 @@ void main() {
             .read(customExamHistoryProvider('101').notifier)
             .renameAttempt(id: '1', newTitle: 'Renamed Title');
 
-        final state = container.read(customExamHistoryProvider('101'));
-        final updated = state.requireValue.single;
+        final updated = container
+            .read(customExamHistoryProvider('101'))
+            .requireValue
+            .single;
         expect(updated.title, 'Renamed Title');
         expect(updated.state, 'Running');
         expect(updated.group, 'In progress');
         expect(updated.date, '2026-12-10T10:00:00Z');
         expect(updated.questionnaires.length, 1);
 
-        verify(
-          mockRepo.renameCustomTest(
-            courseId: '101',
-            customTestId: '1',
-            title: 'Renamed Title',
-          ),
-        ).called(1);
+        expect(fakeRepo.renameCalls, [
+          (courseId: '101', customTestId: '1', title: 'Renamed Title'),
+        ]);
       },
     );
 
     test(
       'preserves existing list state and rethrows on repository failure',
       () async {
-        final mockRepo = _MockCustomExamRepository();
-        when(
-          mockRepo.getCustomTestHistory('101'),
-        ).thenAnswer((_) async => const [initialRunning]);
-        when(
-          mockRepo.renameCustomTest(
-            courseId: '101',
-            customTestId: '1',
-            title: 'Failed Rename',
-          ),
-        ).thenThrow(Exception('Network error'));
+        final fakeRepo = _FakeCustomExamRepository(
+          history: const [initialRunning],
+          renameHandler: (_, _, _) => throw Exception('Network error'),
+        );
 
         final container = ProviderContainer(
-          overrides: [customExamRepositoryProvider.overrideWithValue(mockRepo)],
+          overrides: [customExamRepositoryProvider.overrideWithValue(fakeRepo)],
         );
         addTearDown(container.dispose);
 

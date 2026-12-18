@@ -38,6 +38,7 @@ void main() {
     required VoidCallback onStartOffline,
     OfflineExamDownloadsTableData? download,
     OfflineExams Function()? offlineExamsBuilder,
+    bool syncOnly = false,
   }) {
     return ProviderScope(
       overrides: [
@@ -63,6 +64,7 @@ void main() {
                     examData: examData,
                     attemptsUrl: 'https://example.com/attempts',
                     onStartOfflineAttempt: onStartOffline,
+                    syncOnly: syncOnly,
                   ),
                 ),
               ],
@@ -348,5 +350,83 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Download Exam (Offline)'), findsOneWidget);
+  });
+
+  group('syncOnly mode', () {
+    OfflineExamDownloadsTableData buildDownload(String status) {
+      return OfflineExamDownloadsTableData(
+        id: 1,
+        contentId: 'test_content_id',
+        examId: '1',
+        title: 'Sample Offline Exam',
+        duration: '01:00:00',
+        questionCount: 10,
+        status: status,
+        downloadedAt: DateTime.now(),
+        questionsJson: '[]',
+        elapsedSeconds: 0,
+      );
+    }
+
+    testWidgets('renders Sync button when status is PENDING_SYNC', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        buildWidget(
+          onStartOffline: () {},
+          download: buildDownload('PENDING_SYNC'),
+          syncOnly: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sync'), findsOneWidget);
+    });
+
+    testWidgets('renders loading Sync button when status is SYNCING', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        buildWidget(
+          onStartOffline: () {},
+          download: buildDownload('SYNCING'),
+          syncOnly: true,
+        ),
+      );
+      await tester.pump();
+
+      final button = tester.widget<AppButton>(find.byType(AppButton));
+      expect(button.label, 'Sync');
+      expect(button.loading, isTrue);
+      expect(button.onPressed, isNull);
+    });
+
+    for (final status in ['DOWNLOADED', 'IN_PROGRESS', 'SYNCED']) {
+      testWidgets('renders nothing when status is $status', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(
+          buildWidget(
+            onStartOffline: () {},
+            download: buildDownload(status),
+            syncOnly: true,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AppButton), findsNothing);
+      });
+    }
+
+    testWidgets('renders nothing when no download exists', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        buildWidget(onStartOffline: () {}, download: null, syncOnly: true),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppButton), findsNothing);
+    });
   });
 }

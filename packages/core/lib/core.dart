@@ -38,8 +38,10 @@ export 'widgets/app_chip.dart';
 export 'widgets/typography_gallery_screen.dart';
 export 'widgets/app_carousel.dart';
 export 'widgets/app_loading_indicator.dart';
+export 'widgets/app_pdf_viewer.dart';
 export 'widgets/app_drawer.dart';
 export 'widgets/app_bottom_sheet.dart';
+export 'widgets/app_bottom_surface.dart';
 export 'widgets/app_error_view.dart';
 export 'widgets/app_webview.dart';
 export 'widgets/app_iframe_view.dart';
@@ -111,10 +113,12 @@ export 'utils/ai_attachment_utils.dart';
 // Localization
 export 'localization/localization_provider.dart';
 export 'localization/l10n_helper.dart';
+export 'localization/language_display_name.dart';
 export 'generated/l10n/app_localizations.dart';
 
 // Payment
 export 'payment/payment.dart';
+export 'data/models/store_models.dart';
 
 // User State
 export 'data/providers/user_provider.dart';
@@ -122,6 +126,10 @@ export 'data/repositories/user_repository.dart';
 
 // Services
 export 'services/meeting_service.dart';
+export 'services/otp_auto_read_service.dart';
+export 'services/phone_number_hint_service.dart';
+export 'services/apple_iap_service.dart';
+export 'services/apple_iap_recovery_controller.dart';
 export 'data/services/sentry_service.dart';
 
 // Integrations

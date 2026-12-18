@@ -6,6 +6,159 @@ part of 'exam_providers.dart';
 // RiverpodGenerator
 // **************************************************************************
 
+String _$onlineExamLessonHash() => r'777564a41b73533b5cead61eb820b4742aa22faa';
+
+/// Copied from Dart SDK
+class _SystemHash {
+  _SystemHash._();
+
+  static int combine(int hash, int value) {
+    // ignore: parameter_assignments
+    hash = 0x1fffffff & (hash + value);
+    // ignore: parameter_assignments
+    hash = 0x1fffffff & (hash + ((0x0007ffff & hash) << 10));
+    return hash ^ (hash >> 6);
+  }
+
+  static int finish(int hash) {
+    // ignore: parameter_assignments
+    hash = 0x1fffffff & (hash + ((0x03ffffff & hash) << 3));
+    // ignore: parameter_assignments
+    hash = hash ^ (hash >> 11);
+    return 0x1fffffff & (hash + ((0x00003fff & hash) << 15));
+  }
+}
+
+/// Waits for current settings so a stale timer mode cannot change a resume.
+///
+/// Copied from [onlineExamLesson].
+@ProviderFor(onlineExamLesson)
+const onlineExamLessonProvider = OnlineExamLessonFamily();
+
+/// Waits for current settings so a stale timer mode cannot change a resume.
+///
+/// Copied from [onlineExamLesson].
+class OnlineExamLessonFamily extends Family<AsyncValue<LessonDto?>> {
+  /// Waits for current settings so a stale timer mode cannot change a resume.
+  ///
+  /// Copied from [onlineExamLesson].
+  const OnlineExamLessonFamily();
+
+  /// Waits for current settings so a stale timer mode cannot change a resume.
+  ///
+  /// Copied from [onlineExamLesson].
+  OnlineExamLessonProvider call(String lessonId) {
+    return OnlineExamLessonProvider(lessonId);
+  }
+
+  @override
+  OnlineExamLessonProvider getProviderOverride(
+    covariant OnlineExamLessonProvider provider,
+  ) {
+    return call(provider.lessonId);
+  }
+
+  static const Iterable<ProviderOrFamily>? _dependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
+
+  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
+      _allTransitiveDependencies;
+
+  @override
+  String? get name => r'onlineExamLessonProvider';
+}
+
+/// Waits for current settings so a stale timer mode cannot change a resume.
+///
+/// Copied from [onlineExamLesson].
+class OnlineExamLessonProvider extends AutoDisposeFutureProvider<LessonDto?> {
+  /// Waits for current settings so a stale timer mode cannot change a resume.
+  ///
+  /// Copied from [onlineExamLesson].
+  OnlineExamLessonProvider(String lessonId)
+    : this._internal(
+        (ref) => onlineExamLesson(ref as OnlineExamLessonRef, lessonId),
+        from: onlineExamLessonProvider,
+        name: r'onlineExamLessonProvider',
+        debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+            ? null
+            : _$onlineExamLessonHash,
+        dependencies: OnlineExamLessonFamily._dependencies,
+        allTransitiveDependencies:
+            OnlineExamLessonFamily._allTransitiveDependencies,
+        lessonId: lessonId,
+      );
+
+  OnlineExamLessonProvider._internal(
+    super._createNotifier, {
+    required super.name,
+    required super.dependencies,
+    required super.allTransitiveDependencies,
+    required super.debugGetCreateSourceHash,
+    required super.from,
+    required this.lessonId,
+  }) : super.internal();
+
+  final String lessonId;
+
+  @override
+  Override overrideWith(
+    FutureOr<LessonDto?> Function(OnlineExamLessonRef provider) create,
+  ) {
+    return ProviderOverride(
+      origin: this,
+      override: OnlineExamLessonProvider._internal(
+        (ref) => create(ref as OnlineExamLessonRef),
+        from: from,
+        name: null,
+        dependencies: null,
+        allTransitiveDependencies: null,
+        debugGetCreateSourceHash: null,
+        lessonId: lessonId,
+      ),
+    );
+  }
+
+  @override
+  AutoDisposeFutureProviderElement<LessonDto?> createElement() {
+    return _OnlineExamLessonProviderElement(this);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is OnlineExamLessonProvider && other.lessonId == lessonId;
+  }
+
+  @override
+  int get hashCode {
+    var hash = _SystemHash.combine(0, runtimeType.hashCode);
+    hash = _SystemHash.combine(hash, lessonId.hashCode);
+
+    return _SystemHash.finish(hash);
+  }
+}
+
+@Deprecated('Will be removed in 3.0. Use Ref instead')
+// ignore: unused_element
+mixin OnlineExamLessonRef on AutoDisposeFutureProviderRef<LessonDto?> {
+  /// The parameter `lessonId` of this provider.
+  String get lessonId;
+}
+
+class _OnlineExamLessonProviderElement
+    extends AutoDisposeFutureProviderElement<LessonDto?>
+    with OnlineExamLessonRef {
+  _OnlineExamLessonProviderElement(super.provider);
+
+  @override
+  String get lessonId => (origin as OnlineExamLessonProvider).lessonId;
+}
+
 String _$examRepositoryHash() => r'cdab22c65e3e9bc890d35caf1d4f19ff1bb8ee65';
 
 /// Repository provider for exam-specific operations.
@@ -28,27 +181,6 @@ final examRepositoryProvider = Provider<ExamRepository>.internal(
 typedef ExamRepositoryRef = ProviderRef<ExamRepository>;
 String _$offlineExamRepositoryFactoryHash() =>
     r'7b944c436c596a49ad8f95abc4b4faea83abe9d3';
-
-/// Copied from Dart SDK
-class _SystemHash {
-  _SystemHash._();
-
-  static int combine(int hash, int value) {
-    // ignore: parameter_assignments
-    hash = 0x1fffffff & (hash + value);
-    // ignore: parameter_assignments
-    hash = 0x1fffffff & (hash + ((0x0007ffff & hash) << 10));
-    return hash ^ (hash >> 6);
-  }
-
-  static int finish(int hash) {
-    // ignore: parameter_assignments
-    hash = 0x1fffffff & (hash + ((0x03ffffff & hash) << 3));
-    // ignore: parameter_assignments
-    hash = hash ^ (hash >> 11);
-    return 0x1fffffff & (hash + ((0x00003fff & hash) << 15));
-  }
-}
 
 /// See also [offlineExamRepositoryFactory].
 @ProviderFor(offlineExamRepositoryFactory)
@@ -456,6 +588,172 @@ class _ExamAttemptsProviderElement
 
   @override
   String get attemptsUrl => (origin as ExamAttemptsProvider).attemptsUrl;
+}
+
+String _$examQuestionLanguageHash() =>
+    r'cb8906fd3ca2d83f66aad7ab7ee8fb6d8c530bfd';
+
+abstract class _$ExamQuestionLanguage
+    extends
+        BuildlessAutoDisposeNotifier<
+          ({String? selected, Map<String, String> labels})
+        > {
+  late final String testId;
+
+  ({String? selected, Map<String, String> labels}) build(String testId);
+}
+
+/// The prescreen and its player route share this display preference.
+///
+/// Copied from [ExamQuestionLanguage].
+@ProviderFor(ExamQuestionLanguage)
+const examQuestionLanguageProvider = ExamQuestionLanguageFamily();
+
+/// The prescreen and its player route share this display preference.
+///
+/// Copied from [ExamQuestionLanguage].
+class ExamQuestionLanguageFamily
+    extends Family<({String? selected, Map<String, String> labels})> {
+  /// The prescreen and its player route share this display preference.
+  ///
+  /// Copied from [ExamQuestionLanguage].
+  const ExamQuestionLanguageFamily();
+
+  /// The prescreen and its player route share this display preference.
+  ///
+  /// Copied from [ExamQuestionLanguage].
+  ExamQuestionLanguageProvider call(String testId) {
+    return ExamQuestionLanguageProvider(testId);
+  }
+
+  @override
+  ExamQuestionLanguageProvider getProviderOverride(
+    covariant ExamQuestionLanguageProvider provider,
+  ) {
+    return call(provider.testId);
+  }
+
+  static const Iterable<ProviderOrFamily>? _dependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
+
+  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
+      _allTransitiveDependencies;
+
+  @override
+  String? get name => r'examQuestionLanguageProvider';
+}
+
+/// The prescreen and its player route share this display preference.
+///
+/// Copied from [ExamQuestionLanguage].
+class ExamQuestionLanguageProvider
+    extends
+        AutoDisposeNotifierProviderImpl<
+          ExamQuestionLanguage,
+          ({String? selected, Map<String, String> labels})
+        > {
+  /// The prescreen and its player route share this display preference.
+  ///
+  /// Copied from [ExamQuestionLanguage].
+  ExamQuestionLanguageProvider(String testId)
+    : this._internal(
+        () => ExamQuestionLanguage()..testId = testId,
+        from: examQuestionLanguageProvider,
+        name: r'examQuestionLanguageProvider',
+        debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+            ? null
+            : _$examQuestionLanguageHash,
+        dependencies: ExamQuestionLanguageFamily._dependencies,
+        allTransitiveDependencies:
+            ExamQuestionLanguageFamily._allTransitiveDependencies,
+        testId: testId,
+      );
+
+  ExamQuestionLanguageProvider._internal(
+    super._createNotifier, {
+    required super.name,
+    required super.dependencies,
+    required super.allTransitiveDependencies,
+    required super.debugGetCreateSourceHash,
+    required super.from,
+    required this.testId,
+  }) : super.internal();
+
+  final String testId;
+
+  @override
+  ({String? selected, Map<String, String> labels}) runNotifierBuild(
+    covariant ExamQuestionLanguage notifier,
+  ) {
+    return notifier.build(testId);
+  }
+
+  @override
+  Override overrideWith(ExamQuestionLanguage Function() create) {
+    return ProviderOverride(
+      origin: this,
+      override: ExamQuestionLanguageProvider._internal(
+        () => create()..testId = testId,
+        from: from,
+        name: null,
+        dependencies: null,
+        allTransitiveDependencies: null,
+        debugGetCreateSourceHash: null,
+        testId: testId,
+      ),
+    );
+  }
+
+  @override
+  AutoDisposeNotifierProviderElement<
+    ExamQuestionLanguage,
+    ({String? selected, Map<String, String> labels})
+  >
+  createElement() {
+    return _ExamQuestionLanguageProviderElement(this);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is ExamQuestionLanguageProvider && other.testId == testId;
+  }
+
+  @override
+  int get hashCode {
+    var hash = _SystemHash.combine(0, runtimeType.hashCode);
+    hash = _SystemHash.combine(hash, testId.hashCode);
+
+    return _SystemHash.finish(hash);
+  }
+}
+
+@Deprecated('Will be removed in 3.0. Use Ref instead')
+// ignore: unused_element
+mixin ExamQuestionLanguageRef
+    on
+        AutoDisposeNotifierProviderRef<
+          ({String? selected, Map<String, String> labels})
+        > {
+  /// The parameter `testId` of this provider.
+  String get testId;
+}
+
+class _ExamQuestionLanguageProviderElement
+    extends
+        AutoDisposeNotifierProviderElement<
+          ExamQuestionLanguage,
+          ({String? selected, Map<String, String> labels})
+        >
+    with ExamQuestionLanguageRef {
+  _ExamQuestionLanguageProviderElement(super.provider);
+
+  @override
+  String get testId => (origin as ExamQuestionLanguageProvider).testId;
 }
 
 String _$examAttemptHash() => r'9756ef1ff429e3b541dd2f14475110941bef956b';

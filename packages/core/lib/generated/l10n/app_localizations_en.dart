@@ -162,6 +162,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginContinue => 'Continue';
 
   @override
+  String get loginSendViaSms => 'Send via SMS';
+
+  @override
+  String get loginSendViaWhatsApp => 'Send via WhatsApp';
+
+  @override
   String get loginVerifyOtpTitle => 'Verify OTP';
 
   @override
@@ -226,6 +232,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginEmailRequired => 'Please enter your email address.';
 
   @override
+  String get signupSelectOption => 'Select an option';
+
+  @override
+  String get signupNoOptions => 'No options found.';
+
+  @override
+  String get signupSearchOptions => 'Search options';
+
+  @override
+  String get signupChooseFile => 'Choose file';
+
+  @override
+  String get signupFileSize => 'Choose a file between 1 byte and 10 MB.';
+
+  @override
+  String get signupAccountCreated =>
+      'Your account was created. Complete any verification required by your institute, then sign in.';
+
+  @override
+  String get signupSmsInstructions =>
+      'Enter the verification code sent to your phone.';
+
+  @override
+  String get signupSmsCode => 'Verification code';
+
+  @override
+  String get signupPhoneVerified =>
+      'Your phone number is verified. If your institute requires approval, wait for it before signing in.';
+
+  @override
   String get loginSignUpTitle => 'Sign up';
 
   @override
@@ -266,6 +302,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String loginOtpVerifySubtitle(String phone) {
     return 'Enter the 4 digit code sent to your $phone';
+  }
+
+  @override
+  String loginOtpVerifyWhatsAppSubtitle(String phone) {
+    return 'Enter the 4 digit code sent to your $phone on WhatsApp';
   }
 
   @override
@@ -967,13 +1008,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get lessonBookmarkAdd => 'Bookmark lesson';
+  String get lessonBookmarkAdd => 'Add bookmark';
 
   @override
   String get lessonBookmarkRemove => 'Remove bookmark';
 
   @override
-  String get lessonDownload => 'Download lesson';
+  String get lessonDownload => 'Download';
+
+  @override
+  String get lessonMarkCompleted => 'Mark as completed';
+
+  @override
+  String get lessonMoreActions => 'More actions';
 
   @override
   String get navigationPrevious => 'Previous';
@@ -1483,6 +1530,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reviewSubmitReport => 'Submit Report';
 
   @override
+  String get reviewReportReasonRequired => 'Please Select Reason to continue';
+
+  @override
   String get reviewReportSuccess => 'Report submitted successfully';
 
   @override
@@ -1907,6 +1957,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboardResumeTitle => 'Resume Learning';
 
   @override
+  String get dashboardPopularCoursesTitle => 'Popular Courses';
+
+  @override
+  String get dashboardRecentlyAddedTitle => 'Recently Added';
+
+  @override
   String get downloadsTitle => 'Downloads';
 
   @override
@@ -1985,10 +2041,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'e.g I\'m unable to understand this question';
 
   @override
+  String get doubtsFormTitleError =>
+      'This field is required. Please enter a title describing your doubt.';
+
+  @override
   String get doubtsFormDescriptionLabel => 'Explain in detail about your doubt';
 
   @override
+  String get doubtsFormDescriptionError =>
+      'This field is required. Please enter a detailed description of your doubt.';
+
+  @override
   String get doubtsFormCategoryLabel => 'Select Topic';
+
+  @override
+  String get doubtsFormCategoryError =>
+      'This field is required. Please select a topic.';
 
   @override
   String get doubtsFormAttachmentsLabel => 'Attachments (Optional)';
@@ -2437,6 +2505,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get examPreviousAttempts => 'Previous Attempts';
 
   @override
+  String get examAttachFile => 'Add file';
+
+  @override
+  String get examFilesOnlineModeOnly =>
+      'File answers are available in regular online exams.';
+
+  @override
+  String get examFileSaveFailed =>
+      'Could not save the file answer. Please try again.';
+
+  @override
+  String get examFileTooLarge => 'Choose a file that is 50 MB or smaller.';
+
+  @override
+  String examFileAttachment(int number) {
+    return 'File $number';
+  }
+
+  @override
+  String get examFilePreview => 'Preview';
+
+  @override
   String get labelDate => 'Date';
 
   @override
@@ -2840,12 +2930,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String storePlanSelected(String planName, String price) {
-    return '$planName, ₹$price, selected';
+    return '$planName, $price, selected';
   }
 
   @override
   String storePlanUnselected(String planName, String price) {
-    return '$planName, ₹$price';
+    return '$planName, $price';
   }
 
   @override
@@ -3910,6 +4000,111 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String heroBannerFallbackTitle(int index) {
     return 'Banner $index';
+  }
+
+  @override
+  String get enterYourAnswerHint => 'Please enter your answer';
+
+  @override
+  String get appleIapUnavailableOnDevice =>
+      'In-App Purchases are unavailable on this device.';
+
+  @override
+  String get appleIapLoadProductsFailed =>
+      'Unable to load App Store products. Please try again.';
+
+  @override
+  String get appleIapNotConfigured =>
+      'Apple In-App Purchase is not configured for this product.';
+
+  @override
+  String get appleIapProductUnavailable =>
+      'This product is currently unavailable on the App Store.';
+
+  @override
+  String get appleIapStartFailed => 'Unable to start Apple In-App Purchase.';
+
+  @override
+  String get appleIapPurchaseFailed => 'Apple In-App Purchase failed.';
+
+  @override
+  String get appleIapCompleteFailed =>
+      'Unable to complete Apple In-App Purchase. Please try again.';
+
+  @override
+  String get appleIapPendingApproval => 'Purchase is pending approval.';
+
+  @override
+  String get appleIapCancelled => 'Purchase was cancelled.';
+
+  @override
+  String get appleIapSuccess => 'Purchase completed successfully.';
+
+  @override
+  String get appleIapVerifyFailed =>
+      'Could not verify your purchase. Please try again.';
+
+  @override
+  String get settingsPurchasesSection => 'Purchases';
+
+  @override
+  String get appleIapRestorePurchases => 'Restore Purchases';
+
+  @override
+  String get appleIapRestoreChecking => 'Checking App Store purchases...';
+
+  @override
+  String get appleIapRestoreSubtitle =>
+      'Recover previous Apple In-App Purchases';
+
+  @override
+  String get appleIapRestoreSuccess => 'Purchases restored successfully.';
+
+  @override
+  String get appleIapRestoreAlreadyAvailable =>
+      'Your purchases are already available.';
+
+  @override
+  String get appleIapRestoreExpired =>
+      'Previous subscription has expired and cannot be restored.';
+
+  @override
+  String get appleIapRestoreWrongAccount =>
+      'This Apple purchase belongs to another Testpress account.';
+
+  @override
+  String get appleIapRestoreEmpty => 'No recoverable purchases found.';
+
+  @override
+  String get appleIapRestoreFailed =>
+      'Could not restore purchases. Please try again.';
+
+  @override
+  String get appleIapRestoreVerifyFailed =>
+      'Could not verify restored purchases. Please try again.';
+
+  @override
+  String get appleIapAlreadyPurchasedAnotherAccount =>
+      'Already purchased on another account.';
+
+  @override
+  String get courseFolderSearchHint => 'Search learning materials...';
+
+  @override
+  String courseFolderSearchEmpty(String query) {
+    return 'No results found for \"$query\"';
+  }
+
+  @override
+  String get examChooseLanguage => 'Choose exam language';
+
+  @override
+  String get examLanguageLookupFailed =>
+      'Could not check exam languages. Try again.';
+
+  @override
+  String examLanguageWithCode(String code) {
+    return 'Language ($code)';
   }
 
   @override

@@ -33,14 +33,9 @@ class _VideoMcqFilterSheetState extends State<VideoMcqFilterSheet> {
     final design = Design.of(context);
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        design.spacing.sm,
-        0,
-        design.spacing.sm,
-        design.spacing.md + MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: SafeArea(
-        top: false,
+      padding: EdgeInsets.symmetric(horizontal: design.spacing.sm),
+      child: AppBottomSurface.floating(
+        avoidKeyboard: true,
         child: Container(
           padding: EdgeInsets.fromLTRB(
             design.spacing.lg,

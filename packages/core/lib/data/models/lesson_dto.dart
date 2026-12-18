@@ -93,6 +93,21 @@ class LessonDto {
   final bool isFreePreview;
   final bool isChapterContent;
 
+  /// Whether solutions remain viewable after expiry (hasAttempts excludes paused-only attempts).
+  bool get canViewSolutionsAfterExpiry =>
+      (type == LessonType.test || type == LessonType.assessment) &&
+      (progressStatus == LessonProgressStatus.completed || hasAttempts);
+
+  /// Whether opening this lesson is blocked because access expired.
+  bool get isExpired => hasEnded && !canViewSolutionsAfterExpiry;
+
+  /// Formats [end] for expiry labels, or null when unavailable.
+  String? get formattedEndDate {
+    if (end == null) return null;
+    final formatted = TimeFormatter.formatDate(end!);
+    return (formatted != null && formatted.isNotEmpty) ? formatted : null;
+  }
+
   /// Whether video transcoding is completed (or not set).
   bool get isTranscodingCompleted =>
       transcodingStatus == null ||

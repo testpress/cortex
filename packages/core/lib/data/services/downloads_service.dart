@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:background_downloader/background_downloader.dart' as bg;
+import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:tpstreams_player_sdk/tpstreams_player_sdk.dart';
@@ -10,6 +11,32 @@ import 'sentry_service.dart';
 import 'pdf_downloader.dart';
 
 part 'downloads_service.g.dart';
+
+/// Payload emitted when a user taps a download notification.
+@immutable
+class DownloadNotificationTap {
+  final String taskId;
+  final bg.NotificationType notificationType;
+  final String metaData;
+
+  const DownloadNotificationTap({
+    required this.taskId,
+    required this.notificationType,
+    this.metaData = '',
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DownloadNotificationTap &&
+          runtimeType == other.runtimeType &&
+          taskId == other.taskId &&
+          notificationType == other.notificationType &&
+          metaData == other.metaData;
+
+  @override
+  int get hashCode => Object.hash(taskId, notificationType, metaData);
+}
 
 /// Pure worker layer responsible for executing downloads via different SDKs.
 /// This class has NO knowledge of the database or DownloadsRepository.
@@ -21,15 +48,69 @@ part 'downloads_service.g.dart';
 ///   • Thumbnails / internal cache — FileDownloader (Dio, unchanged)
 class DownloadsService {
   final FileDownloader _fileDownloader;
-  final TPStreamsDownloadManager _downloadManager = TPStreamsDownloadManager();
+  final TPStreamsDownloadManager _downloadManager;
   final SentryService _sentryService;
   late final PdfDownloader _pdfDownloader;
   late final Stream<bg.TaskUpdate> attachmentUpdates;
+  final StreamController<DownloadNotificationTap> _notificationTapController =
+      StreamController<DownloadNotificationTap>.broadcast();
+  DownloadNotificationTap? _pendingNotificationTap;
 
-  DownloadsService(this._fileDownloader, this._sentryService) {
+  /// Broadcast stream of download notification taps (running, paused, complete, error).
+  Stream<DownloadNotificationTap> get notificationTaps =>
+      _notificationTapController.stream;
+
+  DownloadsService(
+    this._fileDownloader,
+    this._sentryService, {
+    TPStreamsDownloadManager? downloadManager,
+  }) : _downloadManager = downloadManager ?? TPStreamsDownloadManager() {
     _initBackgroundDownloader();
     attachmentUpdates = bg.FileDownloader().updates.asBroadcastStream();
     _pdfDownloader = PdfDownloader(_fileDownloader, attachmentUpdates);
+  }
+
+  /// Buffers a notification tap so it can be replayed once the app is ready
+  /// (e.g., after authentication completes on cold start).
+  void bufferNotificationTap(DownloadNotificationTap tap) {
+    _pendingNotificationTap = tap;
+  }
+
+  /// Returns and clears any buffered notification tap received before a
+  /// listener subscribed (e.g., on cold-start launch from a notification).
+  DownloadNotificationTap? consumePendingNotificationTap() {
+    final pending = _pendingNotificationTap;
+    _pendingNotificationTap = null;
+    return pending;
+  }
+
+  /// Clears any buffered notification tap (e.g., on logout).
+  void clearPendingNotificationTap() {
+    _pendingNotificationTap = null;
+  }
+
+  /// Handles a tap on a background_downloader notification.
+  @visibleForTesting
+  void handleNotificationTap(
+    bg.Task task,
+    bg.NotificationType notificationType,
+  ) {
+    if (_notificationTapController.isClosed) return;
+    final tap = DownloadNotificationTap(
+      taskId: task.taskId,
+      notificationType: notificationType,
+      metaData: task.metaData,
+    );
+    if (!_notificationTapController.hasListener) {
+      bufferNotificationTap(tap);
+      return;
+    }
+    _notificationTapController.add(tap);
+  }
+
+  /// Releases stream resources.
+  void dispose() {
+    _notificationTapController.close();
   }
 
   /// Initialise the background_downloader plugin with notification configuration.
@@ -49,7 +130,10 @@ class DownloadsService {
       ),
       error: const bg.TaskNotification('Download failed', '{filename}'),
       progressBar: true,
-      tapOpensFile: true,
+      tapOpensFile: false,
+    );
+    bg.FileDownloader().registerCallbacks(
+      taskNotificationTapCallback: handleNotificationTap,
     );
   }
 
@@ -231,6 +315,7 @@ class DownloadsService {
   }
 
   DownloadItem _mapAssetToDownloadItem(DownloadAsset asset) {
+    final lessonId = asset.metadata?['lesson_id'];
     return DownloadItem(
       id: asset.assetId,
       title: asset.title ?? 'Untitled Video',
@@ -241,7 +326,10 @@ class DownloadsService {
       downloadedDate: DateTime.now().toIso8601String(),
       type: DownloadType.video,
       status: _mapDownloadState(asset.state),
-      progress: asset.progress.toInt(),
+      progress: asset.progress.toInt().clamp(0, 100),
+      taskId: (lessonId != null && lessonId.isNotEmpty)
+          ? 'video_$lessonId'
+          : null,
     );
   }
 
@@ -257,6 +345,24 @@ class DownloadsService {
         return DownloadStatus.completed;
       case DownloadState.failed:
         return DownloadStatus.error;
+    }
+  }
+
+  /// Starts a video download via the TPStreams SDK.
+  Future<void> startVideoDownload(
+    String assetId, {
+    Map<String, String>? metadata,
+  }) async {
+    try {
+      await _downloadManager.startDownload(assetId, null, metadata);
+    } catch (e, stackTrace) {
+      _sentryService.captureException(
+        e,
+        stackTrace: stackTrace,
+        level: AppErrorLevel.error,
+        tags: {'action': 'startVideoDownload'},
+      );
+      rethrow;
     }
   }
 
@@ -402,5 +508,7 @@ class DownloadsService {
 DownloadsService downloadsService(DownloadsServiceRef ref) {
   final fileDownloader = ref.watch(fileDownloaderProvider);
   final sentryService = ref.watch(sentryServiceProvider);
-  return DownloadsService(fileDownloader, sentryService);
+  final service = DownloadsService(fileDownloader, sentryService);
+  ref.onDispose(service.dispose);
+  return service;
 }

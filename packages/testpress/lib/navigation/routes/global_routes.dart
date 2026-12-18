@@ -32,7 +32,15 @@ class GlobalRoutes {
             }
             return Consumer(
               builder: (context, ref, child) {
+                final cachedProduct = ref
+                    .read(storeRepositoryProvider)
+                    .getCachedProductDetail(slug);
                 final productAsync = ref.watch(productDetailProvider(slug));
+                if (cachedProduct != null) {
+                  return ProductDetailScreen(
+                    product: productAsync.valueOrNull ?? cachedProduct,
+                  );
+                }
                 return productAsync.when(
                   data: (product) => ProductDetailScreen(product: product),
                   loading: () => Container(
@@ -177,7 +185,12 @@ class GlobalRoutes {
     GoRoute(
       path: '/downloads',
       parentNavigatorKey: rootNavigatorKey,
-      builder: (context, state) => const DownloadsScreen(),
+      builder: (context, state) {
+        final tab = state.uri.queryParameters['tab'];
+        return DownloadsScreen(
+          initialTab: tab == 'attachments' ? DownloadType.attachment : null,
+        );
+      },
     ),
     GoRoute(
       path: '/bookmarks',

@@ -390,6 +390,18 @@ abstract class AppLocalizations {
   /// **'Continue'**
   String get loginContinue;
 
+  /// No description provided for @loginSendViaSms.
+  ///
+  /// In en, this message translates to:
+  /// **'Send via SMS'**
+  String get loginSendViaSms;
+
+  /// No description provided for @loginSendViaWhatsApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Send via WhatsApp'**
+  String get loginSendViaWhatsApp;
+
   /// No description provided for @loginVerifyOtpTitle.
   ///
   /// In en, this message translates to:
@@ -510,6 +522,60 @@ abstract class AppLocalizations {
   /// **'Please enter your email address.'**
   String get loginEmailRequired;
 
+  /// No description provided for @signupSelectOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an option'**
+  String get signupSelectOption;
+
+  /// No description provided for @signupNoOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'No options found.'**
+  String get signupNoOptions;
+
+  /// No description provided for @signupSearchOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Search options'**
+  String get signupSearchOptions;
+
+  /// No description provided for @signupChooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose file'**
+  String get signupChooseFile;
+
+  /// No description provided for @signupFileSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file between 1 byte and 10 MB.'**
+  String get signupFileSize;
+
+  /// No description provided for @signupAccountCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account was created. Complete any verification required by your institute, then sign in.'**
+  String get signupAccountCreated;
+
+  /// No description provided for @signupSmsInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the verification code sent to your phone.'**
+  String get signupSmsInstructions;
+
+  /// No description provided for @signupSmsCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification code'**
+  String get signupSmsCode;
+
+  /// No description provided for @signupPhoneVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone number is verified. If your institute requires approval, wait for it before signing in.'**
+  String get signupPhoneVerified;
+
   /// No description provided for @loginSignUpTitle.
   ///
   /// In en, this message translates to:
@@ -587,6 +653,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter the 4 digit code sent to your {phone}'**
   String loginOtpVerifySubtitle(String phone);
+
+  /// No description provided for @loginOtpVerifyWhatsAppSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 4 digit code sent to your {phone} on WhatsApp'**
+  String loginOtpVerifyWhatsAppSubtitle(String phone);
 
   /// A welcome message for the user
   ///
@@ -1838,7 +1910,7 @@ abstract class AppLocalizations {
   /// No description provided for @lessonBookmarkAdd.
   ///
   /// In en, this message translates to:
-  /// **'Bookmark lesson'**
+  /// **'Add bookmark'**
   String get lessonBookmarkAdd;
 
   /// No description provided for @lessonBookmarkRemove.
@@ -1850,8 +1922,20 @@ abstract class AppLocalizations {
   /// No description provided for @lessonDownload.
   ///
   /// In en, this message translates to:
-  /// **'Download lesson'**
+  /// **'Download'**
   String get lessonDownload;
+
+  /// No description provided for @lessonMarkCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as completed'**
+  String get lessonMarkCompleted;
+
+  /// No description provided for @lessonMoreActions.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get lessonMoreActions;
 
   /// No description provided for @navigationPrevious.
   ///
@@ -2753,6 +2837,12 @@ abstract class AppLocalizations {
   /// **'Submit Report'**
   String get reviewSubmitReport;
 
+  /// No description provided for @reviewReportReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please Select Reason to continue'**
+  String get reviewReportReasonRequired;
+
   /// No description provided for @reviewReportSuccess.
   ///
   /// In en, this message translates to:
@@ -3545,6 +3635,18 @@ abstract class AppLocalizations {
   /// **'Resume Learning'**
   String get dashboardResumeTitle;
 
+  /// No description provided for @dashboardPopularCoursesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular Courses'**
+  String get dashboardPopularCoursesTitle;
+
+  /// No description provided for @dashboardRecentlyAddedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently Added'**
+  String get dashboardRecentlyAddedTitle;
+
   /// No description provided for @downloadsTitle.
   ///
   /// In en, this message translates to:
@@ -3659,17 +3761,35 @@ abstract class AppLocalizations {
   /// **'e.g I\'m unable to understand this question'**
   String get doubtsFormTitleHint;
 
+  /// No description provided for @doubtsFormTitleError.
+  ///
+  /// In en, this message translates to:
+  /// **'This field is required. Please enter a title describing your doubt.'**
+  String get doubtsFormTitleError;
+
   /// No description provided for @doubtsFormDescriptionLabel.
   ///
   /// In en, this message translates to:
   /// **'Explain in detail about your doubt'**
   String get doubtsFormDescriptionLabel;
 
+  /// No description provided for @doubtsFormDescriptionError.
+  ///
+  /// In en, this message translates to:
+  /// **'This field is required. Please enter a detailed description of your doubt.'**
+  String get doubtsFormDescriptionError;
+
   /// No description provided for @doubtsFormCategoryLabel.
   ///
   /// In en, this message translates to:
   /// **'Select Topic'**
   String get doubtsFormCategoryLabel;
+
+  /// No description provided for @doubtsFormCategoryError.
+  ///
+  /// In en, this message translates to:
+  /// **'This field is required. Please select a topic.'**
+  String get doubtsFormCategoryError;
 
   /// No description provided for @doubtsFormAttachmentsLabel.
   ///
@@ -4463,6 +4583,42 @@ abstract class AppLocalizations {
   /// **'Previous Attempts'**
   String get examPreviousAttempts;
 
+  /// No description provided for @examAttachFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Add file'**
+  String get examAttachFile;
+
+  /// No description provided for @examFilesOnlineModeOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'File answers are available in regular online exams.'**
+  String get examFilesOnlineModeOnly;
+
+  /// No description provided for @examFileSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the file answer. Please try again.'**
+  String get examFileSaveFailed;
+
+  /// No description provided for @examFileTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file that is 50 MB or smaller.'**
+  String get examFileTooLarge;
+
+  /// No description provided for @examFileAttachment.
+  ///
+  /// In en, this message translates to:
+  /// **'File {number}'**
+  String examFileAttachment(int number);
+
+  /// No description provided for @examFilePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get examFilePreview;
+
   /// No description provided for @labelDate.
   ///
   /// In en, this message translates to:
@@ -5192,13 +5348,13 @@ abstract class AppLocalizations {
   /// No description provided for @storePlanSelected.
   ///
   /// In en, this message translates to:
-  /// **'{planName}, ₹{price}, selected'**
+  /// **'{planName}, {price}, selected'**
   String storePlanSelected(String planName, String price);
 
   /// No description provided for @storePlanUnselected.
   ///
   /// In en, this message translates to:
-  /// **'{planName}, ₹{price}'**
+  /// **'{planName}, {price}'**
   String storePlanUnselected(String planName, String price);
 
   /// No description provided for @storeDescription.
@@ -6988,6 +7144,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Banner {index}'**
   String heroBannerFallbackTitle(int index);
+
+  /// Hint text for text/essay/numerical answer input field in exam questions
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your answer'**
+  String get enterYourAnswerHint;
+
+  /// Message shown when Apple StoreKit In-App Purchases are disabled or unavailable on the device
+  ///
+  /// In en, this message translates to:
+  /// **'In-App Purchases are unavailable on this device.'**
+  String get appleIapUnavailableOnDevice;
+
+  /// Error message when loading StoreKit product details fails
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load App Store products. Please try again.'**
+  String get appleIapLoadProductsFailed;
+
+  /// Error message when a product has no Apple product ID configured
+  ///
+  /// In en, this message translates to:
+  /// **'Apple In-App Purchase is not configured for this product.'**
+  String get appleIapNotConfigured;
+
+  /// Error message when the App Store product details could not be loaded
+  ///
+  /// In en, this message translates to:
+  /// **'This product is currently unavailable on the App Store.'**
+  String get appleIapProductUnavailable;
+
+  /// Error message when StoreKit fails to start the purchase sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to start Apple In-App Purchase.'**
+  String get appleIapStartFailed;
+
+  /// Generic error message when an Apple In-App Purchase fails
+  ///
+  /// In en, this message translates to:
+  /// **'Apple In-App Purchase failed.'**
+  String get appleIapPurchaseFailed;
+
+  /// Error message when initiating or completing an Apple In-App Purchase fails
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to complete Apple In-App Purchase. Please try again.'**
+  String get appleIapCompleteFailed;
+
+  /// Status message when an Apple In-App Purchase is awaiting approval such as Ask to Buy
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase is pending approval.'**
+  String get appleIapPendingApproval;
+
+  /// Message shown when the user cancels an Apple In-App Purchase
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase was cancelled.'**
+  String get appleIapCancelled;
+
+  /// Success message shown after an Apple In-App Purchase is verified
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase completed successfully.'**
+  String get appleIapSuccess;
+
+  /// Error message shown when backend verification of an Apple In-App Purchase fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify your purchase. Please try again.'**
+  String get appleIapVerifyFailed;
+
+  /// Section header for purchase settings on iOS
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases'**
+  String get settingsPurchasesSection;
+
+  /// Title and button label for restoring previous Apple In-App Purchases
+  ///
+  /// In en, this message translates to:
+  /// **'Restore Purchases'**
+  String get appleIapRestorePurchases;
+
+  /// Subtitle shown while checking App Store for restorable purchases
+  ///
+  /// In en, this message translates to:
+  /// **'Checking App Store purchases...'**
+  String get appleIapRestoreChecking;
+
+  /// Subtitle for the Restore Purchases row in Settings
+  ///
+  /// In en, this message translates to:
+  /// **'Recover previous Apple In-App Purchases'**
+  String get appleIapRestoreSubtitle;
+
+  /// Message shown when Apple In-App Purchases are restored
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases restored successfully.'**
+  String get appleIapRestoreSuccess;
+
+  /// Message shown when restored Apple purchases are already active on the account
+  ///
+  /// In en, this message translates to:
+  /// **'Your purchases are already available.'**
+  String get appleIapRestoreAlreadyAvailable;
+
+  /// Message shown when a previous Apple subscription is expired
+  ///
+  /// In en, this message translates to:
+  /// **'Previous subscription has expired and cannot be restored.'**
+  String get appleIapRestoreExpired;
+
+  /// Message shown when a restored Apple purchase belongs to a different student account
+  ///
+  /// In en, this message translates to:
+  /// **'This Apple purchase belongs to another Testpress account.'**
+  String get appleIapRestoreWrongAccount;
+
+  /// Message shown when StoreKit finds no recoverable purchases
+  ///
+  /// In en, this message translates to:
+  /// **'No recoverable purchases found.'**
+  String get appleIapRestoreEmpty;
+
+  /// Fallback error message when StoreKit restore fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restore purchases. Please try again.'**
+  String get appleIapRestoreFailed;
+
+  /// Fallback error message when backend verification of restored purchases fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify restored purchases. Please try again.'**
+  String get appleIapRestoreVerifyFailed;
+
+  /// Message shown when an Apple In-App Purchase conflicts with a purchase on another account
+  ///
+  /// In en, this message translates to:
+  /// **'Already purchased on another account.'**
+  String get appleIapAlreadyPurchasedAnotherAccount;
+
+  /// Placeholder text in the search bar inside a course folder
+  ///
+  /// In en, this message translates to:
+  /// **'Search learning materials...'**
+  String get courseFolderSearchHint;
+
+  /// Empty state message when course folder search returns no matching learning materials
+  ///
+  /// In en, this message translates to:
+  /// **'No results found for \"{query}\"'**
+  String courseFolderSearchEmpty(String query);
+
+  /// No description provided for @examChooseLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose exam language'**
+  String get examChooseLanguage;
+
+  /// No description provided for @examLanguageLookupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check exam languages. Try again.'**
+  String get examLanguageLookupFailed;
+
+  /// No description provided for @examLanguageWithCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Language ({code})'**
+  String examLanguageWithCode(String code);
 
   /// Title for the custom exam history screen and header
   ///

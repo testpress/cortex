@@ -77,6 +77,63 @@ jobs:
               --api-base-url="$API_BASE_URL"
           fi
 
+      - name: Print Asset Links Config
+        run: |
+          APK_PATH=$(find app/build/app/outputs/flutter-apk app/build/app/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit 2>/dev/null)
+          if [[ -z "$APK_PATH" ]]; then
+            echo "::warning::No APK found to inspect for assetlinks.json"
+            exit 0
+          fi
+
+          AAPT_BIN=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name 'aapt' -type f 2>/dev/null | sort -V | tail -n 1)
+          APKSIGNER_BIN=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name 'apksigner' -type f 2>/dev/null | sort -V | tail -n 1)
+
+          PACKAGE_NAME=""
+          if [[ -n "$AAPT_BIN" ]]; then
+            PACKAGE_NAME=$("$AAPT_BIN" dump badging "$APK_PATH" | sed -n "s/.*package: name='\([^']*\)'.*/\1/p" | head -n 1)
+          fi
+
+          SHA256=""
+          if [[ -n "$APKSIGNER_BIN" ]]; then
+            RAW_SHA256=$("$APKSIGNER_BIN" verify --print-certs "$APK_PATH" | sed -n 's/.*SHA-256 digest: \([0-9a-fA-F]\{64\}\).*/\1/p' | head -n 1)
+            if [[ -n "$RAW_SHA256" ]]; then
+              SHA256=$(echo "$RAW_SHA256" | tr '[:lower:]' '[:upper:]' | sed 's/../&:/g;s/:$//')
+            fi
+          fi
+          if [[ -z "$SHA256" ]]; then
+            SHA256=$(keytool -printcert -jarfile "$APK_PATH" 2>/dev/null | awk '/SHA256:/ {print $2; exit}')
+          fi
+
+          if [[ -z "$PACKAGE_NAME" || -z "$SHA256" ]]; then
+            echo "::warning::Could not extract package name ($PACKAGE_NAME) or SHA-256 ($SHA256) from $APK_PATH"
+            exit 0
+          fi
+
+          ASSETLINKS_JSON=$(PACKAGE_NAME="$PACKAGE_NAME" SHA256="$SHA256" python3 -c '
+          import json, os
+          print(json.dumps([{
+              "relation": ["delegate_permission/common.handle_all_urls"],
+              "target": {
+                  "namespace": "android_app",
+                  "package_name": os.environ["PACKAGE_NAME"],
+                  "sha256_cert_fingerprints": [os.environ["SHA256"]],
+              },
+          }], indent=2))
+          ')
+
+          echo "=== Expected assetlinks.json ==="
+          echo "$ASSETLINKS_JSON"
+
+          {
+            echo "### Android App Links (\`assetlinks.json\`)"
+            echo ""
+            echo "Copy this into **Play Console Deep Link Config** in admin:"
+            echo ""
+            echo "\`\`\`json"
+            echo "$ASSETLINKS_JSON"
+            echo "\`\`\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:

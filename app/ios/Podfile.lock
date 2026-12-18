@@ -140,6 +140,9 @@ PODS:
   - GTMSessionFetcher/Core (3.5.0)
   - GTMSessionFetcher/Full (3.5.0):
     - GTMSessionFetcher/Core
+  - image_cropper (0.0.4):
+    - Flutter
+    - TOCropViewController (~> 2.7.4)
   - image_picker_ios (0.0.1):
     - Flutter
   - in_app_purchase_storekit (0.0.1):
@@ -221,18 +224,18 @@ PODS:
     - Flutter
     - razorpay-pod
   - ReachabilitySwift (5.2.4)
-  - Realm (20.0.4):
-    - Realm/Headers (= 20.0.4)
-  - Realm/Headers (20.0.4)
-  - RealmSwift (20.0.4):
-    - Realm (= 20.0.4)
+  - Realm (20.0.6):
+    - Realm/Headers (= 20.0.6)
+  - Realm/Headers (20.0.6)
+  - RealmSwift (20.0.6):
+    - Realm (= 20.0.6)
   - RecaptchaInterop (101.0.0)
   - SDWebImage (5.21.7):
     - SDWebImage/Core (= 5.21.7)
   - SDWebImage/Core (5.21.7)
-  - Sentry (8.58.4):
-    - Sentry/Core (= 8.58.4)
-  - Sentry/Core (8.58.4)
+  - Sentry (8.58.3):
+    - Sentry/Core (= 8.58.3)
+  - Sentry/Core (8.58.3)
   - Sentry/HybridSDK (8.58.3)
   - sentry_flutter (9.24.0):
     - Flutter
@@ -274,14 +277,15 @@ PODS:
     - TinyCSV (~> 1.0.0)
   - SwiftyGif (5.4.5)
   - TinyCSV (1.0.1)
+  - TOCropViewController (2.7.4)
   - tpstreams_player_sdk (0.0.2):
     - Flutter
-    - TPStreamsSDK (= 1.2.42)
-  - TPStreamsSDK (1.2.42):
+    - TPStreamsSDK (= 1.2.48)
+  - TPStreamsSDK (1.2.48):
     - Alamofire (~> 5.9.0)
     - M3U8Kit (~> 1.2.0)
     - ReachabilitySwift (~> 5.2.2)
-    - RealmSwift (~> 20.0.4)
+    - RealmSwift (~> 20.0.5)
     - Sentry (< 10, >= 8.50)
     - SwiftSubtitles (= 1.8.1)
   - url_launcher_ios (0.0.1):
@@ -303,6 +307,7 @@ DEPENDENCIES:
   - flutter_secure_storage (from `.symlinks/plugins/flutter_secure_storage/ios`)
   - fluttertoast (from `.symlinks/plugins/fluttertoast/ios`)
   - google_sign_in_ios (from `.symlinks/plugins/google_sign_in_ios/darwin`)
+  - image_cropper (from `.symlinks/plugins/image_cropper/ios`)
   - image_picker_ios (from `.symlinks/plugins/image_picker_ios/ios`)
   - in_app_purchase_storekit (from `.symlinks/plugins/in_app_purchase_storekit/darwin`)
   - no_screenshot (from `.symlinks/plugins/no_screenshot/ios`)
@@ -313,6 +318,7 @@ DEPENDENCIES:
   - permission_handler_apple (from `.symlinks/plugins/permission_handler_apple/ios`)
   - quill_native_bridge_ios (from `.symlinks/plugins/quill_native_bridge_ios/ios`)
   - razorpay_flutter (from `.symlinks/plugins/razorpay_flutter/ios`)
+  - Sentry (= 8.58.3)
   - sentry_flutter (from `.symlinks/plugins/sentry_flutter/ios`)
   - shared_preferences_foundation (from `.symlinks/plugins/shared_preferences_foundation/darwin`)
   - sqflite_darwin (from `.symlinks/plugins/sqflite_darwin/darwin`)
@@ -370,6 +376,7 @@ SPEC REPOS:
     - SwiftSubtitles
     - SwiftyGif
     - TinyCSV
+    - TOCropViewController
     - TPStreamsSDK
 
 EXTERNAL SOURCES:
@@ -397,6 +404,8 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/fluttertoast/ios"
   google_sign_in_ios:
     :path: ".symlinks/plugins/google_sign_in_ios/darwin"
+  image_cropper:
+    :path: ".symlinks/plugins/image_cropper/ios"
   image_picker_ios:
     :path: ".symlinks/plugins/image_picker_ios/ios"
   in_app_purchase_storekit:
@@ -434,7 +443,7 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   Alamofire: f36a35757af4587d8e4f4bfa223ad10be2422b8c
-  AppAuth: d4f13a8fe0baf391b2108511793e4b479691fb73
+  AppAuth: 58e37c546bb9bf2073c1392ccba8cef35ff283cb
   AppCheckCore: be8fce5469f68d7f6a29aa94b25f097409ff7fdc
   background_downloader: 50e91d979067b82081aba359d7d916b3ba5fadad
   connectivity_plus: cb623214f4e1f6ef8fe7403d580fdad517d2f7dd
@@ -457,10 +466,11 @@ SPEC CHECKSUMS:
   fluttertoast: fe6790210fdba20801685be946e3a2124b72eef5
   google_sign_in_ios: b48bb9af78576358a168361173155596c845f0b9
   GoogleDataTransport: a24e58982ab3ba2f64d79613e027fe7f57e88539
-  GoogleSignIn: ce8c89bb9b37fb624b92e7514cc67335d1e277e4
+  GoogleSignIn: e6b83a7093495f8ba4b7547460485f1e308c8df5
   GoogleUtilities: 4e0c2ad9fa0d0d18b5c4df8bf57b461cba35b0bb
-  GTMAppAuth: f69bd07d68cd3b766125f7e072c45d7340dea0de
+  GTMAppAuth: 4a3fbbb34098b327feaa51cfbf98b0b12f6892e7
   GTMSessionFetcher: 5aea5ba6bd522a239e236100971f10cb71b96ab6
+  image_cropper: c4326ea50132b1e1564499e5d32a84f01fb03537
   image_picker_ios: e0ece4aa2a75771a7de3fa735d26d90817041326
   in_app_purchase_storekit: 22cca7d08eebca9babdf4d07d0baccb73325d3c8
   M3U8Kit: 5a0adeab31b42d24ec76c0620971eac130903984
@@ -493,8 +503,8 @@ SPEC CHECKSUMS:
   razorpay-pod: 3fc296eacb28a059c55144286ea7c04d33d894f5
   razorpay_flutter: 0e98e4fcaae27ad50e011d85f66d85e0a008754a
   ReachabilitySwift: 32793e867593cfc1177f5d16491e3a197d2fccda
-  Realm: 1fca83c42ac1d5c7767974882c8de5a7abca4d89
-  RealmSwift: 84f36320f6133dea78d05c55bb46bba4387d6828
+  Realm: e63b3586386f7ab655dc890a9d0878870ebb1837
+  RealmSwift: 7955ebe63fa6e46cdaea394fa17758d1028dd594
   RecaptchaInterop: 11e0b637842dfb48308d242afc3f448062325aba
   SDWebImage: e9fc87c1aab89a8ab1bbd74eba378c6f53be8abf
   Sentry: 108fdbb76299c4189af12246bf0308c09c278922
@@ -506,11 +516,12 @@ SPEC CHECKSUMS:
   SwiftSubtitles: db6159ae70a180a1cfa22dd4eb845e25c000b271
   SwiftyGif: 706c60cf65fa2bc5ee0313beece843c8eb8194d4
   TinyCSV: f6124d52f5cdc61cdda211b7578884185206e80e
-  tpstreams_player_sdk: 9544e6c4a5416f1acd4e505dcc04f3de45b4a208
-  TPStreamsSDK: ce2c8c98efd7f3c3c3014c110ddac98b91899a9f
+  TOCropViewController: 80b8985ad794298fb69d3341de183f33d1853654
+  tpstreams_player_sdk: 21e07f4e7c4afee2a0502508ed78fb8c7dda9936
+  TPStreamsSDK: 440f395f0e795c2baf0f82ddd6d6def39e2854b3
   url_launcher_ios: 7a95fa5b60cc718a708b8f2966718e93db0cef1b
   webview_flutter_wkwebview: 8ebf4fded22593026f7dbff1fbff31ea98573c8d
 
-PODFILE CHECKSUM: 61169247eb07ad7052caf5040c02e79988cf60b8
+PODFILE CHECKSUM: d3f60324d5e0e9bd5b553d81fa2a4518233b5e0c
 
 COCOAPODS: 1.17.0

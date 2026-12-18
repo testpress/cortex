@@ -26,89 +26,84 @@ class _ProductInstallmentSheetState
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        0, // Edge-to-edge
-        0,
-        0,
-        design.spacing.md + MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: SafeArea(
-        top: false,
-        child: Container(
-          padding: EdgeInsets.fromLTRB(
-            0,
-            design.spacing.md,
-            0,
-            design.spacing.lg,
-          ),
-          decoration: BoxDecoration(
-            color: design.colors.card,
-            borderRadius: BorderRadius.all(Radius.circular(design.radius.xxl)),
-            boxShadow: design.shadows.floating,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Align(
-                alignment: Alignment.center,
-                child: Container(
-                  width: design.spacing.xl * 1.5,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: design.colors.border,
-                    borderRadius: BorderRadius.circular(design.radius.full),
-                  ),
+    return AppBottomSurface.floating(
+      avoidKeyboard: true,
+      child: Container(
+        padding: EdgeInsets.fromLTRB(
+          0,
+          design.spacing.md,
+          0,
+          design.spacing.lg,
+        ),
+        decoration: BoxDecoration(
+          color: design.colors.card,
+          borderRadius: BorderRadius.all(Radius.circular(design.radius.xxl)),
+          boxShadow: design.shadows.floating,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Align(
+              alignment: Alignment.center,
+              child: Container(
+                width: design.spacing.xl * 1.5,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: design.colors.border,
+                  borderRadius: BorderRadius.circular(design.radius.full),
                 ),
               ),
-              SizedBox(height: design.spacing.lg),
-              Consumer(
-                builder: (context, ref, child) {
-                  final plansAsync = ref.watch(
-                      productInstallmentPlansProvider(widget.product.slug));
+            ),
+            SizedBox(height: design.spacing.lg),
+            Consumer(
+              builder: (context, ref, child) {
+                final plansAsync = ref.watch(
+                    productInstallmentPlansProvider(widget.product.slug));
 
-                  return plansAsync.when(
-                    data: (res) {
-                      if (res.userInstallmentPlans.isNotEmpty) {
-                        return _buildUserOngoingInstallment(
-                          context,
-                          res.userInstallmentPlans.first,
-                          design,
-                        );
-                      }
-                      if (res.installmentPlans.isEmpty) {
-                        return Padding(
-                          padding: EdgeInsets.all(design.spacing.lg),
-                          child: Center(
-                              child: AppText.body(
-                                  L10n.of(context).storeNoInstallmentPlans)),
-                        );
-                      }
-                      if (_selectedInstallmentPlan != null) {
-                        return _buildPlanDetails(
-                            context, _selectedInstallmentPlan!, design);
-                      }
-                      return _buildPlanList(context, res, design);
-                    },
-                    loading: () => Padding(
-                      padding: const EdgeInsets.all(24.0),
-                      child: Center(
-                          child: AppText.body(L10n.of(context).storeLoading,
-                              color: design.colors.textSecondary)),
-                    ),
-                    error: (e, st) => Padding(
-                      padding: const EdgeInsets.all(24.0),
-                      child: Center(
-                          child: AppText.body(
-                              L10n.of(context).storeFailedToLoadPlans,
-                              color: design.colors.error)),
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
+                return plansAsync.when(
+                  data: (res) {
+                    final ongoingPlan = res.userInstallmentPlans
+                        .where((p) => p.isOngoing)
+                        .firstOrNull;
+                    if (ongoingPlan != null) {
+                      return _buildUserOngoingInstallment(
+                        context,
+                        ongoingPlan,
+                        design,
+                      );
+                    }
+                    if (res.installmentPlans.isEmpty) {
+                      return Padding(
+                        padding: EdgeInsets.all(design.spacing.lg),
+                        child: Center(
+                            child: AppText.body(
+                                L10n.of(context).storeNoInstallmentPlans)),
+                      );
+                    }
+                    if (_selectedInstallmentPlan != null) {
+                      return _buildPlanDetails(
+                          context, _selectedInstallmentPlan!, design);
+                    }
+                    return _buildPlanList(context, res, design);
+                  },
+                  loading: () => Padding(
+                    padding: const EdgeInsets.all(24.0),
+                    child: Center(
+                        child: AppText.body(L10n.of(context).storeLoading,
+                            color: design.colors.textSecondary)),
+                  ),
+                  error: (e, st) => Padding(
+                    padding: const EdgeInsets.all(24.0),
+                    child: Center(
+                        child: AppText.body(
+                            L10n.of(context).storeFailedToLoadPlans,
+                            color: design.colors.error)),
+                  ),
+                );
+              },
+            ),
+          ],
         ),
       ),
     );
@@ -185,6 +180,7 @@ class _ProductInstallmentSheetState
 
   Widget _buildPlanDetails(
       BuildContext context, InstallmentPlanDto plan, DesignConfig design) {
+    final l10n = L10n.of(context);
     return Flexible(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -252,6 +248,16 @@ class _ProductInstallmentSheetState
                   children: [
                     ...plan.installments.map((inst) {
                       final isLast = plan.installments.last == inst;
+                      final dueDate = DateFormatter.formatApiDate(
+                        inst.dueDate,
+                        locale: l10n.localeName,
+                      );
+                      final paidOn = inst.isPaid
+                          ? DateFormatter.formatApiDate(
+                              inst.paidOn,
+                              locale: l10n.localeName,
+                            )
+                          : null;
                       return Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -296,15 +302,17 @@ class _ProductInstallmentSheetState
                                     AppText.labelBold("₹${inst.price}"),
                                   ],
                                 ),
-                                SizedBox(height: design.spacing.xs),
-                                AppText.bodySmall(
-                                  inst.dueDate ?? '',
-                                  color: design.colors.textSecondary,
-                                ),
-                                if (inst.isPaid && inst.paidOn != null) ...[
+                                if (dueDate != null) ...[
                                   SizedBox(height: design.spacing.xs),
                                   AppText.bodySmall(
-                                    L10n.of(context).storePaidOn(inst.paidOn!),
+                                    dueDate,
+                                    color: design.colors.textSecondary,
+                                  ),
+                                ],
+                                if (paidOn != null) ...[
+                                  SizedBox(height: design.spacing.xs),
+                                  AppText.bodySmall(
+                                    l10n.storePaidOn(paidOn),
                                     color: design.colors.success,
                                   ),
                                 ],
@@ -332,31 +340,7 @@ class _ProductInstallmentSheetState
                 fullWidth: true,
                 backgroundColor: design.colors.accent2,
                 loading: false,
-                onPressed: () async {
-                  final dataSource = ref.read(dataSourceProvider);
-
-                  if (!context.mounted) return;
-                  final result = await PaymentProcessingScreen.start(
-                    context,
-                    () =>
-                        ref.read(storeRepositoryProvider).createAndConfirmOrder(
-                              widget.product.slug,
-                              installmentPlanId: plan.id,
-                            ),
-                    dataSource,
-                  );
-
-                  if (!context.mounted) return;
-                  if (result?.status == PaymentResultStatus.success) {
-                    refreshStoreAfterPurchase(ref,
-                        productSlug: widget.product.slug);
-
-                    final redirect = result?.redirectRoute;
-                    if (redirect != null && context.mounted) {
-                      context.go(redirect);
-                    }
-                  }
-                },
+                onPressed: () => _startInstallmentPayment(context, plan.id),
               ),
             ),
         ],
@@ -445,30 +429,49 @@ class _ProductInstallmentSheetState
             fullWidth: true,
             backgroundColor: design.colors.accent2,
             loading: false,
-            onPressed: () async {
-              final dataSource = ref.read(dataSourceProvider);
-              if (!context.mounted) return;
-              final result = await PaymentProcessingScreen.start(
-                context,
-                () => ref.read(storeRepositoryProvider).createAndConfirmOrder(
-                      widget.product.slug,
-                      installmentPlanId: active.installmentPlanId,
-                    ),
-                dataSource,
-              );
-              if (!context.mounted) return;
-              if (result?.status == PaymentResultStatus.success) {
-                refreshStoreAfterPurchase(ref,
-                    productSlug: widget.product.slug);
-                final redirect = result?.redirectRoute;
-                if (redirect != null && context.mounted) {
-                  context.go(redirect);
-                }
-              }
-            },
+            onPressed: () => _startInstallmentPayment(
+              context,
+              active.installmentPlanId,
+            ),
           ),
         ),
       ],
     );
+  }
+
+  Future<void> _startInstallmentPayment(
+    BuildContext context,
+    int installmentPlanId,
+  ) async {
+    if (!context.mounted) return;
+    if (!ref.read(isAuthenticatedProvider)) {
+      final router = GoRouter.of(context);
+      widget.onClose();
+      final redirect = Uri.encodeComponent(
+        '/store/product/${widget.product.slug}',
+      );
+      router.push('/login?redirect=$redirect');
+      return;
+    }
+
+    final dataSource = ref.read(dataSourceProvider);
+    if (!context.mounted) return;
+    final result = await PaymentProcessingScreen.start(
+      context,
+      () => ref.read(storeRepositoryProvider).createAndConfirmOrder(
+            widget.product.slug,
+            installmentPlanId: installmentPlanId,
+          ),
+      dataSource,
+    );
+
+    if (!context.mounted) return;
+    if (result?.status == PaymentResultStatus.success) {
+      refreshStoreAfterPurchase(ref, productSlug: widget.product.slug);
+      final redirect = result?.redirectRoute;
+      if (redirect != null && context.mounted) {
+        context.go(redirect);
+      }
+    }
   }
 }

@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:core/core.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:core/data/data.dart';
 import '../courses.dart';
 import '../data/mock_upcoming_tests.dart';
@@ -10,8 +9,12 @@ part 'dashboard_providers.g.dart';
 
 @riverpod
 Future<void> dashboardBootstrap(Ref ref) async {
+  ref.watch(isAuthenticatedProvider);
+  final isIos = ref.watch(isAppleIapPlatformProvider);
+  final appleIapEnabled =
+      ref.watch(instituteSettingsProvider)?.appleIapEnabled ?? false;
   final repository = await ref.watch(dashboardRepositoryProvider.future);
-  await repository.refreshDashboard();
+  await repository.refreshDashboard(appleIap: isIos && appleIapEnabled);
 }
 
 /// Fetches the single most relevant live class for today — independently of
@@ -22,6 +25,7 @@ Future<void> dashboardBootstrap(Ref ref) async {
 /// Returns null when there is nothing to show.
 @riverpod
 Future<LiveClassDto?> dashboardLiveClass(Ref ref) async {
+  if (!ref.watch(isAuthenticatedProvider)) return null;
   final repository = await ref.watch(liveClassesRepositoryProvider.future);
   final classes = await repository.getTodayLiveClasses();
   if (classes.isEmpty) return null;
@@ -108,23 +112,40 @@ Stream<List<DashboardContentDto>> recentlyCompletedFeed(Ref ref) async* {
 }
 
 @riverpod
+Stream<List<ProductDto>> popularProducts(Ref ref) async* {
+  final repository = await ref.watch(dashboardRepositoryProvider.future);
+  yield* repository.watchPopularProducts();
+}
+
+@riverpod
+Stream<List<ProductDto>> recentlyAddedProducts(Ref ref) async* {
+  final repository = await ref.watch(dashboardRepositoryProvider.future);
+  yield* repository.watchRecentlyAddedProducts();
+}
+
+@riverpod
 bool hasCachedDashboard(Ref ref) {
   final whatsNew = ref.watch(whatsNewFeedProvider).valueOrNull ?? [];
   final resume = ref.watch(resumeLearningFeedProvider).valueOrNull ?? [];
   final completed = ref.watch(recentlyCompletedFeedProvider).valueOrNull ?? [];
   final banners = ref.watch(heroBannersProvider).valueOrNull ?? [];
+  final popular = ref.watch(popularProductsProvider).valueOrNull ?? [];
+  final recentlyAdded =
+      ref.watch(recentlyAddedProductsProvider).valueOrNull ?? [];
 
   return whatsNew.isNotEmpty ||
       resume.isNotEmpty ||
       completed.isNotEmpty ||
-      banners.isNotEmpty;
+      banners.isNotEmpty ||
+      popular.isNotEmpty ||
+      recentlyAdded.isNotEmpty;
 }
 
 @riverpod
 bool isDashboardInitialLoading(Ref ref) {
   final bootstrapState = ref.watch(dashboardBootstrapProvider);
   final hasCache = ref.watch(hasCachedDashboardProvider);
-  return bootstrapState.isLoading && !hasCache;
+  return bootstrapState.isLoading && !bootstrapState.isRefreshing && !hasCache;
 }
 
 final isHomeDrawerOpenProvider = StateProvider<bool>((ref) => false);

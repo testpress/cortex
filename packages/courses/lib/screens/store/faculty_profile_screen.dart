@@ -3,7 +3,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/widgets.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:core/core.dart';
-import 'package:core/data/data.dart';
 
 /// Full-page screen displaying detailed instructor credentials, introduction video,
 /// highlights, qualifications, and course switcher.

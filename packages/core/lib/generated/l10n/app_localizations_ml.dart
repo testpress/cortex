@@ -163,6 +163,12 @@ class AppLocalizationsMl extends AppLocalizations {
   String get loginContinue => 'തുടരുക';
 
   @override
+  String get loginSendViaSms => 'SMS വഴി അയയ്ക്കുക';
+
+  @override
+  String get loginSendViaWhatsApp => 'WhatsApp വഴി അയയ്ക്കുക';
+
+  @override
   String get loginVerifyOtpTitle => 'OTP സ്ഥിരീകരിക്കുക';
 
   @override
@@ -228,6 +234,37 @@ class AppLocalizationsMl extends AppLocalizations {
   String get loginEmailRequired => 'ദയവായി നിങ്ങളുടെ ഇമെയിൽ വിലാസം നൽകുക.';
 
   @override
+  String get signupSelectOption => 'ഒരു ഓപ്ഷൻ തിരഞ്ഞെടുക്കുക';
+
+  @override
+  String get signupNoOptions => 'ഓപ്ഷനുകൾ ഒന്നും കണ്ടെത്തിയില്ല.';
+
+  @override
+  String get signupSearchOptions => 'ഓപ്ഷനുകൾ തിരയുക';
+
+  @override
+  String get signupChooseFile => 'ഫയൽ തിരഞ്ഞെടുക്കുക';
+
+  @override
+  String get signupFileSize =>
+      '1 ബൈറ്റിനും 10 MB-ക്കും ഇടയിലുള്ള ഒരു ഫയൽ തിരഞ്ഞെടുക്കുക.';
+
+  @override
+  String get signupAccountCreated =>
+      'നിങ്ങളുടെ അക്കൗണ്ട് സൃഷ്ടിച്ചു. നിങ്ങളുടെ സ്ഥാപനം ആവശ്യപ്പെടുന്ന സ്ഥിരീകരണം പൂർത്തിയാക്കിയ ശേഷം സൈൻ ഇൻ ചെയ്യുക.';
+
+  @override
+  String get signupSmsInstructions =>
+      'നിങ്ങളുടെ ഫോണിലേക്ക് അയച്ച സ്ഥിരീകരണ കോഡ് നൽകുക.';
+
+  @override
+  String get signupSmsCode => 'സ്ഥിരീകരണ കോഡ്';
+
+  @override
+  String get signupPhoneVerified =>
+      'നിങ്ങളുടെ ഫോൺ നമ്പർ സ്ഥിരീകരിച്ചു. സ്ഥാപനത്തിന്റെ അംഗീകാരം ആവശ്യമെങ്കിൽ സൈൻ ഇൻ ചെയ്യുന്നതിന് മുമ്പ് കാത്തിരിക്കുക.';
+
+  @override
   String get loginSignUpTitle => 'സൈൻ അപ്പ് ചെയ്യുക';
 
   @override
@@ -268,6 +305,11 @@ class AppLocalizationsMl extends AppLocalizations {
   @override
   String loginOtpVerifySubtitle(String phone) {
     return 'നിങ്ങളുടെ $phone ലേക്ക് അയച്ച 4 അക്ക കോഡ് നൽകുക';
+  }
+
+  @override
+  String loginOtpVerifyWhatsAppSubtitle(String phone) {
+    return 'നിങ്ങളുടെ $phone ലേക്ക് WhatsApp വഴി അയച്ച 4 അക്ക കോഡ് നൽകുക';
   }
 
   @override
@@ -985,6 +1027,12 @@ class AppLocalizationsMl extends AppLocalizations {
   String get lessonDownload => 'ഡൗൺലോഡ് ചെയ്യുക';
 
   @override
+  String get lessonMarkCompleted => 'പൂർത്തിയായതായി അടയാളപ്പെടുത്തുക';
+
+  @override
+  String get lessonMoreActions => 'കൂടുതൽ പ്രവർത്തനങ്ങൾ';
+
+  @override
   String get navigationPrevious => 'മുൻപത്തേത്';
 
   @override
@@ -1493,6 +1541,9 @@ class AppLocalizationsMl extends AppLocalizations {
   String get reviewSubmitReport => 'റിപ്പോർട്ട് സമർപ്പിക്കുക';
 
   @override
+  String get reviewReportReasonRequired => 'തുടരാൻ ഒരു കാരണം തിരഞ്ഞെടുക്കുക';
+
+  @override
   String get reviewReportSuccess => 'റിപ്പോർട്ട് വിജയകരമായി സമർപ്പിച്ചു';
 
   @override
@@ -1935,6 +1986,12 @@ class AppLocalizationsMl extends AppLocalizations {
   String get dashboardResumeTitle => 'പഠനം തുടരുക';
 
   @override
+  String get dashboardPopularCoursesTitle => 'ജനപ്രിയ കോഴ്സുകൾ';
+
+  @override
+  String get dashboardRecentlyAddedTitle => 'അടുത്തിടെ ചേർത്തവ';
+
+  @override
   String get downloadsTitle => 'ഡൗൺലോഡുകൾ';
 
   @override
@@ -2013,11 +2070,23 @@ class AppLocalizationsMl extends AppLocalizations {
       'ഉദാഹരണത്തിന്, ഈ ചോദ്യം എനിക്ക് മനസ്സിലാകുന്നില്ല';
 
   @override
+  String get doubtsFormTitleError =>
+      'ഈ ഫീൽഡ് ആവശ്യമാണ്. നിങ്ങളുടെ സംശയം വിവരിക്കുന്ന ഒരു തലക്കെട്ട് നൽകുക.';
+
+  @override
   String get doubtsFormDescriptionLabel =>
       'നിങ്ങളുടെ സംശയത്തെക്കുറിച്ച് വിശദമായി വിവരിക്കുക';
 
   @override
+  String get doubtsFormDescriptionError =>
+      'ഈ ഫീൽഡ് ആവശ്യമാണ്. നിങ്ങളുടെ സംശയത്തെക്കുറിച്ച് വിശദമായ വിവരണം നൽകുക.';
+
+  @override
   String get doubtsFormCategoryLabel => 'വിഷയം തിരഞ്ഞെടുക്കുക';
+
+  @override
+  String get doubtsFormCategoryError =>
+      'ഈ ഫീൽഡ് ആവശ്യമാണ്. ദയവായി ഒരു വിഷയം തിരഞ്ഞെടുക്കുക.';
 
   @override
   String get doubtsFormAttachmentsLabel => 'അറ്റാച്ച്‌മെന്റുകൾ (നിർബന്ധമില്ല)';
@@ -2482,6 +2551,29 @@ class AppLocalizationsMl extends AppLocalizations {
   String get examPreviousAttempts => 'മുൻ ശ്രമങ്ങൾ';
 
   @override
+  String get examAttachFile => 'ഫയൽ ചേർക്കുക';
+
+  @override
+  String get examFilesOnlineModeOnly =>
+      'ഓൺലൈൻ റെഗുലർ പരീക്ഷകളിൽ ഫയൽ ഉത്തരങ്ങൾ നൽകാം.';
+
+  @override
+  String get examFileSaveFailed =>
+      'ഫയൽ ഉത്തരം സംരക്ഷിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.';
+
+  @override
+  String get examFileTooLarge =>
+      '50 MB അല്ലെങ്കിൽ അതിൽ കുറവുള്ള ഫയൽ തിരഞ്ഞെടുക്കുക.';
+
+  @override
+  String examFileAttachment(int number) {
+    return 'ഫയൽ $number';
+  }
+
+  @override
+  String get examFilePreview => 'പ്രിവ്യൂ';
+
+  @override
   String get labelDate => 'തേഴ്വ്';
 
   @override
@@ -2886,12 +2978,12 @@ class AppLocalizationsMl extends AppLocalizations {
 
   @override
   String storePlanSelected(String planName, String price) {
-    return '$planName, ₹$price, തിരഞ്ഞെടുത്തു';
+    return '$planName, $price, തിരഞ്ഞെടുത്തു';
   }
 
   @override
   String storePlanUnselected(String planName, String price) {
-    return '$planName, ₹$price';
+    return '$planName, $price';
   }
 
   @override
@@ -3970,6 +4062,114 @@ class AppLocalizationsMl extends AppLocalizations {
   @override
   String heroBannerFallbackTitle(int index) {
     return 'ബാനർ $index';
+  }
+
+  @override
+  String get enterYourAnswerHint => 'ദയവായി നിങ്ങളുടെ ഉത്തരം നൽകുക';
+
+  @override
+  String get appleIapUnavailableOnDevice =>
+      'ഈ ഉപകരണത്തിൽ ഇൻ-ആപ്പ് പർച്ചേസുകൾ ലഭ്യമല്ല.';
+
+  @override
+  String get appleIapLoadProductsFailed =>
+      'App Store ഉൽപ്പന്നങ്ങൾ ലോഡ് ചെയ്യാനായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.';
+
+  @override
+  String get appleIapNotConfigured =>
+      'ഈ ഉൽപ്പന്നത്തിന് Apple In-App Purchase സജ്ജീകരിച്ചിട്ടില്ല.';
+
+  @override
+  String get appleIapProductUnavailable =>
+      'ഈ ഉൽപ്പന്നം നിലവിൽ App Store-ൽ ലഭ്യമല്ല.';
+
+  @override
+  String get appleIapStartFailed => 'Apple In-App Purchase ആരംഭിക്കാനായില്ല.';
+
+  @override
+  String get appleIapPurchaseFailed => 'Apple In-App Purchase പരാജയപ്പെട്ടു.';
+
+  @override
+  String get appleIapCompleteFailed =>
+      'Apple In-App Purchase പൂർത്തിയാക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.';
+
+  @override
+  String get appleIapPendingApproval =>
+      'പർച്ചേസ് അനുമതിക്കായി കാത്തിരിക്കുന്നു.';
+
+  @override
+  String get appleIapCancelled => 'പർച്ചേസ് റദ്ദാക്കി.';
+
+  @override
+  String get appleIapSuccess => 'പർച്ചേസ് വിജയകരമായി പൂർത്തിയായി.';
+
+  @override
+  String get appleIapVerifyFailed =>
+      'നിങ്ങളുടെ പർച്ചേസ് സ്ഥിരീകരിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.';
+
+  @override
+  String get settingsPurchasesSection => 'പർച്ചേസുകൾ';
+
+  @override
+  String get appleIapRestorePurchases => 'പർച്ചേസുകൾ പുനഃസ്ഥാപിക്കുക';
+
+  @override
+  String get appleIapRestoreChecking =>
+      'App Store പർച്ചേസുകൾ പരിശോധിക്കുന്നു...';
+
+  @override
+  String get appleIapRestoreSubtitle =>
+      'മുമ്പത്തെ Apple In-App Purchase-കൾ വീണ്ടെടുക്കുക';
+
+  @override
+  String get appleIapRestoreSuccess => 'പർച്ചേസുകൾ വിജയകരമായി പുനഃസ്ഥാപിച്ചു.';
+
+  @override
+  String get appleIapRestoreAlreadyAvailable =>
+      'നിങ്ങളുടെ പർച്ചേസുകൾ ഇതിനകം ലഭ്യമാണ്.';
+
+  @override
+  String get appleIapRestoreExpired =>
+      'മുമ്പത്തെ സബ്സ്ക്രിപ്ഷൻ കാലഹരണപ്പെട്ടതിനാൽ പുനഃസ്ഥാപിക്കാൻ കഴിയില്ല.';
+
+  @override
+  String get appleIapRestoreWrongAccount =>
+      'ഈ Apple പർച്ചേസ് മറ്റൊരു Testpress അക്കൗണ്ടിന്റേതാണ്.';
+
+  @override
+  String get appleIapRestoreEmpty =>
+      'പുനഃസ്ഥാപിക്കാൻ കഴിയുന്ന പർച്ചേസുകളൊന്നും കണ്ടെത്തിയില്ല.';
+
+  @override
+  String get appleIapRestoreFailed =>
+      'പർച്ചേസുകൾ പുനഃസ്ഥാപിക്കാനായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.';
+
+  @override
+  String get appleIapRestoreVerifyFailed =>
+      'പുനഃസ്ഥാപിച്ച പർച്ചേസുകൾ സ്ഥിരീകരിക്കാനായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.';
+
+  @override
+  String get appleIapAlreadyPurchasedAnotherAccount =>
+      'മറ്റൊരു അക്കൗണ്ടിൽ ഇതിനകം വാങ്ങിയിട്ടുണ്ട്.';
+
+  @override
+  String get courseFolderSearchHint => 'Search learning materials...';
+
+  @override
+  String courseFolderSearchEmpty(String query) {
+    return 'No results found for \"$query\"';
+  }
+
+  @override
+  String get examChooseLanguage => 'പരീക്ഷാ ഭാഷ തിരഞ്ഞെടുക്കുക';
+
+  @override
+  String get examLanguageLookupFailed =>
+      'പരീക്ഷാ ഭാഷകൾ പരിശോധിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.';
+
+  @override
+  String examLanguageWithCode(String code) {
+    return 'ഭാഷ ($code)';
   }
 
   @override

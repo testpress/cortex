@@ -1,0 +1,28 @@
+## MODIFIED Requirements
+
+### Requirement: Client APK Generator
+The system SHALL provide a `generate_client_app.dart` script to automate production APK builds, signing the APK with the client's release keystore when available and falling back to debug signing otherwise.
+
+#### Scenario: Building the APK with a configured release keystore
+- **WHEN** a developer or CI executes `dart run app/scripts/generate_client_app.dart` for a client whose remote config includes `keystore_file`
+- **THEN** the script downloads `keystore.jks`, injects `android.injected.signing.*` properties into `app/android/gradle.properties`, invokes `flutter build apk`, and removes the temporary `keystore.jks` during cleanup
+
+#### Scenario: Building the APK without a configured release keystore
+- **WHEN** a developer or CI executes `dart run app/scripts/generate_client_app.dart` for a client without `keystore_file`
+- **THEN** the script skips release signing injection, invokes `flutter build apk` using the default debug signing config, and completes without error
+
+## ADDED Requirements
+
+### Requirement: Shared Android Release Signing Setup
+The centralized client automation utilities (`client_utils.dart`) SHALL provide a shared helper to download the client's Android keystore and inject signing properties into `app/android/gradle.properties`.
+
+#### Scenario: Reusing shared signing helper across release and APK scripts
+- **WHEN** `prepare_release.dart` or `generate_client_app.dart` configures Android release signing for a client with `keystoreUrl`
+- **THEN** both scripts invoke the same helper in `client_utils.dart` to download `app/android/app/keystore.jks` and append `android.injected.signing.*` properties to `app/android/gradle.properties`
+
+### Requirement: Workflow Asset Links Config Output
+The `Generate Android APK` GitHub Actions workflow (`generate_client_app.yaml`) SHALL extract the built APK's package name and SHA-256 certificate fingerprint and print the corresponding `assetlinks.json` JSON snippet.
+
+#### Scenario: Printing deep link config after APK build
+- **WHEN** the `Generate Android APK` workflow finishes building the `.apk`
+- **THEN** it extracts the APK's `package_name` and uppercase colon-separated `sha256_cert_fingerprints` and outputs the `assetlinks.json` JSON array to the workflow logs and GitHub Step Summary

@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:developer' as dev;
 import 'package:flutter/widgets.dart';
 import 'package:core/core.dart';
 
@@ -9,7 +11,7 @@ class LogoutConfirmationSheet extends StatefulWidget {
     required this.onCancel,
   });
 
-  final VoidCallback onConfirm;
+  final FutureOr<void> Function() onConfirm;
   final VoidCallback onCancel;
 
   @override
@@ -20,25 +22,34 @@ class LogoutConfirmationSheet extends StatefulWidget {
 class _LogoutConfirmationSheetState extends State<LogoutConfirmationSheet> {
   bool _loading = false;
 
-  void _handleConfirm() {
+  Future<void> _handleConfirm() async {
     if (_loading) return;
     setState(() => _loading = true);
-    widget.onConfirm();
+    try {
+      await widget.onConfirm();
+    } catch (error, stackTrace) {
+      dev.log('Logout failed', error: error, stackTrace: stackTrace);
+      if (mounted) {
+        AppToast.show(
+          context,
+          message: L10n.of(context).errorGenericTitle,
+          isError: true,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
     final l10n = L10n.of(context);
-    return SafeArea(
-      top: false,
+    return AppBottomSurface.floating(
       child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          design.spacing.sm,
-          0,
-          design.spacing.sm,
-          design.spacing.lg,
-        ),
+        padding: EdgeInsets.symmetric(horizontal: design.spacing.sm),
         child: Stack(
           children: [
             Container(

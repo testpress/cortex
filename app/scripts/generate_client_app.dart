@@ -15,19 +15,37 @@ void main(List<String> args) async {
   }
 
   await runClientWorkflow(cliArgs, (client, appDirPath) async {
-    final buildArgs = [
-      'build',
-      'apk',
-      ...client.toDartDefines(
-        configPath: cliArgs.configPath,
-        appDirPath: appDirPath,
-      ),
-      if (client.appVersion.isNotEmpty) '--build-name=${client.appVersion}',
-      if (client.androidBuildNumber.isNotEmpty)
-        '--build-number=${client.androidBuildNumber}',
-      ...cliArgs.extraArgs,
-    ];
-    await _buildAndRenameApk(appDirPath, client.appName, buildArgs);
+    final keystorePath = await configureAndroidReleaseSigning(
+      client,
+      appDirPath,
+    );
+    if (keystorePath == null) {
+      Logger.warn(
+        'No Android release keystore configured; APK will use debug signing.',
+      );
+    }
+    try {
+      final buildArgs = [
+        'build',
+        'apk',
+        ...client.toDartDefines(
+          configPath: cliArgs.configPath,
+          appDirPath: appDirPath,
+        ),
+        if (client.appVersion.isNotEmpty) '--build-name=${client.appVersion}',
+        if (client.androidBuildNumber.isNotEmpty)
+          '--build-number=${client.androidBuildNumber}',
+        ...cliArgs.extraArgs,
+      ];
+      await _buildAndRenameApk(appDirPath, client.appName, buildArgs);
+    } finally {
+      if (keystorePath != null) {
+        final keystoreFile = File(keystorePath);
+        if (keystoreFile.existsSync()) {
+          await keystoreFile.delete();
+        }
+      }
+    }
   });
 }
 

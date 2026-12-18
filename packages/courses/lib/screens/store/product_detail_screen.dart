@@ -1,26 +1,32 @@
+import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 import 'package:core/core.dart';
 import '../../widgets/store/product_discount_sheet.dart';
 import '../../widgets/store/product_installment_sheet.dart';
 import '../../widgets/store/product_subscription_sheet.dart';
 import '../../widgets/store/product_plan_section.dart';
 import '../../widgets/store/product_plan_comparison_section.dart';
+import '../../widgets/store/product_detail_purchase_footer.dart';
 import '../../widgets/store/product_expandable_course_card.dart';
 import '../../widgets/store/product_faculty_summary.dart';
 import '../../widgets/store/product_faculty_section.dart';
 import 'faculty_profile_screen.dart';
 import '../../providers/store_providers.dart';
+import '../../providers/course_list_provider.dart';
 import 'package:core/data/data.dart';
 
 class ProductDetailScreen extends ConsumerStatefulWidget {
   const ProductDetailScreen({
     super.key,
     required this.product,
+    this.isIosOverride,
   });
 
   final ProductDto product;
+  final bool? isIosOverride;
 
   @override
   ConsumerState<ProductDetailScreen> createState() =>
@@ -32,6 +38,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   bool _isInstallmentsSheetOpen = false;
   bool _isSubscriptionSheetOpen = false;
   bool _hasChosenPlan = false;
+  bool _isLaunchingExternalPayment = false;
   int _selectedSubTabIndex = 0;
   int? _selectedPlanId;
   int? _selectedDurationInDays;
@@ -64,7 +71,17 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _initializeSelection(widget.product);
+    final isIos =
+        widget.isIosOverride ?? ref.read<bool>(isAppleIapPlatformProvider);
+    final isActive = isProductAppleIapActive(
+      isIos: isIos,
+      product: widget.product,
+      instituteAppleIapEnabled:
+          ref.read(instituteSettingsProvider)?.appleIapEnabled ?? false,
+    );
+    final initialProduct =
+        isActive ? widget.product.withAppleIapPlansOnly() : widget.product;
+    _initializeSelection(initialProduct);
   }
 
   void _initializeSelection(ProductDto product) {
@@ -393,11 +410,54 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     );
   }
 
-  void _initiatePurchase({
+  /// Launches [product.externalPaymentUri] externally on Android only.
+  /// Returns `true` if handled (or unmounted) so native checkout should stop.
+  ///
+  /// iOS is intentionally excluded per Apple App Store rules prohibiting
+  /// external purchase links for digital courses; iOS remains on in-app
+  /// checkout or Apple IAP.
+  Future<bool> _tryLaunchExternalPaymentLink(ProductDto product) async {
+    if (!ref.read(externalPaymentLinkSupportedProvider)) {
+      return false;
+    }
+
+    final paymentUri = product.externalPaymentUri;
+    if (paymentUri == null) return false;
+
+    try {
+      final launched = await launchUrl(
+        paymentUri,
+        mode: LaunchMode.externalApplication,
+      );
+      return launched || !mounted;
+    } catch (e, st) {
+      ref.read(sentryServiceProvider).captureException(e, stackTrace: st);
+      return !mounted;
+    }
+  }
+
+  Future<void> _initiatePurchase({
     required ProductDto product,
     required List<PlanDetailDto> allPlanDetails,
     required OrderDto? discountOrder,
   }) async {
+    if (_isLaunchingExternalPayment) return;
+
+    if (!ref.read(isAuthenticatedProvider)) {
+      final redirect = Uri.encodeComponent('/store/product/${product.slug}');
+      context.push('/login?redirect=$redirect');
+      return;
+    }
+
+    _isLaunchingExternalPayment = true;
+    var handledExternally = false;
+    try {
+      handledExternally = await _tryLaunchExternalPaymentLink(product);
+    } finally {
+      _isLaunchingExternalPayment = false;
+    }
+    if (handledExternally || !mounted) return;
+
     if (allPlanDetails.isNotEmpty && !_hasChosenPlan) {
       setState(() {
         _isSubscriptionSheetOpen = true;
@@ -407,27 +467,50 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
 
     final dataSource = ref.read(dataSourceProvider);
 
-    final existingOrderId = ref
-        .read(productDiscountNotifierProvider(product.slug).notifier)
-        .orderId;
+    final discountNotifier =
+        ref.read(productDiscountNotifierProvider(product.slug).notifier);
+    final existingOrderId = discountNotifier.orderId;
+    final appliedCouponCode = discountNotifier.appliedCouponCode;
+    final hasRealOrder = discountOrder != null && !discountOrder.isQuote;
 
     if (!mounted) return;
     final result = await PaymentProcessingScreen.start(
       context,
-      () => discountOrder != null
-          ? (discountOrder.status == 'Completed'
-              ? Future.value(discountOrder)
-              : ref
-                  .read(storeRepositoryProvider)
-                  .confirmOrder(discountOrder.id, {}))
-          : (existingOrderId != null
-              ? ref
-                  .read(storeRepositoryProvider)
-                  .confirmOrder(existingOrderId, {})
-              : ref.read(storeRepositoryProvider).createAndConfirmOrder(
-                    product.slug,
-                    planDetailId: _selectedPlanDetailId,
-                  )),
+      () async {
+        final repo = ref.read(storeRepositoryProvider);
+        if (hasRealOrder) {
+          return discountOrder.status == 'Completed'
+              ? discountOrder
+              : await repo.confirmOrder(discountOrder.id, {});
+        }
+        if (existingOrderId != null) {
+          return await repo.confirmOrder(existingOrderId, {});
+        }
+        if (appliedCouponCode != null && appliedCouponCode.isNotEmpty) {
+          final created = await repo.createOrder(
+            product.slug,
+            planDetailId: _selectedPlanDetailId,
+          );
+          try {
+            final discounted =
+                await repo.applyCoupon(created.id, appliedCouponCode);
+            return discounted.status == 'Completed'
+                ? discounted
+                : await repo.confirmOrder(discounted.id, {});
+          } catch (_) {
+            // Clear the stale guest quote so the UI stops showing the
+            // dropped discount while PaymentProcessingScreen surfaces the error.
+            if (mounted) {
+              ref.invalidate(productDiscountNotifierProvider(product.slug));
+            }
+            rethrow;
+          }
+        }
+        return await repo.createAndConfirmOrder(
+          product.slug,
+          planDetailId: _selectedPlanDetailId,
+        );
+      },
       dataSource,
     );
 
@@ -445,20 +528,53 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
+    final detailAsync = ref.watch(productDetailProvider(widget.product.slug));
+    final rawProduct = detailAsync.valueOrNull ?? widget.product;
+    final isIos =
+        widget.isIosOverride ?? ref.watch<bool>(isAppleIapPlatformProvider);
+    final isAppleIapActive = isProductAppleIapActive(
+      isIos: isIos,
+      product: rawProduct,
+      instituteAppleIapEnabled:
+          ref.watch(instituteSettingsProvider)?.appleIapEnabled ?? false,
+    );
+    final product =
+        isAppleIapActive ? rawProduct.withAppleIapPlansOnly() : rawProduct;
+
     ref.listen<AsyncValue<ProductDto>>(
       productDetailProvider(widget.product.slug),
       (prev, next) {
         final loadedProduct = next.valueOrNull;
-        if (loadedProduct != null &&
-            loadedProduct.plans.isNotEmpty &&
-            _selectedPlanId == null) {
-          _initializeSelection(loadedProduct);
+        if (loadedProduct == null) return;
+        final effectiveLoaded = isAppleIapActive
+            ? loadedProduct.withAppleIapPlansOnly()
+            : loadedProduct;
+        final isSelectedStillValid = _selectedPlanDetailId != null &&
+            effectiveLoaded.plans.any(
+              (p) => p.planDetails.any((d) => d.id == _selectedPlanDetailId),
+            );
+        if (effectiveLoaded.plans.isNotEmpty &&
+            (_selectedPlanId == null || !isSelectedStillValid)) {
+          _initializeSelection(effectiveLoaded);
+          if (mounted) setState(() {});
+        } else if (effectiveLoaded.plans.isEmpty && _selectedPlanId != null) {
+          _selectedPlanId = null;
+          _selectedDurationInDays = null;
+          _selectedPlanDetailId = null;
+          _hasChosenPlan = false;
           if (mounted) setState(() {});
         }
       },
     );
-    final detailAsync = ref.watch(productDetailProvider(widget.product.slug));
-    final product = detailAsync.valueOrNull ?? widget.product;
+    if (isAppleIapActive) {
+      ref
+          .read(appleIapPurchaseControllerProvider(product.slug).notifier)
+          .ensureProductsLoaded(product);
+    }
+
+    final iapState =
+        ref.watch(appleIapPurchaseControllerProvider(product.slug));
+
     final discountAsync =
         ref.watch(productDiscountNotifierProvider(product.slug));
     final discountOrder = discountAsync.valueOrNull;
@@ -513,6 +629,27 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                 (p) => p.planDetails.any((d) => d.id == selectedPlanDetail.id))
             .firstOrNull
         : null;
+
+    final isApplePriceLoading = isAppleIapActive && iapState.isQueryingProducts;
+    final iapSummary = AppleIapProductSummary.resolve(
+      product: product,
+      selectedPlanDetail: selectedPlanDetail,
+      matchingPrices: matchingPrices,
+      isAppleIapActive: isAppleIapActive,
+      iapState: iapState,
+    );
+
+    final enrolledCourses =
+        ref.watch(courseListProvider).asData?.value ?? const <CourseDto>[];
+    final enrolledCourseIds = enrolledCourses.map((c) => c.id).toSet();
+    final requiredCourseIds =
+        selectedPlan != null && selectedPlan.courseIds.isNotEmpty
+            ? selectedPlan.courseIds
+            : product.courses;
+    final hasValidAccess = requiredCourseIds.isNotEmpty &&
+        ((isAppleIapActive &&
+                iapState.status == AppleIapPurchaseStatus.success) ||
+            requiredCourseIds.every((id) => enrolledCourseIds.contains('$id')));
 
     final planCourseIds = {
       for (final plan in product.plans) ...plan.courseIds,
@@ -656,6 +793,11 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                       selectedPlanId: _selectedPlanId,
                                       selectedDurationInDays:
                                           _selectedDurationInDays,
+                                      isAppleIapActive: isAppleIapActive,
+                                      isApplePriceLoading: isApplePriceLoading,
+                                      localizedProductsById: isAppleIapActive
+                                          ? iapState.localizedProductsById
+                                          : const {},
                                       onSelectPlan: (planId) =>
                                           _onSelectPlan(planId, product),
                                       onSelectDuration: (duration) =>
@@ -669,7 +811,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                           _onSelectPlan(planId, product),
                                     ),
                                     SizedBox(height: design.spacing.md),
-                                  ] else ...[
+                                  ] else if (!hasValidAccess) ...[
                                     if (discountOrder != null) ...[
                                       AppText.body(
                                         '₹$basePriceStr',
@@ -698,13 +840,41 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                             CrossAxisAlignment.baseline,
                                         textBaseline: TextBaseline.alphabetic,
                                         children: [
-                                          AppText.title(
-                                            product.isFree
-                                                ? L10n.of(context).free
-                                                : '₹$basePriceStr',
-                                            color: design.colors.textPrimary,
-                                          ),
+                                          if (iapSummary.showPriceSkeleton)
+                                            Skeletonizer(
+                                              enabled: true,
+                                              ignoreContainers: true,
+                                              effect: ShimmerEffect(
+                                                baseColor:
+                                                    design.colors.skeleton,
+                                                highlightColor:
+                                                    design.colors.onSkeleton,
+                                              ),
+                                              child: AppText.title(
+                                                '₹$basePriceStr',
+                                                color:
+                                                    design.colors.textPrimary,
+                                              ),
+                                            )
+                                          else
+                                            AppText.title(
+                                              product.isFree
+                                                  ? L10n.of(context).free
+                                                  : (isAppleIapActive &&
+                                                          iapSummary
+                                                                  .effectiveApplePrice !=
+                                                              null
+                                                      ? iapSummary
+                                                          .effectiveApplePrice!
+                                                      : '₹$basePriceStr'),
+                                              color: design.colors.textPrimary,
+                                            ),
                                           if (!product.isFree &&
+                                              !iapSummary.showPriceSkeleton &&
+                                              !(isAppleIapActive &&
+                                                  iapSummary
+                                                          .effectiveApplePrice !=
+                                                      null) &&
                                               strikeThroughStr != null &&
                                               strikeThroughStr.isNotEmpty) ...[
                                             SizedBox(width: design.spacing.sm),
@@ -813,11 +983,14 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                           .map((course) => _buildCourseDetails(
                                                 context,
                                                 course,
-                                                () => _initiatePurchase(
-                                                  product: product,
-                                                  allPlanDetails:
-                                                      allPlanDetails,
-                                                  discountOrder: discountOrder,
+                                                () => unawaited(
+                                                  _initiatePurchase(
+                                                    product: product,
+                                                    allPlanDetails:
+                                                        allPlanDetails,
+                                                    discountOrder:
+                                                        discountOrder,
+                                                  ),
                                                 ),
                                               ))
                                           .toList(),
@@ -838,92 +1011,45 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                   ),
                 ),
               ),
-              SafeArea(
-                top: false,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: design.colors.card,
-                    border: Border(
-                      top: BorderSide(color: design.colors.divider),
-                    ),
-                  ),
-                  padding: EdgeInsets.all(design.spacing.md),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        children: [
-                          if (!product.isFree && discountOrder == null)
-                            AppSemantics.button(
-                              label: L10n.of(context).storeHaveDiscountCode,
-                              child: GestureDetector(
-                                onTap: () {
-                                  if (allPlanDetails.isNotEmpty &&
-                                      _selectedPlanDetailId == null) {
-                                    final firstPlanId = allPlanDetails.first.id;
-                                    ref
-                                        .read(productDiscountNotifierProvider(
-                                                product.slug)
-                                            .notifier)
-                                        .setSelectedPlanDetailId(firstPlanId);
-                                  }
-                                  setState(() {
-                                    _isDiscountSheetOpen = true;
-                                  });
-                                },
-                                behavior: HitTestBehavior.opaque,
-                                child: Padding(
-                                  padding: EdgeInsets.symmetric(
-                                      vertical: design.spacing.xs),
-                                  child: AppText.labelBold(
-                                    L10n.of(context).storeHaveDiscountCode,
-                                    color: design.colors.accent2,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          const Spacer(),
-                          if (allPlanDetails.isEmpty)
-                            AppSemantics.button(
-                              label: L10n.of(context).storePayInstallments,
-                              child: GestureDetector(
-                                onTap: () {
-                                  setState(() {
-                                    _isInstallmentsSheetOpen = true;
-                                  });
-                                },
-                                behavior: HitTestBehavior.opaque,
-                                child: Padding(
-                                  padding: EdgeInsets.symmetric(
-                                      vertical: design.spacing.xs),
-                                  child: AppText.labelBold(
-                                    L10n.of(context).storePayInstallments,
-                                    color: design.colors.accent2,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      SizedBox(height: design.spacing.md),
-                      AppButton.primary(
-                        label: allPlanDetails.isNotEmpty
-                            ? (_hasChosenPlan
-                                ? L10n.of(context).storeProceedToBuy
-                                : L10n.of(context).storeSubscribe)
-                            : ((product.buyNowText?.isNotEmpty == true)
-                                ? product.buyNowText!
-                                : L10n.of(context).storeBuyNow),
-                        fullWidth: true,
-                        backgroundColor: design.colors.accent2,
-                        loading: false,
-                        onPressed: () => _initiatePurchase(
-                          product: product,
-                          allPlanDetails: allPlanDetails,
-                          discountOrder: discountOrder,
-                        ),
-                      ),
-                    ],
+              ProductDetailPurchaseFooter(
+                product: product,
+                allPlanDetails: allPlanDetails,
+                requiredCourseIds: requiredCourseIds,
+                hasValidAccess: hasValidAccess,
+                isAuthenticated: ref.watch(isAuthenticatedProvider),
+                hasChosenPlan: _hasChosenPlan,
+                isAppleIapActive: isAppleIapActive,
+                iapSummary: iapSummary,
+                selectedPlanDetailId: _selectedPlanDetailId,
+                hasDiscountOrder: discountOrder != null,
+                onOpenDiscountSheet: () {
+                  if (allPlanDetails.isNotEmpty &&
+                      _selectedPlanDetailId == null) {
+                    final firstPlanId = allPlanDetails.first.id;
+                    ref
+                        .read(productDiscountNotifierProvider(product.slug)
+                            .notifier)
+                        .setSelectedPlanDetailId(firstPlanId);
+                  }
+                  setState(() {
+                    _isDiscountSheetOpen = true;
+                  });
+                },
+                onOpenInstallmentsSheet: () {
+                  setState(() {
+                    _isInstallmentsSheetOpen = true;
+                  });
+                },
+                onOpenSubscriptionSheet: () {
+                  setState(() {
+                    _isSubscriptionSheetOpen = true;
+                  });
+                },
+                onInitiateStandardPurchase: () => unawaited(
+                  _initiatePurchase(
+                    product: product,
+                    allPlanDetails: allPlanDetails,
+                    discountOrder: discountOrder,
                   ),
                 ),
               ),

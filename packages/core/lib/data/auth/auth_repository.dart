@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'auth_api_service.dart';
 import 'auth_local_data_source.dart';
 import 'types/otp_delivery_channel.dart';
+import 'types/registration_field.dart';
 import '../exceptions/api_exception.dart';
+import '../services/sentry_service.dart';
 import '../sources/data_source.dart';
 import 'types/auth_exception.dart';
 
@@ -13,16 +15,19 @@ class AuthRepository {
   final AuthLocalDataSource _localDataSource;
   final DataSource _dataSource;
   final GoogleSignIn _googleSignIn;
+  final SentryService _sentryService;
 
   AuthRepository({
     required AuthApiService apiService,
     required AuthLocalDataSource localDataSource,
     required DataSource dataSource,
     GoogleSignIn? googleSignIn,
+    SentryService? sentryService,
   }) : _apiService = apiService,
        _localDataSource = localDataSource,
        _dataSource = dataSource,
-       _googleSignIn = googleSignIn ?? GoogleSignIn();
+       _googleSignIn = googleSignIn ?? GoogleSignIn(),
+       _sentryService = sentryService ?? SentryService();
 
   Future<bool> isUserLoggedIn() async {
     return _localDataSource.isUserLoggedIn();
@@ -72,12 +77,20 @@ class AuthRepository {
     await verifyLogin();
   }
 
+  Future<List<RegistrationField>> fetchRegistrationForm() {
+    return _apiService.fetchRegistrationForm();
+  }
+
   Future<void> register({
     required String username,
     required String email,
     required String password,
     String? phone,
     String? countryCode,
+    String? firstName,
+    Map<String, Object> customFields = const {},
+    Map<String, RegistrationUpload> uploads = const {},
+    bool signInAfterRegistration = true,
   }) async {
     await _apiService.register(
       username: username,
@@ -85,8 +98,24 @@ class AuthRepository {
       password: password,
       phone: phone,
       countryCode: countryCode,
+      firstName: firstName,
+      customFields: customFields,
+      uploads: uploads,
     );
-    await loginWithPassword(username: username, password: password);
+    if (!signInAfterRegistration) return;
+    try {
+      await loginWithPassword(username: username, password: password);
+    } catch (error, stackTrace) {
+      _sentryService.captureException(error, stackTrace: stackTrace);
+      throw RegistrationSignInException(error);
+    }
+  }
+
+  Future<void> verifyRegistration({
+    required String username,
+    required String code,
+  }) {
+    return _apiService.verifyRegistration(username: username, code: code);
   }
 
   Future<void> generateOtp({

@@ -12,6 +12,8 @@ class FakeDownloadsService extends Fake implements DownloadsService {
   final List<String> pausedTaskIds = [];
   final List<String> resumedTaskIds = [];
   final List<String> watermarkedPdfCalls = [];
+  final List<(String, Map<String, String>?)> videoDownloadCalls = [];
+  int permissionRequestCount = 0;
   Set<String> activeTaskIds = {};
 
   @override
@@ -31,7 +33,17 @@ class FakeDownloadsService extends Fake implements DownloadsService {
   Future<bool> verifyAttachmentExists(String url) async => false;
 
   @override
-  Future<void> requestNotificationPermission() async {}
+  Future<void> requestNotificationPermission() async {
+    permissionRequestCount++;
+  }
+
+  @override
+  Future<void> startVideoDownload(
+    String assetId, {
+    Map<String, String>? metadata,
+  }) async {
+    videoDownloadCalls.add((assetId, metadata));
+  }
 
   @override
   Future<void> pauseAttachmentDownload(String taskId) async {
@@ -362,6 +374,52 @@ void main() {
         final unchanged = await repository.getDownload('pdf_lesson_doc');
         // Status remains downloading because watermark pipeline handles its own completion
         expect(unchanged?.status, DownloadStatus.downloading);
+      },
+    );
+  });
+
+  group('DownloadsRepository — Video Downloads', () {
+    test(
+      'startVideoDownload requests notification permission and delegates to service',
+      () async {
+        await repository.startVideoDownload(
+          'video-uuid-1',
+          metadata: {'course': 'Chemistry', 'chapter': 'Atomic Structure'},
+        );
+
+        expect(service.permissionRequestCount, 1);
+        expect(service.videoDownloadCalls, hasLength(1));
+        expect(service.videoDownloadCalls.single.$1, 'video-uuid-1');
+        expect(service.videoDownloadCalls.single.$2, {
+          'course': 'Chemistry',
+          'chapter': 'Atomic Structure',
+        });
+      },
+    );
+
+    test(
+      'getDownloadByTaskId returns matching item or null when absent',
+      () async {
+        final item = DownloadItem(
+          id: 'lesson_99',
+          title: 'Notes PDF',
+          course: 'Physics',
+          chapter: 'Optics',
+          sizeInBytes: 512,
+          downloadedDate: '2026-12-17',
+          type: DownloadType.attachment,
+          status: DownloadStatus.completed,
+          progress: 100,
+          taskId: 'pdf_lesson_99',
+        );
+        await repository.upsertDownload(item);
+
+        final found = await repository.getDownloadByTaskId('pdf_lesson_99');
+        expect(found?.id, 'lesson_99');
+        expect(found?.taskId, 'pdf_lesson_99');
+
+        final missing = await repository.getDownloadByTaskId('pdf_missing');
+        expect(missing, isNull);
       },
     );
   });

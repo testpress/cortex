@@ -76,31 +76,7 @@ class LessonDetailSkeleton extends StatelessWidget {
       );
     } else if (lessonType == LessonType.pdf ||
         lessonType == LessonType.attachment) {
-      skeletonContent = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Padding(
-            padding: EdgeInsets.all(16.0),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Bone.icon(),
-                Bone.text(words: 3),
-                Bone.icon(),
-              ],
-            ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: const Bone(),
-              ),
-            ),
-          ),
-        ],
-      );
+      return const AppPdfSkeleton();
     } else {
       // Generic fallback for notes, embeds, etc.
       skeletonContent = const SingleChildScrollView(

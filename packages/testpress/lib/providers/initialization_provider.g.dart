@@ -6,7 +6,7 @@ part of 'initialization_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$appInitializationHash() => r'547e53140992d35424e85aac8222427934b07c01';
+String _$appInitializationHash() => r'd2d0fc23714acfbd2374bef2fa7b06ea7bee7e3e';
 
 /// Provider that handles app-wide data initialization and refresh logic.
 /// This prevents side effects within UI-driven data providers.
@@ -26,8 +26,29 @@ final appInitializationProvider = FutureProvider<void>.internal(
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef AppInitializationRef = FutureProviderRef<void>;
+String _$appleIapRecoveryCoordinatorHash() =>
+    r'b3aecced955b158b592c5f7f7d230222dbb9ecd1';
+
+/// Coordinates Apple IAP startup recovery and invalidates store/course
+/// entitlements when transactions are restored.
+///
+/// Copied from [appleIapRecoveryCoordinator].
+@ProviderFor(appleIapRecoveryCoordinator)
+final appleIapRecoveryCoordinatorProvider = Provider<void>.internal(
+  appleIapRecoveryCoordinator,
+  name: r'appleIapRecoveryCoordinatorProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$appleIapRecoveryCoordinatorHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+@Deprecated('Will be removed in 3.0. Use Ref instead')
+// ignore: unused_element
+typedef AppleIapRecoveryCoordinatorRef = ProviderRef<void>;
 String _$settingsInitializationHash() =>
-    r'd23f22f456fbf02369c4fc9271b3554f44b347a7';
+    r'62d1a5c1509c57bc1f66aa588ac39fd8831194d9';
 
 /// See also [settingsInitialization].
 @ProviderFor(settingsInitialization)

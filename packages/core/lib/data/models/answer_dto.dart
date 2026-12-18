@@ -6,13 +6,15 @@ class AnswerDto {
   final String? result;
   final String? shortText;
   final String? essayText;
+  final List<String>? files;
 
   bool get isMarked => review;
   List<String> get selectedOptions => selectedOptionIds;
   bool get hasAnswer =>
       selectedOptionIds.isNotEmpty ||
       (shortText != null && shortText!.trim().isNotEmpty) ||
-      (essayText != null && essayText!.trim().isNotEmpty);
+      (essayText != null && essayText!.trim().isNotEmpty) ||
+      (files?.isNotEmpty ?? false);
 
   AnswerDto({
     required this.questionId,
@@ -22,6 +24,7 @@ class AnswerDto {
     this.result,
     this.shortText,
     this.essayText,
+    this.files,
   }) : review = review || (isMarked ?? false),
        selectedOptionIds = selectedOptions.map((e) => e.toString()).toList(),
        selectedAnswers = selectedOptions
@@ -36,6 +39,16 @@ class AnswerDto {
       'result': result,
       if (shortText != null) 'short_text': shortText,
       if (essayText != null) 'essay_text': essayText,
+      if (files != null) 'files': files,
     };
+  }
+
+  static String fileStoragePath(String url) {
+    final segments = Uri.parse(url).pathSegments;
+    final root = segments.indexOf('institute');
+    if (root < 0 || root == segments.length - 1) {
+      throw const FormatException('Invalid exam file storage path.');
+    }
+    return segments.skip(root).join('/');
   }
 }

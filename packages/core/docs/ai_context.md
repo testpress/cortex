@@ -28,6 +28,21 @@
 
 ## Design System Rules
 
+### Bottom surfaces
+
+`AppShell` owns the page layout. When its bottom navigation widget manages its
+own safe area, set `bottomNavigationBarHandlesSafeArea: true` explicitly. The
+shell reserves scroll space for the tab bar; `TabBarInset` restores the original
+system inset only for the padding value injected by that shell.
+
+Use `AppBottomSurface.floating` for sheets that sit above the edge and
+`AppBottomSurface.edgeToEdge` for sheets whose background reaches the edge.
+Use `AppBottomSurface.footer` for fixed page actions. Set `avoidKeyboard: true`
+only when that surface should move above the keyboard. The shared surface keeps
+one design-token gap above the keyboard, without adding the home-indicator
+inset again. Do not add another bottom `SafeArea` or `MediaQuery` offset around
+these surfaces.
+
 ### DesignProvider
 Wrap app root with `DesignProvider`:
 

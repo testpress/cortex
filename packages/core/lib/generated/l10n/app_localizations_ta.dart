@@ -166,6 +166,12 @@ class AppLocalizationsTa extends AppLocalizations {
   String get loginContinue => 'தொடர்க';
 
   @override
+  String get loginSendViaSms => 'SMS மூலம் அனுப்பு';
+
+  @override
+  String get loginSendViaWhatsApp => 'WhatsApp மூலம் அனுப்பு';
+
+  @override
   String get loginVerifyOtpTitle => 'OTP சரிபார்க்கவும்';
 
   @override
@@ -234,6 +240,37 @@ class AppLocalizationsTa extends AppLocalizations {
   String get loginEmailRequired => 'உங்கள் மின்னஞ்சல் முகவரியை உள்ளிடவும்.';
 
   @override
+  String get signupSelectOption => 'ஒரு விருப்பத்தைத் தேர்ந்தெடுக்கவும்';
+
+  @override
+  String get signupNoOptions => 'விருப்பங்கள் எதுவும் கிடைக்கவில்லை.';
+
+  @override
+  String get signupSearchOptions => 'விருப்பங்களைத் தேடவும்';
+
+  @override
+  String get signupChooseFile => 'கோப்பைத் தேர்ந்தெடுக்கவும்';
+
+  @override
+  String get signupFileSize =>
+      '1 பைட் முதல் 10 MB வரையிலான கோப்பைத் தேர்ந்தெடுக்கவும்.';
+
+  @override
+  String get signupAccountCreated =>
+      'உங்கள் கணக்கு உருவாக்கப்பட்டது. உங்கள் நிறுவனம் கோரும் சரிபார்ப்பை முடித்து, பின்னர் உள்நுழையவும்.';
+
+  @override
+  String get signupSmsInstructions =>
+      'உங்கள் தொலைபேசிக்கு அனுப்பப்பட்ட சரிபார்ப்புக் குறியீட்டை உள்ளிடவும்.';
+
+  @override
+  String get signupSmsCode => 'சரிபார்ப்புக் குறியீடு';
+
+  @override
+  String get signupPhoneVerified =>
+      'உங்கள் தொலைபேசி எண் சரிபார்க்கப்பட்டது. உங்கள் நிறுவனத்தின் ஒப்புதல் தேவைப்பட்டால், உள்நுழைவதற்கு முன் காத்திருக்கவும்.';
+
+  @override
   String get loginSignUpTitle => 'பதிவு செய்க';
 
   @override
@@ -274,6 +311,11 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String loginOtpVerifySubtitle(String phone) {
     return 'உங்கள் $phone க்கு அனுப்பப்பட்ட 4 இலக்க குறியீட்டை உள்ளிடவும்';
+  }
+
+  @override
+  String loginOtpVerifyWhatsAppSubtitle(String phone) {
+    return 'உங்கள் $phone க்கு WhatsApp மூலம் அனுப்பப்பட்ட 4 இலக்க குறியீட்டை உள்ளிடவும்';
   }
 
   @override
@@ -982,13 +1024,19 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
-  String get lessonBookmarkAdd => 'பாடத்தை புக்மார்க் செய்';
+  String get lessonBookmarkAdd => 'புக்மார்க்கைச் சேர்';
 
   @override
   String get lessonBookmarkRemove => 'புக்மார்க்கை அகற்று';
 
   @override
-  String get lessonDownload => 'பாடத்தைப் பதிவிறக்கு';
+  String get lessonDownload => 'பதிவிறக்கு';
+
+  @override
+  String get lessonMarkCompleted => 'முடிந்ததாகக் குறிக்கவும்';
+
+  @override
+  String get lessonMoreActions => 'கூடுதல் செயல்கள்';
 
   @override
   String get navigationPrevious => 'முந்தையது';
@@ -1501,6 +1549,10 @@ class AppLocalizationsTa extends AppLocalizations {
   String get reviewSubmitReport => 'புகாரைச் சமர்ப்பி';
 
   @override
+  String get reviewReportReasonRequired =>
+      'தொடர ஒரு காரணத்தைத் தேர்ந்தெடுக்கவும்';
+
+  @override
   String get reviewReportSuccess => 'புகார் வெற்றிகரமாக சமர்ப்பிக்கப்பட்டது';
 
   @override
@@ -1934,6 +1986,12 @@ class AppLocalizationsTa extends AppLocalizations {
   String get dashboardResumeTitle => 'கற்றலை மீண்டும் தொடங்கு';
 
   @override
+  String get dashboardPopularCoursesTitle => 'பிரபலமான பாடநெறிகள்';
+
+  @override
+  String get dashboardRecentlyAddedTitle => 'சமீபத்தில் சேர்க்கப்பட்டவை';
+
+  @override
   String get downloadsTitle => 'பதிவிறக்கங்கள்';
 
   @override
@@ -2012,11 +2070,23 @@ class AppLocalizationsTa extends AppLocalizations {
       'உதாரணமாக, இந்த கேள்வியை என்னால் புரிந்து கொள்ள முடியவில்லை';
 
   @override
+  String get doubtsFormTitleError =>
+      'இந்தப் புலம் தேவையானது. உங்கள் சந்தேகத்தை விவரிக்கும் தலைப்பை உள்ளிடவும்.';
+
+  @override
   String get doubtsFormDescriptionLabel =>
       'உங்கள் சந்தேகம் பற்றி விரிவாக விளக்கவும்';
 
   @override
+  String get doubtsFormDescriptionError =>
+      'இந்தப் புலம் தேவையானது. உங்கள் சந்தேகம் பற்றிய விரிவான விளக்கத்தை உள்ளிடவும்.';
+
+  @override
   String get doubtsFormCategoryLabel => 'தலைப்பைத் தேர்ந்தெடுக்கவும்';
+
+  @override
+  String get doubtsFormCategoryError =>
+      'இந்தப் புலம் தேவையானது. தயவுசெய்து ஒரு தலைப்பைத் தேர்ந்தெடுக்கவும்.';
 
   @override
   String get doubtsFormAttachmentsLabel => 'இணைப்புகள் (விருப்பத்திற்குரியது)';
@@ -2480,6 +2550,29 @@ class AppLocalizationsTa extends AppLocalizations {
   String get examPreviousAttempts => 'முந்தைய முயற்சிகள்';
 
   @override
+  String get examAttachFile => 'கோப்பைச் சேர்க்கவும்';
+
+  @override
+  String get examFilesOnlineModeOnly =>
+      'வழக்கமான ஆன்லைன் தேர்வுகளில் கோப்பு பதில்களைச் சமர்ப்பிக்கலாம்.';
+
+  @override
+  String get examFileSaveFailed =>
+      'கோப்பு பதிலைச் சேமிக்க முடியவில்லை. மீண்டும் முயலவும்.';
+
+  @override
+  String get examFileTooLarge =>
+      '50 MB அல்லது அதற்குக் குறைவான கோப்பைத் தேர்ந்தெடுக்கவும்.';
+
+  @override
+  String examFileAttachment(int number) {
+    return 'கோப்பு $number';
+  }
+
+  @override
+  String get examFilePreview => 'முன்னோட்டம்';
+
+  @override
   String get labelDate => 'தேதி';
 
   @override
@@ -2886,12 +2979,12 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String storePlanSelected(String planName, String price) {
-    return '$planName, ₹$price, தேர்ந்தெடுக்கப்பட்டது';
+    return '$planName, $price, தேர்ந்தெடுக்கப்பட்டது';
   }
 
   @override
   String storePlanUnselected(String planName, String price) {
-    return '$planName, ₹$price';
+    return '$planName, $price';
   }
 
   @override
@@ -3970,6 +4063,115 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String heroBannerFallbackTitle(int index) {
     return 'பேனர் $index';
+  }
+
+  @override
+  String get enterYourAnswerHint => 'தயவுசெய்து உங்கள் பதிலை உள்ளிடவும்';
+
+  @override
+  String get appleIapUnavailableOnDevice =>
+      'இந்த சாதனத்தில் App Store கொள்முதல்கள் கிடைக்கவில்லை.';
+
+  @override
+  String get appleIapLoadProductsFailed =>
+      'App Store தயாரிப்புகளை ஏற்ற முடியவில்லை. மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get appleIapNotConfigured =>
+      'இந்த தயாரிப்பிற்கு Apple In-App Purchase கட்டமைக்கப்படவில்லை.';
+
+  @override
+  String get appleIapProductUnavailable =>
+      'இந்த தயாரிப்பு தற்போது App Store-இல் கிடைக்கவில்லை.';
+
+  @override
+  String get appleIapStartFailed => 'Apple In-App Purchase தொடங்க முடியவில்லை.';
+
+  @override
+  String get appleIapPurchaseFailed => 'Apple In-App Purchase தோல்வியடைந்தது.';
+
+  @override
+  String get appleIapCompleteFailed =>
+      'Apple In-App Purchase முடிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get appleIapPendingApproval =>
+      'கொள்முதல் ஒப்புதலுக்காக நிலுவையில் உள்ளது.';
+
+  @override
+  String get appleIapCancelled => 'கொள்முதல் ரத்து செய்யப்பட்டது.';
+
+  @override
+  String get appleIapSuccess => 'கொள்முதல் வெற்றிகரமாக முடிந்தது.';
+
+  @override
+  String get appleIapVerifyFailed =>
+      'உங்கள் கொள்முதலைச் சரிபார்க்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get settingsPurchasesSection => 'கொள்முதல்கள்';
+
+  @override
+  String get appleIapRestorePurchases => 'கொள்முதல்களை மீட்டெடு';
+
+  @override
+  String get appleIapRestoreChecking =>
+      'App Store கொள்முதல்களைச் சரிபார்க்கிறது...';
+
+  @override
+  String get appleIapRestoreSubtitle =>
+      'முந்தைய Apple In-App Purchase-களை மீட்டெடுக்கவும்';
+
+  @override
+  String get appleIapRestoreSuccess =>
+      'கொள்முதல்கள் வெற்றிகரமாக மீட்டெடுக்கப்பட்டன.';
+
+  @override
+  String get appleIapRestoreAlreadyAvailable =>
+      'உங்கள் கொள்முதல்கள் ஏற்கனவே கிடைக்கின்றன.';
+
+  @override
+  String get appleIapRestoreExpired =>
+      'முந்தைய சந்தா காலாவதியானதால் மீட்டெடுக்க முடியாது.';
+
+  @override
+  String get appleIapRestoreWrongAccount =>
+      'இந்த Apple கொள்முதல் வேறொரு Testpress கணக்கிற்குச் சொந்தமானது.';
+
+  @override
+  String get appleIapRestoreEmpty =>
+      'மீட்டெடுக்கக்கூடிய கொள்முதல்கள் எதுவும் கிடைக்கவில்லை.';
+
+  @override
+  String get appleIapRestoreFailed =>
+      'கொள்முதல்களை மீட்டெடுக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get appleIapRestoreVerifyFailed =>
+      'மீட்டெடுக்கப்பட்ட கொள்முதல்களைச் சரிபார்க்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get appleIapAlreadyPurchasedAnotherAccount =>
+      'வேறொரு கணக்கில் ஏற்கனவே வாங்கப்பட்டது.';
+
+  @override
+  String get courseFolderSearchHint => 'Search learning materials...';
+
+  @override
+  String courseFolderSearchEmpty(String query) {
+    return 'No results found for \"$query\"';
+  }
+
+  @override
+  String get examChooseLanguage => 'தேர்வு மொழியைத் தேர்ந்தெடுக்கவும்';
+
+  @override
+  String get examLanguageLookupFailed =>
+      'தேர்வு மொழிகளைச் சரிபார்க்க முடியவில்லை. மீண்டும் முயலவும்.';
+
+  @override
+  String examLanguageWithCode(String code) {
+    return 'மொழி ($code)';
   }
 
   @override

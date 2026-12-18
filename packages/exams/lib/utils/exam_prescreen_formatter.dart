@@ -100,25 +100,13 @@ class ExamPrescreenFormatter {
     final rawStart = exam?.startDate ?? lesson?.start;
     final rawEnd = exam?.endDate ?? lesson?.end;
 
-    String startDateStr = '';
-    String endDateStr = '';
-
-    if (rawStart != null || rawEnd != null) {
-      final parsedStart = rawStart != null
-          ? DateTime.tryParse(rawStart)?.toLocal()
-          : null;
-      final parsedEnd = rawEnd != null
-          ? DateTime.tryParse(rawEnd)?.toLocal()
-          : null;
-
-      startDateStr = parsedStart != null
-          ? DateFormatter.formatDateTime(parsedStart)
-          : 'N/A';
-      endDateStr = parsedEnd != null
-          ? DateFormatter.formatDateTime(parsedEnd)
-          : 'N/A';
+    if (rawStart == null && rawEnd == null) {
+      return (startDate: '', endDate: '');
     }
 
-    return (startDate: startDateStr, endDate: endDateStr);
+    return (
+      startDate: DateFormatter.formatApiDateTime(rawStart) ?? 'N/A',
+      endDate: DateFormatter.formatApiDateTime(rawEnd) ?? 'N/A',
+    );
   }
 }

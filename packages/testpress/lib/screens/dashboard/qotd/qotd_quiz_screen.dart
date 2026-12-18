@@ -239,14 +239,13 @@ class _QotdQuizScreenState extends ConsumerState<QotdQuizScreen> {
           ),
 
           // Bottom Action Button(s)
-          SafeArea(
-            top: false,
+          AppBottomSurface.footer(
             child: Padding(
               padding: EdgeInsets.fromLTRB(
                 design.spacing.md,
                 design.spacing.xs,
                 design.spacing.md,
-                design.spacing.md,
+                0,
               ),
               child: _buildActionButtons(
                 design: design,

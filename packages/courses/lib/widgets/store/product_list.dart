@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:core/core.dart';
-import 'package:core/data/data.dart';
 import '../../providers/store_providers.dart';
 import 'product_card.dart';
 
@@ -26,6 +25,10 @@ class ProductList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final design = Design.of(context);
     final productsAsync = ref.watch(storeProductsProvider);
+    final isIos = ref.watch(isAppleIapPlatformProvider);
+    final catalog = isIos
+        ? ref.watch(appleIapCatalogProvider)
+        : const <String, ProductDetails>{};
 
     return productsAsync.when(
       loading: () => _buildGrid(context, _skeletonProducts, isLoading: true),
@@ -46,12 +49,29 @@ class ProductList extends ConsumerWidget {
           );
         }
 
+        if (isIos) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            ref
+                .read(appleIapCatalogProvider.notifier)
+                .loadForProducts(response.results);
+          });
+        }
+
         final displayList = [...response.results];
         if (productsAsync.isLoading) {
           displayList.addAll(_skeletonProducts.take(2));
         }
 
-        return _buildGrid(context, displayList, isLoading: false);
+        return _buildGrid(
+          context,
+          displayList,
+          isLoading: false,
+          catalog: catalog,
+          isIos: isIos,
+          isPricePending: isIos
+              ? ref.read(appleIapCatalogProvider.notifier).isPendingFor
+              : null,
+        );
       },
     );
   }
@@ -60,6 +80,9 @@ class ProductList extends ConsumerWidget {
     BuildContext context,
     List<ProductDto> products, {
     required bool isLoading,
+    Map<String, ProductDetails> catalog = const {},
+    bool isIos = false,
+    bool Function(String?)? isPricePending,
   }) {
     final design = Design.of(context);
 
@@ -76,15 +99,25 @@ class ProductList extends ConsumerWidget {
               child: Wrap(
                 spacing: design.spacing.md,
                 runSpacing: design.spacing.md,
-                children: products
-                    .map((p) => SizedBox(
-                          width: itemWidth,
-                          child: ProductCard(
-                            product: p,
-                            isSkeleton: isLoading || p.id == 0,
-                          ),
-                        ))
-                    .toList(),
+                children: products.map((p) {
+                  final appleId = p.defaultAppleProductId;
+                  final localizedPrice =
+                      appleId != null ? catalog[appleId]?.price : null;
+                  return SizedBox(
+                    width: itemWidth,
+                    child: ProductCard(
+                      product: p,
+                      isSkeleton: isLoading || p.id == 0,
+                      isIosOverride: isIos,
+                      localizedPriceOverride: localizedPrice,
+                      isPriceLoading: isIos &&
+                          p.appleIapEnabled &&
+                          !p.isFree &&
+                          localizedPrice == null &&
+                          (isPricePending?.call(appleId) ?? false),
+                    ),
+                  );
+                }).toList(),
               ),
             );
           },

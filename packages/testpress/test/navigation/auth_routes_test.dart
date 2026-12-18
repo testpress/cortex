@@ -354,5 +354,154 @@ void main() {
         expect(find.text('HomeScreen'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'unauthenticated /study redirects to /login?redirect=%2Fstudy',
+      (tester) async {
+        final container = ProviderContainer(
+          overrides: [
+            bootstrapProvider.overrideWith(
+              (ref) => BootstrapState.unauthenticated,
+            ),
+            cachedAuthFlagProvider.overrideWithValue(false),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final router = GoRouter(
+          initialLocation: '/study',
+          redirect: (context, state) => AuthRoutes.redirect(context, state),
+          routes: [
+            GoRoute(
+              path: '/study',
+              builder: (_, _) => const Text('StudyScreen'),
+            ),
+            GoRoute(
+              path: '/login',
+              builder: (_, _) => const Text('LoginScreen'),
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp.router(routerConfig: router),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(router.state.uri.toString(), '/login?redirect=%2Fstudy');
+        expect(find.text('LoginScreen'), findsOneWidget);
+      },
+    );
+
+    testWidgets('unauthenticated /store/product/x stays on /store/product/x', (
+      tester,
+    ) async {
+      final container = ProviderContainer(
+        overrides: [
+          bootstrapProvider.overrideWith(
+            (ref) => BootstrapState.unauthenticated,
+          ),
+          cachedAuthFlagProvider.overrideWithValue(false),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final router = GoRouter(
+        initialLocation: '/store/product/x',
+        redirect: (context, state) => AuthRoutes.redirect(context, state),
+        routes: [
+          GoRoute(
+            path: '/store/product/:slug',
+            builder: (_, _) => const Text('ProductDetailScreen'),
+          ),
+          GoRoute(path: '/login', builder: (_, _) => const Text('LoginScreen')),
+        ],
+      );
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(router.state.uri.path, '/store/product/x');
+      expect(find.text('ProductDetailScreen'), findsOneWidget);
+    });
+
+    testWidgets('root path / redirects to /home', (tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          bootstrapProvider.overrideWith(
+            (ref) => BootstrapState.unauthenticated,
+          ),
+          cachedAuthFlagProvider.overrideWithValue(false),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final router = GoRouter(
+        initialLocation: '/',
+        redirect: (context, state) => AuthRoutes.redirect(context, state),
+        routes: [
+          GoRoute(path: '/', builder: (_, _) => const Text('RootScreen')),
+          GoRoute(path: '/home', builder: (_, _) => const Text('HomeScreen')),
+        ],
+      );
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(router.state.uri.path, '/home');
+      expect(find.text('HomeScreen'), findsOneWidget);
+    });
+
+    testWidgets(
+      'loading bootstrap for guest on protected path redirects to /login?redirect=%2Fstudy',
+      (tester) async {
+        final container = ProviderContainer(
+          overrides: [
+            bootstrapProvider.overrideWith((ref) => BootstrapState.loading),
+            cachedAuthFlagProvider.overrideWithValue(false),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final router = GoRouter(
+          initialLocation: '/study',
+          redirect: (context, state) => AuthRoutes.redirect(context, state),
+          routes: [
+            GoRoute(
+              path: '/study',
+              builder: (_, _) => const Text('StudyScreen'),
+            ),
+            GoRoute(
+              path: '/login',
+              builder: (_, _) => const Text('LoginScreen'),
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp.router(routerConfig: router),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(router.state.uri.toString(), '/login?redirect=%2Fstudy');
+        expect(find.text('LoginScreen'), findsOneWidget);
+      },
+    );
   });
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import '../../providers/exam_providers.dart';
+import '../../widgets/exam_language_picker.dart';
 import 'review_state_logic.dart';
 import 'widgets/review_header.dart';
 import 'widgets/review_filter_bar.dart';
@@ -46,6 +47,7 @@ class _ReviewAnswerDetailScreenState
   late int _currentQuestionIndex;
   ReviewFilter _activeFilter = ReviewFilter.all;
   bool _showPalette = false;
+  String? _selectedLanguage;
 
   bool _isLoading = true;
   List<QuestionDto> _questions = [];
@@ -72,6 +74,17 @@ class _ReviewAnswerDetailScreenState
       _currentQuestionIndex = index;
       _showPalette = false;
     });
+  }
+
+  Future<void> _chooseLanguage(Set<String> codes) async {
+    final language = await showExamLanguagePicker(
+      context,
+      languages: {for (final code in codes) code: ''},
+      selectedLanguage: _selectedLanguage,
+    );
+    if (mounted && language != null) {
+      setState(() => _selectedLanguage = language);
+    }
   }
 
   void _initializeData() {
@@ -256,6 +269,7 @@ class _ReviewAnswerDetailScreenState
     final settings = ref.watch(instituteSettingsProvider);
     final bookmarksEnabled = settings?.bookmarksEnabled ?? false;
     final helpdeskEnabled = settings?.helpdeskEnabled ?? false;
+    final languageCodes = QuestionDto.availableLanguages(_questions);
 
     final filtered = getFilteredQuestions(_activeFilter);
     final currentQuestion = filtered.isNotEmpty
@@ -305,6 +319,9 @@ class _ReviewAnswerDetailScreenState
                     l10n: l10n,
                     assessmentTitle: widget.assessmentTitle,
                     onBack: widget.onBack,
+                    onChooseLanguage: languageCodes.length > 1
+                        ? () => _chooseLanguage(languageCodes)
+                        : null,
                   ),
                   Expanded(
                     child: SingleChildScrollView(
@@ -324,7 +341,9 @@ class _ReviewAnswerDetailScreenState
                           ),
                           if (currentQuestion != null) ...[
                             ReviewQuestionCard(
-                              question: currentQuestion,
+                              question: currentQuestion.inLanguage(
+                                _selectedLanguage,
+                              ),
                               attemptState: _attemptStates[currentQuestion.id],
                               l10n: l10n,
                               isCorrect: isAnswerCorrect(currentQuestion),
@@ -449,7 +468,6 @@ class _ReviewAnswerDetailScreenState
       pageBuilder: (dialogContext, anim1, anim2) => ReportReviewDialog(
         questionId: question.id,
         questionNumber: (_questions.indexOf(question) + 1),
-        design: design,
         l10n: l10n,
         parentContext: context,
       ),

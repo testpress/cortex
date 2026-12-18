@@ -6,7 +6,7 @@ part of 'downloads_service.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$downloadsServiceHash() => r'a03316dc0b21cb67bde085d1c0b74350ed7b99a8';
+String _$downloadsServiceHash() => r'b736c430505c4bbe33409309f11d01d9f41e6bdf';
 
 /// See also [downloadsService].
 @ProviderFor(downloadsService)

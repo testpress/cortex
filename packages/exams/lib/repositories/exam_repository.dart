@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:developer' as dev;
+import 'dart:io';
 import 'package:core/data/data.dart';
 
 import 'package:flutter/foundation.dart';
@@ -27,6 +28,7 @@ class ExamAttemptState {
   final List<SectionDto> sections;
   final int currentSectionIndex;
   final List<QuestionDto> questions;
+  final Set<String> questionLanguages;
   final int currentQuestionIndex;
   final Map<String, AnswerDto> answers;
   final Set<String> checkedQuestions;
@@ -43,6 +45,7 @@ class ExamAttemptState {
     this.sections = const [],
     this.currentSectionIndex = 0,
     this.questions = const [],
+    this.questionLanguages = const {},
     this.currentQuestionIndex = 0,
     this.answers = const {},
     this.checkedQuestions = const {},
@@ -60,6 +63,7 @@ class ExamAttemptState {
     List<SectionDto>? sections,
     int? currentSectionIndex,
     List<QuestionDto>? questions,
+    Set<String>? questionLanguages,
     int? currentQuestionIndex,
     Map<String, AnswerDto>? answers,
     Set<String>? checkedQuestions,
@@ -76,6 +80,7 @@ class ExamAttemptState {
       sections: sections ?? this.sections,
       currentSectionIndex: currentSectionIndex ?? this.currentSectionIndex,
       questions: questions ?? this.questions,
+      questionLanguages: questionLanguages ?? this.questionLanguages,
       currentQuestionIndex: currentQuestionIndex ?? this.currentQuestionIndex,
       answers: answers ?? this.answers,
       checkedQuestions: checkedQuestions ?? this.checkedQuestions,
@@ -117,6 +122,8 @@ abstract class ExamRepository {
   void stopHeartbeat();
 
   Future<void> switchSection(int index);
+  Future<void> reloadAnswerFiles(QuestionDto question);
+  Future<String> uploadAnswerFile(File file);
   Future<void> submitAnswer(String questionId, AnswerDto answer);
   void updateLocalAnswer(String questionId, AnswerDto answer);
   Future<void> checkQuizAnswer(String questionId, AnswerDto answer);
@@ -142,11 +149,14 @@ class OnlineExamRepository implements ExamRepository {
   final Future<AppDatabase> _dbFuture;
   final SentryService _sentryService;
   Timer? _heartbeatTimer;
+  Future<void>? _heartbeatRequest;
   final _stateController = StreamController<ExamAttemptState>.broadcast();
   ExamAttemptState _currentState = const ExamAttemptState();
 
   final Map<String, Timer> _submitTimers = {};
   final Map<String, AnswerDto> _pendingAnswers = {};
+  // Tracks active answer requests so pauseExam can await them before the final heartbeat.
+  final Set<Future<void>> _inFlightAnswers = {};
   final Map<String, List<QuestionDto>> _sectionQuestionsCache = {};
 
   OnlineExamRepository({
@@ -228,6 +238,15 @@ class OnlineExamRepository implements ExamRepository {
 
   // ─── Real-time Attempt Management ──────────────────────────────────────────
 
+  bool _shouldCheckExistingAttempts(
+    ExamDto exam, {
+    required bool isQuizMode,
+    required bool isCustomTest,
+    required bool isPartial,
+  }) =>
+      exam.pausedAttemptsCount > 0 ||
+      (exam.pausesTimer && !isQuizMode && !isCustomTest && !isPartial);
+
   @override
   Future<void> startStandaloneExam(
     ExamDto exam, {
@@ -237,7 +256,12 @@ class OnlineExamRepository implements ExamRepository {
   }) async {
     _emit(ExamAttemptState(status: ExamAttemptStatus.loading, exam: exam));
     try {
-      if (exam.pausedAttemptsCount > 0) {
+      if (_shouldCheckExistingAttempts(
+        exam,
+        isQuizMode: isQuizMode,
+        isCustomTest: isCustomTest,
+        isPartial: isPartial,
+      )) {
         final attempts = await _dataSource.getAttempts(exam.attemptsUrl);
         if (attempts.isEmpty) {
           final attempt = await _dataSource.createAttempt(
@@ -336,7 +360,13 @@ class OnlineExamRepository implements ExamRepository {
   }) async {
     _emit(ExamAttemptState(status: ExamAttemptStatus.loading, exam: exam));
     try {
-      if (exam.pausedAttemptsCount > 0) {
+      // The attempts POST can reuse a running attempt even if the count is stale.
+      if (_shouldCheckExistingAttempts(
+        exam,
+        isQuizMode: isQuizMode,
+        isCustomTest: isCustomTest,
+        isPartial: isPartial,
+      )) {
         final attempts = await _dataSource.getAttempts(contentAttemptsUrl);
         if (attempts.isEmpty) {
           final attempt = await _dataSource.createContentAttempt(
@@ -475,6 +505,56 @@ class OnlineExamRepository implements ExamRepository {
 
   Timer? _countdownTimer;
 
+  Future<List<QuestionDto>> _loadQuestions(
+    String attemptId,
+    ExamDto exam, {
+    required bool isResume,
+  }) async {
+    final cached = _sectionQuestionsCache[attemptId];
+    if (!isResume && cached != null) return cached;
+    final requests = await Future.wait([
+      _dataSource.getQuestions(attemptId),
+      _loadTranslations(attemptId, exam),
+    ]);
+    final questions = requests[0] as List<QuestionDto>;
+    final translations = requests[1] as Map<String, QuestionDto>;
+    final localized = [
+      for (final question in questions)
+        if (translations[question.id] case final variant?)
+          question.copyWith(
+            language: variant.language,
+            translations: variant.translations,
+          )
+        else
+          question,
+    ];
+    return _sectionQuestionsCache[attemptId] = localized;
+  }
+
+  Future<Map<String, QuestionDto>> _loadTranslations(
+    String attemptId,
+    ExamDto exam,
+  ) async {
+    try {
+      final languages = exam.languages.isNotEmpty
+          ? Future.value(exam.languages)
+          : _dataSource.discoverExamLanguages(exam);
+      return await languages
+          .then<Map<String, QuestionDto>>((available) async {
+            if (available.length < 2) return {};
+            return _dataSource.getTranslatedAttemptQuestions(attemptId);
+          })
+          .timeout(const Duration(seconds: 10));
+    } catch (error, stackTrace) {
+      _sentryService.captureException(
+        error,
+        stackTrace: stackTrace,
+        level: AppErrorLevel.warning,
+      );
+      return {};
+    }
+  }
+
   Future<void> _initializeAttempt(
     ExamDto exam,
     AttemptDto attempt, {
@@ -496,16 +576,33 @@ class OnlineExamRepository implements ExamRepository {
       final db = await _dbFuture;
       await db.setQuizModeAttempt(attempt.activeId!.toString());
     }
-    bool heartbeatFetched = false;
+    final resumePausedTimer =
+        isResume && !isCustomTest && !effectiveQuizMode && exam.pausesTimer;
+    if (resumePausedTimer) {
+      final resumed = await _dataSource.startAttempt(
+        attempt.activeId!.toString(),
+      );
+      currentAttempt = resumed.copyWith(
+        contentAttemptId: attempt.contentAttemptId,
+        remainingTime: resumed.remainingTime ?? attempt.remainingTime,
+        sections: resumed.sections ?? attempt.sections,
+      );
+    }
 
+    bool heartbeatFetched = resumePausedTimer;
     // If we are resuming and sections are missing, fetch the full details via heartbeat first.
-    if (!isCustomTest &&
+    if (!heartbeatFetched &&
+        !isCustomTest &&
         isResume &&
         (attempt.sections == null || attempt.sections!.isEmpty)) {
       try {
-        currentAttempt = (await _dataSource.sendHeartbeat(
+        final refreshed = await _dataSource.sendHeartbeat(
           attempt.activeId!.toString(),
-        )).copyWith(contentAttemptId: attempt.contentAttemptId);
+        );
+        currentAttempt = refreshed.copyWith(
+          contentAttemptId: attempt.contentAttemptId,
+          remainingTime: refreshed.remainingTime ?? attempt.remainingTime,
+        );
         heartbeatFetched = true;
       } catch (e, st) {
         _sentryService.captureException(
@@ -551,19 +648,14 @@ class OnlineExamRepository implements ExamRepository {
       if (activeIndex == -1) activeIndex = 0;
 
       final activeSection = sections[activeIndex];
-      remainingSeconds = _parseDuration(
-        activeSection.remainingTime ?? activeSection.duration ?? exam.duration,
-      );
 
       final attemptIdStr = currentAttempt.activeId!.toString();
 
-      final Future<List<QuestionDto>> questionsFuture =
-          (!isResume && _sectionQuestionsCache.containsKey(attemptIdStr))
-          ? Future.value(_sectionQuestionsCache[attemptIdStr]!)
-          : _dataSource.getQuestions(attemptIdStr).then((q) {
-              _sectionQuestionsCache[attemptIdStr] = q;
-              return q;
-            });
+      final questionsFuture = _loadQuestions(
+        attemptIdStr,
+        exam,
+        isResume: isResume,
+      );
       // Await both operations concurrently
       final List<dynamic> results = await Future.wait([
         heartbeatFuture,
@@ -602,7 +694,10 @@ class OnlineExamRepository implements ExamRepository {
           ? updatedSections[activeIndex]
           : activeSection;
       remainingSeconds = _parseDuration(
-        syncSection.remainingTime ?? syncSection.duration ?? exam.duration,
+        syncSection.remainingTime ??
+            syncSection.duration ??
+            updatedAttempt.remainingTime ??
+            exam.duration,
       );
 
       final initialAnswers = Map<String, AnswerDto>.from(_currentState.answers);
@@ -610,24 +705,16 @@ class OnlineExamRepository implements ExamRepository {
         if (q.selectedOptionIds.isNotEmpty ||
             q.isMarked ||
             (q.shortText != null && q.shortText!.isNotEmpty) ||
-            (q.essayText != null && q.essayText!.isNotEmpty)) {
+            (q.essayText != null && q.essayText!.isNotEmpty) ||
+            q.files != null) {
           initialAnswers[q.id] = AnswerDto(
             questionId: q.id,
             selectedOptions: q.selectedOptionIds,
             isMarked: q.isMarked,
             shortText: q.shortText,
             essayText: q.essayText,
+            files: q.files,
           );
-        }
-      }
-
-      int initialQuestionIndex = 0;
-      if (updatedAttempt.lastViewedQuestionId != null) {
-        final index = questions.indexWhere(
-          (q) => q.id == updatedAttempt.lastViewedQuestionId.toString(),
-        );
-        if (index != -1) {
-          initialQuestionIndex = index;
         }
       }
 
@@ -659,7 +746,13 @@ class OnlineExamRepository implements ExamRepository {
           .values
           .toList();
 
+      // Sort before resolving the resume index so the position matches the UI order.
       _sortQuestions(questions, initializedSections);
+
+      final initialQuestionIndex = _resolveInitialQuestionIndex(
+        questions,
+        updatedAttempt.lastViewedQuestionId,
+      );
 
       final state = ExamAttemptState(
         status: ExamAttemptStatus.inProgress,
@@ -668,6 +761,7 @@ class OnlineExamRepository implements ExamRepository {
         sections: initializedSections,
         currentSectionIndex: activeIndex,
         questions: questions,
+        questionLanguages: QuestionDto.availableLanguages(allQuestions),
         currentQuestionIndex: initialQuestionIndex,
         answers: initialAnswers,
         remainingSeconds: remainingSeconds,
@@ -678,22 +772,23 @@ class OnlineExamRepository implements ExamRepository {
       remainingSeconds = _parseDuration(attempt.remainingTime ?? exam.duration);
 
       final attemptIdStr = attempt.activeId!.toString();
-      final Future<List<QuestionDto>> questionsFuture =
-          (!isResume && _sectionQuestionsCache.containsKey(attemptIdStr))
-          ? Future.value(_sectionQuestionsCache[attemptIdStr]!)
-          : _dataSource.getQuestions(attemptIdStr).then((q) {
-              _sectionQuestionsCache[attemptIdStr] = q;
-              return q;
-            });
+      final questionsFuture = _loadQuestions(
+        attemptIdStr,
+        exam,
+        isResume: isResume,
+      );
       // Await both operations concurrently
       final List<dynamic> results = await Future.wait([
         heartbeatFuture,
         questionsFuture,
       ]);
-      final AttemptDto heartbeatAttempt = results[0] as AttemptDto? ?? attempt;
+      final AttemptDto heartbeatAttempt =
+          results[0] as AttemptDto? ?? currentAttempt;
       final AttemptDto updatedAttempt = heartbeatAttempt.copyWith(
         contentAttemptId:
             currentAttempt.contentAttemptId ?? attempt.contentAttemptId,
+        remainingTime:
+            heartbeatAttempt.remainingTime ?? currentAttempt.remainingTime,
       );
       questions = List<QuestionDto>.from(results[1] as List<QuestionDto>);
       _sortQuestions(questions, updatedAttempt.sections);
@@ -707,32 +802,30 @@ class OnlineExamRepository implements ExamRepository {
         if (q.selectedOptionIds.isNotEmpty ||
             q.isMarked ||
             (q.shortText != null && q.shortText!.isNotEmpty) ||
-            (q.essayText != null && q.essayText!.isNotEmpty)) {
+            (q.essayText != null && q.essayText!.isNotEmpty) ||
+            q.files != null) {
           initialAnswers[q.id] = AnswerDto(
             questionId: q.id,
             selectedOptions: q.selectedOptionIds,
             isMarked: q.isMarked,
             shortText: q.shortText,
             essayText: q.essayText,
+            files: q.files,
           );
         }
       }
 
-      int initialQuestionIndex = 0;
-      if (updatedAttempt.lastViewedQuestionId != null) {
-        final index = questions.indexWhere(
-          (q) => q.id == updatedAttempt.lastViewedQuestionId.toString(),
-        );
-        if (index != -1) {
-          initialQuestionIndex = index;
-        }
-      }
+      final initialQuestionIndex = _resolveInitialQuestionIndex(
+        questions,
+        updatedAttempt.lastViewedQuestionId,
+      );
 
       final state = ExamAttemptState(
         status: ExamAttemptStatus.inProgress,
         exam: exam,
         attempt: updatedAttempt,
         questions: questions,
+        questionLanguages: QuestionDto.availableLanguages(questions),
         currentQuestionIndex: initialQuestionIndex,
         answers: initialAnswers,
         remainingSeconds: remainingSeconds,
@@ -912,7 +1005,17 @@ class OnlineExamRepository implements ExamRepository {
 
       final currentAnswers = Map<String, AnswerDto>.from(_currentState.answers);
       for (final q in questions) {
-        if (q.selectedOptionIds.isNotEmpty) {
+        if (q.files != null) {
+          currentAnswers.putIfAbsent(
+            q.id,
+            () => AnswerDto(
+              questionId: q.id,
+              selectedOptions: const [],
+              isMarked: q.isMarked,
+              files: q.files,
+            ),
+          );
+        } else if (q.selectedOptionIds.isNotEmpty) {
           currentAnswers[q.id] = AnswerDto(
             questionId: q.id,
             selectedOptions: q.selectedOptionIds,
@@ -944,33 +1047,35 @@ class OnlineExamRepository implements ExamRepository {
     }
   }
 
-  void _startHeartbeat(String url) {
+  void _startHeartbeat(String attemptId) {
     if (_currentState.isQuizMode) return;
     _heartbeatTimer?.cancel();
-    _heartbeatTimer = Timer.periodic(const Duration(seconds: 30), (
-      timer,
-    ) async {
-      try {
-        await _dataSource.sendHeartbeat(url);
-        // We no longer sync the local timer with the server's heartbeat remaining_time
-        // because the V3 API heartbeat endpoint dynamically returns 0:00:00 or static times,
-        // which incorrectly overrides our local ticking timer.
-      } catch (e, stackTrace) {
-        _sentryService.captureException(
-          e,
-          stackTrace: stackTrace,
-          level: AppErrorLevel.warning,
-        );
-        if (kDebugMode) {
-          dev.log(
-            'Heartbeat failure',
-            name: 'ExamRepository',
-            error: e,
-            stackTrace: stackTrace,
-          );
-        }
-      }
+    _heartbeatTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      _heartbeatRequest ??= _sendPeriodicHeartbeat(attemptId).whenComplete(() {
+        _heartbeatRequest = null;
+      });
     });
+  }
+
+  Future<void> _sendPeriodicHeartbeat(String attemptId) async {
+    try {
+      // Periodic heartbeat values can be static for V3 attempts.
+      await _dataSource.sendHeartbeat(attemptId);
+    } catch (e, stackTrace) {
+      _sentryService.captureException(
+        e,
+        stackTrace: stackTrace,
+        level: AppErrorLevel.warning,
+      );
+      if (kDebugMode) {
+        dev.log(
+          'Heartbeat failure',
+          name: 'ExamRepository',
+          error: e,
+          stackTrace: stackTrace,
+        );
+      }
+    }
   }
 
   @override
@@ -980,8 +1085,60 @@ class OnlineExamRepository implements ExamRepository {
   }
 
   @override
+  Future<void> reloadAnswerFiles(QuestionDto question) async {
+    final attemptId = _currentState.attempt?.activeId;
+    if (attemptId == null ||
+        _currentState.status != ExamAttemptStatus.inProgress ||
+        _currentState.answers[question.id]?.files != null) {
+      return;
+    }
+
+    final files = await _dataSource.getExamFilePaths(
+      attemptId.toString(),
+      question.id,
+    );
+    if (_currentState.attempt?.activeId != attemptId ||
+        _currentState.status != ExamAttemptStatus.inProgress ||
+        _currentState.answers[question.id]?.files != null) {
+      return;
+    }
+
+    updateLocalAnswer(
+      question.id,
+      AnswerDto(
+        questionId: question.id,
+        selectedOptions: const [],
+        review: _currentState.answers[question.id]?.review ?? question.isMarked,
+        files: files,
+      ),
+    );
+  }
+
+  @override
+  Future<String> uploadAnswerFile(File file) async {
+    final url = await _dataSource.uploadFile(file);
+    return AnswerDto.fileStoragePath(url);
+  }
+
+  @override
   Future<void> submitAnswer(String questionId, AnswerDto answer) async {
-    if (_currentState.attempt?.activeId == null) {
+    final attemptId = _currentState.attempt?.activeId;
+    if (attemptId == null) {
+      return;
+    }
+
+    if (answer.files != null) {
+      if (_currentState.status != ExamAttemptStatus.inProgress) {
+        throw StateError('This exam attempt is no longer in progress.');
+      }
+      if (_currentState.answers[questionId]?.files == null) {
+        throw StateError('Load saved attachments before updating the answer.');
+      }
+      await _dataSource.submitAnswer(attemptId.toString(), questionId, answer);
+      if (_currentState.attempt?.activeId == attemptId &&
+          _currentState.status == ExamAttemptStatus.inProgress) {
+        updateLocalAnswer(questionId, answer);
+      }
       return;
     }
 
@@ -1011,8 +1168,15 @@ class OnlineExamRepository implements ExamRepository {
         final pendingAns = _pendingAnswers.remove(questionId);
 
         if (pendingAns != null) {
+          final request = _dataSource.submitAnswer(
+            attemptId,
+            questionId,
+            pendingAns,
+          );
+          final completion = request.then<void>((_) {}, onError: (Object _) {});
+          _inFlightAnswers.add(completion);
           try {
-            await _dataSource.submitAnswer(attemptId, questionId, pendingAns);
+            await request;
           } catch (e, stackTrace) {
             _sentryService.captureException(e, stackTrace: stackTrace);
             // Rollback on failure
@@ -1029,6 +1193,8 @@ class OnlineExamRepository implements ExamRepository {
                 stackTrace: stackTrace,
               );
             }
+          } finally {
+            _inFlightAnswers.remove(completion);
           }
         }
       },
@@ -1255,6 +1421,28 @@ class OnlineExamRepository implements ExamRepository {
 
   @override
   Future<void> pauseExam() async {
+    final attemptId = _currentState.attempt?.activeId?.toString();
+    if (attemptId != null &&
+        _currentState.exam?.pausesTimer == true &&
+        _countdownTimer?.isActive == true) {
+      stopHeartbeat();
+      await stopCountdown();
+      try {
+        await _heartbeatRequest;
+        await _flushPendingAnswers();
+        await Future.wait(_inFlightAnswers.toList());
+        await _dataSource.sendHeartbeat(attemptId);
+      } catch (e, st) {
+        _sentryService.captureException(e, stackTrace: st);
+        if (_currentState.attempt?.activeId?.toString() == attemptId &&
+            _currentState.status == ExamAttemptStatus.inProgress) {
+          _startCountdown();
+          _startHeartbeat(attemptId);
+        }
+        rethrow;
+      }
+      return;
+    }
     await _flushPendingAnswers();
     stopCountdown();
     stopHeartbeat();
@@ -1323,6 +1511,17 @@ class OnlineExamRepository implements ExamRepository {
         ? section.infoId!
         : section.id;
     return question.sectionId == targetSectionId;
+  }
+
+  int _resolveInitialQuestionIndex(
+    List<QuestionDto> questions,
+    int? lastViewedQuestionId,
+  ) {
+    if (lastViewedQuestionId == null) return 0;
+    final index = questions.indexWhere(
+      (q) => q.id == lastViewedQuestionId.toString(),
+    );
+    return index != -1 ? index : 0;
   }
 
   void _sortQuestions(List<QuestionDto> questions, List<SectionDto>? sections) {

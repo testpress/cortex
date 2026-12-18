@@ -16,6 +16,22 @@ import 'package:webview_flutter_platform_interface/webview_flutter_platform_inte
 class _FakePlatformWebViewController extends PlatformWebViewController {
   _FakePlatformWebViewController(super.params) : super.implementation();
 
+  static JavaScriptChannelParams? stageExitChannel;
+  static String? loadedHtml;
+  static int htmlLoadCount = 0;
+
+  @override
+  Future<void> addJavaScriptChannel(JavaScriptChannelParams params) async {
+    stageExitChannel = params;
+  }
+
+  @override
+  Future<void> loadHtmlString(String html, {String? baseUrl}) async {
+    expect(stageExitChannel, isNotNull);
+    loadedHtml = html;
+    htmlLoadCount++;
+  }
+
   @override
   Future<void> setJavaScriptMode(JavaScriptMode javaScriptMode) async {}
 
@@ -49,6 +65,9 @@ class _FakePlatformWebViewWidget extends PlatformWebViewWidget {
 class _FakePlatformNavigationDelegate extends PlatformNavigationDelegate {
   _FakePlatformNavigationDelegate(super.params) : super.implementation();
 
+  static late void Function(WebResourceError) reportResourceError;
+  static late void Function(HttpResponseError) reportHttpError;
+
   @override
   Future<void> setOnProgress(void Function(int progress) onProgress) async {}
 
@@ -65,7 +84,9 @@ class _FakePlatformNavigationDelegate extends PlatformNavigationDelegate {
   @override
   Future<void> setOnWebResourceError(
     void Function(WebResourceError error) onWebResourceError,
-  ) async {}
+  ) async {
+    reportResourceError = onWebResourceError;
+  }
 
   @override
   Future<void> setOnNavigationRequest(
@@ -86,7 +107,9 @@ class _FakePlatformNavigationDelegate extends PlatformNavigationDelegate {
   @override
   Future<void> setOnHttpError(
     void Function(HttpResponseError error) onHttpError,
-  ) async {}
+  ) async {
+    reportHttpError = onHttpError;
+  }
 }
 
 class _FakeWebViewPlatform extends WebViewPlatform {
@@ -488,6 +511,180 @@ void main() {
       // Advance time by 5 more seconds; no new refresh call should occur
       await tester.pump(const Duration(seconds: 5));
       expect(fakeRepo.refreshLessonCallCount, 1);
+    });
+  });
+
+  group('Fermion WebView exit', () {
+    setUp(() {
+      _FakePlatformWebViewController.stageExitChannel = null;
+      _FakePlatformWebViewController.loadedHtml = null;
+      _FakePlatformWebViewController.htmlLoadCount = 0;
+    });
+
+    String readExitNonce(String html) {
+      return RegExp(
+        r"window.FermionStageExit.postMessage\('([^']+)'\)",
+      ).firstMatch(html)!.group(1)!;
+    }
+
+    Future<AppWebView> openWebView(
+        WidgetTester tester, LessonDto lesson) async {
+      tester.view.physicalSize = const Size(393 * 3, 852 * 3);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (_) async {
+        return null;
+      });
+      const permissions =
+          MethodChannel('flutter.baseflow.com/permissions/methods');
+      messenger.setMockMethodCallHandler(permissions, (call) async {
+        final requested = (call.arguments as List).cast<int>();
+        return {for (final permission in requested) permission: 1};
+      });
+      addTearDown(() {
+        messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+        messenger.setMockMethodCallHandler(permissions, null);
+      });
+      await tester.pumpWidget(
+        wrap(
+          Navigator(
+            onGenerateRoute: (_) =>
+                AppRoute(page: FermionLobbyView(lesson: lesson)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Attend Class'));
+      await tester.pumpAndSettle();
+      return tester.widget<AppWebView>(find.byType(AppWebView));
+    }
+
+    testWidgets('closes only for the verified stage exit bridge message',
+        (tester) async {
+      final webView = await openWebView(tester, testFermionRunningLesson);
+      expect(webView.onNavigationRequest, isNull);
+      final html = _FakePlatformWebViewController.loadedHtml!;
+      final channel = _FakePlatformWebViewController.stageExitChannel!;
+      final nonce = readExitNonce(html);
+      expect(html, contains('event.source === frame.contentWindow'));
+      expect(html, contains('event.origin === frame.dataset.origin'));
+      expect(html, contains("event.data?.type === 'webrtc:left-stage'"));
+      expect(html, contains('data-origin="https://fermion.embed"'));
+
+      channel.onMessageReceived(const JavaScriptMessage(message: 'unverified'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppWebView), findsOneWidget);
+
+      channel.onMessageReceived(JavaScriptMessage(message: nonce));
+      channel.onMessageReceived(JavaScriptMessage(message: nonce));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppWebView), findsNothing);
+      expect(find.byType(FermionLobbyView), findsOneWidget);
+    });
+
+    testWidgets('ignores a stale nonce from the previous WebView',
+        (tester) async {
+      await openWebView(tester, testFermionRunningLesson);
+      final staleNonce =
+          readExitNonce(_FakePlatformWebViewController.loadedHtml!);
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      navigator.pop();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Attend Class'));
+      await tester.pumpAndSettle();
+      final currentNonce =
+          readExitNonce(_FakePlatformWebViewController.loadedHtml!);
+      final channel = _FakePlatformWebViewController.stageExitChannel!;
+      expect(currentNonce, isNot(staleNonce));
+
+      channel.onMessageReceived(JavaScriptMessage(message: staleNonce));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppWebView), findsOneWidget);
+
+      channel.onMessageReceived(JavaScriptMessage(message: currentNonce));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppWebView), findsNothing);
+    });
+
+    testWidgets('closes the live route underneath another route',
+        (tester) async {
+      await openWebView(tester, testFermionRunningLesson);
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      unawaited(navigator.push<void>(
+        AppRoute<void>(page: const Text('Covering route')),
+      ));
+      await tester.pumpAndSettle();
+
+      final nonce = readExitNonce(_FakePlatformWebViewController.loadedHtml!);
+      _FakePlatformWebViewController.stageExitChannel!.onMessageReceived(
+        JavaScriptMessage(message: nonce),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Covering route'), findsOneWidget);
+      expect(find.byType(AppWebView, skipOffstage: false), findsNothing);
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(FermionLobbyView), findsOneWidget);
+    });
+
+    testWidgets('offers retry for the live embed but ignores other resources',
+        (tester) async {
+      final webView = await openWebView(tester, testFermionRunningLesson);
+      final retry = find.text('Retry');
+
+      _FakePlatformNavigationDelegate.reportResourceError(
+        const WebResourceError(
+          errorCode: -2,
+          description: 'Failed to load a resource',
+          isForMainFrame: false,
+          url: 'https://fermion.embed/asset.js',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(retry, findsNothing);
+
+      _FakePlatformNavigationDelegate.reportResourceError(
+        WebResourceError(
+          errorCode: -2,
+          description: 'Failed to load the embed',
+          isForMainFrame: false,
+          url: webView.url,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(retry, findsOneWidget);
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(_FakePlatformWebViewController.htmlLoadCount, 2);
+      expect(retry, findsNothing);
+
+      _FakePlatformNavigationDelegate.reportHttpError(
+        HttpResponseError(
+          request: WebResourceRequest(uri: Uri.parse(webView.url)),
+          response: const WebResourceResponse(statusCode: 503, uri: null),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(retry, findsOneWidget);
+    });
+
+    testWidgets('leaves recording navigation to the WebView', (tester) async {
+      final webView = await openWebView(
+        tester,
+        testFermionRunningLesson.copyWith(
+          streamStatus: 'Completed',
+          showRecordedVideo: true,
+        ),
+      );
+      expect(webView.initialHtml, isNull);
+      expect(_FakePlatformWebViewController.stageExitChannel, isNull);
     });
   });
 

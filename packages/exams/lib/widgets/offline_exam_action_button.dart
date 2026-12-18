@@ -11,12 +11,17 @@ class OfflineExamActionButton extends ConsumerStatefulWidget {
   final String attemptsUrl;
   final VoidCallback onStartOfflineAttempt;
 
+  /// When true, renders only the Sync action for pending/syncing downloads and
+  /// hides download, start, and resume actions.
+  final bool syncOnly;
+
   const OfflineExamActionButton({
     super.key,
     required this.examId,
     required this.examData,
     required this.attemptsUrl,
     required this.onStartOfflineAttempt,
+    this.syncOnly = false,
   });
 
   @override
@@ -88,6 +93,11 @@ class _OfflineExamActionButtonState
     }
   }
 
+  static bool _needsSync(OfflineExamDownloadsTableData? download) {
+    return download != null &&
+        (download.status == 'PENDING_SYNC' || download.status == 'SYNCING');
+  }
+
   Widget _buildSyncButton(
     BuildContext context,
     OfflineExamDownloadsTableData download,
@@ -116,6 +126,12 @@ class _OfflineExamActionButtonState
 
     return downloadAsync.when(
       data: (download) {
+        if (widget.syncOnly) {
+          return _needsSync(download)
+              ? _buildSyncButton(context, download!)
+              : const SizedBox.shrink();
+        }
+
         if (_isDownloading) {
           return Padding(
             padding: EdgeInsets.only(bottom: design.spacing.md),
@@ -133,8 +149,7 @@ class _OfflineExamActionButtonState
             return const SizedBox.shrink();
           }
 
-          if (download.status == 'PENDING_SYNC' ||
-              download.status == 'SYNCING') {
+          if (_needsSync(download)) {
             return _buildSyncButton(context, download);
           }
 

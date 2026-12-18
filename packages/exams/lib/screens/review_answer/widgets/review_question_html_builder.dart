@@ -182,7 +182,7 @@ abstract final class ReviewQuestionHtmlBuilder {
           ''');
         }
       }
-    } else {
+    } else if (question.options.isNotEmpty) {
       // ── Colour-coded options ───────────────────────────────────────────────
       sb.writeln('<div class="options-container">');
       for (final opt in question.options) {
@@ -296,8 +296,9 @@ abstract final class ReviewQuestionHtmlBuilder {
           padding: 0;
           font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
         }
-        .review-container  { padding-bottom: 20px; }
         .question-text     { font-size: 16px; margin-bottom: 24px; }
+        .question-text:last-child,
+        .question-text:last-child > :last-child { margin-bottom: 0; }
         .options-container { margin-bottom: 16px; }
         .option-item {
           display: flex;
@@ -353,7 +354,7 @@ abstract final class ReviewQuestionHtmlBuilder {
           width: 100%;
           box-sizing: border-box;
           padding: 12px;
-          margin-top: 12px;
+          margin: 0;
           background-color: transparent;
           border-radius: 8px;
           border: 1.5px solid $borderColor;

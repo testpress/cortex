@@ -3,6 +3,43 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('QuestionDto', () {
+    test('offline language variants preserve grading IDs and option order', () {
+      final question = QuestionDto.fromJson({
+        'id': 'question-id',
+        'question_html': 'Question',
+        'language': 'en',
+        'selected_answers': ['correct'],
+        'answers': [
+          {'id': 'wrong', 'text_html': 'Wrong'},
+          {'id': 'correct', 'text_html': 'Correct', 'is_correct': true},
+        ],
+        'translations': [
+          {
+            'language': 'hi',
+            'question_html': 'प्रश्न',
+            'direction': '<p>निर्देश</p>',
+            'answers': [
+              {'id': 'correct', 'text_html': 'सही'},
+              {'id': 'wrong', 'text_html': 'गलत'},
+            ],
+          },
+        ],
+      });
+
+      final downloaded = QuestionDto.fromJson(question.toJson());
+      final hindi = downloaded.inLanguage('hi');
+
+      expect(QuestionDto.availableLanguages([downloaded]), {'en', 'hi'});
+      expect(downloaded.inLanguage('ta').text, 'Question');
+      expect(hindi.id, 'question-id');
+      expect(hindi.text, 'प्रश्न');
+      expect(hindi.directionHtml, '<p>निर्देश</p>');
+      expect(hindi.options.map((option) => option.id), ['wrong', 'correct']);
+      expect(hindi.options.map((option) => option.text), ['गलत', 'सही']);
+      expect(hindi.selectedOptionIds, ['correct']);
+      expect(hindi.correctOptionIds, ['correct']);
+    });
+
     test(
       'derives correct option ids from answer metadata when explicit ids are absent',
       () {
@@ -42,6 +79,29 @@ void main() {
         'type': 'MSQ, Multiple Select Type',
       });
       expect(msqQuestion.type, 'multipleSelect');
+    });
+
+    test('parses v3 question type labels regardless of case or padding', () {
+      final questions = QuestionDto.parseV3List({
+        'results': {
+          'user_answers': [
+            {'id': 1, 'exam_question_id': 101, 'user_response': 'Essay'},
+            {'id': 2, 'exam_question_id': 102},
+            {'id': 3, 'exam_question_id': 103},
+          ],
+          'exam_questions': [
+            {'id': 101, 'type': 'Essay', 'order': 1, 'answers': []},
+            {'id': 102, 'type': '  SHORT ANSWER  ', 'order': 2},
+            {'id': 103, 'type': 'MCQ, Multiple Correct', 'order': 3},
+          ],
+        },
+      });
+
+      expect(questions.map((question) => question.type), [
+        'essay',
+        'shortAnswer',
+        'multipleSelect',
+      ]);
     });
 
     test(
@@ -178,6 +238,22 @@ void main() {
   });
 
   group('ReviewItemDto', () {
+    test('preserves the uploaded file URL on a file question in review', () {
+      const url = 'https://cdn.testpress.example/response.pdf?signature=abc';
+      final item = ReviewItemDto.fromJson({
+        'id': 9774613,
+        'result': 'Pending',
+        'files': [
+          {'url': url},
+        ],
+        'question': {'id': 19586, 'type': 'F'},
+      });
+
+      expect(item.toQuestionDto().type, 'fileUpload');
+      expect(item.toAnswerDto().files, [url]);
+      expect(ReviewItemDto.fromJson(item.toJson()).fileUrls, [url]);
+    });
+
     test('fromJson parses short_text, essay_text, and question types', () {
       final item = ReviewItemDto.fromJson({
         'id': '101',

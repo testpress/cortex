@@ -211,7 +211,95 @@ void main() {
       expect(active.paidInstallmentCount, 1);
       expect(active.nextDueAmount, '500.00');
       expect(active.status, 'active');
+      expect(active.isOngoing, isTrue);
     });
+
+    test(
+      'isOngoing distinguishes pending/completed plans from ongoing plans',
+      () {
+        const pendingZeroPaid = UserInstallmentPlanDto(
+          id: 9,
+          installmentPlanId: 2,
+          paidInstallmentCount: 0,
+          nextDueAmount: '1999.00',
+          status: '1',
+        );
+        const pendingEvenWithCount = UserInstallmentPlanDto(
+          id: 10,
+          installmentPlanId: 2,
+          paidInstallmentCount: 1,
+          nextDueAmount: '1500.00',
+          status: '1',
+        );
+        const paidPlan = UserInstallmentPlanDto(
+          id: 11,
+          installmentPlanId: 2,
+          paidInstallmentCount: 3,
+          nextDueAmount: '0.00',
+          status: '2',
+        );
+        const overduePlan = UserInstallmentPlanDto(
+          id: 12,
+          installmentPlanId: 2,
+          paidInstallmentCount: 1,
+          nextDueAmount: '1500.00',
+          status: '3',
+        );
+        const partiallyPaidPlan = UserInstallmentPlanDto(
+          id: 13,
+          installmentPlanId: 2,
+          paidInstallmentCount: 1,
+          nextDueAmount: '1500.00',
+          status: '4',
+        );
+        const waivedPlan = UserInstallmentPlanDto(
+          id: 14,
+          installmentPlanId: 2,
+          paidInstallmentCount: 1,
+          nextDueAmount: '0.00',
+          status: '5',
+        );
+        const mixedCaseActive = UserInstallmentPlanDto(
+          id: 15,
+          installmentPlanId: 2,
+          paidInstallmentCount: 1,
+          nextDueAmount: '500.00',
+          status: ' Active ',
+        );
+        const mixedCasePaid = UserInstallmentPlanDto(
+          id: 16,
+          installmentPlanId: 2,
+          paidInstallmentCount: 3,
+          nextDueAmount: '0.00',
+          status: ' PAID ',
+        );
+        const textPending = UserInstallmentPlanDto(
+          id: 17,
+          installmentPlanId: 2,
+          paidInstallmentCount: 1,
+          nextDueAmount: '500.00',
+          status: 'pending',
+        );
+        const textWaived = UserInstallmentPlanDto(
+          id: 18,
+          installmentPlanId: 2,
+          paidInstallmentCount: 1,
+          nextDueAmount: '0.00',
+          status: 'waive_off',
+        );
+
+        expect(pendingZeroPaid.isOngoing, isFalse);
+        expect(pendingEvenWithCount.isOngoing, isFalse);
+        expect(paidPlan.isOngoing, isFalse);
+        expect(overduePlan.isOngoing, isTrue);
+        expect(partiallyPaidPlan.isOngoing, isTrue);
+        expect(waivedPlan.isOngoing, isFalse);
+        expect(mixedCaseActive.isOngoing, isTrue);
+        expect(mixedCasePaid.isOngoing, isFalse);
+        expect(textPending.isOngoing, isFalse);
+        expect(textWaived.isOngoing, isFalse);
+      },
+    );
   });
 
   group('StoreProductsResponseDto.fromJson v3', () {
@@ -440,7 +528,113 @@ void main() {
         final product = ProductDto.fromJson(json);
         expect(product.benefits, isEmpty);
         expect(product.hasProductSubscriptionPlans, isFalse);
+        expect(product.paymentLink, isNull);
       },
     );
+  });
+
+  group('ProductDto payment_link', () {
+    test('parses and serializes payment_link', () {
+      final json = {
+        'id': 10,
+        'title': 'WhatsApp Course',
+        'slug': 'whatsapp-course',
+        'price': '1499.00',
+        'courses': [1],
+        'payment_link':
+            'https://wa.me/918982068851?text=Hi%2C%20I%20am%20interested',
+      };
+
+      final product = ProductDto.fromJson(json);
+      expect(
+        product.paymentLink,
+        'https://wa.me/918982068851?text=Hi%2C%20I%20am%20interested',
+      );
+      expect(
+        product.toJson()['payment_link'],
+        'https://wa.me/918982068851?text=Hi%2C%20I%20am%20interested',
+      );
+    });
+
+    test('withAppleIapPlansOnly preserves paymentLink', () {
+      final product = ProductDto(
+        id: 11,
+        title: 'Filtered Course',
+        slug: 'filtered-course',
+        price: '999.00',
+        courses: const [1],
+        paymentLink: 'https://wa.me/918982068851',
+        plans: const [
+          SubscriptionPlanDto(
+            id: 1,
+            productId: 11,
+            name: 'Plan A',
+            planDetails: [
+              PlanDetailDto(
+                id: 101,
+                durationInDays: 30,
+                price: '999.00',
+                appleProductId: 'com.test.plan',
+              ),
+            ],
+          ),
+        ],
+      );
+
+      final filtered = product.withAppleIapPlansOnly();
+      expect(filtered.paymentLink, 'https://wa.me/918982068851');
+    });
+
+    test('externalPaymentUri parses trimmed http and https URLs', () {
+      const httpsProduct = ProductDto(
+        id: 12,
+        title: 'Course',
+        slug: 'course',
+        price: '100.00',
+        courses: [],
+        paymentLink: '  https://wa.me/918982068851?text=Hello  ',
+      );
+      const httpProduct = ProductDto(
+        id: 13,
+        title: 'Course',
+        slug: 'course',
+        price: '100.00',
+        courses: [],
+        paymentLink: 'http://example.com/pay',
+      );
+
+      expect(
+        httpsProduct.externalPaymentUri,
+        Uri.parse('https://wa.me/918982068851?text=Hello'),
+      );
+      expect(
+        httpProduct.externalPaymentUri,
+        Uri.parse('http://example.com/pay'),
+      );
+    });
+
+    test('externalPaymentUri returns null for missing or invalid links', () {
+      const invalidLinks = <String?>[
+        null,
+        '',
+        '   ',
+        '/relative/path',
+        'https://',
+        'javascript:alert(1)',
+        'ftp://example.com/file',
+      ];
+
+      for (final link in invalidLinks) {
+        final product = ProductDto(
+          id: 14,
+          title: 'Course',
+          slug: 'course',
+          price: '100.00',
+          courses: const [],
+          paymentLink: link,
+        );
+        expect(product.externalPaymentUri, isNull, reason: 'link=$link');
+      }
+    });
   });
 }

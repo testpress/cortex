@@ -161,6 +161,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get loginContinue => 'متابعة';
 
   @override
+  String get loginSendViaSms => 'إرسال عبر SMS';
+
+  @override
+  String get loginSendViaWhatsApp => 'إرسال عبر WhatsApp';
+
+  @override
   String get loginVerifyOtpTitle => 'التحقق من OTP';
 
   @override
@@ -227,6 +233,35 @@ class AppLocalizationsAr extends AppLocalizations {
   String get loginEmailRequired => 'يرجى إدخال عنوان بريدك الإلكتروني.';
 
   @override
+  String get signupSelectOption => 'اختر خيارًا';
+
+  @override
+  String get signupNoOptions => 'لم يتم العثور على خيارات.';
+
+  @override
+  String get signupSearchOptions => 'ابحث في الخيارات';
+
+  @override
+  String get signupChooseFile => 'اختر ملفًا';
+
+  @override
+  String get signupFileSize => 'اختر ملفًا حجمه بين 1 بايت و10 ميغابايت.';
+
+  @override
+  String get signupAccountCreated =>
+      'تم إنشاء حسابك. أكمل أي تحقق تطلبه مؤسستك، ثم سجّل الدخول.';
+
+  @override
+  String get signupSmsInstructions => 'أدخل رمز التحقق المرسل إلى هاتفك.';
+
+  @override
+  String get signupSmsCode => 'رمز التحقق';
+
+  @override
+  String get signupPhoneVerified =>
+      'تم التحقق من رقم هاتفك. إذا كانت مؤسستك تتطلب الموافقة، فانتظرها قبل تسجيل الدخول.';
+
+  @override
   String get loginSignUpTitle => 'إنشاء حساب';
 
   @override
@@ -267,6 +302,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String loginOtpVerifySubtitle(String phone) {
     return 'أدخل الرمز المكون من 4 أرقام المُرسَل إلى $phone';
+  }
+
+  @override
+  String loginOtpVerifyWhatsAppSubtitle(String phone) {
+    return 'أدخل الرمز المكون من 4 أرقام المُرسَل إلى $phone عبر WhatsApp';
   }
 
   @override
@@ -971,7 +1011,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get lessonBookmarkRemove => 'إزالة الإشارة المرجعية';
 
   @override
-  String get lessonDownload => 'تحميل الدرس';
+  String get lessonDownload => 'تحميل';
+
+  @override
+  String get lessonMarkCompleted => 'وضع علامة كمكتمل';
+
+  @override
+  String get lessonMoreActions => 'المزيد من الإجراءات';
 
   @override
   String get navigationPrevious => 'السابق';
@@ -1483,6 +1529,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reviewSubmitReport => 'إرسال البلاغ';
 
   @override
+  String get reviewReportReasonRequired => 'يرجى اختيار سبب للمتابعة';
+
+  @override
   String get reviewReportSuccess => 'تم إرسال البلاغ بنجاح';
 
   @override
@@ -1920,6 +1969,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get dashboardResumeTitle => 'استئناف التعلم';
 
   @override
+  String get dashboardPopularCoursesTitle => 'الدورات الشائعة';
+
+  @override
+  String get dashboardRecentlyAddedTitle => 'المضافة حديثًا';
+
+  @override
   String get downloadsTitle => 'التنزيلات';
 
   @override
@@ -1997,10 +2052,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get doubtsFormTitleHint => 'على سبيل المثال، لا أستطيع فهم هذا السؤال';
 
   @override
+  String get doubtsFormTitleError =>
+      'هذا الحقل مطلوب. يرجى إدخال عنوان يصف سؤالك.';
+
+  @override
   String get doubtsFormDescriptionLabel => 'اشرح سؤالك بالتفصيل';
 
   @override
+  String get doubtsFormDescriptionError =>
+      'هذا الحقل مطلوب. يرجى إدخال وصف تفصيلي لسؤالك.';
+
+  @override
   String get doubtsFormCategoryLabel => 'حدد الموضوع';
+
+  @override
+  String get doubtsFormCategoryError => 'هذا الحقل مطلوب. يرجى تحديد موضوع.';
 
   @override
   String get doubtsFormAttachmentsLabel => 'المرفقات (اختياري)';
@@ -2447,6 +2513,28 @@ class AppLocalizationsAr extends AppLocalizations {
   String get examPreviousAttempts => 'المحاولات السابقة';
 
   @override
+  String get examAttachFile => 'إضافة ملف';
+
+  @override
+  String get examFilesOnlineModeOnly =>
+      'إجابات الملفات متاحة في الاختبارات العادية عبر الإنترنت.';
+
+  @override
+  String get examFileSaveFailed =>
+      'تعذر حفظ الإجابة المرفقة. يُرجى المحاولة مرة أخرى.';
+
+  @override
+  String get examFileTooLarge => 'اختر ملفًا حجمه 50 ميغابايت أو أقل.';
+
+  @override
+  String examFileAttachment(int number) {
+    return 'الملف $number';
+  }
+
+  @override
+  String get examFilePreview => 'معاينة';
+
+  @override
   String get labelDate => 'التاريخ';
 
   @override
@@ -2846,12 +2934,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String storePlanSelected(String planName, String price) {
-    return '$planName، ₹$price، محدد';
+    return '$planName، $price، محدد';
   }
 
   @override
   String storePlanUnselected(String planName, String price) {
-    return '$planName، ₹$price';
+    return '$planName، $price';
   }
 
   @override
@@ -3914,6 +4002,112 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String heroBannerFallbackTitle(int index) {
     return 'إعلان $index';
+  }
+
+  @override
+  String get enterYourAnswerHint => 'يرجى إدخال إجابتك';
+
+  @override
+  String get appleIapUnavailableOnDevice =>
+      'عمليات الشراء داخل التطبيق غير متوفرة على هذا الجهاز.';
+
+  @override
+  String get appleIapLoadProductsFailed =>
+      'تعذر تحميل منتجات App Store. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get appleIapNotConfigured =>
+      'الشراء داخل التطبيق من Apple غير مهيأ لهذا المنتج.';
+
+  @override
+  String get appleIapProductUnavailable =>
+      'هذا المنتج غير متوفر حالياً على App Store.';
+
+  @override
+  String get appleIapStartFailed => 'تعذر بدء الشراء داخل التطبيق من Apple.';
+
+  @override
+  String get appleIapPurchaseFailed =>
+      'فشلت عملية الشراء داخل التطبيق من Apple.';
+
+  @override
+  String get appleIapCompleteFailed =>
+      'تعذر إكمال الشراء داخل التطبيق من Apple. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get appleIapPendingApproval => 'الشراء بانتظار الموافقة.';
+
+  @override
+  String get appleIapCancelled => 'تم إلغاء الشراء.';
+
+  @override
+  String get appleIapSuccess => 'تم إكمال الشراء بنجاح.';
+
+  @override
+  String get appleIapVerifyFailed =>
+      'تعذر التحقق من عملية الشراء. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get settingsPurchasesSection => 'المشتريات';
+
+  @override
+  String get appleIapRestorePurchases => 'استعادة المشتريات';
+
+  @override
+  String get appleIapRestoreChecking => 'جارٍ التحقق من مشتريات App Store...';
+
+  @override
+  String get appleIapRestoreSubtitle =>
+      'استرداد مشتريات Apple داخل التطبيق السابقة';
+
+  @override
+  String get appleIapRestoreSuccess => 'تمت استعادة المشتريات بنجاح.';
+
+  @override
+  String get appleIapRestoreAlreadyAvailable => 'مشترياتك متاحة بالفعل.';
+
+  @override
+  String get appleIapRestoreExpired =>
+      'انتهت صلاحية الاشتراك السابق ولا يمكن استعادته.';
+
+  @override
+  String get appleIapRestoreWrongAccount =>
+      'تعود عملية الشراء هذه من Apple إلى حساب Testpress آخر.';
+
+  @override
+  String get appleIapRestoreEmpty =>
+      'لم يتم العثور على مشتريات قابلة للاستعادة.';
+
+  @override
+  String get appleIapRestoreFailed =>
+      'تعذرت استعادة المشتريات. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get appleIapRestoreVerifyFailed =>
+      'تعذر التحقق من المشتريات المستعادة. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get appleIapAlreadyPurchasedAnotherAccount =>
+      'تم الشراء بالفعل على حساب آخر.';
+
+  @override
+  String get courseFolderSearchHint => 'Search learning materials...';
+
+  @override
+  String courseFolderSearchEmpty(String query) {
+    return 'No results found for \"$query\"';
+  }
+
+  @override
+  String get examChooseLanguage => 'اختر لغة الاختبار';
+
+  @override
+  String get examLanguageLookupFailed =>
+      'تعذّر التحقق من لغات الاختبار. حاول مرة أخرى.';
+
+  @override
+  String examLanguageWithCode(String code) {
+    return 'اللغة ($code)';
   }
 
   @override

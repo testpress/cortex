@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:core/core.dart';
-import 'package:core/data/data.dart';
 import 'package:courses/screens/store/faculty_profile_screen.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

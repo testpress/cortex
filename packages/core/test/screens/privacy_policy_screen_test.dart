@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
@@ -10,6 +11,8 @@ import 'package:webview_flutter_platform_interface/webview_flutter_platform_inte
 
 class _FakePlatformWebViewController extends PlatformWebViewController {
   _FakePlatformWebViewController(super.params) : super.implementation();
+
+  LoadRequestParams? request;
 
   @override
   Future<void> setJavaScriptMode(JavaScriptMode javaScriptMode) async {}
@@ -31,7 +34,9 @@ class _FakePlatformWebViewController extends PlatformWebViewController {
   ) async {}
 
   @override
-  Future<void> loadRequest(LoadRequestParams params) async {}
+  Future<void> loadRequest(LoadRequestParams params) async {
+    request = params;
+  }
 }
 
 class _FakePlatformWebViewWidget extends PlatformWebViewWidget {
@@ -85,11 +90,13 @@ class _FakePlatformNavigationDelegate extends PlatformNavigationDelegate {
 }
 
 class _FakeWebViewPlatform extends WebViewPlatform {
+  late _FakePlatformWebViewController controller;
+
   @override
   PlatformWebViewController createPlatformWebViewController(
     PlatformWebViewControllerCreationParams params,
   ) {
-    return _FakePlatformWebViewController(params);
+    return controller = _FakePlatformWebViewController(params);
   }
 
   @override
@@ -108,8 +115,12 @@ class _FakeWebViewPlatform extends WebViewPlatform {
 }
 
 void main() {
-  setUpAll(() {
-    WebViewPlatform.instance = _FakeWebViewPlatform();
+  late _FakeWebViewPlatform platform;
+
+  setUp(() {
+    platform = _FakeWebViewPlatform();
+    WebViewPlatform.instance = platform;
+    FlutterSecureStorage.setMockInitialValues({});
   });
 
   group('resolvePrivacyPolicyUrl', () {
@@ -226,6 +237,9 @@ void main() {
       expect(webView.url, 'https://academy.testpress.in/privacy/');
       expect(webView.title, 'Privacy Policy');
       expect(webView.showHeader, isTrue);
+      final request = platform.controller.request!;
+      expect(request.uri.toString(), webView.url);
+      expect(request.headers['X-Requested-With'], 'TestpressApp');
 
       // Verify onNavigationRequest
       expect(webView.onNavigationRequest, isNotNull);

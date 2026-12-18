@@ -69,13 +69,13 @@ class _VideoProcessingViewState extends ConsumerState<VideoProcessingView> {
               SizedBox(height: design.spacing.md),
               AppText.cardTitle(
                 L10n.of(context).videoProcessingTitle,
-                color: design.colors.textInverse,
+                color: const Color(0xFFFFFFFF),
                 textAlign: TextAlign.center,
               ),
               SizedBox(height: design.spacing.xs),
               AppText.cardSubtitle(
                 L10n.of(context).videoTranscodingProcessing,
-                color: design.colors.textInverse.withValues(alpha: 0.7),
+                color: const Color(0xFFFFFFFF).withValues(alpha: 0.7),
                 textAlign: TextAlign.center,
               ),
               SizedBox(height: design.spacing.md),

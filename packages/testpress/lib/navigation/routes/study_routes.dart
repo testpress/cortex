@@ -231,6 +231,7 @@ class StudyRoutes {
                 return AssessmentDetailScreen(
                   assessmentId: id,
                   lesson: lesson,
+                  isPartial: state.uri.queryParameters['isPartial'] == 'true',
                   onClose: () => context.pop(),
                 );
               },

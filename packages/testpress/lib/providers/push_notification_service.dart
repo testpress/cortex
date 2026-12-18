@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:developer' as dev;
 import 'dart:io';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -15,6 +15,7 @@ import 'package:profile/providers/notification_preferences_provider.dart';
 import '../navigation/app_router.dart';
 import '../navigation/bootstrap_provider.dart';
 import '../navigation/deep_link_handler.dart';
+import '../navigation/url_dispatcher.dart';
 
 part 'push_notification_service.g.dart';
 
@@ -50,26 +51,25 @@ Future<void> initializeFirebaseMessaging() async {
 ///
 /// Firebase invokes this top-level function in a background isolate, so it
 /// must not depend on Riverpod, BuildContext, or the app's service instance.
-/// Notification preferences are currently held in Riverpod memory only, so
-/// they cannot be read from this isolate. Foreground notifications honor those
-/// preferences; background notifications follow the operating-system channel
-/// settings until the preferences are persisted for background access.
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   try {
     await Firebase.initializeApp();
 
-    // The backend sends data-only messages. Do not fall back to the
-    // notification block here, because Android may already display it.
-    final title = notificationTitleFromMessage(
-      message,
-      includeNotificationFallback: false,
-    );
-    final body = notificationBodyFromMessage(
-      message,
-      includeNotificationFallback: false,
-    );
+    // The OS already handles background pushes with a notification block.
+    if (message.notification != null) return;
+
+    final title = notificationTitleFromMessage(message);
+    final body = notificationBodyFromMessage(message);
     if (title == null || body == null) return;
+
+    final preference = notificationPreferenceForMessage(message);
+    if (preference != null &&
+        !(await NotificationPreferencesState.loadFromDisk()).isEnabled(
+          preference,
+        )) {
+      return;
+    }
 
     final url = notificationUrlFromMessage(message);
     final channelId = notificationChannelIdForUrl(url);
@@ -86,6 +86,15 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       ),
     );
     await _createNotificationChannels(localNotifications);
+
+    // The user may have turned this category off during the image download
+    // or notification setup.
+    if (preference != null &&
+        !(await NotificationPreferencesState.loadFromDisk()).isEnabled(
+          preference,
+        )) {
+      return;
+    }
 
     await localNotifications.show(
       notificationIdForMessage(message),
@@ -342,10 +351,54 @@ NotificationCategory notificationCategoryForUrl(String? url) {
       firstSegment == 'courses') {
     return NotificationCategory.contents;
   }
-  if (firstSegment == 'live') return NotificationCategory.live;
-  if (firstSegment == 'p') return NotificationCategory.posts;
+  if (firstSegment == 'live' || firstSegment == 'live-classes') {
+    return NotificationCategory.live;
+  }
+  if (firstSegment == 'p' || firstSegment == 'posts') {
+    return NotificationCategory.posts;
+  }
   return NotificationCategory.other;
 }
+
+NotificationPreferenceType? notificationPreferenceForMessage(
+  RemoteMessage message,
+) {
+  final explicitPreference = switch (message.data['notification_category']) {
+    'live_class_reminders' => NotificationPreferenceType.liveClassReminders,
+    'test_assessment_alerts' => NotificationPreferenceType.testAssessmentAlerts,
+    'announcements_updates' => NotificationPreferenceType.announcementsUpdates,
+    'achievements_badges' => NotificationPreferenceType.achievementsBadges,
+    _ => null,
+  };
+  if (explicitPreference != null) return explicitPreference;
+
+  // Testpress custom announcements can redirect to any destination.
+  if (message.data.containsKey('html_body')) {
+    return NotificationPreferenceType.announcementsUpdates;
+  }
+
+  // Default live reminders share the chapter-content URL with other alerts.
+  final shortUrl = message.data['short_url'];
+  final path = shortUrl is String ? Uri.tryParse(shortUrl)?.path : null;
+  if (message.data['title'] == 'Reminder' &&
+      path != null &&
+      _chapterContentPath.hasMatch(path)) {
+    return NotificationPreferenceType.liveClassReminders;
+  }
+
+  return switch (notificationCategoryForUrl(
+    notificationUrlFromMessage(message),
+  )) {
+    NotificationCategory.contents =>
+      NotificationPreferenceType.testAssessmentAlerts,
+    NotificationCategory.posts =>
+      NotificationPreferenceType.announcementsUpdates,
+    NotificationCategory.live => NotificationPreferenceType.liveClassReminders,
+    NotificationCategory.other => null,
+  };
+}
+
+final _chapterContentPath = RegExp(r'^/chapters/[^/]+/[0-9]+/?$');
 
 String notificationChannelIdForUrl(String? url) {
   return notificationCategoryForUrl(url) == NotificationCategory.contents
@@ -408,6 +461,8 @@ class PushNotificationService {
       FlutterLocalNotificationsPlugin();
 
   bool _isInitialized = false;
+  bool _localNotificationsInitialized = false;
+  Future<void>? _localNotificationsInitFuture;
   String? _pendingDeepLink;
   DateTime? _pendingDeepLinkTimestamp;
   static const Duration _pendingLinkTtl = Duration(minutes: 30);
@@ -496,7 +551,86 @@ class PushNotificationService {
     }
   }
 
-  Future<void> _initLocalNotifications() async {
+  AppLocalizations _resolveLocalizations() {
+    final resolvedCode =
+        WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+    final supported = LocalizationProvider.supportedLocales.any(
+      (l) => l.languageCode == resolvedCode,
+    );
+    return lookupAppLocalizations(
+      supported ? Locale(resolvedCode) : const Locale('en'),
+    );
+  }
+
+  /// Posts a local notification when a video download completes so tapping it
+  /// navigates to [payload] (e.g., `/study/lesson/<id>`).
+  Future<void> showDownloadCompleteNotification({
+    required String title,
+    required String payload,
+    required int notificationId,
+  }) async {
+    try {
+      await _initLocalNotifications();
+      final l10n = _resolveLocalizations();
+      final androidPlugin = _localNotifications
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      await androidPlugin?.createNotificationChannel(
+        AndroidNotificationChannel(
+          'downloads',
+          l10n.downloadsTitle,
+          description: l10n.downloadCompleted,
+          importance: Importance.high,
+        ),
+      );
+      if (Platform.isAndroid) {
+        // Cancel TPStreamsAndroidPlayer's non-tappable notification (same
+        // Java assetId.hashCode) before posting our single tappable one.
+        await _localNotifications.cancel(notificationId);
+      }
+      await _localNotifications.show(
+        notificationId,
+        title,
+        l10n.downloadCompleted,
+        NotificationDetails(
+          android: AndroidNotificationDetails(
+            'downloads',
+            l10n.downloadsTitle,
+            channelDescription: l10n.downloadCompleted,
+            importance: Importance.high,
+            priority: Priority.high,
+            // Replace TPStreamsAndroidPlayer's non-tappable notification
+            // (same assetId.hashCode) in-place without a second alert.
+            silent: Platform.isAndroid,
+            onlyAlertOnce: true,
+          ),
+          iOS: const DarwinNotificationDetails(),
+        ),
+        payload: payload,
+      );
+    } catch (error, stackTrace) {
+      _ref
+          .read(sentryServiceProvider)
+          .captureException(
+            error,
+            stackTrace: stackTrace,
+            level: AppErrorLevel.warning,
+            tags: {'action': 'showDownloadCompleteNotification'},
+          );
+    }
+  }
+
+  Future<void> _initLocalNotifications() {
+    if (_localNotificationsInitialized) return Future.value();
+    return _localNotificationsInitFuture ??= _doInitLocalNotifications()
+        .catchError((Object error, StackTrace stackTrace) {
+          _localNotificationsInitFuture = null;
+          Error.throwWithStackTrace(error, stackTrace);
+        });
+  }
+
+  Future<void> _doInitLocalNotifications() async {
     const androidSettings = AndroidInitializationSettings(
       '@mipmap/ic_launcher',
     );
@@ -522,6 +656,7 @@ class PushNotificationService {
     }
 
     await _createNotificationChannels(_localNotifications);
+    _localNotificationsInitialized = true;
   }
 
   Future<void> _showLocalNotification(RemoteMessage message) async {
@@ -531,28 +666,22 @@ class PushNotificationService {
       final url = _extractUrl(message);
 
       if (title != null && summary != null) {
-        final preferences = _ref.read(notificationPreferencesProvider);
-
-        final category = notificationCategoryForUrl(url);
-        final channelId = notificationChannelIdForUrl(url);
-        final shouldShow = switch (category) {
-          NotificationCategory.contents => preferences.testAssessmentAlerts,
-          NotificationCategory.posts => preferences.announcementsUpdates,
-          NotificationCategory.live => preferences.liveClassReminders,
-          NotificationCategory.other => true,
-        };
-
-        if (!shouldShow) return;
+        final preference = notificationPreferenceForMessage(message);
+        bool isEnabled() =>
+            preference == null ||
+            _ref.read(notificationPreferencesProvider).isEnabled(preference);
+        if (!isEnabled()) return;
 
         final imageUrl = notificationImageUrlFromMessage(message);
         final imageFilePath = await downloadNotificationImage(imageUrl);
+        if (!isEnabled()) return;
 
         await _localNotifications.show(
           notificationIdForMessage(message),
           title,
           summary,
           notificationDetailsForChannel(
-            channelId,
+            notificationChannelIdForUrl(url),
             imageFilePath: imageFilePath,
             title: title,
             body: summary,
@@ -574,13 +703,7 @@ class PushNotificationService {
     return notificationUrlFromMessage(message);
   }
 
-  String? _getAppHost() {
-    final domainUrl = _ref.read(instituteSettingsProvider)?.domainUrl;
-    if (domainUrl != null && domainUrl.trim().isNotEmpty) {
-      return Uri.tryParse(domainUrl.trim())?.host;
-    }
-    return null;
-  }
+  String? _getAppHost() => extractAppHost(_ref.read(instituteSettingsProvider));
 
   void _handleDeepLink(String? url) {
     if (url == null || url.trim().isEmpty) return;
@@ -610,47 +733,12 @@ class PushNotificationService {
 
   Future<void> _dispatchRoute(String rawUrl) async {
     try {
-      final appHost = _getAppHost();
-      if (DeepLinkHandler.isExternalUrl(rawUrl, appHost: appHost)) {
-        final uri = Uri.tryParse(rawUrl.trim());
-        if (uri != null) {
-          try {
-            final launched = await launchUrl(
-              uri,
-              mode: LaunchMode.externalApplication,
-            );
-            if (launched) return;
-            dev.log(
-              'Could not launch external URL: $rawUrl',
-              name: 'PushNotificationService',
-            );
-          } catch (error, stackTrace) {
-            dev.log(
-              'Error launching external URL: $rawUrl',
-              name: 'PushNotificationService',
-              error: error,
-              stackTrace: stackTrace,
-            );
-          }
-        }
-      }
-
-      var targetPath = DeepLinkHandler.resolve(rawUrl, appHost: appHost);
-
-      // Validate against loaded settings and feature flags at dispatch time
-      final settings = _ref.read(instituteSettingsProvider);
-      targetPath = DeepLinkHandler.filterRouteByAvailability(
-        targetPath,
-        settings: settings,
+      await dispatchAppUrl(
+        rawUrl: rawUrl,
+        router: _ref.read(goRouterProvider),
+        settings: _ref.read(instituteSettingsProvider),
+        logSource: 'PushNotificationService',
       );
-
-      final router = _ref.read(goRouterProvider);
-      final isTabRoute = NavTab.values.any((tab) => tab.id == targetPath);
-      if (isTabRoute) {
-        router.go(targetPath);
-      } else {
-        router.push(targetPath);
-      }
     } catch (error, stackTrace) {
       dev.log(
         'Deep link dispatch failed for $rawUrl',

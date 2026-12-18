@@ -31,11 +31,13 @@ abstract class DataSource {
   /// Fetch all course contents for a specific course (V3 flat list).
   /// [chapterId] is an optional filter to fetch only a specific branch.
   /// [type] is an optional filter to scope results to a content type (video, assessment, test, etc).
+  /// [search] is an optional keyword filter matched against content title.
   /// Returns a Stream to support incremental/paginated updates.
   Stream<CourseCurriculumDto> getCourseContents(
     String courseId, {
     String? chapterId,
     String? type,
+    String? search,
   });
 
   /// Fetch running contents for a specific course.
@@ -131,6 +133,7 @@ abstract class DataSource {
     String? categoryName,
     String? tag,
     String? search,
+    bool appleIap = false,
   });
 
   Future<ProductDto> getProduct(String slug);
@@ -138,8 +141,10 @@ abstract class DataSource {
   /// Create a draft order for a product
   Future<OrderDto> createOrder(
     String productSlug, {
+    int? priceId,
     int? planDetailId,
     int? installmentPlanId,
+    String? paymentMethod,
   });
 
   /// Confirm an order to get payment gateway keys
@@ -147,6 +152,17 @@ abstract class DataSource {
     int orderId,
     Map<String, dynamic> billingDetails,
   );
+
+  /// Verify an Apple StoreKit 2 JWS transaction and complete the pending order
+  Future<OrderDto> verifyAppleIap(
+    int orderId, {
+    required String signedTransactionInfo,
+  });
+
+  /// Restore or recover Apple StoreKit transactions without a pending orderId
+  Future<AppleIapRestoreResultDto> restoreAppleIap({
+    required List<String> signedTransactions,
+  });
 
   /// Refresh order status after payment completion
   Future<OrderDto> refreshOrderStatus(String orderId);
@@ -157,11 +173,18 @@ abstract class DataSource {
   /// Apply a coupon to an existing order (pass null or empty string to remove coupon)
   Future<OrderDto> applyCoupon(int orderId, String? couponCode);
 
+  /// Preview a coupon discount quote without creating an order
+  Future<DiscountQuoteDto> quoteDiscount({
+    required String productSlug,
+    required String code,
+    int? planDetailId,
+  });
+
   /// Fetch installment plans for a product
   Future<InstallmentPlansResponseDto> getInstallmentPlans(String slug);
 
   /// Fetch the unified dashboard data.
-  Future<DashboardResponseDto> getDashboard();
+  Future<DashboardResponseDto> getDashboard({bool appleIap = false});
 
   /// Fetch leaderboards from `/api/v2.3/leaderboard/` for a specific timeline and page.
   Future<List<LearnerDto>> fetchLeaderboard({
@@ -226,11 +249,23 @@ abstract class DataSource {
     Map<String, dynamic>? data,
   });
 
-  /// Resume or start an attempt via its start URL.
+  /// Resume an existing attempt through its v2.3 start endpoint.
   Future<AttemptDto> startAttempt(String attemptId);
+
+  /// Fetches the language codes and titles offered before an attempt starts.
+  Future<Map<String, String>> getExamLanguages(String examSlug);
+
+  /// Fetches language variants keyed by the attempt's user answer IDs.
+  Future<Map<String, QuestionDto>> getTranslatedAttemptQuestions(
+    String attemptId,
+  );
 
   /// Fetch all questions for an attempt using v3 unified endpoint.
   Future<List<QuestionDto>> getQuestions(String attemptId);
+
+  /// Fetches the storage paths for a saved file answer.
+  /// Throws [ApiException] when the lookup fails.
+  Future<List<String>> getExamFilePaths(String attemptId, String answerId);
 
   /// Fetch all questions directly for an offline exam using v2.4 endpoint without creating an attempt.
   Future<List<QuestionDto>> getOfflineExamQuestions(String examId);
@@ -411,4 +446,24 @@ abstract class DataSource {
 
   /// Fetch overall QOTD statistics/summary.
   Future<QotdSummaryDto> getQotdSummary();
+}
+
+extension ExamLanguageDiscovery on DataSource {
+  Future<Map<String, String>> discoverExamLanguages(
+    ExamDto? exam, {
+    String? fallbackSlug,
+  }) async {
+    final slug = exam?.slug ?? fallbackSlug;
+    final known = exam?.languages ?? const <String, String>{};
+    if (slug == null || slug.isEmpty || known.length > 1) return known;
+    try {
+      return {
+        ...known,
+        ...await getExamLanguages(slug).timeout(const Duration(seconds: 10)),
+      };
+    } on ApiException catch (error) {
+      if (error.type == ApiErrorType.notFound) return known;
+      rethrow;
+    }
+  }
 }

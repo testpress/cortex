@@ -66,6 +66,19 @@ void main() {
 
       expect(tapped, isFalse);
     });
+    testWidgets('allows tap for expired completed exam', (t) async {
+      var ok = false;
+      final l = expiredLesson.copyWith(
+          type: LessonType.test,
+          progressStatus: LessonProgressStatus.completed);
+      await t
+          .pumpWidget(wrap(LessonListItem(lesson: l, onTap: () => ok = true)));
+      await t.pumpAndSettle();
+      expect(find.byIcon(LucideIcons.chevronRight), findsOneWidget);
+      await t.tap(find.byType(AppFocusable));
+      await t.pump();
+      expect(ok, isTrue);
+    });
 
     testWidgets(
         'does not show completed badge for in-progress test with hasAttempts=true',

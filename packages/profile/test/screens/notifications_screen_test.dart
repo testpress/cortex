@@ -5,6 +5,7 @@ import 'package:core/data/data.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class MockAuth extends Auth {
   @override
@@ -14,9 +15,18 @@ class MockAuth extends Auth {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late SharedPreferences preferences;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    preferences = await SharedPreferences.getInstance();
+  });
+
   ProviderScope buildScope({required Widget child}) {
     return ProviderScope(
       overrides: [
+        sharedPreferencesProvider.overrideWithValue(preferences),
         authProvider.overrideWith(MockAuth.new),
         studyMomentumProvider.overrideWith(
           (ref) async => const StudyMomentumDto(
@@ -84,6 +94,35 @@ void main() {
   }
 
   group('NotificationsScreen', () {
+    testWidgets('restores changed preferences on first render after restart', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(const NotificationsScreen(onBack: dummyBack)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('notifications-row-live')));
+      await tester.tap(
+        find.byKey(const ValueKey('notifications-row-announcements')),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await preferences.reload();
+      await tester.pumpWidget(
+        wrap(const NotificationsScreen(onBack: dummyBack)),
+      );
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(NotificationsScreen)),
+      );
+      final restored = container.read(notificationPreferencesProvider);
+      expect(restored.liveClassReminders, isFalse);
+      expect(restored.testAssessmentAlerts, isTrue);
+      expect(restored.announcementsUpdates, isTrue);
+      expect(restored.achievementsBadges, isTrue);
+    });
+
     testWidgets('renders header, subtitle and four preference rows', (
       tester,
     ) async {

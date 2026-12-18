@@ -13,11 +13,13 @@ import '../widgets/paid_active_account_preferences_section.dart';
 class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({
     super.key,
+    this.onBack,
     this.onEditProfile,
     this.onOpenNotifications,
     this.onOpenCertificates,
   });
 
+  final VoidCallback? onBack;
   final VoidCallback? onEditProfile;
   final VoidCallback? onOpenNotifications;
   final VoidCallback? onOpenCertificates;
@@ -64,6 +66,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     // final enrolledCoursesAsync = ref.watch(profileEnrollmentProvider);
 
     final l10n = L10n.of(context);
+    final onBack = widget.onBack;
 
     return Container(
       color: design.colors.canvas,
@@ -71,7 +74,12 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         builder: (context, constraints) {
           return Column(
             children: [
-              SectionHeader(title: l10n.profileTabTitle),
+              SectionHeader(
+                title: l10n.profileTabTitle,
+                leadingIcon: onBack == null
+                    ? null
+                    : AppBackButton(onTap: onBack),
+              ),
               Expanded(
                 child: AppScroll(
                   padding: EdgeInsets.only(

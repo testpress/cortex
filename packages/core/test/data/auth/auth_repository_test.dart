@@ -105,5 +105,60 @@ void main() {
       expect(result, isTrue);
       verify(mockLocal.isUserLoggedIn()).called(1);
     });
+
+    test(
+      'register skips sign-in when signInAfterRegistration is false and verifyRegistration delegates to API',
+      () async {
+        await repository.register(
+          username: 'user',
+          email: 'user@example.com',
+          password: 'pass',
+          signInAfterRegistration: false,
+        );
+        await repository.verifyRegistration(username: 'user', code: '123456');
+
+        verify(
+          mockApi.register(
+            username: 'user',
+            email: 'user@example.com',
+            password: 'pass',
+          ),
+        ).called(1);
+        verifyNever(
+          mockApi.loginWithPassword(
+            username: anyNamed('username'),
+            password: anyNamed('password'),
+          ),
+        );
+        verify(
+          mockApi.verifyRegistration(username: 'user', code: '123456'),
+        ).called(1);
+      },
+    );
+
+    test(
+      'register attaches cause to RegistrationSignInException when post-signup sign-in fails',
+      () async {
+        const loginError = AuthException('Login failed');
+        when(
+          mockApi.loginWithPassword(username: 'user', password: 'pass'),
+        ).thenThrow(loginError);
+
+        await expectLater(
+          () => repository.register(
+            username: 'user',
+            email: 'user@example.com',
+            password: 'pass',
+          ),
+          throwsA(
+            isA<RegistrationSignInException>().having(
+              (e) => e.cause,
+              'cause',
+              loginError,
+            ),
+          ),
+        );
+      },
+    );
   });
 }

@@ -4,6 +4,7 @@ import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../providers/lesson_detail_provider.dart';
+import 'fermion_embed_html.dart';
 
 /// Lobby screen for Fermion live sessions.
 ///
@@ -22,20 +23,44 @@ class FermionLobbyView extends ConsumerWidget {
   void _openWebView(BuildContext context, WidgetRef ref) async {
     final url = lesson.contentUrl;
     if (url == null || url.isEmpty) return;
+    final embed = lesson.isStreamRunning
+        ? FermionEmbedHtml.fromUrl(url, instituteUrl: AppConfig.apiBaseUrl)
+        : null;
+
     final navigator = Navigator.of(context);
+    late final AppRoute<void> webViewRoute;
+    var hasExited = false;
     await DeviceOrientationHelper.allowVideoOrientations();
     try {
-      await navigator.push(
-        AppRoute(
-          page: AppWebView(
-            url: url,
-            title: lesson.title,
-            showHeader: true,
-            permissions: const [Permission.camera, Permission.microphone],
-            mediaMode: true,
-          ),
+      if (!context.mounted) return;
+      webViewRoute = AppRoute<void>(
+        page: AppWebView(
+          url: url,
+          title: lesson.title,
+          showHeader: true,
+          permissions: const [Permission.camera, Permission.microphone],
+          mediaMode: true,
+          initialHtml: embed?.html,
+          htmlBaseUrl: embed?.baseUrl,
+          javaScriptChannels: {
+            if (embed != null)
+              FermionEmbedHtml.stageExitChannel: (message) {
+                if (message != embed.exitNonce ||
+                    hasExited ||
+                    !webViewRoute.isActive) {
+                  return;
+                }
+                hasExited = true;
+                if (webViewRoute.isCurrent) {
+                  navigator.pop();
+                } else {
+                  navigator.removeRoute(webViewRoute);
+                }
+              },
+          },
         ),
       );
+      await navigator.push(webViewRoute);
     } finally {
       await DeviceOrientationHelper.lockToDeviceDefault();
     }

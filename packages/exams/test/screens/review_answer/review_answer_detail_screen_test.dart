@@ -88,7 +88,11 @@ void main() {
     answerUrl: 'https://example.com/answer/101',
   );
 
-  Widget buildReviewScreen({required InstituteSettings settings}) {
+  Widget buildReviewScreen({
+    required InstituteSettings settings,
+    ReviewItemDto? reviewItem,
+    DesignConfig? design,
+  }) {
     return ProviderScope(
       overrides: [
         instituteSettingsProvider.overrideWith((ref) => settings),
@@ -101,19 +105,210 @@ void main() {
         builder: (context, _) => Directionality(
           textDirection: TextDirection.ltr,
           child: DesignProvider(
-            config: DesignConfig.light(),
-            child: ReviewAnswerDetailScreen(
-              assessmentTitle: 'Sample Exam Review',
-              questions: [testQuestion],
-              attemptStates: const {},
-              onBack: () {},
-              skipFetch: true,
+            config: design ?? DesignConfig.light(),
+            child: Navigator(
+              onGenerateRoute: (_) => PageRouteBuilder<void>(
+                pageBuilder: (_, _, _) => ReviewAnswerDetailScreen(
+                  assessmentTitle: 'Sample Exam Review',
+                  questions: [reviewItem?.toQuestionDto() ?? testQuestion],
+                  attemptStates: reviewItem == null
+                      ? const {}
+                      : {
+                          reviewItem.question.id.toString(): reviewItem
+                              .toAnswerDto(),
+                        },
+                  onBack: () {},
+                  skipFetch: true,
+                ),
+              ),
             ),
           ),
         ),
       ),
     );
   }
+
+  testWidgets('switches review question, choices and explanation in place', (
+    tester,
+  ) async {
+    final item = ReviewItemDto.fromJson({
+      'id': 101,
+      'selected_answers': [12],
+      'question': {
+        'id': 101,
+        'language': 'en',
+        'question_html': 'English question',
+        'explanation_html': 'English explanation',
+        'answers': [
+          {'id': 12, 'text_html': 'English answer', 'is_correct': true},
+        ],
+        'translations': [
+          {
+            'language': 'hi',
+            'question_html': 'हिन्दी प्रश्न',
+            'explanation': 'हिन्दी व्याख्या',
+            'answers': [
+              {'id': 12, 'text_html': 'हिन्दी उत्तर'},
+            ],
+          },
+        ],
+      },
+    });
+
+    await tester.pumpWidget(
+      buildReviewScreen(
+        settings: InstituteSettings.fromJson({}),
+        reviewItem: item,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final htmlView = find.byType(AppHtml);
+    expect(tester.widget<AppHtml>(htmlView).data, contains('English question'));
+    expect(find.text('Correct'), findsWidgets);
+
+    await tester.tap(find.byIcon(LucideIcons.languages));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hindi'));
+    await tester.pumpAndSettle();
+
+    final translated = tester.widget<AppHtml>(htmlView).data;
+    expect(translated, contains('हिन्दी प्रश्न'));
+    expect(translated, contains('हिन्दी उत्तर'));
+    expect(translated, contains('हिन्दी व्याख्या'));
+    expect(find.text('Correct'), findsWidgets);
+  });
+
+  for (final isDark in [false, true]) {
+    testWidgets(
+      'Report Issue shows and clears the missing-reason prompt (dark: $isDark)',
+      (tester) async {
+        tester.view.physicalSize = const Size(600, 1000);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final design = isDark ? DesignConfig.dark() : DesignConfig.light();
+
+        await tester.pumpWidget(
+          buildReviewScreen(
+            settings: InstituteSettings.fromJson({}),
+            design: design,
+          ),
+        );
+        await tester.pumpAndSettle();
+        final reportAction = find.text('Report');
+        final reportColor = design.colors.error;
+        expect(tester.widget<Text>(reportAction).style?.color, reportColor);
+        expect(
+          tester.widget<Icon>(find.byIcon(LucideIcons.flag)).color,
+          reportColor,
+        );
+        await tester.tap(reportAction);
+        await tester.pumpAndSettle();
+
+        final title = tester.widget<Text>(find.text('Report Issue'));
+        expect(title.style?.fontSize, design.typography.title.fontSize);
+
+        final submitLabel = find.text('Submit Report');
+        final submitButton = find.widgetWithText(AppButton, 'Submit Report');
+        final cancelButton = find.widgetWithText(AppButton, 'Cancel');
+        expect(tester.getSize(submitButton).height, greaterThanOrEqualTo(48));
+        expect(tester.getSize(cancelButton).height, greaterThanOrEqualTo(48));
+
+        Finder submitBackground(Color color) => find.descendant(
+          of: submitButton,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Container &&
+                widget.decoration is BoxDecoration &&
+                (widget.decoration as BoxDecoration).color == color,
+          ),
+        );
+
+        final reportTint = reportColor.withValues(alpha: isDark ? 0.2 : 0.08);
+        final reasonError = find.text('Please Select Reason to continue');
+        expect(reasonError, findsNothing);
+        expect(tester.widget<AppButton>(submitButton).onPressed, isNotNull);
+        expect(submitBackground(reportColor), findsOneWidget);
+        expect(
+          tester.widget<Text>(submitLabel).style?.color,
+          design.colors.onError,
+        );
+
+        await tester.tap(submitButton);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Report Issue'), findsOneWidget);
+        expect(reasonError, findsOneWidget);
+        expect(tester.widget<Text>(reasonError).style?.color, reportColor);
+
+        final reason = find.text('Error in Question');
+        await tester.tap(reason);
+        await tester.pumpAndSettle();
+
+        expect(reasonError, findsNothing);
+        final selection = find.ancestor(
+          of: reason,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Container &&
+                widget.decoration is BoxDecoration &&
+                (widget.decoration as BoxDecoration).color == reportTint,
+          ),
+        );
+        expect(selection, findsOneWidget);
+        final selectionDecoration =
+            tester.widget<Container>(selection).decoration as BoxDecoration;
+        expect((selectionDecoration.border as Border).top.color, reportColor);
+        final enabledSubmit = tester.widget<AppButton>(submitButton);
+        expect(enabledSubmit.onPressed, isNotNull);
+        expect(enabledSubmit.variant, AppButtonVariant.primary);
+        expect(submitBackground(reportColor), findsOneWidget);
+        expect(
+          tester.widget<Text>(submitLabel).style?.color,
+          design.colors.onError,
+        );
+
+        await tester.tap(cancelButton);
+        await tester.pumpAndSettle();
+        expect(find.text('Report Issue'), findsNothing);
+      },
+    );
+  }
+
+  testWidgets('opens the submitted image in an in-app preview', (tester) async {
+    const url = 'https://cdn.testpress.example/response.jpg?signature=abc';
+    final item = ReviewItemDto.fromJson({
+      'id': 9774613,
+      'result': 'Pending',
+      'files': [
+        {'url': url},
+      ],
+      'question': {
+        'id': 101,
+        'type': 'F',
+        'question_html': '<p>Upload a file</p>',
+      },
+    });
+
+    await tester.pumpWidget(
+      buildReviewScreen(
+        settings: InstituteSettings.fromJson({}),
+        reviewItem: item,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('File 1'), findsOneWidget);
+    await tester.tap(find.widgetWithText(AppButton, 'Preview'));
+    await tester.pumpAndSettle();
+
+    final preview = find.byType(InteractiveViewer);
+    expect(preview, findsOneWidget);
+    final image = tester.widget<Image>(
+      find.descendant(of: preview, matching: find.byType(Image)),
+    );
+    expect((image.image as NetworkImage).url, url);
+  });
 
   testWidgets(
     'hides Bookmark icon and Ask Doubt button when disabled in settings',

@@ -5,12 +5,14 @@ class ReviewHeader extends StatelessWidget {
   final AppLocalizations l10n;
   final String assessmentTitle;
   final VoidCallback onBack;
+  final VoidCallback? onChooseLanguage;
 
   const ReviewHeader({
     super.key,
     required this.l10n,
     required this.assessmentTitle,
     required this.onBack,
+    this.onChooseLanguage,
   });
 
   @override
@@ -38,32 +40,48 @@ class ReviewHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Back Button
-          GestureDetector(
-            onTap: onBack,
-            behavior: HitTestBehavior.opaque,
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: design.spacing.md,
-                vertical: design.spacing.xs,
+          Row(
+            children: [
+              GestureDetector(
+                onTap: onBack,
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: design.spacing.md,
+                    vertical: design.spacing.xs,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        LucideIcons.chevronLeft,
+                        size: 20,
+                        color: design.colors.textPrimary,
+                      ),
+                      const SizedBox(width: 8),
+                      AppText.label(
+                        l10n.curriculumBackButton,
+                        color: design.colors.textPrimary,
+                        style: const TextStyle(fontSize: 16),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    LucideIcons.chevronLeft,
-                    size: 20,
+              if (onChooseLanguage case final onTap?) ...[
+                const Spacer(),
+                Padding(
+                  padding: EdgeInsets.only(right: design.spacing.md),
+                  child: AppIconButton(
+                    icon: LucideIcons.languages,
+                    onTap: onTap,
+                    accessibilityLabel: l10n.examChooseLanguage,
+                    size: design.iconSize.action,
                     color: design.colors.textPrimary,
                   ),
-                  const SizedBox(width: 8),
-                  AppText.label(
-                    l10n.curriculumBackButton,
-                    color: design.colors.textPrimary,
-                    style: const TextStyle(fontSize: 16),
-                  ),
-                ],
-              ),
-            ),
+                ),
+              ],
+            ],
           ),
           SizedBox(height: design.spacing.md),
           // Title

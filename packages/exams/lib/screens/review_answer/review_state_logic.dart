@@ -69,6 +69,7 @@ mixin ReviewStateLogic {
     if (q.type == 'essay') {
       return (state.essayText ?? '').trim().isEmpty;
     }
+    if (q.type == 'fileUpload') return !state.hasAnswer;
     return state.selectedOptions.isEmpty;
   }
 

@@ -29,12 +29,15 @@ class InstituteSettings {
   //Login settings
   final List<LoginMethod> allowedLoginMethods;
   final bool allowSignup;
+  final bool signupRequiresSmsVerification;
   final String loginIdLabel;
   final String loginPasswordLabel;
   final bool disableForgotPassword;
   final bool enableParallelLoginRestriction;
   final int maxParallelLogins;
   final bool googleLoginEnabled;
+  final bool isWhatsappOtpEnabled;
+  final bool isInitialWhatsappOtpEnabled;
 
   // User Settings
   final bool enableUserPhoto;
@@ -76,6 +79,7 @@ class InstituteSettings {
   final bool storeEnabled;
   final String storeLabel;
   final String currentPaymentApp;
+  final bool appleIapEnabled;
 
   //LearnLens AI
   final bool learnlensEnabled;
@@ -124,6 +128,7 @@ class InstituteSettings {
     required this.disableStudentReport,
     required this.qotdEnabled,
     this.forceStudentData = false,
+    this.signupRequiresSmsVerification = false,
     this.learnlensOrgID,
     this.enableAiChatbot = false,
     this.videoWatermarkType,
@@ -132,6 +137,9 @@ class InstituteSettings {
     this.messagesLabel,
     this.studentNotesEnabled = false,
     this.studentNotesLabel,
+    this.isWhatsappOtpEnabled = false,
+    this.isInitialWhatsappOtpEnabled = false,
+    this.appleIapEnabled = false,
   });
 
   factory InstituteSettings.fromJson(Map<String, dynamic> json) {
@@ -167,6 +175,7 @@ class InstituteSettings {
             : parsed;
       }(),
       allowSignup: json['allow_signup'] as bool? ?? false,
+      signupRequiresSmsVerification: json['verification_method'] == 'M',
       enableUserPhoto: json['enable_user_photo'] as bool? ?? false,
       allowProfileEdit: json['allow_profile_edit'] as bool? ?? false,
       forceStudentData: json['force_student_data'] as bool? ?? false,
@@ -177,6 +186,9 @@ class InstituteSettings {
           json['enable_parallel_login_restriction'] as bool? ?? false,
       maxParallelLogins: json['max_parallel_logins'] as int? ?? 0,
       googleLoginEnabled: json['google_login_enabled'] as bool? ?? false,
+      isWhatsappOtpEnabled: json['is_whatsapp_otp_enabled'] as bool? ?? false,
+      isInitialWhatsappOtpEnabled:
+          json['is_initial_whatsapp_otp_enabled'] as bool? ?? false,
 
       coursesEnabled: json['courses_enabled'] as bool? ?? false,
       coursesLabel: json['courses_label'] as String? ?? 'Courses',
@@ -203,6 +215,7 @@ class InstituteSettings {
       storeEnabled: json['store_enabled'] as bool? ?? false,
       storeLabel: json['store_label'] as String? ?? 'Store',
       currentPaymentApp: json['current_payment_app'] as String? ?? '',
+      appleIapEnabled: json['apple_iap_enabled'] as bool? ?? false,
       learnlensEnabled: json['learnlens_enabled'] as bool? ?? false,
       learnlensOrgID: json['learnlens_organization_id'] as String?,
       enableAiChatbot: json['enable_ai_chatbot'] as bool? ?? false,
@@ -244,6 +257,7 @@ class InstituteSettings {
         }
       }).toList(),
       'allow_signup': allowSignup,
+      if (signupRequiresSmsVerification) 'verification_method': 'M',
       'enable_user_photo': enableUserPhoto,
       'allow_profile_edit': allowProfileEdit,
       'login_label': loginIdLabel,
@@ -252,6 +266,8 @@ class InstituteSettings {
       'enable_parallel_login_restriction': enableParallelLoginRestriction,
       'max_parallel_logins': maxParallelLogins,
       'google_login_enabled': googleLoginEnabled,
+      'is_whatsapp_otp_enabled': isWhatsappOtpEnabled,
+      'is_initial_whatsapp_otp_enabled': isInitialWhatsappOtpEnabled,
       'courses_enabled': coursesEnabled,
       'courses_label': coursesLabel,
       'contents_button_label': contentsLabel,
@@ -273,6 +289,7 @@ class InstituteSettings {
       'store_enabled': storeEnabled,
       'store_label': storeLabel,
       'current_payment_app': currentPaymentApp,
+      'apple_iap_enabled': appleIapEnabled,
       'learnlens_enabled': learnlensEnabled,
       'learnlens_organization_id': learnlensOrgID,
       'enable_ai_chatbot': enableAiChatbot,

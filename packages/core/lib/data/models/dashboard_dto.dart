@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../db/tables/dashboard_tables.dart';
 import 'lesson_dto.dart';
+import 'store_models.dart';
 
 /// Lightweight DTO for a single item in the dashboard feed.
 class DashboardContentDto {
@@ -202,6 +203,8 @@ class DashboardResponseDto {
   final WhatsNewDto whatsNew;
   final CompletedLearningDto completedLearning;
   final List<LearnerDto> leaderboard;
+  final List<ProductDto> popularProducts;
+  final List<ProductDto> recentlyAddedProducts;
 
   const DashboardResponseDto({
     required this.bannerAds,
@@ -209,41 +212,56 @@ class DashboardResponseDto {
     required this.whatsNew,
     required this.completedLearning,
     required this.leaderboard,
+    this.popularProducts = const [],
+    this.recentlyAddedProducts = const [],
   });
+
+  static List<ProductDto> _parseProductSection(dynamic rawSection) {
+    if (rawSection is! Map<String, dynamic>) return const [];
+    final rawProducts = rawSection['products'];
+    if (rawProducts is! List) return const [];
+    return rawProducts
+        .whereType<Map<String, dynamic>>()
+        .map(ProductDto.fromJson)
+        .toList();
+  }
+
+  static Map<String, dynamic> _asMap(dynamic value) =>
+      value is Map<String, dynamic> ? value : const {};
 
   factory DashboardResponseDto.fromJson(Map<String, dynamic> json) {
     final bannerAdsList =
         (json['banner_ads'] as List?)
-            ?.map((e) => DashboardBannerDto.fromJson(e as Map<String, dynamic>))
+            ?.whereType<Map<String, dynamic>>()
+            .map(DashboardBannerDto.fromJson)
             .whereType<DashboardBannerDto>()
             .toList() ??
         [];
 
     final leaderboardList =
         (json['leaderboard'] as List?)
-            ?.asMap()
+            ?.whereType<Map<String, dynamic>>()
+            .toList()
+            .asMap()
             .entries
-            .map(
-              (entry) => LearnerDto.fromJson(
-                entry.value as Map<String, dynamic>,
-                entry.key + 1,
-              ),
-            )
+            .map((entry) => LearnerDto.fromJson(entry.value, entry.key + 1))
             .toList() ??
         [];
 
     return DashboardResponseDto(
       bannerAds: bannerAdsList,
       resumeLearning: ResumeLearningDto.fromJson(
-        json['resume_learning'] as Map<String, dynamic>? ?? {},
+        _asMap(json['resume_learning']),
       ),
-      whatsNew: WhatsNewDto.fromJson(
-        json['whats_new'] as Map<String, dynamic>? ?? {},
-      ),
+      whatsNew: WhatsNewDto.fromJson(_asMap(json['whats_new'])),
       completedLearning: CompletedLearningDto.fromJson(
-        json['completed_learning'] as Map<String, dynamic>? ?? {},
+        _asMap(json['completed_learning']),
       ),
       leaderboard: leaderboardList,
+      popularProducts: _parseProductSection(json['popular_products']),
+      recentlyAddedProducts: _parseProductSection(
+        json['recently_added_products'],
+      ),
     );
   }
 }

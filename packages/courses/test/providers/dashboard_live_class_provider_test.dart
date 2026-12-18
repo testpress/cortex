@@ -22,17 +22,39 @@ class FakeLiveClassesRepository extends LiveClassesRepository {
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  ProviderContainer createContainer(
+    FakeLiveClassesRepository fakeRepo, {
+    bool isAuthenticated = true,
+  }) {
+    final container = ProviderContainer(
+      overrides: [
+        isAuthenticatedProvider.overrideWithValue(isAuthenticated),
+        liveClassesRepositoryProvider.overrideWith((ref) async => fakeRepo),
+      ],
+    );
+    addTearDown(container.dispose);
+    return container;
+  }
+
   group('dashboardLiveClassProvider', () {
-    test('returns null when getTodayLiveClasses is empty', () async {
-      final fakeRepo = FakeLiveClassesRepository([]);
-      final container = ProviderContainer(
-        overrides: [
-          liveClassesRepositoryProvider.overrideWith(
-            (ref) async => fakeRepo,
-          ),
-        ],
+    test('returns null when unauthenticated', () async {
+      const liveClass = LiveClassDto(
+        id: '1',
+        title: 'Active Session',
+        courseName: 'Physics',
+        status: LiveClassStatus.live,
       );
-      addTearDown(container.dispose);
+      final container = createContainer(
+        FakeLiveClassesRepository([liveClass]),
+        isAuthenticated: false,
+      );
+
+      final result = await container.read(dashboardLiveClassProvider.future);
+      expect(result, isNull);
+    });
+
+    test('returns null when getTodayLiveClasses is empty', () async {
+      final container = createContainer(FakeLiveClassesRepository([]));
 
       final result = await container.read(dashboardLiveClassProvider.future);
       expect(result, isNull);
@@ -56,15 +78,9 @@ void main() {
         status: LiveClassStatus.upcoming,
       );
 
-      final fakeRepo = FakeLiveClassesRepository([upcomingClass, liveClass]);
-      final container = ProviderContainer(
-        overrides: [
-          liveClassesRepositoryProvider.overrideWith(
-            (ref) async => fakeRepo,
-          ),
-        ],
+      final container = createContainer(
+        FakeLiveClassesRepository([upcomingClass, liveClass]),
       );
-      addTearDown(container.dispose);
 
       final result = await container.read(dashboardLiveClassProvider.future);
       expect(result, isNotNull);
@@ -85,15 +101,9 @@ void main() {
         status: LiveClassStatus.upcoming,
       );
 
-      final fakeRepo = FakeLiveClassesRepository([upcomingClass]);
-      final container = ProviderContainer(
-        overrides: [
-          liveClassesRepositoryProvider.overrideWith(
-            (ref) async => fakeRepo,
-          ),
-        ],
+      final container = createContainer(
+        FakeLiveClassesRepository([upcomingClass]),
       );
-      addTearDown(container.dispose);
 
       final result = await container.read(dashboardLiveClassProvider.future);
       expect(result, isNotNull);
@@ -113,15 +123,9 @@ void main() {
         status: LiveClassStatus.upcoming,
       );
 
-      final fakeRepo = FakeLiveClassesRepository([expiredUpcoming]);
-      final container = ProviderContainer(
-        overrides: [
-          liveClassesRepositoryProvider.overrideWith(
-            (ref) async => fakeRepo,
-          ),
-        ],
+      final container = createContainer(
+        FakeLiveClassesRepository([expiredUpcoming]),
       );
-      addTearDown(container.dispose);
 
       final result = await container.read(dashboardLiveClassProvider.future);
       expect(result, isNull);

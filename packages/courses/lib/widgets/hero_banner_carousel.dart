@@ -39,11 +39,13 @@ class HeroBannerCarousel extends StatefulWidget {
     required this.banners,
     this.autoPlayInterval = const Duration(seconds: 4),
     this.isLoading = false,
+    this.onBannerTap,
   });
 
   final List<HeroBanner> banners;
   final Duration autoPlayInterval;
   final bool isLoading;
+  final void Function(HeroBanner banner)? onBannerTap;
 
   @override
   State<HeroBannerCarousel> createState() => _HeroBannerCarouselState();
@@ -153,45 +155,64 @@ class _HeroBannerCarouselState extends State<HeroBannerCarousel> {
                           itemCount: widget.banners.length,
                           itemBuilder: (context, index) {
                             final banner = widget.banners[index];
-                            return AppSemantics.container(
-                              label: banner.title.isNotEmpty
-                                  ? banner.title
-                                  : l10n.heroBannerFallbackTitle(index + 1),
-                              child: Container(
-                                color: design.colors.surfaceVariant,
-                                child: banner.imageUrl.isNotEmpty
-                                    ? CachedNetworkImage(
-                                        imageUrl: banner.imageUrl,
-                                        fit: BoxFit.contain,
-                                        fadeInDuration: Duration.zero,
-                                        filterQuality: FilterQuality.high,
-                                        memCacheWidth: 800,
-                                        alignment: Alignment.topCenter,
-                                        placeholder: (context, url) =>
-                                            Container(
-                                          color: Color.lerp(
-                                            design.colors.primaryContainer,
-                                            design.colors.surfaceVariant,
-                                            0.5,
-                                          ),
-                                        ),
-                                        errorWidget: (context, url, error) =>
-                                            Container(
-                                          color: Color.lerp(
-                                            design.colors.primaryContainer,
-                                            design.colors.surfaceVariant,
-                                            0.5,
-                                          ),
-                                        ),
-                                      )
-                                    : Container(
+                            final label = banner.title.isNotEmpty
+                                ? banner.title
+                                : l10n.heroBannerFallbackTitle(index + 1);
+                            final trimmedLink = banner.link.trim();
+                            final isActionable = widget.onBannerTap != null &&
+                                trimmedLink.isNotEmpty &&
+                                trimmedLink != '#';
+
+                            final content = Container(
+                              color: design.colors.surfaceVariant,
+                              child: banner.imageUrl.isNotEmpty
+                                  ? CachedNetworkImage(
+                                      imageUrl: banner.imageUrl,
+                                      fit: BoxFit.contain,
+                                      fadeInDuration: Duration.zero,
+                                      filterQuality: FilterQuality.high,
+                                      memCacheWidth: 800,
+                                      alignment: Alignment.topCenter,
+                                      placeholder: (context, url) => Container(
                                         color: Color.lerp(
                                           design.colors.primaryContainer,
                                           design.colors.surfaceVariant,
                                           0.5,
                                         ),
                                       ),
-                              ),
+                                      errorWidget: (context, url, error) =>
+                                          Container(
+                                        color: Color.lerp(
+                                          design.colors.primaryContainer,
+                                          design.colors.surfaceVariant,
+                                          0.5,
+                                        ),
+                                      ),
+                                    )
+                                  : Container(
+                                      color: Color.lerp(
+                                        design.colors.primaryContainer,
+                                        design.colors.surfaceVariant,
+                                        0.5,
+                                      ),
+                                    ),
+                            );
+
+                            if (isActionable) {
+                              return AppSemantics.button(
+                                label: label,
+                                onTap: () => widget.onBannerTap!(banner),
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () => widget.onBannerTap!(banner),
+                                  child: content,
+                                ),
+                              );
+                            }
+
+                            return AppSemantics.container(
+                              label: label,
+                              child: content,
                             );
                           },
                         ),

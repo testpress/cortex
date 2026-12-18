@@ -14,12 +14,14 @@ import '../widgets/test_detail/pause_confirmation_dialog.dart';
 class AssessmentDetailScreen extends ConsumerStatefulWidget {
   final String assessmentId;
   final LessonDto? lesson;
+  final bool isPartial;
   final VoidCallback onClose;
 
   const AssessmentDetailScreen({
     super.key,
     required this.assessmentId,
     this.lesson,
+    this.isPartial = false,
     required this.onClose,
   });
 
@@ -59,6 +61,7 @@ class _AssessmentDetailScreenState
     final param = AssessmentParam(
       assessmentId: widget.assessmentId,
       lesson: widget.lesson,
+      isPartial: widget.isPartial,
     );
     final state = ref.watch(assessmentControllerProvider(param));
     final controller = ref.read(assessmentControllerProvider(param).notifier);

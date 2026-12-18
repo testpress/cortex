@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import '../providers/course_list_provider.dart';
-import '../widgets/lesson_detail/pdf_viewer.dart';
 import '../widgets/lesson_detail/lesson_web_view.dart';
 import '../widgets/lesson_detail/video_lesson_viewer.dart';
 import '../widgets/lesson_detail/live_stream_viewer.dart';
@@ -91,26 +90,42 @@ class _LessonDetailOrchestratorState
     _startDownload(lesson);
   }
 
+  bool _isItemDownloaded(DownloadItem? item, {required bool isVideo}) {
+    if (item?.status != DownloadStatus.completed) return false;
+    // TPStreams manages offline video files natively and leaves filePath null.
+    return isVideo || item?.filePath != null;
+  }
+
   Future<void> _startDownload(LessonDto lesson) async {
     if (!mounted) return;
 
+    final isVideo = lesson.type == LessonType.video;
+    final downloadKey = isVideo ? lesson.uuid : lesson.id;
+    if (downloadKey == null || downloadKey.isEmpty) return;
+
     final currentDownload =
-        ref.read(watchDownloadItemProvider(lesson.id)).valueOrNull;
+        ref.read(watchDownloadItemProvider(downloadKey)).valueOrNull;
     if (currentDownload?.status == DownloadStatus.downloading ||
         currentDownload?.status == DownloadStatus.paused ||
-        (currentDownload?.status == DownloadStatus.completed &&
-            currentDownload?.filePath != null)) {
+        _isItemDownloaded(currentDownload, isVideo: isVideo)) {
       return;
     }
 
-    if (mounted) {
-      AppToast.show(context, message: L10n.of(context).downloadStarted);
-    }
-
     try {
-      await ref.read(downloadsProvider.notifier).startPdfLessonDownload(lesson);
-      if (mounted) {
-        AppToast.show(context, message: L10n.of(context).downloadCompleted);
+      if (isVideo) {
+        await ref
+            .read(downloadsProvider.notifier)
+            .startVideoLessonDownload(lesson);
+      } else {
+        if (mounted) {
+          AppToast.show(context, message: L10n.of(context).downloadStarted);
+        }
+        await ref
+            .read(downloadsProvider.notifier)
+            .startPdfLessonDownload(lesson);
+        if (mounted) {
+          AppToast.show(context, message: L10n.of(context).downloadCompleted);
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -195,20 +210,33 @@ class _LessonDetailOrchestratorState
       LessonType.attachment,
     ].contains(lesson.type);
 
-    final downloadItem =
-        ref.watch(watchDownloadItemProvider(lesson.id)).valueOrNull;
-    final isDownloaded = downloadItem?.status == DownloadStatus.completed &&
-        downloadItem?.filePath != null;
+    final isVideo = lesson.type == LessonType.video;
+    final isVideoDownloadEnabled = settings?.isVideoDownloadEnabled ?? false;
+    final downloadKey = isVideo ? lesson.uuid : lesson.id;
+    final downloadItem = (downloadKey != null && downloadKey.isNotEmpty)
+        ? ref.watch(watchDownloadItemProvider(downloadKey)).valueOrNull
+        : null;
+    final isDownloaded = _isItemDownloaded(downloadItem, isVideo: isVideo);
     final isDownloading = downloadItem?.status == DownloadStatus.downloading ||
         downloadItem?.status == DownloadStatus.paused;
-    final canDownload = lesson.type == LessonType.pdf &&
-        lesson.allowDownload &&
-        lesson.contentUrl != null;
+    final canDownload = isVideo
+        ? (isVideoDownloadEnabled &&
+            lesson.isComplete &&
+            !lesson.isTranscodingProcessing &&
+            (lesson.uuid?.isNotEmpty ?? false))
+        : (lesson.type == LessonType.pdf &&
+            lesson.allowDownload &&
+            lesson.contentUrl != null);
 
     final isCompleted = _alreadyMarkedComplete ||
         lesson.progressStatus == LessonProgressStatus.completed;
 
     final isLocked = lesson.isLocked && !lesson.isFreePreview;
+    final showDownloadControl = widget.enableDownloads &&
+        !lesson.hasEnded &&
+        !isLocked &&
+        !lesson.isScheduled &&
+        canDownload;
 
     return Stack(
       children: [
@@ -218,8 +246,12 @@ class _LessonDetailOrchestratorState
           showTitle: lesson.type != LessonType.assignment,
           isBookmarked: isBookmarked,
           isCompleted: isCompleted,
-          isDownloaded: canDownload && isDownloaded,
-          isDownloading: canDownload && isDownloading,
+          isDownloaded: showDownloadControl && isDownloaded,
+          isDownloading: showDownloadControl && isDownloading,
+          downloadProgress: (showDownloadControl && isDownloading)
+              ? downloadItem?.progress
+              : null,
+          pinDownloadAction: isVideo && showDownloadControl,
           onBack: () => Navigator.of(context).pop(),
           onBookmarkToggle: (widget.enableBookmarks &&
                   !lesson.hasEnded &&
@@ -241,13 +273,7 @@ class _LessonDetailOrchestratorState
                   supportsManualCompletion)
               ? _markAsCompleted
               : null,
-          onDownload: (widget.enableDownloads &&
-                  !lesson.hasEnded &&
-                  !isLocked &&
-                  !lesson.isScheduled &&
-                  canDownload &&
-                  !isDownloaded &&
-                  !isDownloading)
+          onDownload: (showDownloadControl && !isDownloaded && !isDownloading)
               ? () => _handleDownload(lesson)
               : null,
           onNext: lesson.type == LessonType.assignment ? null : widget.onNext,
@@ -348,9 +374,8 @@ class _LessonDetailOrchestratorState
     final settings = ref.watch(instituteSettingsProvider);
     final helpdeskEnabled = settings?.helpdeskEnabled ?? false;
 
-    if (lesson.hasEnded) {
-      final formattedEnd =
-          lesson.end != null ? TimeFormatter.formatDate(lesson.end!) : null;
+    if (lesson.isExpired) {
+      final formattedEnd = lesson.formattedEndDate;
       final detailMessage = (formattedEnd != null && formattedEnd.isNotEmpty)
           ? L10n.of(context).accessExpiredOn(formattedEnd)
           : L10n.of(context).contentAccessEnded;

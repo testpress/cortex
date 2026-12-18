@@ -120,6 +120,21 @@ class _AnnouncementsListScreenState
 
     return AppShell(
       backgroundColor: design.colors.card,
+      bottomSheet: _isFilterEnabled
+          ? AppBottomSheet(
+              isOpen: _isFilterSheetOpen,
+              onClose: () => setState(() => _isFilterSheetOpen = false),
+              child: AnnouncementFilterSheet(
+                categories: categoriesList,
+                selectedCategory: _selectedCategory,
+                onApply: (cat) {
+                  _selectCategory(cat);
+                  setState(() => _isFilterSheetOpen = false);
+                },
+                onClose: () => setState(() => _isFilterSheetOpen = false),
+              ),
+            )
+          : null,
       child: Stack(
         children: [
           Column(
@@ -330,22 +345,6 @@ class _AnnouncementsListScreenState
               ),
             ],
           ),
-
-          // Filter Bottom Sheet (Only when filter enabled)
-          if (_isFilterEnabled)
-            AppBottomSheet(
-              isOpen: _isFilterSheetOpen,
-              onClose: () => setState(() => _isFilterSheetOpen = false),
-              child: AnnouncementFilterSheet(
-                categories: categoriesList,
-                selectedCategory: _selectedCategory,
-                onApply: (cat) {
-                  _selectCategory(cat);
-                  setState(() => _isFilterSheetOpen = false);
-                },
-                onClose: () => setState(() => _isFilterSheetOpen = false),
-              ),
-            ),
         ],
       ),
     );

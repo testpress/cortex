@@ -46,6 +46,14 @@ class ExamPrescreenBottomBar extends StatelessWidget {
     return isMetadataLoading || (!isOfflineOnly && isAttemptsLoading);
   }
 
+  String? _blockedMessage(AppLocalizations l10n, bool canAttempt) {
+    if (lesson?.hasEnded == true) {
+      final e = lesson?.formattedEndDate;
+      return e != null ? l10n.accessExpiredOn(e) : l10n.contentAccessEnded;
+    }
+    return canAttempt ? null : l10n.examMaxAttemptsReached;
+  }
+
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
@@ -57,33 +65,17 @@ class ExamPrescreenBottomBar extends StatelessWidget {
         !((lesson?.hasAttempts ?? false) &&
             (exam?.pausedAttemptsCount ?? 0) == 0);
 
-    if (!canAttempt) {
-      return Container(
-        color: design.colors.card,
-        padding: EdgeInsets.fromLTRB(
-          design.spacing.md,
-          design.spacing.md,
-          design.spacing.md,
-          design.spacing.lg,
-        ),
-        child: Center(
-          child: AppText.label(
-            l10n.examMaxAttemptsReached,
-            textAlign: TextAlign.center,
-          ),
-        ),
-      );
-    }
-
     final bool isAssessment = lesson?.type == LessonType.assessment;
 
-    return Container(
-      color: design.colors.card,
+    final message = _blockedMessage(l10n, canAttempt);
+    final isBlocked = message != null;
+
+    return Padding(
       padding: EdgeInsets.fromLTRB(
         design.spacing.md,
         design.spacing.md,
         design.spacing.md,
-        design.spacing.lg,
+        0,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -94,8 +86,11 @@ class ExamPrescreenBottomBar extends StatelessWidget {
               examData: exam!,
               attemptsUrl: attemptsUrl,
               onStartOfflineAttempt: onStartOffline,
+              syncOnly: isBlocked,
             ),
-          if (!isOfflineOnly)
+          if (isBlocked)
+            Center(child: AppText.label(message, textAlign: TextAlign.center))
+          else if (!isOfflineOnly)
             ExamPrescreenActionButton(
               isButtonEnabled: isButtonEnabled,
               isResuming: isResuming,

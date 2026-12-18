@@ -7,7 +7,7 @@ part of 'dashboard_providers.dart';
 // **************************************************************************
 
 String _$dashboardBootstrapHash() =>
-    r'23bf682b48a0143fc85467561f87efa0483d0a6d';
+    r'8d269158d039f6212e9fe5d18cb0e1ecc59b2a8f';
 
 /// See also [dashboardBootstrap].
 @ProviderFor(dashboardBootstrap)
@@ -25,7 +25,7 @@ final dashboardBootstrapProvider = AutoDisposeFutureProvider<void>.internal(
 // ignore: unused_element
 typedef DashboardBootstrapRef = AutoDisposeFutureProviderRef<void>;
 String _$dashboardLiveClassHash() =>
-    r'43c16f39f6ae345a433a624452aec1fed6b587d4';
+    r'b17eee25117e798944a0711c14b68f7bd935f200';
 
 /// Fetches the single most relevant live class for today — independently of
 /// the main dashboard bootstrap so the rest of the screen never waits on it.
@@ -383,8 +383,46 @@ final recentlyCompletedFeedProvider =
 // ignore: unused_element
 typedef RecentlyCompletedFeedRef
     = AutoDisposeStreamProviderRef<List<DashboardContentDto>>;
+String _$popularProductsHash() => r'070937918fae5c677489631ceac8ccde05fdd128';
+
+/// See also [popularProducts].
+@ProviderFor(popularProducts)
+final popularProductsProvider =
+    AutoDisposeStreamProvider<List<ProductDto>>.internal(
+  popularProducts,
+  name: r'popularProductsProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$popularProductsHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+@Deprecated('Will be removed in 3.0. Use Ref instead')
+// ignore: unused_element
+typedef PopularProductsRef = AutoDisposeStreamProviderRef<List<ProductDto>>;
+String _$recentlyAddedProductsHash() =>
+    r'29892feb2c5710b790f87ca71909a955b2155cf9';
+
+/// See also [recentlyAddedProducts].
+@ProviderFor(recentlyAddedProducts)
+final recentlyAddedProductsProvider =
+    AutoDisposeStreamProvider<List<ProductDto>>.internal(
+  recentlyAddedProducts,
+  name: r'recentlyAddedProductsProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$recentlyAddedProductsHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+@Deprecated('Will be removed in 3.0. Use Ref instead')
+// ignore: unused_element
+typedef RecentlyAddedProductsRef
+    = AutoDisposeStreamProviderRef<List<ProductDto>>;
 String _$hasCachedDashboardHash() =>
-    r'bfb8abe339befa7cd8487ee58420bbb6cedd58b3';
+    r'024a78a1513f0d9d0cf05fe2bbea51d194122cc6';
 
 /// See also [hasCachedDashboard].
 @ProviderFor(hasCachedDashboard)
@@ -402,7 +440,7 @@ final hasCachedDashboardProvider = AutoDisposeProvider<bool>.internal(
 // ignore: unused_element
 typedef HasCachedDashboardRef = AutoDisposeProviderRef<bool>;
 String _$isDashboardInitialLoadingHash() =>
-    r'0a4729e666e324c83e468ca446296c2e221dce4d';
+    r'38ca466bc938bbd2049eb78f0d45fcab2ef1fc6e';
 
 /// See also [isDashboardInitialLoading].
 @ProviderFor(isDashboardInitialLoading)

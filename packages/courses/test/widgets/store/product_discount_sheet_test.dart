@@ -27,8 +27,10 @@ class FakeStoreRepository extends StoreRepository {
   @override
   Future<OrderDto> createOrder(
     String slug, {
+    int? priceId,
     int? planDetailId,
     int? installmentPlanId,
+    String? paymentMethod,
   }) async {
     return const OrderDto(
       id: 1,
@@ -62,6 +64,28 @@ class FakeStoreRepository extends StoreRepository {
       status: 'Draft',
       total: '100.00',
       subtotal: '100.00',
+    );
+  }
+
+  @override
+  Future<DiscountQuoteDto> quoteDiscount({
+    required String productSlug,
+    required String code,
+    int? planDetailId,
+  }) async {
+    if (code == 'SAVE74') {
+      return const DiscountQuoteDto(
+        originalPrice: '100.00',
+        discountAmount: '74.35',
+        discountedPrice: '25.65',
+        processingFee: '0.00',
+        total: '25.65',
+      );
+    }
+    throw const ApiException(
+      "['Invalid discount code']",
+      statusCode: 400,
+      data: {'detail': "['Invalid discount code']"},
     );
   }
 }
@@ -122,6 +146,7 @@ void main() {
           onClose: () {},
         ),
         overrides: [
+          isAuthenticatedProvider.overrideWithValue(true),
           storeRepositoryProvider.overrideWithValue(fakeRepo),
         ],
       ),
@@ -149,6 +174,7 @@ void main() {
           onClose: () => closed = true,
         ),
         overrides: [
+          isAuthenticatedProvider.overrideWithValue(true),
           storeRepositoryProvider.overrideWithValue(fakeRepo),
         ],
       ),
@@ -193,6 +219,7 @@ void main() {
           onClose: () {},
         ),
         overrides: [
+          isAuthenticatedProvider.overrideWithValue(true),
           storeRepositoryProvider.overrideWithValue(fakeRepo),
         ],
       ),
@@ -232,6 +259,7 @@ void main() {
           onClose: () {},
         ),
         overrides: [
+          isAuthenticatedProvider.overrideWithValue(true),
           storeRepositoryProvider.overrideWithValue(fakeRepo),
         ],
       ),
@@ -259,6 +287,7 @@ void main() {
           onClose: () {},
         ),
         overrides: [
+          isAuthenticatedProvider.overrideWithValue(true),
           storeRepositoryProvider.overrideWithValue(fakeRepo),
         ],
       ),
@@ -283,6 +312,7 @@ void main() {
           onClose: () {},
         ),
         overrides: [
+          isAuthenticatedProvider.overrideWithValue(true),
           storeRepositoryProvider.overrideWithValue(fakeRepo),
         ],
       ),
@@ -311,8 +341,10 @@ class FakeStoreRepository500 extends StoreRepository {
   @override
   Future<OrderDto> createOrder(
     String slug, {
+    int? priceId,
     int? planDetailId,
     int? installmentPlanId,
+    String? paymentMethod,
   }) async {
     throw const ApiException(
       'The server is having trouble. Please try again later.',

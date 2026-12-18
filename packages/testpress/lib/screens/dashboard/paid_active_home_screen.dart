@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart' as dto;
 import 'package:courses/courses.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+import '../../navigation/app_route_visibility.dart';
 import 'widgets/dashboard_header_widget.dart';
 import 'widgets/greeting_section_widget.dart';
 import 'widgets/top_carousel_section_widget.dart';
@@ -16,6 +18,10 @@ import 'widgets/top_learners_section_widget.dart';
 import 'widgets/quick_access_section_widget.dart';
 import 'widgets/quick_links_section_widget.dart';
 // import 'widgets/study_momentum_section_widget.dart';
+
+final homeAutomaticRefreshIntervalProvider = Provider<Duration>(
+  (ref) => const Duration(seconds: 2),
+);
 
 class PaidActiveHomeScreen extends ConsumerWidget {
   const PaidActiveHomeScreen({super.key});
@@ -44,11 +50,55 @@ class PaidActiveHomeScreen extends ConsumerWidget {
   }
 }
 
-class _HomeLayout extends ConsumerWidget {
+class _HomeLayout extends ConsumerStatefulWidget {
   const _HomeLayout();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_HomeLayout> createState() => _HomeLayoutState();
+}
+
+class _HomeLayoutState extends ConsumerState<_HomeLayout> {
+  Timer? _automaticRefreshCooldown;
+  bool _refreshPending = false;
+
+  void _onVisibilityChanged(bool isVisible) {
+    if (!isVisible || _automaticRefreshCooldown != null) {
+      _refreshPending = isVisible;
+      return;
+    }
+    _startAutomaticRefresh();
+  }
+
+  void _startAutomaticRefresh() {
+    final interval = ref.read(homeAutomaticRefreshIntervalProvider);
+    _automaticRefreshCooldown = Timer(interval, () {
+      _automaticRefreshCooldown = null;
+      if (_refreshPending) _startAutomaticRefresh();
+    });
+    unawaited(_refresh());
+  }
+
+  Future<void> _refresh() async {
+    _refreshPending = false;
+    if (!ref.read(dashboardLiveClassProvider).isLoading) {
+      ref.refresh(dashboardLiveClassProvider.future).ignore();
+    }
+
+    final dashboard = ref.read(dashboardBootstrapProvider).isLoading
+        ? ref.read(dashboardBootstrapProvider.future)
+        : ref.refresh(dashboardBootstrapProvider.future);
+    await dashboard.catchError((Object _) {});
+  }
+
+  @override
+  void dispose() {
+    _automaticRefreshCooldown?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    listenForAppRouteVisibility(context, ref, _onVisibilityChanged);
     final design = Design.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -60,23 +110,7 @@ class _HomeLayout extends ConsumerWidget {
             Expanded(
               child: AppRefreshIndicator(
                 semanticsLabel: L10n.of(context).pullToRefresh,
-                onRefresh: () async {
-                  try {
-                    // Trigger live classes refresh in the background without blocking
-                    // the screen's pull-to-refresh indicator, which completes as soon
-                    // as the primary dashboard data is updated.
-                    unawaited(
-                      ref
-                          .refresh(dashboardLiveClassProvider.future)
-                          .catchError((_) => null),
-                    );
-
-                    final repo = await ref.read(
-                      dto.dashboardRepositoryProvider.future,
-                    );
-                    await repo.refreshDashboard();
-                  } catch (_) {}
-                },
+                onRefresh: _refresh,
                 child: AppScroll(
                   physics: const AlwaysScrollableScrollPhysics(
                     parent: BouncingScrollPhysics(),
@@ -94,6 +128,16 @@ class _HomeLayout extends ConsumerWidget {
                     if (dto.AppConfig.showTodaySchedule)
                       const TodayScheduleSectionWidget(),
                     const LessonCardsSectionWrapper(),
+                    if (dto.AppConfig.showPopularCoursesSection)
+                      _DashboardProductsSection(
+                        title: L10n.of(context).dashboardPopularCoursesTitle,
+                        productsProvider: popularProductsProvider,
+                      ),
+                    if (dto.AppConfig.showRecentlyAddedSection)
+                      _DashboardProductsSection(
+                        title: L10n.of(context).dashboardRecentlyAddedTitle,
+                        productsProvider: recentlyAddedProductsProvider,
+                      ),
                     const AnnouncementsSectionWidget(),
                     //  Backend doesn't have the support for this and can be enabled once the backend provides the support
                     // const StudyMomentumSectionWidget(),
@@ -107,6 +151,143 @@ class _HomeLayout extends ConsumerWidget {
               ),
             ),
           ],
+        );
+      },
+    );
+  }
+}
+
+class _DashboardProductsSection extends ConsumerWidget {
+  const _DashboardProductsSection({
+    required this.title,
+    required this.productsProvider,
+  });
+
+  final String title;
+  final AutoDisposeStreamProvider<List<dto.ProductDto>> productsProvider;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final productsAsync = ref.watch(productsProvider);
+    final isInitialLoading = ref.watch(isDashboardInitialLoadingProvider);
+    final products = productsAsync.valueOrNull ?? const <dto.ProductDto>[];
+
+    if (products.isEmpty && !isInitialLoading) {
+      return const SizedBox.shrink();
+    }
+
+    final design = Design.of(context);
+    final l10n = L10n.of(context);
+    final storeEnabled =
+        ref.watch(dto.instituteSettingsProvider)?.storeEnabled ?? false;
+
+    final isSkeleton = products.isEmpty && isInitialLoading;
+    final isIos = ref.watch(isAppleIapPlatformProvider);
+    final catalog = isIos
+        ? ref.watch(appleIapCatalogProvider)
+        : const <String, ProductDetails>{};
+    if (isIos && products.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ref.read(appleIapCatalogProvider.notifier).loadForProducts(products);
+      });
+    }
+    final displayItems = products.isNotEmpty
+        ? products
+        : List.generate(
+            3,
+            (i) => dto.ProductDto(
+              id: i,
+              title: 'Loading Course Title',
+              slug: '',
+              descriptionHtml: '',
+              shortDescription: '',
+              price: '999.00',
+              courses: const [],
+            ),
+          );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cardWidth = math.max(
+          0.0,
+          (constraints.maxWidth * 0.45) - design.spacing.md,
+        );
+        return Padding(
+          padding: EdgeInsets.only(bottom: design.spacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: design.spacing.lg),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    AppSemantics.header(
+                      label: title,
+                      child: AppText.title(title),
+                    ),
+                    if (storeEnabled && !isSkeleton)
+                      AppSemantics.button(
+                        label: l10n.viewAllAction,
+                        onTap: () => context.go('/store'),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => context.go('/store'),
+                          child: AppText.labelSmall(
+                            l10n.viewAllAction,
+                            color: design.colors.primary,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              SizedBox(height: design.spacing.sm),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                padding: EdgeInsets.symmetric(horizontal: design.spacing.md),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (int i = 0; i < displayItems.length; i++) ...[
+                      if (i > 0) SizedBox(width: design.spacing.md),
+                      SizedBox(
+                        width: cardWidth,
+                        child: ExcludeSemantics(
+                          excluding: isSkeleton,
+                          child: ProductCard(
+                            product: displayItems[i],
+                            isSkeleton: isSkeleton,
+                            isIosOverride: isIos,
+                            localizedPriceOverride:
+                                displayItems[i].defaultAppleProductId != null
+                                ? catalog[displayItems[i]
+                                          .defaultAppleProductId!]
+                                      ?.price
+                                : null,
+                            isPriceLoading:
+                                isIos &&
+                                displayItems[i].appleIapEnabled &&
+                                !displayItems[i].isFree &&
+                                displayItems[i].defaultAppleProductId != null &&
+                                catalog[displayItems[i]
+                                        .defaultAppleProductId!] ==
+                                    null &&
+                                ref
+                                    .read(appleIapCatalogProvider.notifier)
+                                    .isPendingFor(
+                                      displayItems[i].defaultAppleProductId,
+                                    ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
         );
       },
     );

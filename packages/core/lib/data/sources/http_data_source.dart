@@ -66,13 +66,68 @@ class HttpDataSource implements DataSource {
   }
 
   @override
+  Future<Map<String, String>> getExamLanguages(String examSlug) =>
+      performNetworkRequest(
+        _dio.get(ApiEndpoints.examLanguages(examSlug)),
+        fromJson: (json) => ExamDto.parseLanguages(json['results']),
+      );
+
+  @override
+  Future<Map<String, QuestionDto>> getTranslatedAttemptQuestions(
+    String attemptId,
+  ) async {
+    final endpoint = ApiEndpoints.translatedAttemptQuestions(attemptId);
+    final attemptUri = _dio.options.baseUrl.isEmpty
+        ? Uri.parse(endpoint)
+        : Uri.parse(_dio.options.baseUrl).resolve(endpoint);
+    final questions = <String, QuestionDto>{};
+    final visited = <Uri>{};
+    Uri? page = attemptUri;
+    while (page != null && visited.add(page)) {
+      final response = await performNetworkRequest<Map<String, dynamic>>(
+        _dio.get(page.toString()),
+        fromJson: (json) => json as Map<String, dynamic>,
+      );
+      for (final row in (response['results'] as List? ?? const [])) {
+        if (row is Map &&
+            row['id'] != null &&
+            row['question'] is Map<String, dynamic>) {
+          questions[row['id'].toString()] = QuestionDto.fromJson(
+            row['question'],
+          );
+        }
+      }
+      final next = response['next'] as String?;
+      page = next == null ? null : attemptUri.resolve(next);
+      if (page != null &&
+          (page.scheme != attemptUri.scheme ||
+              page.authority != attemptUri.authority)) {
+        break;
+      }
+    }
+    return questions;
+  }
+
+  @override
   Future<List<QuestionDto>> getQuestions(String attemptId) async {
     final responseData = await performNetworkRequest<Map<String, dynamic>>(
       _dio.get(ApiEndpoints.examQuestions(attemptId)),
       fromJson: (json) => json as Map<String, dynamic>,
     );
 
-    return QuestionDto.parseV3List(responseData);
+    final questions = QuestionDto.parseV3List(responseData);
+    return Future.wait(
+      questions.map((question) async {
+        if (question.type != 'fileUpload') return question;
+        try {
+          final files = await getExamFilePaths(attemptId, question.id);
+          return question.copyWith(files: files);
+        } on ApiException {
+          // A null file list means the saved attachments are still unknown.
+          return question;
+        }
+      }),
+    );
   }
 
   @override
@@ -188,12 +243,17 @@ class HttpDataSource implements DataSource {
     String courseId, {
     String? chapterId,
     String? type,
+    String? search,
   }) async* {
     final String initialUrl = ApiEndpoints.courseContents(courseId);
     String? nextUrl = initialUrl;
     final Map<String, dynamic> queryParameters = {};
     if (chapterId != null) queryParameters['chapter'] = chapterId;
     if (type != null) queryParameters['type'] = type;
+    final trimmedSearch = search?.trim();
+    if (trimmedSearch != null && trimmedSearch.isNotEmpty) {
+      queryParameters['search'] = trimmedSearch;
+    }
 
     while (nextUrl != null) {
       final responseData = await performNetworkRequest(
@@ -560,6 +620,7 @@ class HttpDataSource implements DataSource {
     String? categoryName,
     String? tag,
     String? search,
+    bool appleIap = false,
   }) async {
     final queryParameters = <String, dynamic>{'page': page};
     if (category != null && category.isNotEmpty) {
@@ -573,6 +634,9 @@ class HttpDataSource implements DataSource {
     }
     if (search != null && search.isNotEmpty) {
       queryParameters['search'] = search;
+    }
+    if (appleIap) {
+      queryParameters['apple_iap'] = 'true';
     }
 
     return performNetworkRequest(
@@ -593,15 +657,18 @@ class HttpDataSource implements DataSource {
   @override
   Future<OrderDto> createOrder(
     String productSlug, {
+    int? priceId,
     int? planDetailId,
     int? installmentPlanId,
+    String? paymentMethod,
   }) async {
     final body = <String, dynamic>{
       'order_items': [
-        {'product': productSlug, 'quantity': 1},
+        {'product': productSlug, 'quantity': 1, 'price': ?priceId},
       ],
       'plan_detail_id': ?planDetailId,
       'installment_plan_id': ?installmentPlanId,
+      'payment_method': ?paymentMethod,
     };
     return performNetworkRequest(
       _dio.post(ApiEndpoints.createOrder, data: body),
@@ -617,6 +684,33 @@ class HttpDataSource implements DataSource {
     return performNetworkRequest(
       _dio.put(ApiEndpoints.confirmOrder(orderId), data: billingDetails),
       fromJson: (data) => OrderDto.fromJson(data),
+    );
+  }
+
+  @override
+  Future<OrderDto> verifyAppleIap(
+    int orderId, {
+    required String signedTransactionInfo,
+  }) async {
+    return performNetworkRequest(
+      _dio.post(
+        ApiEndpoints.verifyAppleIap(orderId),
+        data: {'signed_transaction_info': signedTransactionInfo},
+      ),
+      fromJson: (data) => OrderDto.fromJson(data),
+    );
+  }
+
+  @override
+  Future<AppleIapRestoreResultDto> restoreAppleIap({
+    required List<String> signedTransactions,
+  }) async {
+    return performNetworkRequest(
+      _dio.post(
+        ApiEndpoints.restoreAppleIap,
+        data: {'signed_transactions': signedTransactions},
+      ),
+      fromJson: (data) => AppleIapRestoreResultDto.fromJson(data),
     );
   }
 
@@ -645,6 +739,23 @@ class HttpDataSource implements DataSource {
   }
 
   @override
+  Future<DiscountQuoteDto> quoteDiscount({
+    required String productSlug,
+    required String code,
+    int? planDetailId,
+  }) async {
+    final data = <String, dynamic>{
+      'product': productSlug,
+      'code': code,
+      'plan_detail_id': ?planDetailId,
+    };
+    return performNetworkRequest(
+      _dio.post(ApiEndpoints.discountQuote, data: data),
+      fromJson: (json) => DiscountQuoteDto.fromJson(json),
+    );
+  }
+
+  @override
   Future<InstallmentPlansResponseDto> getInstallmentPlans(String slug) async {
     return performNetworkRequest(
       _dio.get(ApiEndpoints.installmentPlans(slug)),
@@ -653,9 +764,12 @@ class HttpDataSource implements DataSource {
   }
 
   @override
-  Future<DashboardResponseDto> getDashboard() async {
+  Future<DashboardResponseDto> getDashboard({bool appleIap = false}) async {
     return performNetworkRequest(
-      _dio.get(ApiEndpoints.dashboard),
+      _dio.get(
+        ApiEndpoints.dashboard,
+        queryParameters: appleIap ? const {'apple_iap': 'true'} : null,
+      ),
       fromJson: (data) =>
           DashboardResponseDto.fromJson(data as Map<String, dynamic>),
     );
@@ -1019,8 +1133,9 @@ class HttpDataSource implements DataSource {
 
   @override
   Future<AttemptDto> startAttempt(String attemptId) async {
+    // The v2.3 StartAttemptView updates an existing attempt. New attempts use POST.
     return performNetworkRequest(
-      _dio.post(ApiEndpoints.startAttempt(attemptId)),
+      _dio.patch(ApiEndpoints.startAttempt(attemptId)),
       fromJson: AttemptDto.fromJson,
     );
   }
@@ -1031,6 +1146,21 @@ class HttpDataSource implements DataSource {
     String questionId,
     AnswerDto answer,
   ) async {
+    final files = answer.files;
+    if (files != null) {
+      final saved = await performNetworkRequest<List<String>>(
+        _dio.put(
+          ApiEndpoints.examFileAnswer(attemptId, questionId),
+          data: answer.toJson(),
+        ),
+        fromJson: _examFilePaths,
+      );
+      if (saved.length != files.length || !saved.toSet().containsAll(files)) {
+        throw StateError('The exam answer did not save the requested files.');
+      }
+      return null;
+    }
+
     return performNetworkRequest(
       _dio.patch(
         ApiEndpoints.submitAnswer(attemptId, questionId),
@@ -1038,6 +1168,22 @@ class HttpDataSource implements DataSource {
       ),
       fromJson: (data) => QuizReviewResultDto.fromJson(data),
     );
+  }
+
+  @override
+  Future<List<String>> getExamFilePaths(String attemptId, String answerId) {
+    return performNetworkRequest(
+      _dio.get(ApiEndpoints.examFileAnswer(attemptId, answerId)),
+      fromJson: _examFilePaths,
+    );
+  }
+
+  static List<String> _examFilePaths(Map<String, dynamic> data) {
+    final files = data['files'] as List<dynamic>;
+    return files.map((file) {
+      final url = (file as Map<String, dynamic>)['url'] as String;
+      return AnswerDto.fileStoragePath(url);
+    }).toList();
   }
 
   @override

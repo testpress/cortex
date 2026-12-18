@@ -54,6 +54,8 @@
   "loginMobileLoginSubtitle": "Enter your phone number to proceed",
   "loginCountryCodeShortLabel": "Code",
   "loginContinue": "Continue",
+  "loginSendViaSms": "Send via SMS",
+  "loginSendViaWhatsApp": "Send via WhatsApp",
   "loginVerifyOtpTitle": "Verify OTP",
   "loginVerify": "Verify",
   "loginResendCodeIn": "Resend code in {time}",
@@ -81,6 +83,15 @@
   "loginEmailLabel": "Email",
   "loginEmailHintFull": "Enter your email",
   "loginEmailRequired": "Please enter your email address.",
+  "signupSelectOption": "Select an option",
+  "signupNoOptions": "No options found.",
+  "signupSearchOptions": "Search options",
+  "signupChooseFile": "Choose file",
+  "signupFileSize": "Choose a file between 1 byte and 10 MB.",
+  "signupAccountCreated": "Your account was created. Complete any verification required by your institute, then sign in.",
+  "signupSmsInstructions": "Enter the verification code sent to your phone.",
+  "signupSmsCode": "Verification code",
+  "signupPhoneVerified": "Your phone number is verified. If your institute requires approval, wait for it before signing in.",
   "loginSignUpTitle": "Sign up",
   "loginEmailHintId": "Enter your mail id",
   "loginSignupUsernameLabel": "Username",
@@ -102,6 +113,14 @@
   },
   "loginOtpVerifySubtitle": "Enter the 4 digit code sent to your {phone}",
   "@loginOtpVerifySubtitle": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "loginOtpVerifyWhatsAppSubtitle": "Enter the 4 digit code sent to your {phone} on WhatsApp",
+  "@loginOtpVerifyWhatsAppSubtitle": {
     "placeholders": {
       "phone": {
         "type": "String"
@@ -482,9 +501,11 @@
       }
     }
   },
-  "lessonBookmarkAdd": "Bookmark lesson",
+  "lessonBookmarkAdd": "Add bookmark",
   "lessonBookmarkRemove": "Remove bookmark",
-  "lessonDownload": "Download lesson",
+  "lessonDownload": "Download",
+  "lessonMarkCompleted": "Mark as completed",
+  "lessonMoreActions": "More actions",
   "navigationPrevious": "Previous",
   "navigationNext": "Next",
   "openDetailedLesson": "Open lesson: {title}",
@@ -748,6 +769,7 @@
   "reviewPostComment": "Post Comment",
   "reviewReportIssueTitle": "Report Issue",
   "reviewSubmitReport": "Submit Report",
+  "reviewReportReasonRequired": "Please Select Reason to continue",
   "reviewReportSuccess": "Report submitted successfully",
   "reviewReportFailed": "Failed to submit report",
   "reviewReportIssueWithQuestion": "Report an issue with Question {number}",
@@ -960,6 +982,8 @@
   "dashboardWhatsNewTitle": "What's New",
   "dashboardRecentlyCompletedTitle": "Recently Completed",
   "dashboardResumeTitle": "Resume Learning",
+  "dashboardPopularCoursesTitle": "Popular Courses",
+  "dashboardRecentlyAddedTitle": "Recently Added",
   "downloadsTitle": "Downloads",
   "downloadsVideosTab": "Videos",
   "downloadsAttachmentsTab": "Attachments",
@@ -1014,8 +1038,11 @@
   "doubtsReplyCount": "{count,plural, =1{1 reply} other{{count} replies}}",
   "doubtsFormTitleLabel": "What is your doubt about?",
   "doubtsFormTitleHint": "e.g I'm unable to understand this question",
+  "doubtsFormTitleError": "This field is required. Please enter a title describing your doubt.",
   "doubtsFormDescriptionLabel": "Explain in detail about your doubt",
+  "doubtsFormDescriptionError": "This field is required. Please enter a detailed description of your doubt.",
   "doubtsFormCategoryLabel": "Select Topic",
+  "doubtsFormCategoryError": "This field is required. Please select a topic.",
   "doubtsFormAttachmentsLabel": "Attachments (Optional)",
   "doubtsFormUploadAction": "Upload Image or PDF",
   "doubtsFormSubmitAction": "Submit Doubt",
@@ -1205,6 +1232,19 @@
   "retakeIncorrectExamOnline": "Retake Incorrect",
   "examMaxAttemptsReached": "You have reached the maximum attempts for this exam.",
   "examPreviousAttempts": "Previous Attempts",
+  "examAttachFile": "Add file",
+  "examFilesOnlineModeOnly": "File answers are available in regular online exams.",
+  "examFileSaveFailed": "Could not save the file answer. Please try again.",
+  "examFileTooLarge": "Choose a file that is 50 MB or smaller.",
+  "examFileAttachment": "File {number}",
+  "examFilePreview": "Preview",
+  "@examFileAttachment": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "labelDate": "Date",
   "analyticsInvalidTopicId": "Invalid Topic ID",
   "analyticsTopicNotFound": "Topic not found",
@@ -1419,7 +1459,7 @@
   "storeNoProductsFound": "No products found.",
   "storeProductsLabel": "Products",
   "storeCategoriesLabel": "Categories",
-  "storePlanSelected": "{planName}, ₹{price}, selected",
+  "storePlanSelected": "{planName}, {price}, selected",
   "@storePlanSelected": {
     "placeholders": {
       "planName": {
@@ -1430,7 +1470,7 @@
       }
     }
   },
-  "storePlanUnselected": "{planName}, ₹{price}",
+  "storePlanUnselected": "{planName}, {price}",
   "@storePlanUnselected": {
     "placeholders": {
       "planName": {
@@ -2105,6 +2145,123 @@
       "index": {
         "type": "int"
       }
+    }
+  },
+  "enterYourAnswerHint": "Please enter your answer",
+  "@enterYourAnswerHint": {
+    "description": "Hint text for text/essay/numerical answer input field in exam questions"
+  },
+  "appleIapUnavailableOnDevice": "In-App Purchases are unavailable on this device.",
+  "@appleIapUnavailableOnDevice": {
+    "description": "Message shown when Apple StoreKit In-App Purchases are disabled or unavailable on the device"
+  },
+  "appleIapLoadProductsFailed": "Unable to load App Store products. Please try again.",
+  "@appleIapLoadProductsFailed": {
+    "description": "Error message when loading StoreKit product details fails"
+  },
+  "appleIapNotConfigured": "Apple In-App Purchase is not configured for this product.",
+  "@appleIapNotConfigured": {
+    "description": "Error message when a product has no Apple product ID configured"
+  },
+  "appleIapProductUnavailable": "This product is currently unavailable on the App Store.",
+  "@appleIapProductUnavailable": {
+    "description": "Error message when the App Store product details could not be loaded"
+  },
+  "appleIapStartFailed": "Unable to start Apple In-App Purchase.",
+  "@appleIapStartFailed": {
+    "description": "Error message when StoreKit fails to start the purchase sheet"
+  },
+  "appleIapPurchaseFailed": "Apple In-App Purchase failed.",
+  "@appleIapPurchaseFailed": {
+    "description": "Generic error message when an Apple In-App Purchase fails"
+  },
+  "appleIapCompleteFailed": "Unable to complete Apple In-App Purchase. Please try again.",
+  "@appleIapCompleteFailed": {
+    "description": "Error message when initiating or completing an Apple In-App Purchase fails"
+  },
+  "appleIapPendingApproval": "Purchase is pending approval.",
+  "@appleIapPendingApproval": {
+    "description": "Status message when an Apple In-App Purchase is awaiting approval such as Ask to Buy"
+  },
+  "appleIapCancelled": "Purchase was cancelled.",
+  "@appleIapCancelled": {
+    "description": "Message shown when the user cancels an Apple In-App Purchase"
+  },
+  "appleIapSuccess": "Purchase completed successfully.",
+  "@appleIapSuccess": {
+    "description": "Success message shown after an Apple In-App Purchase is verified"
+  },
+  "appleIapVerifyFailed": "Could not verify your purchase. Please try again.",
+  "@appleIapVerifyFailed": {
+    "description": "Error message shown when backend verification of an Apple In-App Purchase fails"
+  },
+  "settingsPurchasesSection": "Purchases",
+  "@settingsPurchasesSection": {
+    "description": "Section header for purchase settings on iOS"
+  },
+  "appleIapRestorePurchases": "Restore Purchases",
+  "@appleIapRestorePurchases": {
+    "description": "Title and button label for restoring previous Apple In-App Purchases"
+  },
+  "appleIapRestoreChecking": "Checking App Store purchases...",
+  "@appleIapRestoreChecking": {
+    "description": "Subtitle shown while checking App Store for restorable purchases"
+  },
+  "appleIapRestoreSubtitle": "Recover previous Apple In-App Purchases",
+  "@appleIapRestoreSubtitle": {
+    "description": "Subtitle for the Restore Purchases row in Settings"
+  },
+  "appleIapRestoreSuccess": "Purchases restored successfully.",
+  "@appleIapRestoreSuccess": {
+    "description": "Message shown when Apple In-App Purchases are restored"
+  },
+  "appleIapRestoreAlreadyAvailable": "Your purchases are already available.",
+  "@appleIapRestoreAlreadyAvailable": {
+    "description": "Message shown when restored Apple purchases are already active on the account"
+  },
+  "appleIapRestoreExpired": "Previous subscription has expired and cannot be restored.",
+  "@appleIapRestoreExpired": {
+    "description": "Message shown when a previous Apple subscription is expired"
+  },
+  "appleIapRestoreWrongAccount": "This Apple purchase belongs to another Testpress account.",
+  "@appleIapRestoreWrongAccount": {
+    "description": "Message shown when a restored Apple purchase belongs to a different student account"
+  },
+  "appleIapRestoreEmpty": "No recoverable purchases found.",
+  "@appleIapRestoreEmpty": {
+    "description": "Message shown when StoreKit finds no recoverable purchases"
+  },
+  "appleIapRestoreFailed": "Could not restore purchases. Please try again.",
+  "@appleIapRestoreFailed": {
+    "description": "Fallback error message when StoreKit restore fails"
+  },
+  "appleIapRestoreVerifyFailed": "Could not verify restored purchases. Please try again.",
+  "@appleIapRestoreVerifyFailed": {
+    "description": "Fallback error message when backend verification of restored purchases fails"
+  },
+  "appleIapAlreadyPurchasedAnotherAccount": "Already purchased on another account.",
+  "@appleIapAlreadyPurchasedAnotherAccount": {
+    "description": "Message shown when an Apple In-App Purchase conflicts with a purchase on another account"
+  },
+  "courseFolderSearchHint": "Search learning materials...",
+  "@courseFolderSearchHint": {
+    "description": "Placeholder text in the search bar inside a course folder"
+  },
+  "courseFolderSearchEmpty": "No results found for \"{query}\"",
+  "@courseFolderSearchEmpty": {
+    "description": "Empty state message when course folder search returns no matching learning materials",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "examChooseLanguage": "Choose exam language",
+  "examLanguageLookupFailed": "Could not check exam languages. Try again.",
+  "examLanguageWithCode": "Language ({code})",
+  "@examLanguageWithCode": {
+    "placeholders": {
+      "code": {"type": "String"}
     }
   },
   "customExamHistoryTitle": "Custom exam history",

@@ -179,8 +179,8 @@ class _DoubtsListScreenState extends ConsumerState<DoubtsListScreen> {
             ],
           ),
           Positioned(
-            bottom: design.spacing.xl + MediaQuery.paddingOf(context).bottom,
-            right: design.spacing.lg,
+            bottom: design.spacing.md,
+            right: design.spacing.md,
             child: _AskDoubtFab(
               onTap: () {
                 context.push('/home/discussions/doubts/ask');
@@ -325,7 +325,10 @@ class _DoubtsBodyState extends State<_DoubtsBody> {
               ),
             ),
           ),
-          const SliverToBoxAdapter(child: SizedBox(height: 16)),
+          // Let the last card scroll above the floating action button.
+          SliverToBoxAdapter(
+            child: SizedBox(height: design.spacing.xxxl + design.spacing.xl),
+          ),
         ],
       ),
     );

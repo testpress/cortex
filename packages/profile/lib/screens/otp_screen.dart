@@ -1,41 +1,66 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../widgets/login_branding.dart';
+import 'auth_redirect_helper.dart';
 
 class OtpScreen extends ConsumerStatefulWidget {
   const OtpScreen({
     super.key,
     required this.phoneNumber,
     required this.countryCode,
-    this.showWhatsAppOtpOptionOverride,
+    this.initialChannel = OtpDeliveryChannel.sms,
   });
 
   final String phoneNumber;
   final String countryCode;
-
-  @visibleForTesting
-  final bool? showWhatsAppOtpOptionOverride;
+  final OtpDeliveryChannel initialChannel;
 
   @override
   ConsumerState<OtpScreen> createState() => _OtpScreenState();
 }
 
 class _OtpScreenState extends ConsumerState<OtpScreen> {
+  static const int _otpLength = 4;
+
   final _otpController = TextEditingController();
+  late OtpDeliveryChannel _activeChannel;
   bool _isBusy = false;
   String? _errorMessage;
   String? _successMessage;
 
   Timer? _timer;
   int _timerSeconds = 30;
+  late final OtpAutoReadService _otpAutoReadService;
+  int _listenToken = 0;
 
   @override
   void initState() {
     super.initState();
+    _otpAutoReadService = ref.read(otpAutoReadServiceProvider);
+    _activeChannel = widget.initialChannel;
     _startTimer();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _listenForOtp());
+  }
+
+  Future<void> _listenForOtp() async {
+    if (!mounted) return;
+    final token = ++_listenToken;
+    if (token > 1) {
+      await _otpAutoReadService.disposeListener();
+      if (!mounted || token != _listenToken) return;
+    }
+    final code = await _otpAutoReadService.listenForOtp(length: _otpLength);
+    if (!mounted ||
+        token != _listenToken ||
+        code == null ||
+        _otpController.text.length >= _otpLength ||
+        _isBusy) {
+      return;
+    }
+    _otpController.text = code;
   }
 
   void _startTimer() {
@@ -57,6 +82,10 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    if (_listenToken > 0) {
+      _listenToken++;
+      unawaited(_otpAutoReadService.disposeListener());
+    }
     _otpController.dispose();
     super.dispose();
   }
@@ -79,11 +108,15 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     final design = Design.of(context);
     final l10n = L10n.of(context);
     final showWhatsAppOtpOption =
-        widget.showWhatsAppOtpOptionOverride ?? AppConfig.showWhatsAppOtpOption;
+        ref.watch(instituteSettingsProvider)?.isWhatsappOtpEnabled ?? false;
+    final verificationSubtitle = _activeChannel == OtpDeliveryChannel.whatsapp
+        ? l10n.loginOtpVerifyWhatsAppSubtitle(_maskedPhoneNumber)
+        : l10n.loginOtpVerifySubtitle(_maskedPhoneNumber);
 
-    return Scaffold(
+    return AppShell(
       backgroundColor: design.colors.surface,
-      body: SafeArea(
+      child: SafeArea(
+        bottom: false,
         child: Stack(
           children: [
             Align(
@@ -116,7 +149,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                           ),
                           SizedBox(height: design.spacing.sm),
                           AppText.cardTitle(
-                            l10n.loginOtpVerifySubtitle(_maskedPhoneNumber),
+                            verificationSubtitle,
                             color: design.colors.textSecondary,
                           ),
                           SizedBox(height: design.spacing.xl),
@@ -124,7 +157,8 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                             label: l10n.loginOtpCodeLabel,
                             child: AppOtpInput(
                               controller: _otpController,
-                              length: 4,
+                              length: _otpLength,
+                              autofillHints: const [AutofillHints.oneTimeCode],
                               onCompleted: (_) => _handleVerifyOtp(),
                             ),
                           ),
@@ -192,46 +226,49 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                                       ),
                                     ],
                                   )
-                                : Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      AppText.labelBold(
-                                        l10n.loginDidntReceiveCode,
-                                        color: design.colors.textSecondary,
-                                      ),
-                                      AppSemantics.button(
-                                        label: l10n.loginResend,
-                                        onTap: _isBusy
-                                            ? null
-                                            : () => _handleResendOtp(
-                                                OtpDeliveryChannel.sms,
-                                              ),
-                                        enabled: !_isBusy,
-                                        child: ConstrainedBox(
-                                          constraints: const BoxConstraints(
-                                            minWidth: 48,
-                                            minHeight: 48,
-                                          ),
-                                          child: GestureDetector(
-                                            behavior: HitTestBehavior.opaque,
-                                            onTap: _isBusy
-                                                ? null
-                                                : () => _handleResendOtp(
-                                                    OtpDeliveryChannel.sms,
+                                : FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        AppText.labelBold(
+                                          l10n.loginDidntReceiveCode,
+                                          color: design.colors.textSecondary,
+                                        ),
+                                        AppSemantics.button(
+                                          label: l10n.loginResend,
+                                          onTap: _isBusy
+                                              ? null
+                                              : () => _handleResendOtp(
+                                                  OtpDeliveryChannel.sms,
+                                                ),
+                                          enabled: !_isBusy,
+                                          child: ConstrainedBox(
+                                            constraints: const BoxConstraints(
+                                              minWidth: 48,
+                                              minHeight: 48,
+                                            ),
+                                            child: GestureDetector(
+                                              behavior: HitTestBehavior.opaque,
+                                              onTap: _isBusy
+                                                  ? null
+                                                  : () => _handleResendOtp(
+                                                      OtpDeliveryChannel.sms,
+                                                    ),
+                                              child: Center(
+                                                child: AppText.labelBold(
+                                                  l10n.loginResend,
+                                                  color: design.colors.primary,
+                                                  style: const TextStyle(
+                                                    fontWeight: FontWeight.bold,
                                                   ),
-                                            child: Center(
-                                              child: AppText.labelBold(
-                                                l10n.loginResend,
-                                                color: design.colors.primary,
-                                                style: const TextStyle(
-                                                  fontWeight: FontWeight.bold,
                                                 ),
                                               ),
                                             ),
                                           ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                           ),
                         ],
@@ -289,12 +326,16 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
           );
       if (mounted) {
         final l10n = L10n.of(context);
-        setState(
-          () => _successMessage = channel == OtpDeliveryChannel.sms
+        setState(() {
+          _activeChannel = channel;
+          _successMessage = channel == OtpDeliveryChannel.sms
               ? l10n.loginResendSmsSuccess
-              : l10n.loginResendWhatsAppSuccess,
-        );
+              : l10n.loginResendWhatsAppSuccess;
+        });
         _startTimer();
+        if (channel == OtpDeliveryChannel.sms) {
+          unawaited(_listenForOtp());
+        }
       }
     } catch (e, stack) {
       ref.read(sentryServiceProvider).captureException(e, stackTrace: stack);
@@ -310,7 +351,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     final l10n = L10n.of(context);
     final otp = _otpController.text.trim();
 
-    if (otp.isEmpty || otp.length < 4) {
+    if (otp.isEmpty || otp.length < _otpLength) {
       setState(() {
         _errorMessage = l10n.loginOtpError;
       });
@@ -324,11 +365,12 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       _successMessage = null;
     });
 
+    final redirectTarget = resolveAuthRedirectTarget(context);
     try {
       await ref
           .read(authProvider.notifier)
           .verifyOtp(otp: otp, phoneNumber: widget.phoneNumber);
-      if (mounted) context.go('/home');
+      if (mounted) context.go(redirectTarget);
     } on ParallelLoginException catch (e) {
       if (mounted) {
         final success = await context.push<bool>(
@@ -337,7 +379,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
         );
         if (mounted) {
           if (success == true) {
-            context.go('/home');
+            context.go(redirectTarget);
           } else {
             await ref.read(authProvider.notifier).logout();
           }

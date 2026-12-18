@@ -8,6 +8,8 @@ class ApiEndpoints {
   static const String login = '/api/v2.5/auth-token/';
   static const String socialAuth = '/api/v2.2/social-auth/';
   static const String register = '/api/v2.3/register/';
+  static const String registrationForm = '/api/v2.3/registration-form/';
+  static const String verifyRegistration = '/api/v2.3/verify/';
   static const String generateOtp = '/api/v2.5/auth/generate-otp/';
   static const String verifyOtp = '/api/v2.5/auth/otp-login/';
   static const String logout = '/api/v2.4/auth/logout/';
@@ -24,11 +26,15 @@ class ApiEndpoints {
   static const String createOrder = '/api/v3/orders/';
   static String confirmOrder(int orderId) =>
       '/api/v2.4/orders/$orderId/confirm/';
+  static String verifyAppleIap(int orderId) =>
+      '/api/v3/orders/$orderId/verify-apple-iap/';
+  static const String restoreAppleIap = '/api/v3/orders/restore-apple-iap/';
   static String refreshOrder(String orderId) =>
       '/api/v2.5/orders/$orderId/refresh/';
   static const String payuDynamicHash = '/api/v2.5/payu/dynamic_hash/';
   static String applyCoupon(int orderId) =>
       '/api/v3/orders/$orderId/apply-discount/';
+  static const String discountQuote = '/api/v3/orders/discount-quote/';
   static String installmentPlans(String slug) =>
       '/api/v3/products/$slug/installment-plans/';
   static const String courseList = '/api/v3/courses/';
@@ -87,15 +93,21 @@ class ApiEndpoints {
       '/api/v2.3/content_attempts/$id/end/';
 
   static String solutionsReview(String attemptId) =>
-      '/api/v2.3/attempts/$attemptId/review/';
+      '/api/v2.2.1/attempts/$attemptId/review/';
   static String reportQuestion(String questionId) =>
       '/api/v2.5/questions/$questionId/reportees/';
 
   // Exam Routing (v3 and v2.x hardcoded)
+  static String examLanguages(String slug) =>
+      '/api/v2.3/exams/${Uri.encodeComponent(slug)}/languages/';
+  static String translatedAttemptQuestions(String attemptId) =>
+      '/api/v2.2/attempts/$attemptId/questions/?page_size=1000';
   static String examQuestions(String attemptId) =>
       '/api/v3/attempts/$attemptId/user_answers/?page_size=1000';
   static String submitAnswer(String attemptId, String questionId) =>
       '/api/v3/attempts/$attemptId/user_answers/$questionId/';
+  static String examFileAnswer(String attemptId, String userAnswerId) =>
+      '/api/v2.3/attempts/$attemptId/questions/$userAnswerId/';
   static String submitOfflineExamAnswers(String examId) =>
       '/api/v3/exams/$examId/submit-offline-exam-answers/';
   static String offlineExamQuestions(String examId) =>

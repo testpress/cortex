@@ -4,6 +4,7 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _i4;
+import 'dart:typed_data' as _i7;
 
 import 'package:core/data/auth/auth_repository.dart' as _i6;
 import 'package:core/data/data.dart' as _i2;
@@ -136,6 +137,41 @@ class MockUserRepository extends _i1.Mock implements _i3.UserRepository {
             ),
           )
           as _i4.Future<String>);
+
+  @override
+  _i4.Future<String> getAuthenticatedSsoUrl({
+    required String? nextPath,
+    String? domainUrl,
+    String? apiBaseUrl,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(#getAuthenticatedSsoUrl, [], {
+              #nextPath: nextPath,
+              #domainUrl: domainUrl,
+              #apiBaseUrl: apiBaseUrl,
+            }),
+            returnValue: _i4.Future<String>.value(
+              _i5.dummyValue<String>(
+                this,
+                Invocation.method(#getAuthenticatedSsoUrl, [], {
+                  #nextPath: nextPath,
+                  #domainUrl: domainUrl,
+                  #apiBaseUrl: apiBaseUrl,
+                }),
+              ),
+            ),
+            returnValueForMissingStub: _i4.Future<String>.value(
+              _i5.dummyValue<String>(
+                this,
+                Invocation.method(#getAuthenticatedSsoUrl, [], {
+                  #nextPath: nextPath,
+                  #domainUrl: domainUrl,
+                  #apiBaseUrl: apiBaseUrl,
+                }),
+              ),
+            ),
+          )
+          as _i4.Future<String>);
 }
 
 /// A class which mocks [AuthRepository].
@@ -176,12 +212,30 @@ class MockAuthRepository extends _i1.Mock implements _i6.AuthRepository {
           as _i4.Future<void>);
 
   @override
+  _i4.Future<List<_i2.RegistrationField>> fetchRegistrationForm() =>
+      (super.noSuchMethod(
+            Invocation.method(#fetchRegistrationForm, []),
+            returnValue: _i4.Future<List<_i2.RegistrationField>>.value(
+              <_i2.RegistrationField>[],
+            ),
+            returnValueForMissingStub:
+                _i4.Future<List<_i2.RegistrationField>>.value(
+                  <_i2.RegistrationField>[],
+                ),
+          )
+          as _i4.Future<List<_i2.RegistrationField>>);
+
+  @override
   _i4.Future<void> register({
     required String? username,
     required String? email,
     required String? password,
     String? phone,
     String? countryCode,
+    String? firstName,
+    Map<String, Object>? customFields = const {},
+    Map<String, ({_i7.Uint8List bytes, String name})>? uploads = const {},
+    bool? signInAfterRegistration = true,
   }) =>
       (super.noSuchMethod(
             Invocation.method(#register, [], {
@@ -190,6 +244,25 @@ class MockAuthRepository extends _i1.Mock implements _i6.AuthRepository {
               #password: password,
               #phone: phone,
               #countryCode: countryCode,
+              #firstName: firstName,
+              #customFields: customFields,
+              #uploads: uploads,
+              #signInAfterRegistration: signInAfterRegistration,
+            }),
+            returnValue: _i4.Future<void>.value(),
+            returnValueForMissingStub: _i4.Future<void>.value(),
+          )
+          as _i4.Future<void>);
+
+  @override
+  _i4.Future<void> verifyRegistration({
+    required String? username,
+    required String? code,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(#verifyRegistration, [], {
+              #username: username,
+              #code: code,
             }),
             returnValue: _i4.Future<void>.value(),
             returnValueForMissingStub: _i4.Future<void>.value(),
@@ -258,6 +331,19 @@ class MockAuthRepository extends _i1.Mock implements _i6.AuthRepository {
             returnValueForMissingStub: _i4.Future<void>.value(),
           )
           as _i4.Future<void>);
+
+  @override
+  _i4.Future<bool> checkStudentDataCollected({
+    bool? throwOnParallelLogin = false,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(#checkStudentDataCollected, [], {
+              #throwOnParallelLogin: throwOnParallelLogin,
+            }),
+            returnValue: _i4.Future<bool>.value(false),
+            returnValueForMissingStub: _i4.Future<bool>.value(false),
+          )
+          as _i4.Future<bool>);
 
   @override
   _i4.Future<void> verifyLogin() =>

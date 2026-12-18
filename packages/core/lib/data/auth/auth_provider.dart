@@ -9,11 +9,13 @@ import 'auth_local_data_source.dart';
 import 'auth_repository.dart';
 import 'types/auth_exception.dart';
 import 'types/otp_delivery_channel.dart';
+import 'types/registration_field.dart';
 import '../../network/dio_provider.dart';
 import '../db/database_provider.dart';
 import '../sources/data_source_provider.dart';
 import '../../domain/usecases/app_reset_use_case.dart';
 import '../services/sentry_service.dart';
+import '../services/webview_session_service.dart';
 import '../providers/user_provider.dart';
 
 part 'auth_provider.g.dart';
@@ -24,6 +26,11 @@ final authApiServiceProvider = Provider((ref) {
     sentryService: ref.watch(sentryServiceProvider),
   );
 });
+
+final registrationFormProvider =
+    FutureProvider.autoDispose<List<RegistrationField>>((ref) {
+      return ref.watch(authRepositoryProvider).fetchRegistrationForm();
+    });
 
 final authLocalDataSourceProvider = Provider<AuthLocalDataSource>((ref) {
   return AuthLocalDataSource();
@@ -42,6 +49,7 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
     localDataSource: ref.watch(authLocalDataSourceProvider),
     dataSource: ref.watch(dataSourceProvider),
     googleSignIn: ref.watch(googleSignInProvider),
+    sentryService: ref.watch(sentryServiceProvider),
   );
 });
 
@@ -79,6 +87,13 @@ final isLoggingOutProvider = StateProvider<bool>((ref) => false);
 /// [authProvider] still performs full async verification after launch.
 /// Must be overridden in [ProviderScope] with the result of that pre-boot check.
 final cachedAuthFlagProvider = Provider<bool>((ref) => false);
+
+/// Returns whether the user is authenticated, falling back to
+/// [cachedAuthFlagProvider] while [authProvider] is still loading.
+final isAuthenticatedProvider = Provider<bool>((ref) {
+  final authState = ref.watch(authProvider);
+  return authState.valueOrNull ?? ref.watch(cachedAuthFlagProvider);
+});
 
 @Riverpod(keepAlive: true)
 class Auth extends _$Auth {
@@ -143,6 +158,10 @@ class Auth extends _$Auth {
     required String password,
     String? phone,
     String? countryCode,
+    String? firstName,
+    Map<String, Object> customFields = const {},
+    Map<String, RegistrationUpload> uploads = const {},
+    bool signInAfterRegistration = true,
   }) async {
     await _cleanupFuture;
     await _repository.register(
@@ -151,13 +170,23 @@ class Auth extends _$Auth {
       password: password,
       phone: phone,
       countryCode: countryCode,
+      firstName: firstName,
+      customFields: customFields,
+      uploads: uploads,
+      signInAfterRegistration: signInAfterRegistration,
     );
+    if (!signInAfterRegistration) return;
     ref.read(sessionExpiredProvider.notifier).state = null;
     ref.read(parallelLoginRequiredProvider.notifier).state = null;
     _resetEnforceStudentDataState();
 
     state = const AsyncData(true);
   }
+
+  Future<void> verifyRegistration({
+    required String username,
+    required String code,
+  }) => _repository.verifyRegistration(username: username, code: code);
 
   Future<void> generateOtp({
     required String phoneNumber,
@@ -214,6 +243,18 @@ class Auth extends _$Auth {
 
   Future<void> _runCleanup() async {
     try {
+      try {
+        await ref.read(webViewSessionServiceProvider).clearSession();
+      } catch (e, stackTrace) {
+        ref
+            .read(sentryServiceProvider)
+            .captureException(
+              e,
+              stackTrace: stackTrace,
+              tags: const {'feature': 'webview_session_cleanup'},
+            );
+      }
+
       // Safety net: explicitly clear the user row to guarantee no stale data
       // leaks if the full purge fails.
       final userRepo = await ref.read(userRepositoryProvider.future);
@@ -242,10 +283,28 @@ class Auth extends _$Auth {
     }
   }
 
+  Future<void> refreshProfileSafely() async {
+    try {
+      final userRepo = await ref.read(userRepositoryProvider.future);
+      await userRepo.refreshProfile();
+    } catch (e, stack) {
+      ref
+          .read(sentryServiceProvider)
+          .captureException(
+            e,
+            stackTrace: stack,
+            tags: const {'feature': 'profile_refresh'},
+          );
+    }
+  }
+
   Future<void> logoutOtherDevices() async {
     await _repository.logoutOtherDevices();
     // Re-verify the session — if the restriction is cleared, mark as authenticated.
     await _repository.verifyLogin();
+
+    await refreshProfileSafely();
+
     ref.read(parallelLoginRequiredProvider.notifier).state = null;
     state = const AsyncData(true);
   }

@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +10,8 @@ import 'package:exams/screens/test_detail_screen.dart';
 import 'package:exams/repositories/exam_repository.dart';
 import 'package:exams/providers/exam_providers.dart';
 import 'package:exams/widgets/test_detail/nav_button.dart';
+import 'package:exams/widgets/test_detail/pause_confirmation_dialog.dart';
+import 'package:exams/widgets/test_detail/test_question_card.dart';
 import 'package:exams/widgets/test_detail/submit_confirmation_dialog.dart';
 
 class FakeExamRepository implements ExamRepository {
@@ -14,8 +19,13 @@ class FakeExamRepository implements ExamRepository {
   final Stream<ExamAttemptState> stateStream;
   @override
   final ExamAttemptState state;
+  AnswerDto? lastSubmittedAnswer;
+  String? reloadedAnswerId;
+  Future<void>? pendingSave;
+  final startedCourseExams = <ExamDto>[];
 
-  FakeExamRepository(this.state) : stateStream = Stream.value(state);
+  FakeExamRepository(this.state, {Stream<ExamAttemptState>? updates})
+    : stateStream = updates ?? Stream.value(state);
 
   @override
   Stream<ExamAttemptState> watchState() => stateStream;
@@ -41,7 +51,9 @@ class FakeExamRepository implements ExamRepository {
     bool isQuizMode = false,
     bool isPartial = false,
     bool isCustomTest = false,
-  }) async {}
+  }) async {
+    startedCourseExams.add(exam);
+  }
 
   @override
   Future<void> startCustomExam(
@@ -60,7 +72,19 @@ class FakeExamRepository implements ExamRepository {
   Future<void> switchSection(int index) async {}
 
   @override
-  Future<void> submitAnswer(String questionId, AnswerDto answer) async {}
+  Future<void> reloadAnswerFiles(QuestionDto question) async {
+    reloadedAnswerId = question.id;
+  }
+
+  @override
+  Future<String> uploadAnswerFile(File file) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> submitAnswer(String questionId, AnswerDto answer) async {
+    lastSubmittedAnswer = answer;
+    await pendingSave;
+  }
 
   @override
   void updateLocalAnswer(String questionId, AnswerDto answer) {}
@@ -164,12 +188,25 @@ void main() {
     );
   }
 
-  Widget createWidgetUnderTest(ExamAttemptState attemptState) {
+  Widget createWidgetUnderTest(
+    ExamAttemptState attemptState, {
+    FakeExamRepository? repository,
+    LessonDto? cachedLesson,
+    Future<LessonDto?>? freshLesson,
+    bool withNavigator = false,
+  }) {
+    final player = TestDetailScreen(
+      testId: testId,
+      lesson: cachedLesson,
+      onClose: () {},
+    );
     return ProviderScope(
       overrides: [
         examRepositoryProvider.overrideWithValue(
-          FakeExamRepository(attemptState),
+          repository ?? FakeExamRepository(attemptState),
         ),
+        if (freshLesson != null)
+          onlineExamLessonProvider(testId).overrideWith((ref) => freshLesson),
       ],
       child: WidgetsApp(
         color: const Color(0xFF000000),
@@ -179,12 +216,272 @@ void main() {
           textDirection: TextDirection.ltr,
           child: DesignProvider(
             config: DesignConfig.light(),
-            child: TestDetailScreen(testId: testId, onClose: () {}),
+            child: withNavigator
+                ? Navigator(
+                    onGenerateRoute: (_) => PageRouteBuilder<void>(
+                      pageBuilder: (_, _, _) => player,
+                    ),
+                  )
+                : player,
           ),
         ),
       ),
     );
   }
+
+  testWidgets('language icon switches content while keeping the answer', (
+    tester,
+  ) async {
+    final answer = AnswerDto(
+      questionId: 'q1',
+      selectedOptions: ['opt1'],
+      isMarked: true,
+    );
+    final state = buildAttemptState(allowPreemptiveSectionEnding: true)
+        .copyWith(
+          questionLanguages: {'en', 'hi'},
+          questions: [
+            questions.single.copyWith(
+              language: 'en',
+              translations: [
+                const QuestionDto(
+                  id: '',
+                  language: 'hi',
+                  text: 'प्रश्न',
+                  type: 'singleSelect',
+                  answerUrl: '',
+                  options: [QuestionOptionDto(id: 'opt1', text: 'विकल्प')],
+                ),
+              ],
+            ),
+          ],
+          answers: {'q1': answer},
+        );
+    final repository = FakeExamRepository(state);
+
+    await tester.pumpWidget(
+      createWidgetUnderTest(state, repository: repository, withNavigator: true),
+    );
+    await tester.pumpAndSettle();
+    final timer = find.text('15:00');
+    final languageIcon = find.byIcon(LucideIcons.languages);
+    expect(
+      tester.widget<Icon>(languageIcon).size,
+      Design.of(tester.element(languageIcon)).iconSize.action,
+    );
+    expect(
+      tester.getCenter(languageIcon).dx,
+      greaterThan(tester.getTopRight(timer).dx),
+    );
+
+    await tester.tap(languageIcon);
+    await tester.pumpAndSettle();
+    final pickerTitle = find.text('Choose exam language');
+    expect(find.text('English'), findsOneWidget);
+    expect(find.text('Hindi'), findsOneWidget);
+    await Navigator.of(tester.element(pickerTitle)).maybePop();
+    await tester.pumpAndSettle();
+    expect(pickerTitle, findsNothing);
+    expect(find.byType(PauseConfirmationDialog), findsNothing);
+
+    await tester.tap(languageIcon);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hindi'));
+    await tester.pumpAndSettle();
+
+    final card = tester.widget<TestQuestionCard>(find.byType(TestQuestionCard));
+    expect(card.question.id, 'q1');
+    expect(card.question.text, 'प्रश्न');
+    expect(card.question.options.first.text, 'विकल्प');
+    expect(card.answer, same(answer));
+    expect(card.isMarked, isTrue);
+    expect(repository.lastSubmittedAnswer, isNull);
+    expect(timer, findsOneWidget);
+  });
+
+  testWidgets('waits for fresh timer settings before opening an online exam', (
+    tester,
+  ) async {
+    const state = ExamAttemptState();
+    final repository = FakeExamRepository(state);
+    final freshLesson = Completer<LessonDto?>();
+
+    LessonDto lesson(bool continuousTimer) => LessonDto.fromJson({
+      'id': testId,
+      'attempts_url': '/attempts/',
+      'exam': {
+        'id': 1,
+        'title': 'Timer settings exam',
+        'enforce_continuous_timer': continuousTimer,
+      },
+    });
+
+    await tester.pumpWidget(
+      createWidgetUnderTest(
+        state,
+        repository: repository,
+        cachedLesson: lesson(true),
+        freshLesson: freshLesson.future,
+      ),
+    );
+    expect(repository.startedCourseExams, isEmpty);
+
+    freshLesson.complete(lesson(false));
+    await tester.pump();
+
+    expect(
+      repository.startedCourseExams.single.enforceContinuousTimer,
+      isFalse,
+    );
+  });
+
+  testWidgets('file questions allow an attachment when the answer is empty', (
+    tester,
+  ) async {
+    final state = buildAttemptState(allowPreemptiveSectionEnding: true)
+        .copyWith(
+          questions: [questions.single.copyWith(type: 'fileUpload', files: [])],
+          answers: {
+            'q1': AnswerDto(questionId: 'q1', selectedOptions: [], files: []),
+          },
+        );
+
+    await tester.pumpWidget(createWidgetUnderTest(state));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add file'), findsOneWidget);
+  });
+
+  testWidgets('unknown attachments allow retry but block edits', (
+    tester,
+  ) async {
+    final state = buildAttemptState(
+      allowPreemptiveSectionEnding: true,
+    ).copyWith(questions: [questions.single.copyWith(type: 'fileUpload')]);
+    final updates = StreamController<ExamAttemptState>.broadcast();
+    addTearDown(updates.close);
+    final repository = FakeExamRepository(state, updates: updates.stream);
+
+    await tester.pumpWidget(
+      createWidgetUnderTest(state, repository: repository),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add file'), findsNothing);
+    final markButton = find.ancestor(
+      of: find.text('Mark for Review'),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is Semantics && widget.properties.button == true,
+      ),
+    );
+    expect(tester.widget<Semantics>(markButton).properties.enabled, isFalse);
+    expect(
+      find.ancestor(
+        of: find.text(
+          'Failed to load data. Please check your connection and try again.',
+        ),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics && widget.properties.liveRegion == true,
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Finish'), findsOneWidget);
+    await tester.tap(find.widgetWithText(AppButton, 'Retry'));
+    await tester.pumpAndSettle();
+    expect(repository.reloadedAnswerId, 'q1');
+    expect(repository.lastSubmittedAnswer, isNull);
+
+    updates.add(
+      state.copyWith(
+        answers: {
+          'q1': AnswerDto(
+            questionId: 'q1',
+            selectedOptions: [],
+            files: ['institute/demo/questions/saved.pdf'],
+          ),
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('File 1'), findsOneWidget);
+    expect(find.text('Clear Response'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+  });
+
+  testWidgets('a saved file uses Clear Response and hides Add file', (
+    tester,
+  ) async {
+    const key = 'institute/demo/questions/response.pdf';
+    final state = buildAttemptState(allowPreemptiveSectionEnding: true)
+        .copyWith(
+          questions: [questions.single.copyWith(type: 'fileUpload')],
+          answers: {
+            'q1': AnswerDto(
+              questionId: 'q1',
+              selectedOptions: const [],
+              files: const [key],
+            ),
+          },
+        );
+    final repository = FakeExamRepository(state);
+
+    await tester.pumpWidget(
+      createWidgetUnderTest(state, repository: repository),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add file'), findsNothing);
+    expect(find.text('File 1'), findsOneWidget);
+    expect(find.text('Remove'), findsNothing);
+    await tester.tap(find.text('Clear Response'));
+    await tester.pumpAndSettle();
+
+    expect(repository.lastSubmittedAnswer?.questionId, 'q1');
+    expect(repository.lastSubmittedAnswer?.files, isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('attachment lookup can retry while another answer saves', (
+    tester,
+  ) async {
+    final state = buildAttemptState(allowPreemptiveSectionEnding: true)
+        .copyWith(
+          questions: [
+            questions.single.copyWith(type: 'fileUpload'),
+            questions.single.copyWith(id: 'q2', type: 'fileUpload'),
+          ],
+          answers: {
+            'q1': AnswerDto(
+              questionId: 'q1',
+              selectedOptions: [],
+              files: ['institute/demo/questions/saved.pdf'],
+            ),
+          },
+        );
+    final save = Completer<void>();
+    final repository = FakeExamRepository(state)..pendingSave = save.future;
+
+    await tester.pumpWidget(
+      createWidgetUnderTest(state, repository: repository),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Clear Response'));
+    await tester.pump();
+    expect(repository.lastSubmittedAnswer?.questionId, 'q1');
+    await tester.tap(find.widgetWithText(NavButton, 'Next'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(AppButton, 'Retry'));
+    await tester.pumpAndSettle();
+
+    expect(repository.reloadedAnswerId, 'q2');
+    save.complete();
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   group('TestDetailScreen section lockdown wiring', () {
     testWidgets(

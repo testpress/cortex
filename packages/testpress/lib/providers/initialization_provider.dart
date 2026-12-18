@@ -2,7 +2,9 @@ import 'dart:async';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:core/data/data.dart';
 import 'package:core/core.dart';
+import 'package:courses/courses.dart';
 import 'push_notification_service.dart';
+import 'download_notification_router.dart';
 
 import 'dart:developer' as dev;
 
@@ -87,6 +89,17 @@ Future<void> appInitialization(AppInitializationRef ref) async {
     );
   }
 
+  // Register background_downloader notification tap routing early for cold-start taps
+  try {
+    ref.read(downloadNotificationRouterProvider);
+  } catch (e, stack) {
+    dev.log(
+      'Download notification router initialization failed',
+      error: e,
+      stackTrace: stack,
+    );
+  }
+
   // Ensure 3rd party SDKs (TPStreams, etc) are initialized via core
   await ref.watch(sdkInitializationProvider.future);
 
@@ -99,6 +112,8 @@ Future<void> appInitialization(AppInitializationRef ref) async {
 
   final isLoggedIn = ref.watch(authProvider).asData?.value ?? false;
   if (!isLoggedIn) return;
+
+  ref.read(appleIapRecoveryCoordinatorProvider);
 
   // Initialize core data in background
   try {
@@ -116,6 +131,33 @@ Future<void> appInitialization(AppInitializationRef ref) async {
       rethrow;
     }
   }
+}
+
+/// Coordinates Apple IAP startup recovery and invalidates store/course
+/// entitlements when transactions are restored.
+@Riverpod(keepAlive: true)
+void appleIapRecoveryCoordinator(AppleIapRecoveryCoordinatorRef ref) {
+  final isLoggedIn = ref.watch(authProvider).asData?.value ?? false;
+  final isSupported = ref.watch(appleIapSupportedProvider);
+  final appleIapEnabled =
+      ref.watch(instituteSettingsProvider)?.appleIapEnabled ?? false;
+
+  if (!isLoggedIn || !isSupported || !appleIapEnabled) {
+    return;
+  }
+
+  ref.read(appleIapRecoveryControllerProvider.notifier).startListening();
+  ref.listen<AppleIapRecoveryState>(appleIapRecoveryControllerProvider, (
+    prev,
+    next,
+  ) {
+    if (next.restoredEpoch > (prev?.restoredEpoch ?? 0)) {
+      ref.read(storeRepositoryProvider).clearAll();
+      ref.invalidate(storeProductsProvider);
+      ref.invalidate(storeCategoriesProvider);
+      ref.read(courseListProvider.notifier).refresh();
+    }
+  });
 }
 
 @Riverpod(keepAlive: true)

@@ -207,12 +207,7 @@ class DownloadsRepository {
     });
   }
 
-  /// Get a specific download from the DB by ID, mapped to a domain model.
-  Future<DownloadItem?> getDownload(String id) async {
-    final row = await (_db.select(
-      _db.downloadsTable,
-    )..where((tbl) => tbl.id.equals(id))).getSingleOrNull();
-    if (row == null) return null;
+  DownloadItem _mapRowToDownloadItem(DownloadsTableData row) {
     return DownloadItem(
       id: row.id,
       title: row.title,
@@ -231,6 +226,24 @@ class DownloadsRepository {
       isWatermarked: row.isWatermarked,
       taskId: row.taskId,
     );
+  }
+
+  /// Get a specific download from the DB by ID, mapped to a domain model.
+  Future<DownloadItem?> getDownload(String id) async {
+    final row = await (_db.select(
+      _db.downloadsTable,
+    )..where((tbl) => tbl.id.equals(id))).getSingleOrNull();
+    if (row == null) return null;
+    return _mapRowToDownloadItem(row);
+  }
+
+  /// Get a specific download from the DB by its background task ID.
+  Future<DownloadItem?> getDownloadByTaskId(String taskId) async {
+    final row = await (_db.select(
+      _db.downloadsTable,
+    )..where((tbl) => tbl.taskId.equals(taskId))).getSingleOrNull();
+    if (row == null) return null;
+    return _mapRowToDownloadItem(row);
   }
 
   /// Watch a specific download from the DB by ID, mapped to a domain model.
@@ -505,6 +518,7 @@ class DownloadsRepository {
               fileType: Value(item.fileType),
               contentUrl: Value(item.contentUrl),
               filePath: Value(item.filePath),
+              taskId: Value(item.taskId),
             ),
           ),
         );
@@ -539,6 +553,16 @@ class DownloadsRepository {
   }
 
   // --- Actions delegated to the service worker then persisted ---
+
+  /// Starts a video download via the TPStreams SDK after requesting
+  /// notification permission.
+  Future<void> startVideoDownload(
+    String assetId, {
+    Map<String, String>? metadata,
+  }) async {
+    await _service.requestNotificationPermission();
+    await _service.startVideoDownload(assetId, metadata: metadata);
+  }
 
   Future<void> pauseDownload(String id) async {
     final item = await getDownload(id);
@@ -624,9 +648,12 @@ class DownloadsRepository {
         fileType: row.fileType,
         contentUrl: row.contentUrl,
         filePath: row.filePath,
+        taskId: row.taskId,
       );
       await _service.deleteDownloadItem(item);
     }
+
+    _service.clearPendingNotificationTap();
 
     // Single bulk DELETE instead of N individual statements.
     await _db.delete(_db.downloadsTable).go();

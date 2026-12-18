@@ -55,6 +55,7 @@ export 'db/database_provider.dart';
 export 'auth/auth_provider.dart';
 export 'auth/auth_local_data_source.dart';
 export 'auth/types/auth_exception.dart';
+export 'auth/types/registration_field.dart';
 export 'auth/types/otp_delivery_channel.dart';
 
 // Sources
@@ -93,6 +94,7 @@ export 'providers/qotd_provider.dart';
 export 'services/downloads_service.dart';
 export 'services/pagination_service.dart';
 export 'services/sentry_service.dart';
+export 'services/webview_session_service.dart';
 
 // Infra & Mocks
 export 'sources/mock_data.dart';

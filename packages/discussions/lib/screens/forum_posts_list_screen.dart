@@ -601,7 +601,7 @@ class _ThreadAuthorMeta extends StatelessWidget {
             child: AppText.caption('·', color: design.colors.textSecondary),
           ),
           AppText.caption(
-            _formatDateSafe(thread.createdAt),
+            DateFormatter.formatApiDateTime(thread.createdAt) ?? '',
             color: design.colors.textSecondary,
           ),
         ],
@@ -672,15 +672,6 @@ class _StatusBadge extends StatelessWidget {
       ),
     );
   }
-}
-
-String _formatDateSafe(String dateStr) {
-  if (dateStr.isEmpty) return '';
-  final dt = DateTime.tryParse(dateStr);
-  if (dt != null) {
-    return DateFormatter.formatDateTime(dt.toLocal());
-  }
-  return dateStr;
 }
 
 final _mockSkeletonThreads = List.generate(

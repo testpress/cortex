@@ -1,12 +1,23 @@
 import 'package:flutter/widgets.dart';
 import 'package:core/core.dart';
+import 'package:core/data/data.dart';
 import 'package:profile/profile.dart';
 
 class ProfileRoutes {
   static List<RouteBase> routes(GlobalKey<NavigatorState> rootNavigatorKey) => [
     GoRoute(
       path: '/profile',
-      builder: (context, state) => const ProfilePage(),
+      builder: (context, state) => ProfilePage(
+        onBack: AppConfig.showProfileTab
+            ? null
+            : () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/home');
+                }
+              },
+      ),
       routes: [
         GoRoute(
           name: 'profile-notifications',

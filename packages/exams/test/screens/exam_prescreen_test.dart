@@ -1,13 +1,57 @@
+import 'package:exams/providers/exam_providers.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
+import 'package:courses/courses.dart';
+import 'package:exams/repositories/exam_repository.dart';
 import 'package:exams/screens/exam_prescreen.dart';
+import 'package:exams/widgets/exam_prescreen_bottom_bar.dart';
+import 'package:exams/widgets/exam_prescreen_action_button.dart';
+import 'package:exams/widgets/offline_exam_action_button.dart';
+
+class _IdleExamAttempt extends ExamAttempt {
+  @override
+  ExamAttemptState build() => const ExamAttemptState();
+
+  @override
+  void reset() {}
+}
+
+class _BilingualExamSource extends MockDataSource {
+  @override
+  Future<Map<String, String>> getExamLanguages(String examSlug) async {
+    expect(examSlug, 'practice');
+    return {'en': 'English', 'hi': 'Hindi (India)'};
+  }
+}
 
 void main() {
-  Widget buildAppWith(Widget child) {
+  Widget buildAppWith(
+    Widget child, {
+    OfflineExamDownloadsTableData? offlineDownload,
+    LessonDto? lesson,
+    DataSource? dataSource,
+    List<AttemptDto> attempts = const [],
+  }) {
     return ProviderScope(
+      overrides: [
+        if (dataSource != null)
+          dataSourceProvider.overrideWithValue(dataSource),
+        examAttemptsProvider(
+          ApiEndpoints.lessonAttempts('1'),
+        ).overrideWith((r) async => attempts),
+        if (lesson != null) ...[
+          lessonDetailProvider(
+            lesson.id,
+          ).overrideWith((r) => Stream.value(lesson)),
+          examAttemptProvider.overrideWith(_IdleExamAttempt.new),
+        ],
+        offlineExamDownloadProvider(
+          '1',
+        ).overrideWith((r) => Stream.value(offlineDownload)),
+      ],
       child: WidgetsApp(
         color: const Color(0xFF000000),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -19,6 +63,144 @@ void main() {
       ),
     );
   }
+
+  testWidgets('Retake Incorrect waits for the selected exam language', (
+    tester,
+  ) async {
+    const lesson = LessonDto(
+      id: '1',
+      chapterId: '1',
+      title: 'Practice exam',
+      type: LessonType.test,
+      progressStatus: LessonProgressStatus.completed,
+      duration: '',
+      isLocked: false,
+      orderIndex: 1,
+      isDetailFetched: true,
+      exam: ExamDto(
+        id: '1',
+        slug: 'practice',
+        title: 'Practice exam',
+        duration: '01:00:00',
+        questionCount: 2,
+        attemptsUrl: '',
+      ),
+    );
+    String? selected;
+    var starts = 0;
+    await tester.pumpWidget(
+      buildAppWith(
+        Navigator(
+          onGenerateRoute: (_) => PageRouteBuilder<void>(
+            pageBuilder: (context, _, _) => ExamPrescreen(
+              testId: lesson.id,
+              lesson: lesson,
+              onClose: () {},
+              onStartAttempt:
+                  (mode, {isOffline = false, isPartial = false}) async {
+                    starts++;
+                    expect(isPartial, isTrue);
+                    expect(isOffline, isFalse);
+                    selected = ProviderScope.containerOf(
+                      context,
+                    ).read(examQuestionLanguageProvider(lesson.id)).selected;
+                  },
+            ),
+          ),
+        ),
+        lesson: lesson,
+        dataSource: _BilingualExamSource(),
+        attempts: const [AttemptDto(state: 'Completed')],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Retake Incorrect'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose exam language'), findsOneWidget);
+
+    await tester.tap(find.text('Hindi (India)'));
+    await tester.pumpAndSettle();
+    expect(starts, 0);
+
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose exam language'), findsNothing);
+    expect(starts, 0);
+
+    await tester.tap(find.text('Retake Incorrect'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hindi (India)'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Retake Incorrect').hitTestable());
+    await tester.pumpAndSettle();
+    expect(starts, 1);
+    expect(selected, 'hi');
+  });
+
+  testWidgets('attempt history scrolls right up to the fixed actions', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(393, 760);
+    tester.view.padding = const FakeViewPadding(bottom: 48);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetPadding);
+
+    const lesson = LessonDto(
+      id: '1',
+      chapterId: '1',
+      title: 'Practice exam',
+      type: LessonType.test,
+      progressStatus: LessonProgressStatus.completed,
+      duration: '',
+      orderIndex: 1,
+      isLocked: false,
+      isDetailFetched: true,
+      exam: ExamDto(
+        id: '1',
+        title: 'Practice exam',
+        duration: '01:00:00',
+        questionCount: 2,
+        attemptsUrl: '',
+        allowRetake: true,
+        pausedAttemptsCount: 0,
+      ),
+    );
+
+    await tester.pumpWidget(
+      buildAppWith(
+        ExamPrescreen(
+          testId: lesson.id,
+          lesson: lesson,
+          onClose: () {},
+          onStartAttempt:
+              (mode, {isOffline = false, isPartial = false}) async {},
+        ),
+        lesson: lesson,
+        attempts: List.filled(8, const AttemptDto(state: 'Completed')),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final historyScroll = find.byType(SingleChildScrollView);
+    final footer = find.byType(ExamPrescreenBottomBar);
+    final footerRect = tester.getRect(footer);
+    expect(tester.getRect(historyScroll).bottom, footerRect.top);
+    expect(footerRect.bottom, 760 - 48);
+    expect(find.text('Download Exam (Offline)').hitTestable(), findsOneWidget);
+
+    final lastReview = find.text('Review').last;
+    expect(lastReview.hitTestable(), findsNothing);
+    await tester.drag(historyScroll, const Offset(0, -700));
+    await tester.pumpAndSettle();
+
+    expect(lastReview.hitTestable(), findsOneWidget);
+    expect(tester.getBottomLeft(lastReview).dy, lessThan(footerRect.top));
+    expect(tester.getRect(footer), footerRect);
+  });
 
   testWidgets('renders ContentNoticeView when lesson is scheduled', (
     WidgetTester tester,
@@ -65,4 +247,235 @@ void main() {
     expect(find.text('This content is scheduled'), findsOneWidget);
     expect(find.text(scheduledMessage), findsOneWidget);
   });
+
+  testWidgets('allows expired completed exam without start button', (t) async {
+    const l = LessonDto(
+      id: '1',
+      chapterId: '1',
+      title: 'T',
+      type: LessonType.test,
+      progressStatus: LessonProgressStatus.completed,
+      duration: '',
+      orderIndex: 1,
+      isLocked: false,
+      hasEnded: true,
+      end: '2026-12-04T05:03:00Z',
+      isDetailFetched: true,
+    );
+    await t.pumpWidget(
+      buildAppWith(
+        ExamPrescreen(
+          testId: '1',
+          lesson: l,
+          onClose: () {},
+          onStartAttempt: (m, {isOffline = false, isPartial = false}) async {},
+        ),
+      ),
+    );
+    await t.pump();
+    expect(find.byType(ContentNoticeView), findsNothing);
+    await t.pumpWidget(
+      buildAppWith(
+        ExamPrescreenBottomBar(
+          testId: '1',
+          exam: null,
+          lesson: l,
+          attemptsUrl: '',
+          isOfflineOnly: false,
+          isMetadataLoading: false,
+          isAttemptsLoading: false,
+          isButtonEnabled: true,
+          isResuming: false,
+          isRetaking: false,
+          onStartOnline: () {},
+          onRetakeIncorrect: () {},
+          onStartOffline: () async {},
+        ),
+      ),
+    );
+    expect(find.byType(ExamPrescreenActionButton), findsNothing);
+  });
+  testWidgets(
+    'bottom bar shows fallback when end is null with paused attempt',
+    (t) async {
+      const l = LessonDto(
+        id: '1',
+        chapterId: '1',
+        title: 'T',
+        type: LessonType.test,
+        progressStatus: LessonProgressStatus.inProgress,
+        isLocked: false,
+        duration: '',
+        orderIndex: 1,
+        hasEnded: true,
+        hasAttempts: true,
+        pausedAttemptsCount: 1,
+      );
+      await t.pumpWidget(
+        buildAppWith(
+          ExamPrescreenBottomBar(
+            testId: '1',
+            exam: null,
+            lesson: l,
+            attemptsUrl: '',
+            isOfflineOnly: false,
+            isMetadataLoading: false,
+            isAttemptsLoading: false,
+            isButtonEnabled: true,
+            isResuming: false,
+            isRetaking: false,
+            onStartOnline: () {},
+            onRetakeIncorrect: () {},
+            onStartOffline: () async {},
+          ),
+        ),
+      );
+      expect(
+        find.text('Your access to this content has ended!'),
+        findsOneWidget,
+      );
+      expect(find.byType(ExamPrescreenActionButton), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'bottom bar shows Sync button above max-attempts message when PENDING_SYNC',
+    (t) async {
+      const l = LessonDto(
+        id: '1',
+        chapterId: '1',
+        title: 'T',
+        type: LessonType.test,
+        progressStatus: LessonProgressStatus.completed,
+        duration: '',
+        orderIndex: 1,
+        isLocked: false,
+        hasEnded: false,
+        hasAttempts: true,
+        pausedAttemptsCount: 0,
+        allowRetake: false,
+      );
+      const exam = ExamDto(
+        id: '1',
+        title: 'T',
+        duration: '00:20:00',
+        questionCount: 30,
+        attemptsUrl: '',
+        allowRetake: false,
+        pausedAttemptsCount: 0,
+      );
+      final pendingDownload = OfflineExamDownloadsTableData(
+        id: 1,
+        contentId: '1',
+        examId: '1',
+        title: 'T',
+        duration: '00:20:00',
+        questionCount: 30,
+        status: 'PENDING_SYNC',
+        downloadedAt: DateTime.now(),
+        questionsJson: '[]',
+        elapsedSeconds: 120,
+      );
+
+      await t.pumpWidget(
+        buildAppWith(
+          ExamPrescreenBottomBar(
+            testId: '1',
+            exam: exam,
+            lesson: l,
+            attemptsUrl: '',
+            isOfflineOnly: false,
+            isMetadataLoading: false,
+            isAttemptsLoading: false,
+            isButtonEnabled: true,
+            isResuming: false,
+            isRetaking: false,
+            onStartOnline: () {},
+            onRetakeIncorrect: () {},
+            onStartOffline: () async {},
+          ),
+          offlineDownload: pendingDownload,
+        ),
+      );
+      await t.pumpAndSettle();
+
+      expect(
+        find.text('You have reached the maximum attempts for this exam.'),
+        findsOneWidget,
+      );
+      expect(find.byType(OfflineExamActionButton), findsOneWidget);
+      expect(find.text('Sync'), findsOneWidget);
+      expect(find.byType(ExamPrescreenActionButton), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'bottom bar hides offline non-sync actions when max attempts reached',
+    (t) async {
+      const l = LessonDto(
+        id: '1',
+        chapterId: '1',
+        title: 'T',
+        type: LessonType.test,
+        progressStatus: LessonProgressStatus.completed,
+        duration: '',
+        orderIndex: 1,
+        isLocked: false,
+        hasEnded: false,
+        hasAttempts: true,
+        pausedAttemptsCount: 0,
+        allowRetake: false,
+      );
+      const exam = ExamDto(
+        id: '1',
+        title: 'T',
+        duration: '00:20:00',
+        questionCount: 30,
+        attemptsUrl: '',
+        allowRetake: false,
+        pausedAttemptsCount: 0,
+      );
+      final downloaded = OfflineExamDownloadsTableData(
+        id: 1,
+        contentId: '1',
+        examId: '1',
+        title: 'T',
+        duration: '00:20:00',
+        questionCount: 30,
+        status: 'DOWNLOADED',
+        downloadedAt: DateTime.now(),
+        questionsJson: '[]',
+        elapsedSeconds: 0,
+      );
+
+      await t.pumpWidget(
+        buildAppWith(
+          ExamPrescreenBottomBar(
+            testId: '1',
+            exam: exam,
+            lesson: l,
+            attemptsUrl: '',
+            isOfflineOnly: false,
+            isMetadataLoading: false,
+            isAttemptsLoading: false,
+            isButtonEnabled: true,
+            isResuming: false,
+            isRetaking: false,
+            onStartOnline: () {},
+            onRetakeIncorrect: () {},
+            onStartOffline: () async {},
+          ),
+          offlineDownload: downloaded,
+        ),
+      );
+      await t.pumpAndSettle();
+
+      expect(
+        find.text('You have reached the maximum attempts for this exam.'),
+        findsOneWidget,
+      );
+      expect(find.byType(AppButton), findsNothing);
+      expect(find.byType(ExamPrescreenActionButton), findsNothing);
+    },
+  );
 }

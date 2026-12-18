@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:core/core.dart';
-import 'package:core/data/data.dart';
 
 /// Section rendering "Compare plans" as a side-by-side comparison matrix table.
 class ProductPlanComparisonSection extends StatelessWidget {

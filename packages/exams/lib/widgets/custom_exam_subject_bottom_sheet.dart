@@ -38,72 +38,66 @@ class _CustomExamSubjectBottomSheetState
     final configAsync = ref.watch(customExamConfigProvider(widget.courseId));
     final builderState = ref.watch(customExamBuilderProvider(widget.courseId));
 
-    return Container(
-      constraints: BoxConstraints(maxHeight: screenHeight * 0.85),
-      margin: EdgeInsets.only(
-        left: design.spacing.md,
-        right: design.spacing.md,
-        bottom:
-            math.max(
-              MediaQuery.viewInsetsOf(context).bottom,
-              MediaQuery.paddingOf(context).bottom,
-            ) +
-            design.spacing.md,
-      ),
-      decoration: BoxDecoration(
-        color: design.colors.card,
-        borderRadius: BorderRadius.all(Radius.circular(design.radius.xxl)),
-        boxShadow: design.shadows.floating,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Drag pill
-          Center(
-            child: Container(
-              margin: EdgeInsets.only(top: design.spacing.sm),
-              width: design.spacing.xl * 1.5,
-              height: 4,
-              decoration: BoxDecoration(
-                color: design.colors.textTertiary.withValues(alpha: 0.4),
-                borderRadius: BorderRadius.circular(design.radius.full),
+    return AppBottomSurface.floating(
+      horizontalMargin: design.spacing.md,
+      avoidKeyboard: true,
+      child: Container(
+        constraints: BoxConstraints(maxHeight: screenHeight * 0.85),
+        decoration: BoxDecoration(
+          color: design.colors.card,
+          borderRadius: BorderRadius.all(Radius.circular(design.radius.xxl)),
+          boxShadow: design.shadows.floating,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Drag pill
+            Center(
+              child: Container(
+                margin: EdgeInsets.only(top: design.spacing.sm),
+                width: design.spacing.xl * 1.5,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: design.colors.textTertiary.withValues(alpha: 0.4),
+                  borderRadius: BorderRadius.circular(design.radius.full),
+                ),
               ),
             ),
-          ),
-          // Scrollable body
-          Flexible(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                design.spacing.md,
-                design.spacing.md,
-                design.spacing.md,
-                design.spacing.md,
-              ),
-              child: configAsync.when(
-                data: (config) =>
-                    _buildContent(context, design, config, builderState),
-                loading: () => SizedBox(
-                  height: 200,
-                  child: Center(
-                    child: AppText.body(
-                      l10n.labelLoading,
-                      color: design.colors.textSecondary,
+            // Scrollable body
+            Flexible(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  design.spacing.md,
+                  design.spacing.md,
+                  design.spacing.md,
+                  design.spacing.md,
+                ),
+                child: configAsync.when(
+                  data: (config) =>
+                      _buildContent(context, design, config, builderState),
+                  loading: () => SizedBox(
+                    height: 200,
+                    child: Center(
+                      child: AppText.body(
+                        l10n.labelLoading,
+                        color: design.colors.textSecondary,
+                      ),
                     ),
                   ),
-                ),
-                error: (e, _) => SizedBox(
-                  height: 200,
-                  child: Center(
-                    child: AppText.body(
-                      l10n.customExamErrorLoadingConfig,
-                      color: design.colors.error,
+                  error: (e, _) => SizedBox(
+                    height: 200,
+                    child: Center(
+                      child: AppText.body(
+                        l10n.customExamErrorLoadingConfig,
+                        color: design.colors.error,
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

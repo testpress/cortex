@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
-import 'package:core/data/data.dart';
 import '../../providers/store_providers.dart';
 
 class ProductDiscountSheet extends ConsumerStatefulWidget {
@@ -210,14 +209,9 @@ class _ProductDiscountSheetState extends ConsumerState<ProductDiscountSheet> {
         : Duration.zero;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        design.spacing.sm,
-        0,
-        design.spacing.sm,
-        design.spacing.md + MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: SafeArea(
-        top: false,
+      padding: EdgeInsets.symmetric(horizontal: design.spacing.sm),
+      child: AppBottomSurface.floating(
+        avoidKeyboard: true,
         child: Container(
           padding: EdgeInsets.fromLTRB(
             design.spacing.lg,

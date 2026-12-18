@@ -937,6 +937,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.12.0"
+  language_code:
+    dependency: transitive
+    description:
+      name: language_code
+      sha256: bcfe7a2c88741b68f88e648c28e64d1198cf0dc3ecf9ae21cb274e5e99e2f0a3
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.7.1"
   leak_tracker:
     dependency: transitive
     description:
@@ -1517,6 +1525,14 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  smart_auth:
+    dependency: transitive
+    description:
+      name: smart_auth
+      sha256: "6332eec5f1093213b7c4d4c320a50e7873a6d6fc22abeaf39562651e957944e8"
+      url: "https://pub.dev"
+    source: hosted
+    version: "4.0.1"
   smooth_page_indicator:
     dependency: transitive
     description:
@@ -1704,10 +1720,10 @@ packages:
     dependency: transitive
     description:
       name: tpstreams_player_sdk
-      sha256: "188e680a6576fdad9d56f56ba8a50b1b270b96f1ae4833ea05276d0a0d9e3a8f"
+      sha256: eb950c08d93efafe5d6d312da7d8de4c560bbf900068c6ab1a69bba3ec6a3905
       url: "https://pub.dev"
     source: hosted
-    version: "2.2.38"
+    version: "2.2.45"
   tuple:
     dependency: transitive
     description:

@@ -38,6 +38,8 @@ final List<BookmarkDto> _mockBookmarks = [
 class MockDataSource implements DataSource {
   const MockDataSource();
 
+  static const _mockExamCheckpoint = '0:29:30';
+
   // ─────────────────────────────────────────────────────────────────────────
   // Courses
   // ─────────────────────────────────────────────────────────────────────────
@@ -235,6 +237,7 @@ class MockDataSource implements DataSource {
     String courseId, {
     String? chapterId,
     String? type,
+    String? search,
   }) async* {
     // Collect chapters in the course/chapter branch.
     // In mock, we simulate recursion starting from the parentId if provided.
@@ -247,7 +250,13 @@ class MockDataSource implements DataSource {
     for (var ch in allChapters) {
       lessons.addAll(await getLessons(ch.id));
     }
-    yield CourseCurriculumDto(chapters: allChapters, lessons: lessons);
+    final trimmedSearch = search?.trim().toLowerCase();
+    final filteredLessons = trimmedSearch != null && trimmedSearch.isNotEmpty
+        ? lessons
+              .where((l) => l.title.toLowerCase().contains(trimmedSearch))
+              .toList()
+        : lessons;
+    yield CourseCurriculumDto(chapters: allChapters, lessons: filteredLessons);
   }
 
   Future<List<ChapterDto>> _getAllChaptersRecursively(
@@ -1100,6 +1109,7 @@ class MockDataSource implements DataSource {
     String? categoryName,
     String? tag,
     String? search,
+    bool appleIap = false,
   }) async {
     return PaginatedResponseDto(
       count: 2,
@@ -1110,6 +1120,8 @@ class MockDataSource implements DataSource {
           slug: 'course-c',
           price: '300.00',
           courses: const [372],
+          appleProductId: 'com.testpress.cortex.course_c',
+          appleIapEnabled: true,
         ),
         ProductDto(
           id: 326,
@@ -1118,6 +1130,8 @@ class MockDataSource implements DataSource {
           price: '3000.00',
           strikeThroughPrice: '5000.00',
           courses: const [],
+          appleProductId: 'com.testpress.cortex.subscription_pass',
+          appleIapEnabled: true,
         ),
       ],
     );
@@ -1132,6 +1146,8 @@ class MockDataSource implements DataSource {
       price: '300.00',
       courses: const [372],
       hasProductSubscriptionPlans: true,
+      appleProductId: 'com.testpress.cortex.course_c',
+      appleIapEnabled: true,
       benefits: const [
         ProductBenefitDto(id: 1, name: 'Recorded Video Lectures', order: 0),
         ProductBenefitDto(id: 2, name: 'Weekly Live Doubt Clearing', order: 1),
@@ -1146,8 +1162,18 @@ class MockDataSource implements DataSource {
           courseIds: [372],
           benefitIds: [1, 2],
           planDetails: [
-            PlanDetailDto(id: 101, durationInDays: 90, price: '300.00'),
-            PlanDetailDto(id: 102, durationInDays: 180, price: '500.00'),
+            PlanDetailDto(
+              id: 101,
+              durationInDays: 90,
+              price: '300.00',
+              appleProductId: 'com.testpress.cortex.basic_90',
+            ),
+            PlanDetailDto(
+              id: 102,
+              durationInDays: 180,
+              price: '500.00',
+              appleProductId: 'com.testpress.cortex.basic_180',
+            ),
           ],
         ),
         SubscriptionPlanDto(
@@ -1157,8 +1183,18 @@ class MockDataSource implements DataSource {
           courseIds: [372],
           benefitIds: [1, 2, 3, 4],
           planDetails: [
-            PlanDetailDto(id: 201, durationInDays: 180, price: '800.00'),
-            PlanDetailDto(id: 202, durationInDays: 365, price: '1200.00'),
+            PlanDetailDto(
+              id: 201,
+              durationInDays: 180,
+              price: '800.00',
+              appleProductId: 'com.testpress.cortex.pro_180',
+            ),
+            PlanDetailDto(
+              id: 202,
+              durationInDays: 365,
+              price: '1200.00',
+              appleProductId: 'com.testpress.cortex.pro_365',
+            ),
           ],
         ),
       ],
@@ -1168,9 +1204,20 @@ class MockDataSource implements DataSource {
   @override
   Future<OrderDto> createOrder(
     String productSlug, {
+    int? priceId,
     int? planDetailId,
     int? installmentPlanId,
+    String? paymentMethod,
   }) async {
+    if (paymentMethod == 'apple_iap') {
+      return const OrderDto(
+        id: 101,
+        status: 'Confirmed',
+        total: '300.00',
+        subtotal: '300.00',
+        appAccountToken: '00000000-0000-4000-8000-000000000101',
+      );
+    }
     return const OrderDto(
       id: 101,
       status: 'Draft',
@@ -1180,10 +1227,45 @@ class MockDataSource implements DataSource {
   }
 
   @override
+  Future<OrderDto> verifyAppleIap(
+    int orderId, {
+    required String signedTransactionInfo,
+  }) async {
+    return OrderDto(
+      id: orderId,
+      status: 'Completed',
+      total: '300.00',
+      subtotal: '300.00',
+      productInfo: 'Course Access',
+    );
+  }
+
+  @override
+  Future<AppleIapRestoreResultDto> restoreAppleIap({
+    required List<String> signedTransactions,
+  }) async {
+    return AppleIapRestoreResultDto(
+      restoredCount: signedTransactions.isNotEmpty ? 1 : 0,
+      message: signedTransactions.isNotEmpty
+          ? 'Purchases restored successfully.'
+          : 'No recoverable purchases found.',
+    );
+  }
+
+  @override
   Future<OrderDto> confirmOrder(
     int orderId,
     Map<String, dynamic> billingDetails,
   ) async {
+    if (billingDetails['payment_gateway'] == 'apple_iap') {
+      return OrderDto(
+        id: orderId,
+        status: 'Completed',
+        total: '300.00',
+        subtotal: '300.00',
+        productInfo: 'Course Access',
+      );
+    }
     return const OrderDto(
       id: 101,
       status: 'Confirmed',
@@ -1236,6 +1318,24 @@ class MockDataSource implements DataSource {
   }
 
   @override
+  Future<DiscountQuoteDto> quoteDiscount({
+    required String productSlug,
+    required String code,
+    int? planDetailId,
+  }) async {
+    if (code == 'TEST50') {
+      return const DiscountQuoteDto(
+        originalPrice: '300.00',
+        discountAmount: '150.00',
+        discountedPrice: '150.00',
+        processingFee: '0.00',
+        total: '150.00',
+      );
+    }
+    throw Exception('Invalid coupon code');
+  }
+
+  @override
   Future<InstallmentPlansResponseDto> getInstallmentPlans(String slug) async {
     return const InstallmentPlansResponseDto(
       installmentPlans: [],
@@ -1244,7 +1344,7 @@ class MockDataSource implements DataSource {
   }
 
   @override
-  Future<DashboardResponseDto> getDashboard() async {
+  Future<DashboardResponseDto> getDashboard({bool appleIap = false}) async {
     await Future.delayed(const Duration(milliseconds: 500));
     final bannerAdsList = [
       const DashboardBannerDto(
@@ -1643,8 +1743,20 @@ class MockDataSource implements DataSource {
 
   @override
   Future<AttemptDto> startAttempt(String attemptId) async {
-    return createAttempt('dummy-url');
+    return AttemptDto(
+      id: int.tryParse(attemptId) ?? 999,
+      state: 'Running',
+      remainingTime: _mockExamCheckpoint,
+    );
   }
+
+  @override
+  Future<Map<String, String>> getExamLanguages(String examSlug) async => {};
+
+  @override
+  Future<Map<String, QuestionDto>> getTranslatedAttemptQuestions(
+    String attemptId,
+  ) async => {};
 
   @override
   Future<List<QuestionDto>> getQuestions(String attemptId) async {
@@ -1676,6 +1788,12 @@ class MockDataSource implements DataSource {
       ),
     ];
   }
+
+  @override
+  Future<List<String>> getExamFilePaths(
+    String attemptId,
+    String answerId,
+  ) async => const [];
 
   @override
   Future<QuizReviewResultDto?> submitAnswer(
@@ -1712,7 +1830,11 @@ class MockDataSource implements DataSource {
   @override
   Future<AttemptDto> sendHeartbeat(String attemptId) async {
     await Future.delayed(const Duration(milliseconds: 200));
-    return const AttemptDto(id: 999, remainingTime: '00:59:30');
+    return AttemptDto(
+      id: int.tryParse(attemptId) ?? 999,
+      state: 'Running',
+      remainingTime: _mockExamCheckpoint,
+    );
   }
 
   @override

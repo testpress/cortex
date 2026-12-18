@@ -135,8 +135,11 @@ class AppTextField extends StatelessWidget {
           ),
         ),
         if (errorText != null) ...[
-          SizedBox(height: design.spacing.xs),
-          AppText.labelSmall(errorText!, color: design.colors.error),
+          SizedBox(height: design.spacing.sm),
+          Semantics(
+            liveRegion: true,
+            child: AppText.labelSmall(errorText!, color: design.colors.error),
+          ),
         ] else if (helperText != null) ...[
           SizedBox(height: design.spacing.xs),
           AppText.caption(helperText!),

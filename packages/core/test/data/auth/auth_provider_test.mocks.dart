@@ -4,14 +4,17 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _i4;
+import 'dart:typed_data' as _i6;
 
 import 'package:core/data/auth/auth_repository.dart' as _i3;
+import 'package:core/data/auth/types/otp_delivery_channel.dart' as _i7;
+import 'package:core/data/auth/types/registration_field.dart' as _i5;
 import 'package:core/data/data.dart' as _i2;
-import 'package:core/data/db/app_database.dart' as _i7;
-import 'package:core/data/repositories/user_repository.dart' as _i6;
-import 'package:core/domain/usecases/app_reset_use_case.dart' as _i5;
+import 'package:core/data/db/app_database.dart' as _i10;
+import 'package:core/data/repositories/user_repository.dart' as _i9;
+import 'package:core/domain/usecases/app_reset_use_case.dart' as _i8;
 import 'package:mockito/mockito.dart' as _i1;
-import 'package:mockito/src/dummies.dart' as _i8;
+import 'package:mockito/src/dummies.dart' as _i11;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -76,12 +79,30 @@ class MockAuthRepository extends _i1.Mock implements _i3.AuthRepository {
           as _i4.Future<void>);
 
   @override
+  _i4.Future<List<_i5.RegistrationField>> fetchRegistrationForm() =>
+      (super.noSuchMethod(
+            Invocation.method(#fetchRegistrationForm, []),
+            returnValue: _i4.Future<List<_i5.RegistrationField>>.value(
+              <_i5.RegistrationField>[],
+            ),
+            returnValueForMissingStub:
+                _i4.Future<List<_i5.RegistrationField>>.value(
+                  <_i5.RegistrationField>[],
+                ),
+          )
+          as _i4.Future<List<_i5.RegistrationField>>);
+
+  @override
   _i4.Future<void> register({
     required String? username,
     required String? email,
     required String? password,
     String? phone,
     String? countryCode,
+    String? firstName,
+    Map<String, Object>? customFields = const {},
+    Map<String, ({_i6.Uint8List bytes, String name})>? uploads = const {},
+    bool? signInAfterRegistration = true,
   }) =>
       (super.noSuchMethod(
             Invocation.method(#register, [], {
@@ -90,6 +111,25 @@ class MockAuthRepository extends _i1.Mock implements _i3.AuthRepository {
               #password: password,
               #phone: phone,
               #countryCode: countryCode,
+              #firstName: firstName,
+              #customFields: customFields,
+              #uploads: uploads,
+              #signInAfterRegistration: signInAfterRegistration,
+            }),
+            returnValue: _i4.Future<void>.value(),
+            returnValueForMissingStub: _i4.Future<void>.value(),
+          )
+          as _i4.Future<void>);
+
+  @override
+  _i4.Future<void> verifyRegistration({
+    required String? username,
+    required String? code,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(#verifyRegistration, [], {
+              #username: username,
+              #code: code,
             }),
             returnValue: _i4.Future<void>.value(),
             returnValueForMissingStub: _i4.Future<void>.value(),
@@ -101,7 +141,7 @@ class MockAuthRepository extends _i1.Mock implements _i3.AuthRepository {
     required String? phoneNumber,
     required String? countryCode,
     String? email,
-    _i2.OtpDeliveryChannel? channel,
+    _i7.OtpDeliveryChannel? channel,
   }) =>
       (super.noSuchMethod(
             Invocation.method(#generateOtp, [], {
@@ -160,6 +200,19 @@ class MockAuthRepository extends _i1.Mock implements _i3.AuthRepository {
           as _i4.Future<void>);
 
   @override
+  _i4.Future<bool> checkStudentDataCollected({
+    bool? throwOnParallelLogin = false,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(#checkStudentDataCollected, [], {
+              #throwOnParallelLogin: throwOnParallelLogin,
+            }),
+            returnValue: _i4.Future<bool>.value(false),
+            returnValueForMissingStub: _i4.Future<bool>.value(false),
+          )
+          as _i4.Future<bool>);
+
+  @override
   _i4.Future<void> verifyLogin() =>
       (super.noSuchMethod(
             Invocation.method(#verifyLogin, []),
@@ -172,7 +225,7 @@ class MockAuthRepository extends _i1.Mock implements _i3.AuthRepository {
 /// A class which mocks [AppResetUseCase].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockAppResetUseCase extends _i1.Mock implements _i5.AppResetUseCase {
+class MockAppResetUseCase extends _i1.Mock implements _i8.AppResetUseCase {
   @override
   _i4.Future<void> execute() =>
       (super.noSuchMethod(
@@ -204,15 +257,15 @@ class MockAppResetUseCase extends _i1.Mock implements _i5.AppResetUseCase {
 /// A class which mocks [UserRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockUserRepository extends _i1.Mock implements _i6.UserRepository {
+class MockUserRepository extends _i1.Mock implements _i9.UserRepository {
   @override
-  _i4.Stream<_i7.UsersTableData?> watchCurrentUser() =>
+  _i4.Stream<_i10.UsersTableData?> watchCurrentUser() =>
       (super.noSuchMethod(
             Invocation.method(#watchCurrentUser, []),
-            returnValue: _i4.Stream<_i7.UsersTableData?>.empty(),
-            returnValueForMissingStub: _i4.Stream<_i7.UsersTableData?>.empty(),
+            returnValue: _i4.Stream<_i10.UsersTableData?>.empty(),
+            returnValueForMissingStub: _i4.Stream<_i10.UsersTableData?>.empty(),
           )
-          as _i4.Stream<_i7.UsersTableData?>);
+          as _i4.Stream<_i10.UsersTableData?>);
 
   @override
   _i4.Future<void> clearCurrentUser() =>
@@ -224,13 +277,13 @@ class MockUserRepository extends _i1.Mock implements _i6.UserRepository {
           as _i4.Future<void>);
 
   @override
-  _i4.Future<_i7.UsersTableData?> getCurrentProfile() =>
+  _i4.Future<_i10.UsersTableData?> getCurrentProfile() =>
       (super.noSuchMethod(
             Invocation.method(#getCurrentProfile, []),
-            returnValue: _i4.Future<_i7.UsersTableData?>.value(),
-            returnValueForMissingStub: _i4.Future<_i7.UsersTableData?>.value(),
+            returnValue: _i4.Future<_i10.UsersTableData?>.value(),
+            returnValueForMissingStub: _i4.Future<_i10.UsersTableData?>.value(),
           )
-          as _i4.Future<_i7.UsersTableData?>);
+          as _i4.Future<_i10.UsersTableData?>);
 
   @override
   _i4.Future<_i2.UserDto> refreshProfile() =>
@@ -288,15 +341,50 @@ class MockUserRepository extends _i1.Mock implements _i6.UserRepository {
       (super.noSuchMethod(
             Invocation.method(#getPresignedSsoUrl, []),
             returnValue: _i4.Future<String>.value(
-              _i8.dummyValue<String>(
+              _i11.dummyValue<String>(
                 this,
                 Invocation.method(#getPresignedSsoUrl, []),
               ),
             ),
             returnValueForMissingStub: _i4.Future<String>.value(
-              _i8.dummyValue<String>(
+              _i11.dummyValue<String>(
                 this,
                 Invocation.method(#getPresignedSsoUrl, []),
+              ),
+            ),
+          )
+          as _i4.Future<String>);
+
+  @override
+  _i4.Future<String> getAuthenticatedSsoUrl({
+    required String? nextPath,
+    String? domainUrl,
+    String? apiBaseUrl,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(#getAuthenticatedSsoUrl, [], {
+              #nextPath: nextPath,
+              #domainUrl: domainUrl,
+              #apiBaseUrl: apiBaseUrl,
+            }),
+            returnValue: _i4.Future<String>.value(
+              _i11.dummyValue<String>(
+                this,
+                Invocation.method(#getAuthenticatedSsoUrl, [], {
+                  #nextPath: nextPath,
+                  #domainUrl: domainUrl,
+                  #apiBaseUrl: apiBaseUrl,
+                }),
+              ),
+            ),
+            returnValueForMissingStub: _i4.Future<String>.value(
+              _i11.dummyValue<String>(
+                this,
+                Invocation.method(#getAuthenticatedSsoUrl, [], {
+                  #nextPath: nextPath,
+                  #domainUrl: domainUrl,
+                  #apiBaseUrl: apiBaseUrl,
+                }),
               ),
             ),
           )

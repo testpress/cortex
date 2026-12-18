@@ -39,6 +39,7 @@ part 'app_database.g.dart';
     MonthlyLeaderboardTable,
     AllTimeLeaderboardTable,
     DashboardContentsTable,
+    DashboardProductsTable,
     DownloadsTable,
     DoubtsTable,
     DoubtRepliesTable,
@@ -56,7 +57,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -79,6 +80,22 @@ class AppDatabase extends _$AppDatabase {
       if (from < 2) {
         await m.addColumn(coursesTable, coursesTable.externalContentLink);
         await m.addColumn(coursesTable, coursesTable.externalLinkLabel);
+      }
+
+      if (from < 4 &&
+          existingTables.contains(dashboardProductsTable.actualTableName)) {
+        await m.addColumn(
+          dashboardProductsTable,
+          dashboardProductsTable.appleIapEnabled,
+        );
+        await m.addColumn(
+          dashboardProductsTable,
+          dashboardProductsTable.appleProductId,
+        );
+        await m.addColumn(
+          dashboardProductsTable,
+          dashboardProductsTable.appleFormattedPrice,
+        );
       }
     },
   );
@@ -257,17 +274,77 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
-  /// Updates the progress status of a lesson.
+  /// Updates the progress status of a lesson and keeps the parent course's
+  /// [CoursesTable.completedLessons] and [CoursesTable.progress] in sync.
   Future<void> updateLessonProgress(
     String id,
     LessonProgressStatus status,
   ) async {
-    await (update(lessonsTable)..where((t) => t.id.equals(id))).write(
-      LessonsTableCompanion(
-        progressStatus: Value(status.name),
-        hasAttempts: status == LessonProgressStatus.completed
-            ? const Value(true)
-            : const Value.absent(),
+    await transaction(() async {
+      final lesson = await getLessonById(id);
+      if (lesson == null) return;
+
+      final wasCompleted =
+          lesson.progressStatus == LessonProgressStatus.completed.name;
+      final isNowCompleted = status == LessonProgressStatus.completed;
+      final delta = (isNowCompleted ? 1 : 0) - (wasCompleted ? 1 : 0);
+
+      await (update(lessonsTable)..where((t) => t.id.equals(id))).write(
+        LessonsTableCompanion(
+          progressStatus: Value(status.name),
+          hasAttempts: isNowCompleted
+              ? const Value(true)
+              : const Value.absent(),
+        ),
+      );
+
+      if (delta == 0) return;
+
+      final courseId = await _resolveCourseIdForLesson(lesson);
+      if (courseId == null) return;
+
+      await _applyCourseProgressDelta(courseId, delta);
+    });
+  }
+
+  Future<String?> _resolveCourseIdForLesson(LessonsTableData lesson) async {
+    final directCourseId = lesson.courseId;
+    if (directCourseId != null && directCourseId.isNotEmpty) {
+      return directCourseId;
+    }
+
+    final chapter = await (select(
+      chaptersTable,
+    )..where((t) => t.id.equals(lesson.chapterId))).getSingleOrNull();
+    final chapterCourseId = chapter?.courseId;
+    if (chapterCourseId == null || chapterCourseId.isEmpty) return null;
+    return chapterCourseId;
+  }
+
+  Future<void> _applyCourseProgressDelta(String courseId, int delta) async {
+    final course = await (select(
+      coursesTable,
+    )..where((t) => t.id.equals(courseId))).getSingleOrNull();
+    if (course == null) return;
+
+    // Chapters/lessons are lazily cached per-folder, so lessonsTable may be
+    // partial. We adjust the server-seeded completedLessons/totalContents
+    // counters by delta rather than recounting local lesson rows.
+    final rawCompleted = course.completedLessons + delta;
+    final updatedCompleted = course.totalContents > 0
+        ? rawCompleted.clamp(0, course.totalContents)
+        : (rawCompleted < 0 ? 0 : rawCompleted);
+
+    // CourseDto.progress and /api/v3/courses/ (course_completion_percentage)
+    // use a 0.0–100.0 percentage scale.
+    final updatedProgress = course.totalContents > 0
+        ? (updatedCompleted / course.totalContents) * 100.0
+        : course.progress;
+
+    await (update(coursesTable)..where((t) => t.id.equals(courseId))).write(
+      CoursesTableCompanion(
+        completedLessons: Value(updatedCompleted),
+        progress: Value(updatedProgress),
       ),
     );
   }
@@ -477,6 +554,29 @@ class AppDatabase extends _$AppDatabase {
         dashboardContentsTable,
       )..where((t) => t.sectionType.equalsValue(sectionType))).go();
       await batch((b) => b.insertAll(dashboardContentsTable, rows));
+    });
+  }
+
+  // ── Dashboard Products ────────────────────────────────────────────────────
+
+  Stream<List<DashboardProductData>> watchDashboardProducts(
+    DashboardProductSectionType sectionType,
+  ) {
+    return (select(dashboardProductsTable)
+          ..where((t) => t.sectionType.equalsValue(sectionType))
+          ..orderBy([(t) => OrderingTerm.asc(t.displayOrder)]))
+        .watch();
+  }
+
+  Future<void> wipeAndInsertDashboardProducts(
+    DashboardProductSectionType sectionType,
+    List<DashboardProductsTableCompanion> rows,
+  ) {
+    return transaction(() async {
+      await (delete(
+        dashboardProductsTable,
+      )..where((t) => t.sectionType.equalsValue(sectionType))).go();
+      await batch((b) => b.insertAll(dashboardProductsTable, rows));
     });
   }
 

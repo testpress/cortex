@@ -89,6 +89,35 @@ void main() {
   }
 
   group('EditProfileScreen validation', () {
+    testWidgets('keeps Save one gap above an iPhone keyboard', (tester) async {
+      const size = Size(390, 844);
+      const keyboardHeight = 280.0;
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      tester.view.padding = const FakeViewPadding(bottom: 34);
+      tester.view.viewPadding = const FakeViewPadding(bottom: 34);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(wrap(const EditProfileScreen()));
+      await tester.pumpAndSettle();
+      final l10n = L10n.of(tester.element(find.byType(EditProfileScreen)));
+      await tester.tap(
+        find.widgetWithText(AppTextField, l10n.editProfileFirstNameLabel),
+      );
+      tester.view.padding = const FakeViewPadding();
+      tester.view.viewInsets = const FakeViewPadding(bottom: keyboardHeight);
+      await tester.pumpAndSettle();
+
+      final save = find.widgetWithText(AppButton, l10n.editProfileSave);
+      expect(
+        tester.getBottomLeft(save).dy,
+        closeTo(
+          size.height - keyboardHeight - DesignConfig.defaults().spacing.md,
+          2,
+        ),
+      );
+    });
+
     testWidgets('shows inline field error when API returns phone validation error', (
       tester,
     ) async {

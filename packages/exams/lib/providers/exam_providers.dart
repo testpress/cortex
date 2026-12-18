@@ -9,6 +9,41 @@ import 'package:core/network/file_downloader.dart';
 
 part 'exam_providers.g.dart';
 
+/// The prescreen and its player route share this display preference.
+@riverpod
+class ExamQuestionLanguage extends _$ExamQuestionLanguage {
+  @override
+  ({String? selected, Map<String, String> labels}) build(String testId) =>
+      (selected: null, labels: const {});
+
+  Future<Map<String, String>> loadOnlineLanguages(
+    ExamDto? exam, {
+    String? fallbackSlug,
+  }) => ref
+      .read(dataSourceProvider)
+      .discoverExamLanguages(exam, fallbackSlug: fallbackSlug);
+
+  void setAvailableLanguages(
+    Map<String, String> labels, {
+    required String? selected,
+  }) {
+    state = (selected: selected, labels: Map.unmodifiable(labels));
+  }
+
+  void selectLanguage(String code) {
+    state = (selected: code, labels: state.labels);
+  }
+}
+
+const _onlineExamSettingsTimeout = Duration(seconds: 10);
+
+/// Waits for current settings so a stale timer mode cannot change a resume.
+@riverpod
+Future<LessonDto?> onlineExamLesson(Ref ref, String lessonId) async {
+  final repository = await ref.watch(courseRepositoryProvider.future);
+  return repository.refreshLesson(lessonId).timeout(_onlineExamSettingsTimeout);
+}
+
 /// Repository provider for exam-specific operations.
 /// Repository provider for exam-specific operations.
 @Riverpod(keepAlive: true)

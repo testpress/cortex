@@ -19,6 +19,9 @@ class QuestionDto {
   final String? sectionId;
   final String? bookmarkId;
   final String? userSelectedAnswerId;
+  final List<String>? files;
+  final String? language;
+  final List<QuestionDto> translations;
 
   const QuestionDto({
     required this.id,
@@ -40,6 +43,9 @@ class QuestionDto {
     this.sectionId,
     this.bookmarkId,
     this.userSelectedAnswerId,
+    this.files,
+    this.language,
+    this.translations = const [],
   });
 
   QuestionDto copyWith({
@@ -62,6 +68,9 @@ class QuestionDto {
     String? sectionId,
     String? bookmarkId,
     String? userSelectedAnswerId,
+    List<String>? files,
+    String? language,
+    List<QuestionDto>? translations,
   }) {
     return QuestionDto(
       id: id ?? this.id,
@@ -83,21 +92,55 @@ class QuestionDto {
       sectionId: sectionId ?? this.sectionId,
       bookmarkId: bookmarkId ?? this.bookmarkId,
       userSelectedAnswerId: userSelectedAnswerId ?? this.userSelectedAnswerId,
+      files: files ?? this.files,
+      language: language ?? this.language,
+      translations: translations ?? this.translations,
     );
   }
 
+  static Set<String> availableLanguages(Iterable<QuestionDto> questions) => {
+    for (final question in questions) ...{
+      ?question.language,
+      for (final translation in question.translations) ?translation.language,
+    },
+  };
+
+  /// Projects translated display content onto the original answer IDs.
+  QuestionDto inLanguage(String? code) {
+    if (code == null || code == language) return this;
+    for (final translation in translations) {
+      if (translation.language != code) continue;
+      final optionText = {
+        for (final option in translation.options) option.id: option.text,
+      };
+      return copyWith(
+        text: translation.text.isEmpty ? text : translation.text,
+        directionHtml: translation.directionHtml,
+        explanation: translation.explanation?.isNotEmpty == true
+            ? translation.explanation
+            : explanation,
+        options: [
+          for (final option in options)
+            option.copyWith(text: optionText[option.id]),
+        ],
+      );
+    }
+    return this;
+  }
+
   static String normalizeType(String? rawType) {
-    return switch (rawType) {
-      'R' || 'singleSelect' => 'singleSelect',
-      'C' || 'multipleSelect' => 'multipleSelect',
-      'S' || 'shortAnswer' => 'shortAnswer',
-      'N' || 'numerical' => 'numerical',
-      'E' || 'essay' => 'essay',
-      final String t when t.contains('Numerical') || t.contains('NAT') =>
+    return switch (rawType?.trim().toLowerCase()) {
+      'r' || 'singleselect' || 'mcq, single correct' => 'singleSelect',
+      'c' || 'multipleselect' || 'mcq, multiple correct' => 'multipleSelect',
+      's' || 'shortanswer' || 'short answer' => 'shortAnswer',
+      'n' || 'numerical' => 'numerical',
+      'e' || 'essay' => 'essay',
+      'f' || 'file type' || 'fileupload' => 'fileUpload',
+      final String type
+          when type.contains('numerical') || type.contains('nat') =>
         'numerical',
-      final String t when t.contains('Multiple Choice') || t.contains('MCQ') =>
-        'singleSelect',
-      final String t when t.contains('Multiple Select') || t.contains('MSQ') =>
+      final String type
+          when type.contains('multiple select') || type.contains('msq') =>
         'multipleSelect',
       _ => 'singleSelect',
     };
@@ -150,6 +193,12 @@ class QuestionDto {
               as String? ??
           'General',
       options: options,
+      language: (data['language'] as String?)?.trim().toLowerCase(),
+      translations: [
+        for (final translation in (data['translations'] as List? ?? const []))
+          if (translation is Map<String, dynamic>)
+            QuestionDto.fromJson(translation),
+      ],
       answerUrl:
           (json['answer_url'] ??
                   data['answer_url'] ??
@@ -165,6 +214,7 @@ class QuestionDto {
       directionHtml:
           (data['direction'] ??
                   data['direction_html'] ??
+                  data['directionHtml'] ??
                   json['direction'] ??
                   json['direction_html'])
               as String?,
@@ -355,6 +405,9 @@ class QuestionDto {
       'section_id': sectionId,
       'bookmark_id': bookmarkId,
       'user_selected_answer_id': userSelectedAnswerId,
+      if (language != null) 'language': language,
+      if (translations.isNotEmpty)
+        'translations': translations.map((value) => value.toJson()).toList(),
     };
   }
 }

@@ -168,138 +168,122 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     final l10n = L10n.of(context);
     final padding = MediaQuery.paddingOf(context);
 
-    final viewInsets = MediaQuery.viewInsetsOf(context);
-
     return AppShell(
       backgroundColor: design.colors.canvas,
       bottomSheet: _buildAvatarSheet(design, l10n),
-      child: Padding(
-        padding: EdgeInsets.only(bottom: viewInsets.bottom),
-        child: Column(
-          children: [
-            AppHeader(
-              title: l10n.editProfileTitle,
-              leading: AppBackButton(onTap: () => context.pop()),
-            ),
-            Expanded(
-              child: AppScroll(
-                padding: EdgeInsets.fromLTRB(
-                  padding.left > design.spacing.md
-                      ? padding.left
-                      : design.spacing.md,
-                  design.spacing.md,
-                  padding.right > design.spacing.md
-                      ? padding.right
-                      : design.spacing.md,
-                  design.spacing.lg,
-                ),
-                children: [
-                  if (_errorMessage != null) ...[
-                    SizedBox(height: design.spacing.md),
-                    AppText.bodySmall(
-                      _errorMessage!,
-                      color: design.colors.error,
-                    ),
-                  ],
-                  SizedBox(height: design.spacing.sm),
-                  _buildAvatarSection(design, l10n),
-                  SizedBox(height: design.spacing.lg),
-                  AppTextField(
-                    label: l10n.editProfileFirstNameLabel,
-                    hintText: l10n.editProfileFirstNameHint,
-                    controller: _firstNameController,
-                    errorText: _firstNameError,
-                    onChanged: (_) {
-                      if (_firstNameError != null) {
-                        setState(() => _firstNameError = null);
-                      }
-                    },
-                  ),
-                  SizedBox(height: design.spacing.lg),
-                  AppTextField(
-                    label: l10n.editProfileLastNameLabel,
-                    hintText: l10n.editProfileLastNameHint,
-                    controller: _lastNameController,
-                    errorText: _lastNameError,
-                    onChanged: (_) {
-                      if (_lastNameError != null) {
-                        setState(() => _lastNameError = null);
-                      }
-                    },
-                  ),
-                  SizedBox(height: design.spacing.lg),
-                  AppTextField(
-                    label: l10n.editProfileEmailLabel,
-                    hintText: l10n.editProfileEmailHint,
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    readOnly: true,
-                    helperText: l10n.editProfileEmailHelper,
-                  ),
-                  SizedBox(height: design.spacing.lg),
-                  AppTextField(
-                    label: l10n.editProfilePhoneLabel,
-                    hintText: l10n.editProfilePhoneHint,
-                    controller: _phoneController,
-                    errorText: _phoneError,
-                    keyboardType: TextInputType.phone,
-                    onChanged: (_) {
-                      if (_phoneError != null) {
-                        setState(() => _phoneError = null);
-                      }
-                    },
-                  ),
-                ],
-              ),
-            ),
-            SafeArea(
-              top: false,
-              child: Container(
-                padding: EdgeInsets.fromLTRB(
-                  padding.left > design.spacing.md
-                      ? padding.left
-                      : design.spacing.md,
-                  design.spacing.md,
-                  padding.right > design.spacing.md
-                      ? padding.right
-                      : design.spacing.md,
-                  design.spacing.md,
-                ),
-                decoration: BoxDecoration(
-                  color: design.colors.surface,
-                  border: Border(top: BorderSide(color: design.colors.divider)),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: AppButton.secondary(
-                        label: l10n.labelCancel,
-                        fullWidth: true,
-                        height: 48,
-                        onPressed: _isSaving ? null : () => context.pop(),
-                        backgroundColor: design.colors.surfaceVariant,
-                        foregroundColor: design.colors.textPrimary,
-                        borderColor: const Color(0x00000000),
-                      ),
-                    ),
-                    SizedBox(width: design.spacing.md),
-                    Expanded(
-                      child: AppButton(
-                        label: l10n.editProfileSave,
-                        onPressed: _validateAndSave,
-                        loading: _isSaving,
-                        fullWidth: true,
-                        height: 48,
-                        backgroundColor: design.colors.primary,
-                        foregroundColor: design.colors.onPrimary,
-                      ),
-                    ),
-                  ],
+      footer: AppBottomSurface.footer(
+        avoidKeyboard: true,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            design.spacing.md,
+            design.spacing.md,
+            design.spacing.md,
+            0,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: AppButton.secondary(
+                  label: l10n.labelCancel,
+                  fullWidth: true,
+                  height: 48,
+                  onPressed: _isSaving ? null : () => context.pop(),
+                  backgroundColor: design.colors.surfaceVariant,
+                  foregroundColor: design.colors.textPrimary,
+                  borderColor: const Color(0x00000000),
                 ),
               ),
-            ),
-          ],
+              SizedBox(width: design.spacing.md),
+              Expanded(
+                child: AppButton(
+                  label: l10n.editProfileSave,
+                  onPressed: _validateAndSave,
+                  loading: _isSaving,
+                  fullWidth: true,
+                  height: 48,
+                  backgroundColor: design.colors.primary,
+                  foregroundColor: design.colors.onPrimary,
+                ),
+              ),
+            ],
+          ),
         ),
+      ),
+      child: Column(
+        children: [
+          AppHeader(
+            title: l10n.editProfileTitle,
+            leading: AppBackButton(onTap: () => context.pop()),
+          ),
+          Expanded(
+            child: AppScroll(
+              padding: EdgeInsets.fromLTRB(
+                padding.left > design.spacing.md
+                    ? padding.left
+                    : design.spacing.md,
+                design.spacing.md,
+                padding.right > design.spacing.md
+                    ? padding.right
+                    : design.spacing.md,
+                design.spacing.lg,
+              ),
+              children: [
+                if (_errorMessage != null) ...[
+                  SizedBox(height: design.spacing.md),
+                  AppText.bodySmall(_errorMessage!, color: design.colors.error),
+                ],
+                SizedBox(height: design.spacing.sm),
+                _buildAvatarSection(design, l10n),
+                SizedBox(height: design.spacing.lg),
+                AppTextField(
+                  label: l10n.editProfileFirstNameLabel,
+                  hintText: l10n.editProfileFirstNameHint,
+                  controller: _firstNameController,
+                  errorText: _firstNameError,
+                  onChanged: (_) {
+                    if (_firstNameError != null) {
+                      setState(() => _firstNameError = null);
+                    }
+                  },
+                ),
+                SizedBox(height: design.spacing.lg),
+                AppTextField(
+                  label: l10n.editProfileLastNameLabel,
+                  hintText: l10n.editProfileLastNameHint,
+                  controller: _lastNameController,
+                  errorText: _lastNameError,
+                  onChanged: (_) {
+                    if (_lastNameError != null) {
+                      setState(() => _lastNameError = null);
+                    }
+                  },
+                ),
+                SizedBox(height: design.spacing.lg),
+                AppTextField(
+                  label: l10n.editProfileEmailLabel,
+                  hintText: l10n.editProfileEmailHint,
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  readOnly: true,
+                  helperText: l10n.editProfileEmailHelper,
+                ),
+                SizedBox(height: design.spacing.lg),
+                AppTextField(
+                  label: l10n.editProfilePhoneLabel,
+                  hintText: l10n.editProfilePhoneHint,
+                  controller: _phoneController,
+                  errorText: _phoneError,
+                  keyboardType: TextInputType.phone,
+                  onChanged: (_) {
+                    if (_phoneError != null) {
+                      setState(() => _phoneError = null);
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -398,14 +382,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       isOpen: _isAvatarSheetOpen,
       onClose: () => setState(() => _isAvatarSheetOpen = false),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          design.spacing.sm,
-          0,
-          design.spacing.sm,
-          design.spacing.md,
-        ),
-        child: SafeArea(
-          top: false,
+        padding: EdgeInsets.symmetric(horizontal: design.spacing.sm),
+        child: AppBottomSurface.floating(
           child: Container(
             padding: EdgeInsets.fromLTRB(
               design.spacing.lg,

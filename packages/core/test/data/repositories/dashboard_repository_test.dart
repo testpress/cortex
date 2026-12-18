@@ -187,6 +187,28 @@ void main() {
           resumeLearning: fakeResumeLearning,
           completedLearning: fakeCompletedLearning,
           leaderboard: fakeLeaderboard,
+          popularProducts: const [
+            ProductDto(
+              id: 10,
+              title: 'Popular Batch',
+              slug: 'popular-batch',
+              descriptionHtml: '',
+              shortDescription: '',
+              price: '4999.00',
+              courses: [],
+            ),
+          ],
+          recentlyAddedProducts: const [
+            ProductDto(
+              id: 20,
+              title: 'New Batch',
+              slug: 'new-batch',
+              descriptionHtml: '',
+              shortDescription: '',
+              price: '1999.00',
+              courses: [],
+            ),
+          ],
         );
 
         // 2. Mock network DataSource call
@@ -248,8 +270,87 @@ void main() {
         final allTimeLeaderboard = await db.watchAllTimeLeaderboard().first;
         expect(allTimeLeaderboard.length, 1);
         expect(allTimeLeaderboard[0].id, 'learner1');
+
+        // Verify Popular & Recently Added Products persisted in Drift
+        final popularProducts = await repository.watchPopularProducts().first;
+        expect(popularProducts.length, 1);
+        expect(popularProducts[0].id, 10);
+        expect(popularProducts[0].title, 'Popular Batch');
+
+        final recentProducts = await repository
+            .watchRecentlyAddedProducts()
+            .first;
+        expect(recentProducts.length, 1);
+        expect(recentProducts[0].id, 20);
+        expect(recentProducts[0].title, 'New Batch');
         expect(allTimeLeaderboard[0].name, 'Jane Doe');
         expect(allTimeLeaderboard[0].rank, 1);
+      },
+    );
+
+    test('refreshDashboard forwards appleIap flag to data source', () async {
+      when(
+        mockSource.getDashboard(appleIap: true),
+      ).thenAnswer((_) async => DashboardResponseDto.fromJson(const {}));
+
+      await repository.refreshDashboard(appleIap: true);
+
+      verify(mockSource.getDashboard(appleIap: true)).called(1);
+    });
+
+    test(
+      'refreshDashboard persists and restores Apple IAP product metadata',
+      () async {
+        when(mockSource.getDashboard(appleIap: true)).thenAnswer(
+          (_) async => DashboardResponseDto.fromJson({
+            'popular_products': {
+              'products': [
+                {
+                  'id': 101,
+                  'title': 'IAP Popular Course',
+                  'slug': 'iap-popular-course',
+                  'price': '999.00',
+                  'courses': <dynamic>[],
+                  'apple_iap_enabled': true,
+                  'apple_iap': {
+                    'apple_product_id': 'com.testpress.popular',
+                    'formatted_price': r'$9.99',
+                  },
+                },
+              ],
+            },
+            'recently_added_products': {
+              'products': [
+                {
+                  'id': 102,
+                  'title': 'IAP Recent Course',
+                  'slug': 'iap-recent-course',
+                  'price': '499.00',
+                  'courses': <dynamic>[],
+                  'apple_iap_enabled': true,
+                  'apple_iap': {
+                    'apple_product_id': 'com.testpress.recent',
+                    'formatted_price': r'$4.99',
+                  },
+                },
+              ],
+            },
+          }),
+        );
+
+        await repository.refreshDashboard(appleIap: true);
+
+        final popular = await repository.watchPopularProducts().first;
+        expect(popular, hasLength(1));
+        expect(popular.first.appleIapEnabled, isTrue);
+        expect(popular.first.appleProductId, 'com.testpress.popular');
+        expect(popular.first.appleFormattedPrice, r'$9.99');
+
+        final recent = await repository.watchRecentlyAddedProducts().first;
+        expect(recent, hasLength(1));
+        expect(recent.first.appleIapEnabled, isTrue);
+        expect(recent.first.appleProductId, 'com.testpress.recent');
+        expect(recent.first.appleFormattedPrice, r'$4.99');
       },
     );
   });
