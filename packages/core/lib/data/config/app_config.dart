@@ -168,6 +168,40 @@ class AppConfig {
   static const String loginScreenImageLocalPath =
       'assets/images/login_screen_image.png';
 
+  static const String brilliantPalaLoginBgMobilePath =
+      'assets/images/brilliant_pala_login_bg_mobile.jpg';
+
+  static const String brilliantPalaLoginBgTabletPortraitPath =
+      'assets/images/brilliant_pala_login_bg_tablet_portrait.jpg';
+
+  static const String brilliantPalaLoginBgTabletLandscapePath =
+      'assets/images/brilliant_pala_login_bg_tablet_landscape.jpg';
+
+  @visibleForTesting
+  static bool? isBrilliantPalaOverride;
+
+  /// Whether this build targets the Brilliant Pala institute.
+  static bool get isBrilliantPala =>
+      isBrilliantPalaOverride ??
+      apiBaseUrl.contains('brilliantpalalms.testpress.in');
+
+  /// Returns the login background asset path for the active institute,
+  /// selecting responsive Brilliant Pala variants by form factor & orientation.
+  static String loginBackgroundImagePath({
+    required bool isTablet,
+    required bool isLandscape,
+  }) {
+    if (isBrilliantPala) {
+      if (isTablet) {
+        return isLandscape
+            ? brilliantPalaLoginBgTabletLandscapePath
+            : brilliantPalaLoginBgTabletPortraitPath;
+      }
+      return brilliantPalaLoginBgMobilePath;
+    }
+    return loginScreenImageLocalPath;
+  }
+
   static const String splashScreenImage =
       'assets/images/splash_screen_image.png';
 }
