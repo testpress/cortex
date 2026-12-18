@@ -132,5 +132,62 @@ void main() {
       expect(dto.userExamId, 134);
       expect(dto.remainingTime, isNull);
     });
+
+    test(
+      'parses exam_mode and questionnaire subjects and maps toAttemptDto()',
+      () {
+        final json = {
+          'id': 1,
+          'title': 'My Renamed Custom Test',
+          'userexam_id': 134,
+          'exam_mode': 'regular',
+          'date': '2026-12-10T15:27:38.019189+05:30',
+          'state': 'Running',
+          'score': '0.00',
+          'total_questions': 1,
+          'correct_count': 0,
+          'incorrect_count': 0,
+          'questionnaires': [
+            {
+              'subjects': [12, 15],
+              'no_of_questions': 1,
+              'difficulty_levels': <String>[],
+              'question_types': <String>[],
+            },
+          ],
+          'remaining_time': '00:10:00',
+        };
+
+        final dto = CustomExamAttemptDto.fromJson(json);
+
+        expect(dto.id, 1);
+        expect(dto.userExamId, 134);
+        expect(dto.examMode, 'regular');
+        expect(dto.isQuizMode, isFalse);
+        expect(dto.remainingTime, '00:10:00');
+        expect(dto.questionnaires.first.subjects, [12, 15]);
+
+        final attemptDto = dto.toAttemptDto();
+        expect(attemptDto.id, 134);
+        expect(attemptDto.userExamId, 134);
+        expect(attemptDto.activeId, 134);
+        expect(attemptDto.isQuizMode, isFalse);
+        expect(attemptDto.remainingTime, '00:10:00');
+      },
+    );
+
+    test('sets isQuizMode true when exam_mode is quiz', () {
+      final dto = CustomExamAttemptDto.fromJson({
+        'id': 2,
+        'userexam_id': 200,
+        'title': 'Quiz Drill',
+        'state': 'Running',
+        'exam_mode': 'quiz',
+      });
+
+      expect(dto.isQuizMode, isTrue);
+      expect(dto.toAttemptDto().isQuizMode, isTrue);
+      expect(dto.toAttemptDto().activeId, 200);
+    });
   });
 }

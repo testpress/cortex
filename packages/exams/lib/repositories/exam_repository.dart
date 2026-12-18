@@ -613,12 +613,14 @@ class OnlineExamRepository implements ExamRepository {
       }
     }
 
-    // Kick off background heartbeat query concurrently if remainingTime is null OR it's a resumed attempt
-    // and we haven't already fetched the fresh details above.
+    // Kick off background heartbeat query concurrently if remainingTime is null/zero OR it's a resumed attempt
+    // in timed (non-quiz) mode and we haven't already fetched the fresh details above.
     final Future<AttemptDto?> heartbeatFuture =
-        (!isCustomTest &&
+        (!effectiveQuizMode &&
             !heartbeatFetched &&
-            (attempt.remainingTime == null || isResume))
+            (attempt.remainingTime == null ||
+                attempt.remainingTime == '00:00:00' ||
+                isResume))
         ? _dataSource
               .sendHeartbeat(attempt.activeId!.toString())
               .then<AttemptDto?>((val) => val)
@@ -796,6 +798,33 @@ class OnlineExamRepository implements ExamRepository {
       remainingSeconds = _parseDuration(
         updatedAttempt.remainingTime ?? exam.duration,
       );
+      final effectiveExam =
+          (_parseDuration(exam.duration) <= 0 &&
+              _parseDuration(updatedAttempt.remainingTime ?? '') > 0)
+          ? ExamDto(
+              id: exam.id,
+              slug: exam.slug,
+              languages: exam.languages,
+              title: exam.title,
+              duration: updatedAttempt.remainingTime!,
+              questionCount: exam.questionCount,
+              hasInstructions: exam.hasInstructions,
+              attemptsUrl: exam.attemptsUrl,
+              state: exam.state,
+              markPerQuestion: exam.markPerQuestion,
+              negativeMarks: exam.negativeMarks,
+              pausedAttemptsCount: exam.pausedAttemptsCount,
+              disableAttemptResume: exam.disableAttemptResume,
+              enforceContinuousTimer: exam.enforceContinuousTimer,
+              allowRetake: exam.allowRetake,
+              maxRetakes: exam.maxRetakes,
+              enableQuizMode: exam.enableQuizMode,
+              startDate: exam.startDate,
+              endDate: exam.endDate,
+              gracePeriod: exam.gracePeriod,
+              allowPreemptiveSectionEnding: exam.allowPreemptiveSectionEnding,
+            )
+          : exam;
 
       final initialAnswers = Map<String, AnswerDto>.from(_currentState.answers);
       for (final q in questions) {
@@ -822,27 +851,28 @@ class OnlineExamRepository implements ExamRepository {
 
       final state = ExamAttemptState(
         status: ExamAttemptStatus.inProgress,
-        exam: exam,
+        exam: effectiveExam,
         attempt: updatedAttempt,
         questions: questions,
         questionLanguages: QuestionDto.availableLanguages(questions),
         currentQuestionIndex: initialQuestionIndex,
         answers: initialAnswers,
         remainingSeconds: remainingSeconds,
-        isQuizMode: isQuizMode || currentAttempt.isQuizMode,
+        isQuizMode: effectiveQuizMode,
       );
       _emit(state);
     }
 
-    if (effectiveQuizMode || isCustomTest) {
-      // In Quiz Mode or Custom Test, we do not start countdown or heartbeat, and we don't handle timeout.
+    if (effectiveQuizMode) {
+      // In Quiz Mode, we do not start countdown or heartbeat, and we don't handle timeout.
     } else if (remainingSeconds > 0) {
       _startCountdown();
       _startHeartbeat(attempt.activeId!.toString());
-    } else if (attempt.state == 'Running' || attempt.state == 'running') {
+    } else if (!isCustomTest &&
+        (attempt.state == 'Running' || attempt.state == 'running')) {
       // Unlimited time exam (remainingSeconds == 0 but attempt is still running)
       _startHeartbeat(attempt.activeId!.toString());
-    } else {
+    } else if (!isCustomTest) {
       _handleTimeOut();
     }
   }

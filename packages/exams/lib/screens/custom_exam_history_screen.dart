@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
+import '../models/review_route_payload.dart';
 import '../providers/custom_exam_history_provider.dart';
 import '../repositories/custom_exam_repository.dart';
 import '../utils/custom_exam_history_formatter.dart';
@@ -65,7 +66,12 @@ class _CustomExamHistoryScreenState
     if (widget.onResumeAttempt != null) {
       widget.onResumeAttempt!(item);
     } else {
-      context.push('/exams/test/${item.id}/player?isCustomTest=true');
+      final attempt = item.toAttemptDto();
+      final attemptId = attempt.activeId ?? item.id;
+      context.push(
+        '/exams/test/$attemptId/player?isQuizMode=${item.isQuizMode}&isCustomTest=true',
+        extra: attempt,
+      );
     }
   }
 
@@ -74,8 +80,21 @@ class _CustomExamHistoryScreenState
     if (widget.onReviewAttempt != null) {
       widget.onReviewAttempt!(item);
     } else {
-      final examOrAttemptId = item.examId?.toString() ?? item.id.toString();
-      context.push('/exams/test/$examOrAttemptId/review-analytics');
+      final l10n = context.l10n;
+      final attempt = item.toAttemptDto();
+      final reviewId = (item.userExamId ?? item.examId ?? item.id).toString();
+      context.push(
+        '/exams/test/$reviewId/review-analytics',
+        extra: ReviewRoutePayload(
+          attempt: attempt,
+          assessmentTitle: CustomExamHistoryFormatter.resolveTitle(
+            l10n,
+            item.title,
+          ),
+          questions: const [],
+          attemptStates: const {},
+        ),
+      );
     }
   }
 
@@ -99,11 +118,15 @@ class _CustomExamHistoryScreenState
       } else {
         AppToast.show(context, message: l10n.customExamHistoryRetakeStarting);
         try {
+          final testMode = item.examMode ?? 'quiz';
+          final retakeQuizMode = testMode.toLowerCase() == 'quiz';
           final request = CustomExamGenerationRequestDto(
             courseId: widget.courseId,
+            testMode: testMode,
             questionnaires: item.questionnaires
                 .map(
                   (q) => CustomExamQuestionnaireBlockDto(
+                    subjects: q.subjects,
                     numberOfQuestions: q.noOfQuestions,
                     difficultyLevels: q.difficultyLevel,
                     questionTypes: q.questionTypes,
@@ -113,13 +136,15 @@ class _CustomExamHistoryScreenState
           );
           final repository = ref.read(customExamRepositoryProvider);
           final attempt = await repository.generateCustomExam(request);
-          if (mounted && attempt.id != null) {
+          final targetId = attempt.activeId;
+          if (mounted && targetId != null) {
             context.push(
-              '/exams/test/${attempt.id}/player?isCustomTest=true',
+              '/exams/test/$targetId/player?isQuizMode=$retakeQuizMode&isCustomTest=true',
               extra: attempt,
             );
           }
-        } catch (_) {
+        } catch (e, st) {
+          ref.read(sentryServiceProvider).captureException(e, stackTrace: st);
           if (mounted) {
             AppToast.show(context, message: l10n.customExamHistoryRetakeFailed);
           }

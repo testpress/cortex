@@ -1,10 +1,14 @@
+import 'attempt_dto.dart';
+
 /// DTO representing a questionnaire block in custom exam attempt history.
 class CustomExamQuestionnaireDto {
+  final List<int> subjects;
   final int noOfQuestions;
   final List<String> difficultyLevel;
   final List<String> questionTypes;
 
   const CustomExamQuestionnaireDto({
+    this.subjects = const [],
     this.noOfQuestions = 0,
     this.difficultyLevel = const [],
     this.questionTypes = const [],
@@ -19,6 +23,14 @@ class CustomExamQuestionnaireDto {
   };
 
   factory CustomExamQuestionnaireDto.fromJson(Map<String, dynamic> json) {
+    final rawSubjects = json['subjects'] as List<dynamic>?;
+    final parsedSubjects =
+        rawSubjects
+            ?.map((e) => int.tryParse(e.toString()))
+            .whereType<int>()
+            .toList() ??
+        const <int>[];
+
     final rawDifficulties =
         (json['difficulty_levels'] ?? json['difficulty_level'])
             as List<dynamic>?;
@@ -33,6 +45,7 @@ class CustomExamQuestionnaireDto {
         (json['question_types'] ?? json['question_type']) as List<dynamic>?;
 
     return CustomExamQuestionnaireDto(
+      subjects: parsedSubjects,
       noOfQuestions: (json['no_of_questions'] as num?)?.toInt() ?? 0,
       difficultyLevel: mappedDifficulties,
       questionTypes: rawTypes?.map((e) => e.toString()).toList() ?? const [],
@@ -40,6 +53,7 @@ class CustomExamQuestionnaireDto {
   }
 
   Map<String, dynamic> toJson() => {
+    'subjects': subjects,
     'no_of_questions': noOfQuestions,
     'difficulty_level': difficultyLevel,
     'question_types': questionTypes,
@@ -51,6 +65,7 @@ class CustomExamAttemptDto {
   final int id;
   final String title;
   final String state;
+  final String? examMode;
   final String? remainingTime;
   final String? score;
   final int? correctCount;
@@ -66,6 +81,7 @@ class CustomExamAttemptDto {
     required this.id,
     required this.title,
     required this.state,
+    this.examMode,
     this.remainingTime,
     this.score,
     this.correctCount,
@@ -80,6 +96,7 @@ class CustomExamAttemptDto {
 
   bool get isRunning => state.toLowerCase() == 'running';
   bool get isCompleted => state.toLowerCase() == 'completed';
+  bool get isQuizMode => examMode?.toLowerCase() == 'quiz';
 
   int get calculatedTotalQuestions {
     if (totalQuestions != null && totalQuestions! > 0) return totalQuestions!;
@@ -95,10 +112,25 @@ class CustomExamAttemptDto {
     return '$pct%';
   }
 
+  /// Maps this history item into an [AttemptDto] for resume/review flows.
+  AttemptDto toAttemptDto() => AttemptDto(
+    id: userExamId ?? id,
+    userExamId: userExamId,
+    date: date,
+    state: state,
+    remainingTime: remainingTime,
+    score: score,
+    correctCount: correctCount,
+    incorrectCount: incorrectCount,
+    totalQuestions: calculatedTotalQuestions,
+    attemptType: isQuizMode ? 1 : 0,
+  );
+
   CustomExamAttemptDto copyWith({
     int? id,
     String? title,
     String? state,
+    String? examMode,
     String? remainingTime,
     String? score,
     int? correctCount,
@@ -114,6 +146,7 @@ class CustomExamAttemptDto {
       id: id ?? this.id,
       title: title ?? this.title,
       state: state ?? this.state,
+      examMode: examMode ?? this.examMode,
       remainingTime: remainingTime ?? this.remainingTime,
       score: score ?? this.score,
       correctCount: correctCount ?? this.correctCount,
@@ -142,6 +175,7 @@ class CustomExamAttemptDto {
       id: (json['id'] as num?)?.toInt() ?? 0,
       title: (json['title'] as String?) ?? '',
       state: (json['state'] as String?) ?? 'Completed',
+      examMode: (json['exam_mode'] ?? json['test_mode'])?.toString(),
       remainingTime: json['remaining_time'] as String?,
       score: json['score']?.toString(),
       correctCount: (json['correct_count'] as num?)?.toInt(),
@@ -160,6 +194,7 @@ class CustomExamAttemptDto {
     'id': id,
     'title': title,
     'state': state,
+    if (examMode != null) 'exam_mode': examMode,
     if (remainingTime != null) 'remaining_time': remainingTime,
     if (score != null) 'score': score,
     if (correctCount != null) 'correct_count': correctCount,
