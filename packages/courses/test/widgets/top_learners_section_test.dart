@@ -91,30 +91,9 @@ void main() {
         await tester.pump();
         expect(tester.takeException(), isNull);
 
-        final card0 = tester.getRect(
-          find
-              .ancestor(
-                of: find.text('Learner 1'),
-                matching: find.byType(AppSemantics),
-              )
-              .first,
-        );
-        final card1 = tester.getRect(
-          find
-              .ancestor(
-                of: find.text('Learner 2'),
-                matching: find.byType(AppSemantics),
-              )
-              .first,
-        );
-        final card2 = tester.getRect(
-          find
-              .ancestor(
-                of: find.text('Learner 3'),
-                matching: find.byType(AppSemantics),
-              )
-              .first,
-        );
+        final card0 = tester.getRect(find.byKey(const ValueKey('learner_0_0')));
+        final card1 = tester.getRect(find.byKey(const ValueKey('learner_1_1')));
+        final card2 = tester.getRect(find.byKey(const ValueKey('learner_2_2')));
 
         expect(card0.left, closeTo(design.spacing.lg, 0.01));
         expect(card0.width, closeTo(expectedTileWidth, 0.01));
@@ -213,12 +192,7 @@ void main() {
       expect(find.text('Student Name'), findsNWidgets(3));
 
       final skeletonRect = tester.getRect(
-        find
-            .ancestor(
-              of: find.text('Student Name').first,
-              matching: find.byType(Container),
-            )
-            .first,
+        find.byKey(const ValueKey('skeleton_0')),
       );
 
       await tester.pumpWidget(
@@ -234,14 +208,10 @@ void main() {
       await tester.pump();
 
       final loadedRect = tester.getRect(
-        find
-            .ancestor(
-              of: find.text('Learner 1'),
-              matching: find.byType(Container),
-            )
-            .first,
+        find.byKey(const ValueKey('learner_0_0')),
       );
       expect(skeletonRect.width, closeTo(loadedRect.width, 0.01));
+      expect(skeletonRect.height, closeTo(loadedRect.height, 0.01));
     });
   });
 }

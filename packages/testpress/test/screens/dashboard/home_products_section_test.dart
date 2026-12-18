@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:courses/courses.dart';
@@ -25,7 +24,7 @@ void main() {
     );
   }
 
-  Widget wrapScreen(
+  Widget wrapSections(
     List<Override> overrides, {
     double width = 390,
     double height = 844,
@@ -47,7 +46,26 @@ void main() {
                   delegates: LocalizationProvider.delegates,
                   child: Directionality(
                     textDirection: textDirection,
-                    child: const PaidActiveHomeScreen(),
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: SizedBox(
+                        width: width,
+                        child: SingleChildScrollView(
+                          child: Column(
+                            children: [
+                              DashboardProductsSection(
+                                title: 'Popular Courses',
+                                productsProvider: popularProductsProvider,
+                              ),
+                              DashboardProductsSection(
+                                title: 'Recently Added',
+                                productsProvider: recentlyAddedProductsProvider,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 );
               },
@@ -64,25 +82,7 @@ void main() {
     bool loading = false,
   }) {
     return [
-      dashboardBootstrapProvider.overrideWith(
-        (ref) => loading ? Completer<void>().future : null,
-      ),
       isDashboardInitialLoadingProvider.overrideWith((ref) => loading),
-      heroBannersProvider.overrideWith(
-        (ref) => Stream.value(<DashboardBannerDto>[]),
-      ),
-      todayClassesProvider.overrideWith((ref) => <LiveClassDto>[]),
-      pendingAssignmentsProvider.overrideWith((ref) => <AssignmentDto>[]),
-      upcomingTestsProvider.overrideWith((ref) => <ScheduledTest>[]),
-      whatsNewFeedProvider.overrideWith(
-        (ref) => Stream.value(<DashboardContentDto>[]),
-      ),
-      resumeLearningFeedProvider.overrideWith(
-        (ref) => Stream.value(<DashboardContentDto>[]),
-      ),
-      recentlyCompletedFeedProvider.overrideWith(
-        (ref) => Stream.value(<DashboardContentDto>[]),
-      ),
       popularProductsProvider.overrideWith((ref) => Stream.value(popular)),
       recentlyAddedProductsProvider.overrideWith(
         (ref) => Stream.value(recentlyAdded),
@@ -105,7 +105,7 @@ void main() {
         );
 
         await tester.pumpWidget(
-          wrapScreen(
+          wrapSections(
             baseOverrides(
               popular: buildProducts(4, prefix: 'Popular'),
               recentlyAdded: buildProducts(3, prefix: 'Recent'),
@@ -158,7 +158,7 @@ void main() {
       'renders without overflow on compact widths and elevated text scaling',
       (tester) async {
         await tester.pumpWidget(
-          wrapScreen(
+          wrapSections(
             baseOverrides(
               popular: const [
                 ProductDto(
@@ -166,7 +166,7 @@ void main() {
                   title: 'Short',
                   slug: 'short',
                   price: '0.00',
-                  courses: const [],
+                  courses: [],
                 ),
                 ProductDto(
                   id: 2,
@@ -174,7 +174,7 @@ void main() {
                       'UltraLongCourseTitleWithoutSpacesThatMustEllipsizeCleanly',
                   slug: 'long',
                   price: '1999.00',
-                  courses: const [],
+                  courses: [],
                 ),
               ],
               recentlyAdded: buildProducts(3, prefix: 'Recent'),
@@ -192,7 +192,7 @@ void main() {
       'renders 3 skeleton ProductCards per section with loaded parity',
       (tester) async {
         await tester.pumpWidget(
-          wrapScreen(baseOverrides(loading: true), width: 390),
+          wrapSections(baseOverrides(loading: true), width: 390),
         );
         await tester.pump();
         expect(tester.takeException(), isNull);
@@ -202,7 +202,7 @@ void main() {
         final skeletonRect = tester.getRect(skeletonCards.first);
 
         await tester.pumpWidget(
-          wrapScreen(
+          wrapSections(
             baseOverrides(
               popular: buildProducts(3, prefix: 'Popular'),
               recentlyAdded: buildProducts(3, prefix: 'Recent'),

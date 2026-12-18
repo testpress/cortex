@@ -129,12 +129,12 @@ class _HomeLayoutState extends ConsumerState<_HomeLayout> {
                       const TodayScheduleSectionWidget(),
                     const LessonCardsSectionWrapper(),
                     if (dto.AppConfig.showPopularCoursesSection)
-                      _DashboardProductsSection(
+                      DashboardProductsSection(
                         title: L10n.of(context).dashboardPopularCoursesTitle,
                         productsProvider: popularProductsProvider,
                       ),
                     if (dto.AppConfig.showRecentlyAddedSection)
-                      _DashboardProductsSection(
+                      DashboardProductsSection(
                         title: L10n.of(context).dashboardRecentlyAddedTitle,
                         productsProvider: recentlyAddedProductsProvider,
                       ),
@@ -157,8 +157,9 @@ class _HomeLayoutState extends ConsumerState<_HomeLayout> {
   }
 }
 
-class _DashboardProductsSection extends ConsumerWidget {
-  const _DashboardProductsSection({
+class DashboardProductsSection extends ConsumerWidget {
+  const DashboardProductsSection({
+    super.key,
     required this.title,
     required this.productsProvider,
   });
