@@ -193,21 +193,51 @@ void main() {
       expect(dto.toAttemptDto().activeId, 200);
     });
 
-    test('defaults missing exam_mode to quiz across helpers', () {
-      final dto = CustomExamAttemptDto.fromJson({
-        'id': 3,
-        'exam_id': 77,
-        'title': 'Legacy Attempt',
-        'state': 'Running',
-      });
+    test(
+      'defaults missing exam_mode without remainingTime to quiz across helpers',
+      () {
+        final dto = CustomExamAttemptDto.fromJson({
+          'id': 3,
+          'exam_id': 77,
+          'title': 'Legacy Attempt',
+          'state': 'Running',
+        });
 
-      expect(dto.examMode, isNull);
-      expect(dto.effectiveExamMode, 'quiz');
-      expect(dto.isQuizMode, isTrue);
-      expect(dto.activeId, 3);
-      expect(dto.reviewId, 77);
-      expect(dto.toAttemptDto().attemptType, AttemptDto.attemptTypeQuiz);
-    });
+        expect(dto.examMode, isNull);
+        expect(dto.effectiveExamMode, 'quiz');
+        expect(dto.isQuizMode, isTrue);
+        expect(dto.activeId, 3);
+        expect(dto.reviewId, 77);
+        expect(dto.toAttemptDto().attemptType, AttemptDto.attemptTypeQuiz);
+      },
+    );
+
+    test(
+      'infers regular mode when exam_mode is missing but remaining_time is positive',
+      () {
+        final dto = CustomExamAttemptDto.fromJson({
+          'id': 4,
+          'userexam_id': 400,
+          'title': 'Legacy Timed Attempt',
+          'state': 'Running',
+          'remaining_time': '00:08:30',
+        });
+
+        expect(dto.examMode, isNull);
+        expect(dto.effectiveExamMode, 'regular');
+        expect(dto.isQuizMode, isFalse);
+        expect(dto.toAttemptDto().attemptType, AttemptDto.attemptTypeRegular);
+
+        final mmssDto = CustomExamAttemptDto.fromJson({
+          'id': 5,
+          'title': 'Legacy MM:SS Timed Attempt',
+          'state': 'Running',
+          'remaining_time': '18:32',
+        });
+        expect(mmssDto.effectiveExamMode, 'regular');
+        expect(mmssDto.isQuizMode, isFalse);
+      },
+    );
 
     test('ExamDto.copyWith updates duration while preserving fields', () {
       const original = ExamDto(

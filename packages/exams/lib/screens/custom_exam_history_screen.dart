@@ -61,6 +61,9 @@ class _CustomExamHistoryScreenState
     });
   }
 
+  String _buildPlayerRoute(int attemptId, {required bool isQuizMode}) =>
+      '/exams/test/$attemptId/player?isQuizMode=$isQuizMode&isCustomTest=true';
+
   void _handleResume(CustomExamAttemptDto item) {
     _closeOptionsSheet();
     if (widget.onResumeAttempt != null) {
@@ -69,7 +72,7 @@ class _CustomExamHistoryScreenState
       final attempt = item.toAttemptDto();
       final attemptId = item.activeId;
       context.push(
-        '/exams/test/$attemptId/player?isQuizMode=${item.isQuizMode}&isCustomTest=true',
+        _buildPlayerRoute(attemptId, isQuizMode: item.isQuizMode),
         extra: attempt,
       );
     }
@@ -139,7 +142,7 @@ class _CustomExamHistoryScreenState
           final targetId = attempt.activeId;
           if (mounted && targetId != null) {
             context.push(
-              '/exams/test/$targetId/player?isQuizMode=$retakeQuizMode&isCustomTest=true',
+              _buildPlayerRoute(targetId, isQuizMode: retakeQuizMode),
               extra: attempt,
             );
           }

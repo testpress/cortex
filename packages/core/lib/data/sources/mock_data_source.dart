@@ -2380,7 +2380,9 @@ class MockDataSource implements DataSource {
       incorrectCount: 0,
       timeTaken: '00:00:00',
       state: 'Running',
-      attemptType: isQuiz ? 1 : 0,
+      attemptType: isQuiz
+          ? AttemptDto.attemptTypeQuiz
+          : AttemptDto.attemptTypeRegular,
     );
   }
 

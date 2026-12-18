@@ -16,10 +16,20 @@ class _FakeAppDatabase extends Fake implements AppDatabase {
 }
 
 class _FakeCustomTimerDataSource extends Fake implements DataSource {
-  _FakeCustomTimerDataSource({this.heartbeatAttempt});
+  _FakeCustomTimerDataSource({this.heartbeatAttempt, this.createdAttempt});
 
   AttemptDto? heartbeatAttempt;
+  AttemptDto? createdAttempt;
   int heartbeatCalls = 0;
+
+  @override
+  Future<List<AttemptDto>> getAttempts(String attemptsUrl) async => const [];
+
+  @override
+  Future<AttemptDto> createAttempt(
+    String attemptsUrl, {
+    Map<String, dynamic>? data,
+  }) async => createdAttempt ?? heartbeatAttempt!;
 
   @override
   Future<List<QuestionDto>> getQuestions(String attemptId) async => const [];
@@ -175,6 +185,103 @@ void main() {
       expect(repo.state.isQuizMode, isFalse);
       expect(repo.state.remainingSeconds, 0);
       expect(dataSource.heartbeatCalls, 1);
+    },
+  );
+
+  test(
+    'startCustomExam parses two-part MM:SS remainingTime strings accurately',
+    () async {
+      const attempt = AttemptDto(
+        id: 4,
+        userExamId: 400,
+        state: 'Running',
+        remainingTime: '18:32',
+        totalQuestions: 20,
+      );
+      final dataSource = _FakeCustomTimerDataSource(heartbeatAttempt: attempt);
+      final repo = OnlineExamRepository(
+        dataSource: dataSource,
+        dbFuture: Future.value(db),
+        sentryService: fakeSentry,
+      );
+      addTearDown(repo.dispose);
+
+      await repo.startCustomExam(attempt, isQuizMode: false);
+
+      expect(repo.state.remainingSeconds, 18 * 60 + 32);
+      expect(repo.state.exam?.duration, '18:32');
+      expect(dataSource.heartbeatCalls, 1);
+    },
+  );
+
+  test(
+    'startCustomExam refreshes null remainingTime from heartbeat and updates exam duration',
+    () async {
+      const nullAttempt = AttemptDto(
+        id: 5,
+        userExamId: 500,
+        state: 'Running',
+        remainingTime: null,
+        totalQuestions: 10,
+      );
+      const refreshedAttempt = AttemptDto(
+        id: 500,
+        userExamId: 500,
+        state: 'Running',
+        remainingTime: '00:10:00',
+        totalQuestions: 10,
+      );
+      final dataSource = _FakeCustomTimerDataSource(
+        heartbeatAttempt: refreshedAttempt,
+      );
+      final repo = OnlineExamRepository(
+        dataSource: dataSource,
+        dbFuture: Future.value(db),
+        sentryService: fakeSentry,
+      );
+      addTearDown(repo.dispose);
+
+      await repo.startCustomExam(nullAttempt, isQuizMode: false);
+
+      expect(dataSource.heartbeatCalls, 1);
+      expect(repo.state.remainingSeconds, 600);
+      expect(repo.state.exam?.duration, '00:10:00');
+    },
+  );
+
+  test(
+    'non-custom unlimited exam with 00:00:00 does not fire initial heartbeat',
+    () async {
+      const unlimitedExam = ExamDto(
+        id: '99',
+        title: 'Unlimited Regular Exam',
+        duration: '00:00:00',
+        questionCount: 5,
+        attemptsUrl: '/attempts',
+      );
+      const unlimitedAttempt = AttemptDto(
+        id: 6,
+        userExamId: 600,
+        state: 'Running',
+        remainingTime: '00:00:00',
+        totalQuestions: 5,
+      );
+      final dataSource = _FakeCustomTimerDataSource(
+        createdAttempt: unlimitedAttempt,
+        heartbeatAttempt: unlimitedAttempt,
+      );
+      final repo = OnlineExamRepository(
+        dataSource: dataSource,
+        dbFuture: Future.value(db),
+        sentryService: fakeSentry,
+      );
+      addTearDown(repo.dispose);
+
+      await repo.startStandaloneExam(unlimitedExam);
+
+      expect(repo.state.status, ExamAttemptStatus.inProgress);
+      expect(repo.state.remainingSeconds, 0);
+      expect(dataSource.heartbeatCalls, 0);
     },
   );
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:developer' as dev;
 import 'dart:io';
 import 'package:core/data/data.dart';
+import 'package:core/utils/time_formatter.dart';
 
 import 'package:flutter/foundation.dart';
 
@@ -613,12 +614,15 @@ class OnlineExamRepository implements ExamRepository {
       }
     }
 
-    // Kick off background heartbeat query concurrently if remainingTime is null/zero OR it's a resumed attempt
-    // in timed (non-quiz) mode and we haven't already fetched the fresh details above.
+    // Kick off background heartbeat query concurrently if remainingTime is null
+    // (or <= 0 for custom tests) OR it's a resumed attempt in timed (non-quiz)
+    // mode and we haven't already fetched the fresh details above.
     final Future<AttemptDto?> heartbeatFuture =
         (!effectiveQuizMode &&
             !heartbeatFetched &&
-            (_parseDuration(attempt.remainingTime ?? '') <= 0 || isResume))
+            (attempt.remainingTime == null ||
+                (isCustomTest && _parseDuration(attempt.remainingTime!) <= 0) ||
+                isResume))
         ? _dataSource
               .sendHeartbeat(attempt.activeId!.toString())
               .then<AttemptDto?>((val) => val)
@@ -1565,11 +1569,11 @@ class OnlineExamRepository implements ExamRepository {
   }
 
   int _parseDuration(String duration) {
-    final parts = duration.split(':');
-    if (parts.length != 3) return 3600;
-    return int.parse(parts[0]) * 3600 +
-        int.parse(parts[1]) * 60 +
-        double.parse(parts[2]).toInt();
+    final trimmed = duration.trim();
+    if (trimmed.isEmpty) return 0;
+    final parts = trimmed.split(':');
+    if (parts.length != 2 && parts.length != 3) return 3600;
+    return TimeFormatter.parseDuration(trimmed).inSeconds;
   }
 
   void dispose() {

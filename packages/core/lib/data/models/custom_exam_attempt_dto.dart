@@ -1,3 +1,4 @@
+import '../../utils/time_formatter.dart';
 import 'attempt_dto.dart';
 
 /// DTO representing a questionnaire block in custom exam attempt history.
@@ -97,12 +98,19 @@ class CustomExamAttemptDto {
   bool get isRunning => state.toLowerCase() == 'running';
   bool get isCompleted => state.toLowerCase() == 'completed';
 
-  /// Effective mode, defaulting missing/empty `exam_mode` to `'quiz'`
-  /// so legacy attempts behave consistently across Resume and Retake.
-  String get effectiveExamMode =>
-      (examMode != null && examMode!.trim().isNotEmpty)
-      ? examMode!.trim()
-      : 'quiz';
+  /// Effective mode, inferring `'regular'` when `exam_mode` is missing but a
+  /// positive `remainingTime` is present, and otherwise defaulting to `'quiz'`
+  /// so Resume and Retake stay consistent.
+  String get effectiveExamMode {
+    if (examMode != null && examMode!.trim().isNotEmpty) {
+      return examMode!.trim();
+    }
+    if (remainingTime != null &&
+        TimeFormatter.parseDuration(remainingTime!).inSeconds > 0) {
+      return 'regular';
+    }
+    return 'quiz';
+  }
 
   bool get isQuizMode => effectiveExamMode.toLowerCase() == 'quiz';
 
