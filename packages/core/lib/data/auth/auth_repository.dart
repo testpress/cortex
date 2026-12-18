@@ -121,11 +121,13 @@ class AuthRepository {
     required String phoneNumber,
     required String countryCode,
     String? email,
+    bool isResend = false,
   }) {
     return _apiService.generateOtp(
       phoneNumber: phoneNumber,
       countryCode: countryCode,
       email: email,
+      isResend: isResend,
     );
   }
 

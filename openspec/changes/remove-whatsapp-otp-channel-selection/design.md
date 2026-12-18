@@ -18,11 +18,11 @@
 
 ## Decisions
 
-### 1. Remove `OtpDeliveryChannel` and `channel` parameter end-to-end
-`OtpDeliveryChannel` in `packages/core/lib/data/auth/types/otp_delivery_channel.dart` is only used for the `channel` parameter of `generateOtp` and UI channel selection. Removing the enum, its export in `data.dart`, and the `channel` parameter from `AuthApiService`, `AuthRepository`, and `Auth` keeps the API surface clean and matches the backend contract.
+### 1. Remove `OtpDeliveryChannel` and add `isResend`
+`OtpDeliveryChannel` in `packages/core/lib/data/auth/types/otp_delivery_channel.dart` is removed along with its export in `data.dart`. `AuthApiService.generateOtp`, `AuthRepository.generateOtp`, and `Auth.generateOtp` accept `bool isResend = false`: when `isResend` is `true`, `AuthApiService.generateOtp` includes `'is_resend': true` in the JSON payload (omitting it when `false`).
 
-### 2. Single `Resend` feedback message on `OtpScreen`
-Use the existing `l10n.loginResendSuccess` (`"Code Resent Successfully!"`) on `OtpScreen` resend success instead of channel-specific `loginResendSmsSuccess` / `loginResendWhatsAppSuccess`, and always trigger `unawaited(_listenForOtp())` after resend.
+### 2. Single `Resend` action on `OtpScreen`
+`_handleResendOtp()` on `OtpScreen` passes `isResend: true` to `generateOtp(...)`, displays `l10n.loginResendSuccess` (`"Code Resent Successfully!"`), and triggers `unawaited(_listenForOtp())`. `MobileLoginScreen` continues calling `generateOtp(...)` with default `isResend: false`.
 
 ### 3. Clean up unused ARB keys
 Remove `loginSendViaSms`, `loginSendViaWhatsApp`, `loginResendViaSms`, `loginResendViaWhatsApp`, `loginResendSmsSuccess`, `loginResendWhatsAppSuccess`, and `loginOtpVerifyWhatsAppSubtitle` from `app_{en,ar,ml,ta}.arb` (after verifying no other callers exist) and run `flutter gen-l10n`.

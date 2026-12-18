@@ -148,12 +148,16 @@ class AuthApiService {
     required String phoneNumber,
     required String countryCode,
     String? email,
+    bool isResend = false,
   }) {
     final payload = _buildOtpIdentityPayload(
       phoneNumber: phoneNumber,
       countryCode: countryCode,
       email: email,
     );
+    if (isResend) {
+      payload['is_resend'] = true;
+    }
 
     return _post(ApiEndpoints.generateOtp, payload);
   }

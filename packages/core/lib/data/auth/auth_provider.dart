@@ -191,11 +191,13 @@ class Auth extends _$Auth {
     required String phoneNumber,
     required String countryCode,
     String? email,
+    bool isResend = false,
   }) async {
     await _repository.generateOtp(
       phoneNumber: phoneNumber,
       countryCode: countryCode,
       email: email,
+      isResend: isResend,
     );
   }
 

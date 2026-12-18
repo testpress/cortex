@@ -277,6 +277,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
           .generateOtp(
             phoneNumber: widget.phoneNumber,
             countryCode: widget.countryCode,
+            isResend: true,
           );
       if (mounted) {
         final l10n = L10n.of(context);

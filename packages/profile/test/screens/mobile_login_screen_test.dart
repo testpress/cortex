@@ -14,10 +14,12 @@ class _GenerateOtpCall {
   const _GenerateOtpCall({
     required this.phoneNumber,
     required this.countryCode,
+    required this.isResend,
   });
 
   final String phoneNumber;
   final String countryCode;
+  final bool isResend;
 }
 
 class _FakeAuth extends Auth {
@@ -31,9 +33,14 @@ class _FakeAuth extends Auth {
     required String phoneNumber,
     required String countryCode,
     String? email,
+    bool isResend = false,
   }) async {
     calls.add(
-      _GenerateOtpCall(phoneNumber: phoneNumber, countryCode: countryCode),
+      _GenerateOtpCall(
+        phoneNumber: phoneNumber,
+        countryCode: countryCode,
+        isResend: isResend,
+      ),
     );
   }
 }
@@ -179,6 +186,7 @@ void main() {
       expect(auth.calls, hasLength(1));
       expect(auth.calls.single.phoneNumber, '9876543210');
       expect(auth.calls.single.countryCode, '+91');
+      expect(auth.calls.single.isResend, isFalse);
       expect(otpExtra, {'phoneNumber': '9876543210', 'countryCode': '+91'});
     },
   );

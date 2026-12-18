@@ -189,7 +189,7 @@ void main() {
   });
 
   group('OTP generation', () {
-    test('sends OTP generation request without channel', () async {
+    test('omits is_resend on initial OTP generation', () async {
       await service.generateOtp(
         phoneNumber: '(555) 123-4567',
         countryCode: '+1',
@@ -198,6 +198,20 @@ void main() {
       expect(requestPayload, {
         'phone_number': '5551234567',
         'country_code': '+1',
+      });
+    });
+
+    test('includes is_resend: true when isResend is true', () async {
+      await service.generateOtp(
+        phoneNumber: '(555) 123-4567',
+        countryCode: '+1',
+        isResend: true,
+      );
+
+      expect(requestPayload, {
+        'phone_number': '5551234567',
+        'country_code': '+1',
+        'is_resend': true,
       });
     });
   });

@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:profile/screens/otp_screen.dart';
 
 class _FakeAuth extends Auth {
-  int generateOtpCalls = 0;
+  final List<bool> isResendCalls = [];
 
   @override
   FutureOr<bool> build() => false;
@@ -18,8 +18,9 @@ class _FakeAuth extends Auth {
     required String phoneNumber,
     required String countryCode,
     String? email,
+    bool isResend = false,
   }) async {
-    generateOtpCalls++;
+    isResendCalls.add(isResend);
   }
 }
 
@@ -83,7 +84,7 @@ void main() {
     await tester.tap(find.text('Resend'));
     await tester.pump();
 
-    expect(auth.generateOtpCalls, 1);
+    expect(auth.isResendCalls, [true]);
     expect(find.text('Code Resent Successfully!'), findsOneWidget);
   });
 }
