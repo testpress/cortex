@@ -66,6 +66,49 @@ class HttpDataSource implements DataSource {
   }
 
   @override
+  Future<Map<String, String>> getExamLanguages(String examSlug) =>
+      performNetworkRequest(
+        _dio.get(ApiEndpoints.examLanguages(examSlug)),
+        fromJson: (json) => ExamDto.parseLanguages(json['results']),
+      );
+
+  @override
+  Future<Map<String, QuestionDto>> getTranslatedAttemptQuestions(
+    String attemptId,
+  ) async {
+    final endpoint = ApiEndpoints.translatedAttemptQuestions(attemptId);
+    final attemptUri = _dio.options.baseUrl.isEmpty
+        ? Uri.parse(endpoint)
+        : Uri.parse(_dio.options.baseUrl).resolve(endpoint);
+    final questions = <String, QuestionDto>{};
+    final visited = <Uri>{};
+    Uri? page = attemptUri;
+    while (page != null && visited.add(page)) {
+      final response = await performNetworkRequest<Map<String, dynamic>>(
+        _dio.get(page.toString()),
+        fromJson: (json) => json as Map<String, dynamic>,
+      );
+      for (final row in (response['results'] as List? ?? const [])) {
+        if (row is Map &&
+            row['id'] != null &&
+            row['question'] is Map<String, dynamic>) {
+          questions[row['id'].toString()] = QuestionDto.fromJson(
+            row['question'],
+          );
+        }
+      }
+      final next = response['next'] as String?;
+      page = next == null ? null : attemptUri.resolve(next);
+      if (page != null &&
+          (page.scheme != attemptUri.scheme ||
+              page.authority != attemptUri.authority)) {
+        break;
+      }
+    }
+    return questions;
+  }
+
+  @override
   Future<List<QuestionDto>> getQuestions(String attemptId) async {
     final responseData = await performNetworkRequest<Map<String, dynamic>>(
       _dio.get(ApiEndpoints.examQuestions(attemptId)),

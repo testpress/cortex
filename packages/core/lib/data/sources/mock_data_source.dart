@@ -1751,6 +1751,14 @@ class MockDataSource implements DataSource {
   }
 
   @override
+  Future<Map<String, String>> getExamLanguages(String examSlug) async => {};
+
+  @override
+  Future<Map<String, QuestionDto>> getTranslatedAttemptQuestions(
+    String attemptId,
+  ) async => {};
+
+  @override
   Future<List<QuestionDto>> getQuestions(String attemptId) async {
     await Future.delayed(const Duration(milliseconds: 1000));
     return const [

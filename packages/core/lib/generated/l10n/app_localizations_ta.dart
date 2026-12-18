@@ -4161,4 +4161,16 @@ class AppLocalizationsTa extends AppLocalizations {
   String courseFolderSearchEmpty(String query) {
     return 'No results found for \"$query\"';
   }
+
+  @override
+  String get examChooseLanguage => 'தேர்வு மொழியைத் தேர்ந்தெடுக்கவும்';
+
+  @override
+  String get examLanguageLookupFailed =>
+      'தேர்வு மொழிகளைச் சரிபார்க்க முடியவில்லை. மீண்டும் முயலவும்.';
+
+  @override
+  String examLanguageWithCode(String code) {
+    return 'மொழி ($code)';
+  }
 }

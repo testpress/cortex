@@ -4097,4 +4097,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String courseFolderSearchEmpty(String query) {
     return 'No results found for \"$query\"';
   }
+
+  @override
+  String get examChooseLanguage => 'اختر لغة الاختبار';
+
+  @override
+  String get examLanguageLookupFailed =>
+      'تعذّر التحقق من لغات الاختبار. حاول مرة أخرى.';
+
+  @override
+  String examLanguageWithCode(String code) {
+    return 'اللغة ($code)';
+  }
 }

@@ -150,48 +150,57 @@ class OfflineExamRepository implements ExamRepository {
   Future<List<QuestionDto>> _substituteOfflineImages(
     List<QuestionDto> questions,
   ) async {
-    final updated = <QuestionDto>[];
-
-    Future<QuestionDto> processQuestion(QuestionDto q) async {
-      String modifiedHtml = q.text; // Text contains the HTML for questions
-      final urls = HtmlAssetExtractor.extractImageUrls(modifiedHtml);
-      for (final url in urls) {
+    Future<String?> localizeImages(String? html) async {
+      if (html == null) return null;
+      var result = html;
+      for (final url in HtmlAssetExtractor.extractImageUrls(html).toSet()) {
         try {
           final localPath = await _fileDownloader.getLocalPath(
             url,
             StorageType.internalCache,
           );
           if (await File(localPath).exists()) {
-            modifiedHtml = modifiedHtml.replaceAll(url, 'file://$localPath');
+            result = result.replaceAll(url, 'file://$localPath');
           }
         } catch (_) {}
       }
-
-      // Do the same for options
-      final modifiedOptions = <QuestionOptionDto>[];
-      for (final opt in q.options) {
-        String optHtml = opt.text; // Text contains the HTML for options
-        final optUrls = HtmlAssetExtractor.extractImageUrls(optHtml);
-        for (final optUrl in optUrls) {
-          try {
-            final localPath = await _fileDownloader.getLocalPath(
-              optUrl,
-              StorageType.internalCache,
-            );
-            if (await File(localPath).exists()) {
-              optHtml = optHtml.replaceAll(optUrl, 'file://$localPath');
-            }
-          } catch (_) {}
-        }
-        modifiedOptions.add(opt.copyWith(text: optHtml));
-      }
-
-      return q.copyWith(text: modifiedHtml, options: modifiedOptions);
+      return result;
     }
 
-    final futures = questions.map(processQuestion);
-    updated.addAll(await Future.wait(futures));
-    return updated;
+    Future<QuestionDto> processQuestion(QuestionDto question) async {
+      final text = await localizeImages(question.text);
+      final direction = await localizeImages(question.directionHtml);
+      final explanation = await localizeImages(question.explanation);
+      final options = await Future.wait(
+        question.options.map(
+          (option) async =>
+              option.copyWith(text: await localizeImages(option.text)),
+        ),
+      );
+      final translations = await Future.wait(
+        question.translations.map(processQuestion),
+      );
+      return question.copyWith(
+        text: text,
+        directionHtml: direction,
+        explanation: explanation,
+        options: options,
+        translations: translations,
+      );
+    }
+
+    return Future.wait(questions.map(processQuestion));
+  }
+
+  List<QuestionDto> _decodeQuestions(String json) =>
+      (dart_convert.jsonDecode(json) as List<dynamic>)
+          .map((row) => QuestionDto.fromJson(row as Map<String, dynamic>))
+          .toList();
+
+  Future<Set<String>> getDownloadedLanguages() async {
+    final row = await _db.getDownloadByContentId(_contentId);
+    if (row == null) return {};
+    return QuestionDto.availableLanguages(_decodeQuestions(row.questionsJson));
   }
 
   Future<void> _startOfflineExam(ExamDto exam, bool isQuizMode) async {
@@ -230,11 +239,7 @@ class OfflineExamRepository implements ExamRepository {
             ),
       );
 
-      final questionsRaw =
-          dart_convert.jsonDecode(row.questionsJson) as List<dynamic>;
-      final questions = questionsRaw
-          .map((q) => QuestionDto.fromJson(q as Map<String, dynamic>))
-          .toList();
+      final questions = _decodeQuestions(row.questionsJson);
       final processedQuestions = await _substituteOfflineImages(questions);
 
       final savedItems = await _db.getAnswersForDownload(row.id);
@@ -285,6 +290,7 @@ class OfflineExamRepository implements ExamRepository {
           exam: exam,
           attempt: null, // No attempt dummy!
           questions: populatedQuestions,
+          questionLanguages: QuestionDto.availableLanguages(populatedQuestions),
           answers: answers,
           sections: [],
           currentSectionIndex: 0,

@@ -6,7 +6,7 @@ part of 'exam_providers.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$onlineExamLessonHash() => r'8b4efd5f5ea23fef06431bfb808dc6dcae788025';
+String _$onlineExamLessonHash() => r'777564a41b73533b5cead61eb820b4742aa22faa';
 
 /// Copied from Dart SDK
 class _SystemHash {
@@ -588,6 +588,172 @@ class _ExamAttemptsProviderElement
 
   @override
   String get attemptsUrl => (origin as ExamAttemptsProvider).attemptsUrl;
+}
+
+String _$examQuestionLanguageHash() =>
+    r'cb8906fd3ca2d83f66aad7ab7ee8fb6d8c530bfd';
+
+abstract class _$ExamQuestionLanguage
+    extends
+        BuildlessAutoDisposeNotifier<
+          ({String? selected, Map<String, String> labels})
+        > {
+  late final String testId;
+
+  ({String? selected, Map<String, String> labels}) build(String testId);
+}
+
+/// The prescreen and its player route share this display preference.
+///
+/// Copied from [ExamQuestionLanguage].
+@ProviderFor(ExamQuestionLanguage)
+const examQuestionLanguageProvider = ExamQuestionLanguageFamily();
+
+/// The prescreen and its player route share this display preference.
+///
+/// Copied from [ExamQuestionLanguage].
+class ExamQuestionLanguageFamily
+    extends Family<({String? selected, Map<String, String> labels})> {
+  /// The prescreen and its player route share this display preference.
+  ///
+  /// Copied from [ExamQuestionLanguage].
+  const ExamQuestionLanguageFamily();
+
+  /// The prescreen and its player route share this display preference.
+  ///
+  /// Copied from [ExamQuestionLanguage].
+  ExamQuestionLanguageProvider call(String testId) {
+    return ExamQuestionLanguageProvider(testId);
+  }
+
+  @override
+  ExamQuestionLanguageProvider getProviderOverride(
+    covariant ExamQuestionLanguageProvider provider,
+  ) {
+    return call(provider.testId);
+  }
+
+  static const Iterable<ProviderOrFamily>? _dependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
+
+  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
+      _allTransitiveDependencies;
+
+  @override
+  String? get name => r'examQuestionLanguageProvider';
+}
+
+/// The prescreen and its player route share this display preference.
+///
+/// Copied from [ExamQuestionLanguage].
+class ExamQuestionLanguageProvider
+    extends
+        AutoDisposeNotifierProviderImpl<
+          ExamQuestionLanguage,
+          ({String? selected, Map<String, String> labels})
+        > {
+  /// The prescreen and its player route share this display preference.
+  ///
+  /// Copied from [ExamQuestionLanguage].
+  ExamQuestionLanguageProvider(String testId)
+    : this._internal(
+        () => ExamQuestionLanguage()..testId = testId,
+        from: examQuestionLanguageProvider,
+        name: r'examQuestionLanguageProvider',
+        debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+            ? null
+            : _$examQuestionLanguageHash,
+        dependencies: ExamQuestionLanguageFamily._dependencies,
+        allTransitiveDependencies:
+            ExamQuestionLanguageFamily._allTransitiveDependencies,
+        testId: testId,
+      );
+
+  ExamQuestionLanguageProvider._internal(
+    super._createNotifier, {
+    required super.name,
+    required super.dependencies,
+    required super.allTransitiveDependencies,
+    required super.debugGetCreateSourceHash,
+    required super.from,
+    required this.testId,
+  }) : super.internal();
+
+  final String testId;
+
+  @override
+  ({String? selected, Map<String, String> labels}) runNotifierBuild(
+    covariant ExamQuestionLanguage notifier,
+  ) {
+    return notifier.build(testId);
+  }
+
+  @override
+  Override overrideWith(ExamQuestionLanguage Function() create) {
+    return ProviderOverride(
+      origin: this,
+      override: ExamQuestionLanguageProvider._internal(
+        () => create()..testId = testId,
+        from: from,
+        name: null,
+        dependencies: null,
+        allTransitiveDependencies: null,
+        debugGetCreateSourceHash: null,
+        testId: testId,
+      ),
+    );
+  }
+
+  @override
+  AutoDisposeNotifierProviderElement<
+    ExamQuestionLanguage,
+    ({String? selected, Map<String, String> labels})
+  >
+  createElement() {
+    return _ExamQuestionLanguageProviderElement(this);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is ExamQuestionLanguageProvider && other.testId == testId;
+  }
+
+  @override
+  int get hashCode {
+    var hash = _SystemHash.combine(0, runtimeType.hashCode);
+    hash = _SystemHash.combine(hash, testId.hashCode);
+
+    return _SystemHash.finish(hash);
+  }
+}
+
+@Deprecated('Will be removed in 3.0. Use Ref instead')
+// ignore: unused_element
+mixin ExamQuestionLanguageRef
+    on
+        AutoDisposeNotifierProviderRef<
+          ({String? selected, Map<String, String> labels})
+        > {
+  /// The parameter `testId` of this provider.
+  String get testId;
+}
+
+class _ExamQuestionLanguageProviderElement
+    extends
+        AutoDisposeNotifierProviderElement<
+          ExamQuestionLanguage,
+          ({String? selected, Map<String, String> labels})
+        >
+    with ExamQuestionLanguageRef {
+  _ExamQuestionLanguageProviderElement(super.provider);
+
+  @override
+  String get testId => (origin as ExamQuestionLanguageProvider).testId;
 }
 
 String _$examAttemptHash() => r'9756ef1ff429e3b541dd2f14475110941bef956b';

@@ -1503,5 +1503,8 @@
   "appleIapRestoreEmpty": "لم يتم العثور على مشتريات قابلة للاستعادة.",
   "appleIapRestoreFailed": "تعذرت استعادة المشتريات. يرجى المحاولة مرة أخرى.",
   "appleIapRestoreVerifyFailed": "تعذر التحقق من المشتريات المستعادة. يرجى المحاولة مرة أخرى.",
-  "appleIapAlreadyPurchasedAnotherAccount": "تم الشراء بالفعل على حساب آخر."
+  "appleIapAlreadyPurchasedAnotherAccount": "تم الشراء بالفعل على حساب آخر.",
+  "examChooseLanguage": "اختر لغة الاختبار",
+  "examLanguageLookupFailed": "تعذّر التحقق من لغات الاختبار. حاول مرة أخرى.",
+  "examLanguageWithCode": "اللغة ({code})"
 }

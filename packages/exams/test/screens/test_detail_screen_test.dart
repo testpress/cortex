@@ -10,6 +10,8 @@ import 'package:exams/screens/test_detail_screen.dart';
 import 'package:exams/repositories/exam_repository.dart';
 import 'package:exams/providers/exam_providers.dart';
 import 'package:exams/widgets/test_detail/nav_button.dart';
+import 'package:exams/widgets/test_detail/pause_confirmation_dialog.dart';
+import 'package:exams/widgets/test_detail/test_question_card.dart';
 import 'package:exams/widgets/test_detail/submit_confirmation_dialog.dart';
 
 class FakeExamRepository implements ExamRepository {
@@ -191,7 +193,13 @@ void main() {
     FakeExamRepository? repository,
     LessonDto? cachedLesson,
     Future<LessonDto?>? freshLesson,
+    bool withNavigator = false,
   }) {
+    final player = TestDetailScreen(
+      testId: testId,
+      lesson: cachedLesson,
+      onClose: () {},
+    );
     return ProviderScope(
       overrides: [
         examRepositoryProvider.overrideWithValue(
@@ -208,16 +216,88 @@ void main() {
           textDirection: TextDirection.ltr,
           child: DesignProvider(
             config: DesignConfig.light(),
-            child: TestDetailScreen(
-              testId: testId,
-              lesson: cachedLesson,
-              onClose: () {},
-            ),
+            child: withNavigator
+                ? Navigator(
+                    onGenerateRoute: (_) => PageRouteBuilder<void>(
+                      pageBuilder: (_, _, _) => player,
+                    ),
+                  )
+                : player,
           ),
         ),
       ),
     );
   }
+
+  testWidgets('language icon switches content while keeping the answer', (
+    tester,
+  ) async {
+    final answer = AnswerDto(
+      questionId: 'q1',
+      selectedOptions: ['opt1'],
+      isMarked: true,
+    );
+    final state = buildAttemptState(allowPreemptiveSectionEnding: true)
+        .copyWith(
+          questionLanguages: {'en', 'hi'},
+          questions: [
+            questions.single.copyWith(
+              language: 'en',
+              translations: [
+                const QuestionDto(
+                  id: '',
+                  language: 'hi',
+                  text: 'प्रश्न',
+                  type: 'singleSelect',
+                  answerUrl: '',
+                  options: [QuestionOptionDto(id: 'opt1', text: 'विकल्प')],
+                ),
+              ],
+            ),
+          ],
+          answers: {'q1': answer},
+        );
+    final repository = FakeExamRepository(state);
+
+    await tester.pumpWidget(
+      createWidgetUnderTest(state, repository: repository, withNavigator: true),
+    );
+    await tester.pumpAndSettle();
+    final timer = find.text('15:00');
+    final languageIcon = find.byIcon(LucideIcons.languages);
+    expect(
+      tester.widget<Icon>(languageIcon).size,
+      Design.of(tester.element(languageIcon)).iconSize.action,
+    );
+    expect(
+      tester.getCenter(languageIcon).dx,
+      greaterThan(tester.getTopRight(timer).dx),
+    );
+
+    await tester.tap(languageIcon);
+    await tester.pumpAndSettle();
+    final pickerTitle = find.text('Choose exam language');
+    expect(find.text('English'), findsOneWidget);
+    expect(find.text('Hindi'), findsOneWidget);
+    await Navigator.of(tester.element(pickerTitle)).maybePop();
+    await tester.pumpAndSettle();
+    expect(pickerTitle, findsNothing);
+    expect(find.byType(PauseConfirmationDialog), findsNothing);
+
+    await tester.tap(languageIcon);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hindi'));
+    await tester.pumpAndSettle();
+
+    final card = tester.widget<TestQuestionCard>(find.byType(TestQuestionCard));
+    expect(card.question.id, 'q1');
+    expect(card.question.text, 'प्रश्न');
+    expect(card.question.options.first.text, 'विकल्प');
+    expect(card.answer, same(answer));
+    expect(card.isMarked, isTrue);
+    expect(repository.lastSubmittedAnswer, isNull);
+    expect(timer, findsOneWidget);
+  });
 
   testWidgets('waits for fresh timer settings before opening an online exam', (
     tester,

@@ -10,6 +10,7 @@ class _FakeDataSource extends Fake implements DataSource {
   final AttemptDto? resumedAttempt;
   final AttemptDto? createdAttempt;
   final List<String> timingCalls = [];
+  final List<String> languageLookups = [];
   bool throwOnHeartbeat = false;
 
   _FakeDataSource({
@@ -25,6 +26,12 @@ class _FakeDataSource extends Fake implements DataSource {
 
   @override
   Future<List<QuestionDto>> getQuestions(String attemptId) async => questions;
+
+  @override
+  Future<Map<String, String>> getExamLanguages(String examSlug) async {
+    languageLookups.add(examSlug);
+    return {};
+  }
 
   @override
   Future<AttemptDto> createContentAttempt(
@@ -71,6 +78,45 @@ void main() {
 
   tearDown(() async {
     await db.close();
+  });
+
+  test('reuses known languages when starting and resuming an exam', () async {
+    const exam = ExamDto(
+      id: 'course-exam',
+      slug: 'course-exam',
+      title: 'Course exam',
+      duration: '2:00:00',
+      questionCount: 0,
+      attemptsUrl: '/attempts/',
+      languages: {'en': 'English'},
+    );
+    const attempt = AttemptDto(
+      id: 123,
+      contentAttemptId: 456,
+      state: 'Running',
+      remainingTime: '1:52:00',
+    );
+    final source = _FakeDataSource(
+      attempts: [],
+      questions: [],
+      createdAttempt: attempt,
+      heartbeatAttempt: attempt,
+    );
+    final repo = OnlineExamRepository(
+      dataSource: source,
+      dbFuture: Future.value(db),
+      sentryService: fakeSentry,
+    );
+    addTearDown(repo.dispose);
+
+    await repo.startCourseLinkedExam(exam, exam.attemptsUrl);
+    await repo.pauseExam();
+    repo.reset();
+    source.attempts.add(attempt);
+    await repo.startCourseLinkedExam(exam, exam.attemptsUrl);
+
+    expect(repo.state.status, ExamAttemptStatus.inProgress);
+    expect(source.languageLookups, isEmpty);
   });
 
   for (final continuousTimer in [true, false, null]) {

@@ -4159,4 +4159,16 @@ class AppLocalizationsMl extends AppLocalizations {
   String courseFolderSearchEmpty(String query) {
     return 'No results found for \"$query\"';
   }
+
+  @override
+  String get examChooseLanguage => 'പരീക്ഷാ ഭാഷ തിരഞ്ഞെടുക്കുക';
+
+  @override
+  String get examLanguageLookupFailed =>
+      'പരീക്ഷാ ഭാഷകൾ പരിശോധിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.';
+
+  @override
+  String examLanguageWithCode(String code) {
+    return 'ഭാഷ ($code)';
+  }
 }

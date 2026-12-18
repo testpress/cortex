@@ -2255,5 +2255,13 @@
         "type": "String"
       }
     }
+  },
+  "examChooseLanguage": "Choose exam language",
+  "examLanguageLookupFailed": "Could not check exam languages. Try again.",
+  "examLanguageWithCode": "Language ({code})",
+  "@examLanguageWithCode": {
+    "placeholders": {
+      "code": {"type": "String"}
+    }
   }
 }

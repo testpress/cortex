@@ -2,6 +2,7 @@
 class ExamDto {
   final String id;
   final String? slug;
+  final Map<String, String> languages;
   final String title;
   final String duration;
   final int questionCount;
@@ -27,6 +28,7 @@ class ExamDto {
   const ExamDto({
     required this.id,
     this.slug,
+    this.languages = const {},
     required this.title,
     required this.duration,
     required this.questionCount,
@@ -51,6 +53,7 @@ class ExamDto {
     return ExamDto(
       id: (json['id'] ?? '').toString(),
       slug: json['slug'] as String?,
+      languages: parseLanguages(json['languages']),
       title: json['title'] as String? ?? '',
       duration: json['duration'] as String? ?? '01:00:00',
       questionCount:
@@ -75,10 +78,28 @@ class ExamDto {
     );
   }
 
+  static Map<String, String> parseLanguages(Object? value) {
+    final languages = <String, String>{};
+    if (value is! List) return languages;
+    for (final item in value) {
+      final rawCode = item is Map ? item['code'] : item;
+      if (rawCode is! String || rawCode.trim().isEmpty) continue;
+      final code = rawCode.trim().toLowerCase();
+      final title = item is Map ? item['title'] : null;
+      languages[code] = title is String ? title : '';
+    }
+    return languages;
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'id': id,
       'slug': slug,
+      if (languages.isNotEmpty)
+        'languages': [
+          for (final entry in languages.entries)
+            {'code': entry.key, 'title': entry.value},
+        ],
       'title': title,
       'duration': duration,
       'questions_count': questionCount,

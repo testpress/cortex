@@ -7,6 +7,7 @@ class TestHeader extends StatelessWidget {
   final String timeFormatted;
   final VoidCallback onExit;
   final bool isQuizMode;
+  final VoidCallback? onChooseLanguage;
 
   const TestHeader({
     super.key,
@@ -14,6 +15,7 @@ class TestHeader extends StatelessWidget {
     required this.timeFormatted,
     required this.onExit,
     this.isQuizMode = false,
+    this.onChooseLanguage,
   });
 
   @override
@@ -48,41 +50,54 @@ class TestHeader extends StatelessWidget {
               ],
             ),
           ),
-          if (!isQuizMode && exam.duration.isNotEmpty)
-            Container(
-              constraints: const BoxConstraints(minWidth: 72),
-              padding: EdgeInsets.symmetric(
-                horizontal: design.spacing.sm,
-                vertical: design.spacing.xs,
-              ),
-              decoration: BoxDecoration(
-                color: design.isDark
-                    ? design.colors.surface
-                    : design.colors.surfaceVariant,
-                borderRadius: BorderRadius.circular(design.radius.xl),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    LucideIcons.clock,
-                    color: design.colors.accent3,
-                    size: 16,
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!isQuizMode && exam.duration.isNotEmpty)
+                Container(
+                  constraints: const BoxConstraints(minWidth: 72),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: design.spacing.sm,
+                    vertical: design.spacing.xs,
                   ),
-                  SizedBox(width: design.spacing.xs),
-                  AppText.caption(
-                    timeFormatted,
-                    color: design.colors.textPrimary,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                      fontFeatures: [FontFeature.tabularFigures()],
-                    ),
+                  decoration: BoxDecoration(
+                    color: design.isDark
+                        ? design.colors.surface
+                        : design.colors.surfaceVariant,
+                    borderRadius: BorderRadius.circular(design.radius.xl),
                   ),
-                ],
-              ),
-            ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        LucideIcons.clock,
+                        color: design.colors.accent3,
+                        size: 16,
+                      ),
+                      SizedBox(width: design.spacing.xs),
+                      AppText.caption(
+                        timeFormatted,
+                        color: design.colors.textPrimary,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              if (onChooseLanguage case final onTap?)
+                AppIconButton(
+                  icon: LucideIcons.languages,
+                  onTap: onTap,
+                  accessibilityLabel: l10n.examChooseLanguage,
+                  size: design.iconSize.action,
+                  color: design.colors.textPrimary,
+                ),
+            ],
+          ),
         ],
       ),
     );
