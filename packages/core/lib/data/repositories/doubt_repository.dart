@@ -124,7 +124,7 @@ class DoubtRepository {
     final cached =
         await (_db.select(_db.doubtRepliesTable)
               ..where((t) => t.doubtId.equals(doubtId))
-              ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
+              ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
             .get();
 
     if (cached.isNotEmpty) {

@@ -202,4 +202,60 @@ void main() {
       },
     );
   });
+
+  group('DoubtDetailScreen chronological reply ordering', () {
+    testWidgets(
+      'renders older reply above newer reply and scrolls down on new reply',
+      (tester) async {
+        final repliesController =
+            StreamController<List<DoubtReplyDto>>.broadcast();
+        addTearDown(repliesController.close);
+
+        final oldReplies = List<DoubtReplyDto>.generate(
+          8,
+          (i) => DoubtReplyDto(
+            id: 'r$i',
+            doubtId: '1',
+            content: '<p>Message $i</p>',
+            authorName: 'Author $i',
+            isMentor: i.isOdd,
+            createdAt: DateTime(2026, 1, 1, i + 1),
+          ),
+        );
+
+        await tester.pumpWidget(
+          buildScreen(repliesStream: repliesController.stream),
+        );
+
+        repliesController.add(oldReplies);
+        await tester.pumpAndSettle();
+
+        final firstY = tester.getTopLeft(find.text('Author 0')).dy;
+        final secondY = tester.getTopLeft(find.text('Author 1')).dy;
+        expect(firstY, lessThan(secondY));
+
+        final scrollable = tester.widget<CustomScrollView>(
+          find.byType(CustomScrollView),
+        );
+        expect(scrollable.controller?.offset, 0.0);
+
+        // Append a new reply below existing messages
+        repliesController.add([
+          ...oldReplies,
+          DoubtReplyDto(
+            id: 'r_new',
+            doubtId: '1',
+            content: '<p>Brand new follow-up</p>',
+            authorName: 'Latest Author',
+            isMentor: false,
+            createdAt: DateTime(2026, 1, 1, 12),
+          ),
+        ]);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Latest Author'), findsOneWidget);
+        expect(scrollable.controller?.offset, greaterThan(0.0));
+      },
+    );
+  });
 }

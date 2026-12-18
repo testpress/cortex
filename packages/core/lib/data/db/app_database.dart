@@ -603,7 +603,7 @@ class AppDatabase extends _$AppDatabase {
   Stream<List<DoubtRepliesTableData>> watchRepliesForDoubt(String doubtId) =>
       (select(doubtRepliesTable)
             ..where((t) => t.doubtId.equals(doubtId))
-            ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
+            ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
           .watch();
 
   Future<void> upsertDoubtReplies(List<DoubtRepliesTableCompanion> rows) =>

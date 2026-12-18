@@ -259,6 +259,30 @@ class _DoubtScrollBodyState extends ConsumerState<_DoubtScrollBody> {
   final _scrollController = ScrollController();
 
   @override
+  void didUpdateWidget(covariant _DoubtScrollBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final oldCount = oldWidget.repliesAsync.valueOrNull?.length;
+    final newCount = widget.repliesAsync.valueOrNull?.length;
+    if (oldCount != null && newCount != null && newCount > oldCount) {
+      final design = Design.of(context);
+      final duration = MotionPreferences.duration(
+        context,
+        design.motion.normal,
+      );
+      final curve = design.motion.easeOut;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_scrollController.hasClients) return;
+        final target = _scrollController.position.maxScrollExtent;
+        if (duration == Duration.zero) {
+          _scrollController.jumpTo(target);
+        } else {
+          _scrollController.animateTo(target, duration: duration, curve: curve);
+        }
+      });
+    }
+  }
+
+  @override
   void dispose() {
     _scrollController.dispose();
     super.dispose();
