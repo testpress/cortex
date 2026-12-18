@@ -53,7 +53,7 @@ jobs:
       - name: Configure Flutter JDK
         run: flutter config --jdk-dir="$JAVA_HOME"
 
-      # Cache Gradle wrapper distribution (~150 MB gradle-8.14-all.zip).
+      # Cache Gradle wrapper distribution (~235 MB gradle-9.3.1-all.zip).
       # Keyed on the distributionUrl so a Gradle version bump busts the cache.
       - name: Cache Gradle wrapper
         uses: actions/cache@v4
