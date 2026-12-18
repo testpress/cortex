@@ -869,10 +869,9 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
             if (_showPauseConfirmation)
               PauseConfirmationDialog(
                 disablePause:
-                    widget.isCustomTest ||
-                    (state.exam?.disableAttemptResume ??
-                        widget.lesson?.disableAttemptResume ??
-                        false),
+                    state.exam?.disableAttemptResume ??
+                    widget.lesson?.disableAttemptResume ??
+                    false,
                 onCancel: () {
                   if (!_isPausing) {
                     setState(() => _showPauseConfirmation = false);

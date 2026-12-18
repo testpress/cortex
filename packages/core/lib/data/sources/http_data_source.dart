@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:core/data/data.dart';
 import '../../network/network_utils.dart';
 import 'curriculum_parser.dart';
@@ -1706,6 +1707,53 @@ class HttpDataSource implements DataSource {
         data: request.toJson(),
       ),
       fromJson: (json) => AttemptDto.fromJson(json),
+    );
+  }
+
+  @override
+  Future<List<CustomExamAttemptDto>> getCustomTestHistory(
+    String courseId,
+  ) async {
+    return performNetworkRequest(
+      _dio.get(ApiEndpoints.customTestHistory(courseId)),
+      fromJson: (json) {
+        final List<dynamic>? rawList = switch (json) {
+          List<dynamic> list => list,
+          Map<String, dynamic> map when map['results'] is List<dynamic> =>
+            map['results'] as List<dynamic>,
+          _ => null,
+        };
+        if (rawList == null) {
+          if (kDebugMode) {
+            debugPrint(
+              'HttpDataSource.getCustomTestHistory: unexpected payload type ${json.runtimeType}',
+            );
+          }
+          return <CustomExamAttemptDto>[];
+        }
+        return rawList
+            .map(
+              (item) =>
+                  CustomExamAttemptDto.fromJson(item as Map<String, dynamic>),
+            )
+            .toList();
+      },
+    );
+  }
+
+  @override
+  Future<CustomExamAttemptDto> renameCustomTest(
+    String courseId,
+    String customTestId,
+    String title,
+  ) async {
+    return performNetworkRequest(
+      _dio.patch(
+        ApiEndpoints.renameCustomTest(courseId, customTestId),
+        data: {'title': title},
+      ),
+      fromJson: (json) =>
+          CustomExamAttemptDto.fromJson(json as Map<String, dynamic>),
     );
   }
 }

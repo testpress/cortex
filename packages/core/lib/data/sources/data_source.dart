@@ -224,6 +224,16 @@ abstract class DataSource {
   /// Generate a custom exam.
   Future<AttemptDto> generateCustomExam(CustomExamGenerationRequestDto request);
 
+  /// Fetch list of custom test attempts for a course.
+  Future<List<CustomExamAttemptDto>> getCustomTestHistory(String courseId);
+
+  /// Rename a custom test attempt title.
+  Future<CustomExamAttemptDto> renameCustomTest(
+    String courseId,
+    String customTestId,
+    String title,
+  );
+
   /// Fetch list of historical attempts.
   Future<List<AttemptDto>> getAttempts(String attemptsUrl);
 

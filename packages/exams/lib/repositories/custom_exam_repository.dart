@@ -12,6 +12,12 @@ abstract class CustomExamRepository {
   });
   Future<CustomTestConfigDto> getCustomTestConfig(String courseId);
   Future<AttemptDto> generateCustomExam(CustomExamGenerationRequestDto request);
+  Future<List<CustomExamAttemptDto>> getCustomTestHistory(String courseId);
+  Future<CustomExamAttemptDto> renameCustomTest({
+    required String courseId,
+    required String customTestId,
+    required String title,
+  });
 }
 
 class OnlineCustomExamRepository implements CustomExamRepository {
@@ -43,6 +49,22 @@ class OnlineCustomExamRepository implements CustomExamRepository {
     CustomExamGenerationRequestDto request,
   ) async {
     return await _dataSource.generateCustomExam(request);
+  }
+
+  @override
+  Future<List<CustomExamAttemptDto>> getCustomTestHistory(
+    String courseId,
+  ) async {
+    return await _dataSource.getCustomTestHistory(courseId);
+  }
+
+  @override
+  Future<CustomExamAttemptDto> renameCustomTest({
+    required String courseId,
+    required String customTestId,
+    required String title,
+  }) async {
+    return await _dataSource.renameCustomTest(courseId, customTestId, title);
   }
 }
 

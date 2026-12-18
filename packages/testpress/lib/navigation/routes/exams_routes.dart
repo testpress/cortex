@@ -29,6 +29,14 @@ class ExamsRoutes {
           },
         ),
         GoRoute(
+          path: 'custom-exam-history/:courseId',
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (context, state) {
+            final courseId = state.pathParameters['courseId']!;
+            return CustomExamHistoryScreen(courseId: courseId);
+          },
+        ),
+        GoRoute(
           path: 'course/:courseId/chapters',
           parentNavigatorKey: rootNavigatorKey,
           builder: (context, state) {
