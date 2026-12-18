@@ -8,6 +8,7 @@ class ProductCard extends StatelessWidget {
     super.key,
     required this.product,
     this.isSkeleton = false,
+    this.compact = false,
     this.isIosOverride,
     this.localizedPriceOverride,
     this.isPriceLoading = false,
@@ -15,6 +16,7 @@ class ProductCard extends StatelessWidget {
 
   final ProductDto product;
   final bool isSkeleton;
+  final bool compact;
   final bool? isIosOverride;
   final String? localizedPriceOverride;
   final bool isPriceLoading;
@@ -77,13 +79,15 @@ class ProductCard extends StatelessWidget {
 
               // Title & price
               Padding(
-                padding: EdgeInsets.all(design.spacing.md),
+                padding: EdgeInsets.all(
+                  compact ? design.spacing.sm : design.spacing.md,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     AppText.cardTitle(
                       product.title,
-                      maxLines: 1,
+                      maxLines: compact ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                     SizedBox(height: design.spacing.xs),
@@ -91,7 +95,7 @@ class ProductCard extends StatelessWidget {
                       height: design.spacing.lg,
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
+                        alignment: AlignmentDirectional.centerStart,
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.baseline,
                           textBaseline: TextBaseline.alphabetic,

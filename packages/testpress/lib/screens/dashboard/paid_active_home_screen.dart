@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
@@ -17,6 +16,7 @@ import 'widgets/announcements_section_widget.dart';
 import 'widgets/top_learners_section_widget.dart';
 import 'widgets/quick_access_section_widget.dart';
 import 'widgets/quick_links_section_widget.dart';
+
 // import 'widgets/study_momentum_section_widget.dart';
 
 final homeAutomaticRefreshIntervalProvider = Provider<Duration>(
@@ -206,90 +206,102 @@ class _DashboardProductsSection extends ConsumerWidget {
             ),
           );
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final cardWidth = math.max(
-          0.0,
-          (constraints.maxWidth * 0.45) - design.spacing.md,
-        );
-        return Padding(
-          padding: EdgeInsets.only(bottom: design.spacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: design.spacing.lg),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    AppSemantics.header(
-                      label: title,
-                      child: AppText.title(title),
+    return Padding(
+      padding: EdgeInsets.only(bottom: design.spacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: design.spacing.lg),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: AppSemantics.header(
+                    label: title,
+                    child: AppText.title(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    if (storeEnabled && !isSkeleton)
-                      AppSemantics.button(
-                        label: l10n.viewAllAction,
-                        onTap: () => context.go('/store'),
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => context.go('/store'),
-                          child: AppText.labelSmall(
-                            l10n.viewAllAction,
-                            color: design.colors.primary,
-                          ),
-                        ),
-                      ),
-                  ],
+                  ),
                 ),
-              ),
-              SizedBox(height: design.spacing.sm),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                padding: EdgeInsets.symmetric(horizontal: design.spacing.md),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (int i = 0; i < displayItems.length; i++) ...[
-                      if (i > 0) SizedBox(width: design.spacing.md),
-                      SizedBox(
-                        width: cardWidth,
-                        child: ExcludeSemantics(
-                          excluding: isSkeleton,
-                          child: ProductCard(
-                            product: displayItems[i],
-                            isSkeleton: isSkeleton,
-                            isIosOverride: isIos,
-                            localizedPriceOverride:
-                                displayItems[i].defaultAppleProductId != null
-                                ? catalog[displayItems[i]
-                                          .defaultAppleProductId!]
-                                      ?.price
-                                : null,
-                            isPriceLoading:
-                                isIos &&
-                                displayItems[i].appleIapEnabled &&
-                                !displayItems[i].isFree &&
-                                displayItems[i].defaultAppleProductId != null &&
-                                catalog[displayItems[i]
-                                        .defaultAppleProductId!] ==
-                                    null &&
-                                ref
-                                    .read(appleIapCatalogProvider.notifier)
-                                    .isPendingFor(
-                                      displayItems[i].defaultAppleProductId,
-                                    ),
-                          ),
-                        ),
+                if (storeEnabled && !isSkeleton) ...[
+                  SizedBox(width: design.spacing.sm),
+                  AppSemantics.button(
+                    label: l10n.viewAllAction,
+                    onTap: () => context.go('/store'),
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => context.go('/store'),
+                      child: AppText.labelSmall(
+                        l10n.viewAllAction,
+                        color: design.colors.primary,
                       ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
-        );
-      },
+          SizedBox(height: design.spacing.sm),
+          HorizontalThreeTileRow(
+            itemCount: displayItems.length,
+            semanticsLabel: title,
+            heightBuilder: (context, tileWidth) =>
+                _calculateProductCardHeight(context, design, tileWidth),
+            itemBuilder: (context, index, tileWidth, cardHeight) {
+              final item = displayItems[index];
+              final appleId = item.defaultAppleProductId;
+              return KeyedSubtree(
+                key: ValueKey('product_${item.id}_$index'),
+                child: ExcludeSemantics(
+                  excluding: isSkeleton,
+                  child: ProductCard(
+                    product: item,
+                    isSkeleton: isSkeleton,
+                    compact: true,
+                    isIosOverride: isIos,
+                    localizedPriceOverride: appleId != null
+                        ? catalog[appleId]?.price
+                        : null,
+                    isPriceLoading:
+                        isIos &&
+                        item.appleIapEnabled &&
+                        !item.isFree &&
+                        appleId != null &&
+                        catalog[appleId] == null &&
+                        ref
+                            .read(appleIapCatalogProvider.notifier)
+                            .isPendingFor(appleId),
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
     );
+  }
+
+  double _calculateProductCardHeight(
+    BuildContext context,
+    DesignConfig design,
+    double tileWidth,
+  ) {
+    final textScaler = MediaQuery.textScalerOf(context);
+    final titleHeight =
+        ThreeTileRowMetrics.scaledLineHeight(
+          textScaler,
+          design.typography.cardTitle,
+          defaultSize: 14.0,
+          defaultHeight: 1.2,
+        ) *
+        2;
+    // Card vertical padding (8*2) + title/price gap (4) + price box (24) + border buffer (6).
+    final fixedChromeHeight =
+        (design.spacing.sm * 2) + design.spacing.xs + design.spacing.lg + 6.0;
+    final imageHeight = tileWidth / (16 / 9);
+    return imageHeight + fixedChromeHeight + titleHeight;
   }
 }
