@@ -119,7 +119,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Choose exam language'), findsOneWidget);
 
-    await tester.tap(find.text('हिन्दी'));
+    await tester.tap(find.text('Hindi'));
     await tester.pumpAndSettle();
     expect(starts, 0);
 
@@ -130,7 +130,7 @@ void main() {
 
     await tester.tap(find.text('Retake Incorrect'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('हिन्दी'));
+    await tester.tap(find.text('Hindi'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Retake Incorrect').hitTestable());

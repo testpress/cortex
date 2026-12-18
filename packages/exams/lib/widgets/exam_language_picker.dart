@@ -1,8 +1,6 @@
 import 'package:core/core.dart';
 import 'package:flutter/widgets.dart';
 
-const _languageAutonyms = {'en': 'English', 'hi': 'हिन्दी'};
-
 Future<String?> showExamLanguagePicker(
   BuildContext context, {
   required Map<String, String> languages,
@@ -67,13 +65,11 @@ Future<String?> showExamLanguagePicker(
                         children: [
                           for (final entry in languages.entries)
                             _LanguageOption(
-                              label:
-                                  _languageAutonyms[entry.key] ??
-                                  (entry.value.trim().isEmpty
-                                      ? l10n.examLanguageWithCode(
-                                          entry.key.toUpperCase(),
-                                        )
-                                      : entry.value),
+                              label: entry.value.trim().isEmpty
+                                  ? l10n.examLanguageWithCode(
+                                      entry.key.toUpperCase(),
+                                    )
+                                  : entry.value,
                               selected: selected == entry.key,
                               onTap: () {
                                 if (confirmLabel == null) {
