@@ -16,86 +16,104 @@ Future<String?> showExamLanguagePicker(
       ? selectedLanguage!
       : languages.keys.first;
 
-  // Give the picker its own route so Back dismisses it before the player
-  // handles Back as a pause request. The route also returns the selection.
+  final duration = MotionPreferences.duration(context, design.motion.normal);
+  var isOpen = true;
+  String? result;
+
+  // AppBottomSheet handles the sheet UI. Its dialog route makes Back apply
+  // to the picker before the player can handle it as a pause request.
   return showGeneralDialog<String>(
     context: context,
     useRootNavigator: false,
     barrierDismissible: true,
     barrierLabel: l10n.labelCancel,
-    barrierColor: design.colors.overlay,
-    transitionDuration: MotionPreferences.shouldAnimate(context)
-        ? design.motion.normal
-        : Duration.zero,
-    transitionBuilder: (context, animation, _, child) => SlideTransition(
-      position: animation.drive(
-        Tween(
-          begin: const Offset(0, 1),
-          end: Offset.zero,
-        ).chain(CurveTween(curve: design.motion.easeOut)),
-      ),
-      child: child,
-    ),
+    barrierColor: design.colors.overlay.withValues(alpha: 0),
+    transitionDuration: Duration.zero,
     pageBuilder: (context, _, _) => DesignProvider(
       config: design,
-      child: Align(
-        alignment: Alignment.bottomCenter,
-        child: AppBottomSurface.floating(
-          child: Container(
-            margin: EdgeInsets.symmetric(horizontal: design.spacing.sm),
-            padding: EdgeInsets.all(design.spacing.lg),
-            decoration: BoxDecoration(
-              color: design.colors.card,
-              borderRadius: BorderRadius.circular(design.radius.xxl),
-              boxShadow: design.shadows.floating,
-            ),
-            child: StatefulBuilder(
-              builder: (context, setState) => Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AppSemantics.header(
-                    label: title,
-                    child: AppText.title(title),
-                  ),
-                  SizedBox(height: design.spacing.md),
-                  Flexible(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        children: [
-                          for (final entry in languages.entries)
-                            _LanguageOption(
-                              label: entry.value.trim().isEmpty
-                                  ? l10n.examLanguageWithCode(
-                                      entry.key.toUpperCase(),
-                                    )
-                                  : entry.value,
-                              selected: selected == entry.key,
-                              onTap: () {
-                                if (confirmLabel == null) {
-                                  Navigator.of(context).pop(entry.key);
-                                } else {
-                                  setState(() => selected = entry.key);
-                                }
-                              },
-                            ),
-                        ],
+      child: StatefulBuilder(
+        builder: (context, setState) {
+          final navigator = Navigator.of(context);
+
+          void close([String? language]) {
+            if (!isOpen) return;
+            result = language;
+            if (duration == Duration.zero) {
+              isOpen = false;
+              navigator.pop(result);
+            } else {
+              setState(() => isOpen = false);
+            }
+          }
+
+          return AppBottomSheet(
+            isOpen: isOpen,
+            onClose: close,
+            animationDuration: duration,
+            onAnimationComplete: () {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (context.mounted &&
+                    ModalRoute.of(context)?.isCurrent == true) {
+                  navigator.pop(result);
+                }
+              });
+            },
+            child: AppBottomSurface.floating(
+              child: Container(
+                margin: EdgeInsets.symmetric(horizontal: design.spacing.sm),
+                padding: EdgeInsets.all(design.spacing.lg),
+                decoration: BoxDecoration(
+                  color: design.colors.card,
+                  borderRadius: BorderRadius.circular(design.radius.xxl),
+                  boxShadow: design.shadows.floating,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AppSemantics.header(
+                      label: title,
+                      child: AppText.title(title),
+                    ),
+                    SizedBox(height: design.spacing.md),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          children: [
+                            for (final entry in languages.entries)
+                              _LanguageOption(
+                                label: entry.value.trim().isEmpty
+                                    ? l10n.examLanguageWithCode(
+                                        entry.key.toUpperCase(),
+                                      )
+                                    : entry.value,
+                                selected: selected == entry.key,
+                                onTap: () {
+                                  if (confirmLabel == null) {
+                                    close(entry.key);
+                                  } else {
+                                    setState(() => selected = entry.key);
+                                  }
+                                },
+                              ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  if (confirmLabel != null) ...[
-                    SizedBox(height: design.spacing.md),
-                    AppButton.primary(
-                      label: confirmLabel,
-                      fullWidth: true,
-                      onPressed: () => Navigator.of(context).pop(selected),
-                    ),
+                    if (confirmLabel != null) ...[
+                      SizedBox(height: design.spacing.md),
+                      AppButton.primary(
+                        label: confirmLabel,
+                        fullWidth: true,
+                        onPressed: () => close(selected),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     ),
   );

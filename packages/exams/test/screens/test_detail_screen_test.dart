@@ -10,6 +10,7 @@ import 'package:exams/screens/test_detail_screen.dart';
 import 'package:exams/repositories/exam_repository.dart';
 import 'package:exams/providers/exam_providers.dart';
 import 'package:exams/widgets/test_detail/nav_button.dart';
+import 'package:exams/widgets/test_detail/pause_confirmation_dialog.dart';
 import 'package:exams/widgets/test_detail/test_question_card.dart';
 import 'package:exams/widgets/test_detail/submit_confirmation_dialog.dart';
 
@@ -277,6 +278,14 @@ void main() {
       tester.getCenter(languageIcon).dx,
       greaterThan(tester.getTopRight(timer).dx),
     );
+
+    await tester.tap(languageIcon);
+    await tester.pumpAndSettle();
+    final pickerTitle = find.text('Choose exam language');
+    await Navigator.of(tester.element(pickerTitle)).maybePop();
+    await tester.pumpAndSettle();
+    expect(pickerTitle, findsNothing);
+    expect(find.byType(PauseConfirmationDialog), findsNothing);
 
     await tester.tap(languageIcon);
     await tester.pumpAndSettle();

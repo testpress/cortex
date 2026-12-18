@@ -11,12 +11,14 @@ class AppBottomSheet extends StatefulWidget {
     required this.isOpen,
     required this.onClose,
     this.onAnimationComplete,
+    this.animationDuration = const Duration(milliseconds: 300),
     required this.child,
   });
 
   final bool isOpen;
   final VoidCallback onClose;
   final VoidCallback? onAnimationComplete;
+  final Duration animationDuration;
   final Widget child;
 
   @override
@@ -34,7 +36,7 @@ class _AppBottomSheetState extends State<AppBottomSheet>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 300),
+      duration: widget.animationDuration,
     );
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.dismissed && !widget.isOpen) {
@@ -55,6 +57,7 @@ class _AppBottomSheetState extends State<AppBottomSheet>
   @override
   void didUpdateWidget(AppBottomSheet oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _controller.duration = widget.animationDuration;
     if (widget.isOpen != oldWidget.isOpen) {
       if (widget.isOpen) {
         _controller.forward();
