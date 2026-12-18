@@ -7522,6 +7522,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'There are no practice MCQs available for this document yet.'**
   String get pdfMcqNoQuestionsDesc;
+
+  /// Tab label for LearnLens AI Chat in lesson viewers
+  ///
+  /// In en, this message translates to:
+  /// **'Ask AI'**
+  String get lessonTabAiSupport;
+
+  /// Tab label for LearnLens AI Practice Quiz in lesson viewers
+  ///
+  /// In en, this message translates to:
+  /// **'MCQ'**
+  String get lessonTabMcq;
 }
 
 class _AppLocalizationsDelegate

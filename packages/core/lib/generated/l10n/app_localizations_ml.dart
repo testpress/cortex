@@ -4283,13 +4283,19 @@ class AppLocalizationsMl extends AppLocalizations {
 
   @override
   String get pdfAiGreeting =>
-      'Hello! I\'m your AI study assistant. Ask me anything about this document!';
+      'ഹലോ! ഞാൻ നിങ്ങളുടെ AI പഠന സഹായിയാണ്. ഈ ഡോക്യുമെന്റിനെക്കുറിച്ച് എന്തും ചോദിക്കൂ!';
 
   @override
   String get pdfMcqPracticeQuizSubtitle =>
-      'Generate multiple-choice questions tailored to this document.';
+      'ഈ ഡോക്യുമെന്റിന് അനുയോജ്യമായ മൾട്ടിപ്പിൾ ചോയ്‌സ് ചോദ്യങ്ങൾ സൃഷ്ടിക്കുക.';
 
   @override
   String get pdfMcqNoQuestionsDesc =>
-      'There are no practice MCQs available for this document yet.';
+      'ഈ ഡോക്യുമെന്റിനായി ഇതുവരെ പരിശീലന ചോദ്യങ്ങളൊന്നും ലഭ്യമല്ല.';
+
+  @override
+  String get lessonTabAiSupport => 'AI-യോട് ചോദിക്കുക';
+
+  @override
+  String get lessonTabMcq => 'പരിശീലന ചോദ്യങ്ങൾ';
 }

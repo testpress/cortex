@@ -1506,5 +1506,11 @@
   "appleIapAlreadyPurchasedAnotherAccount": "മറ്റൊരു അക്കൗണ്ടിൽ ഇതിനകം വാങ്ങിയിട്ടുണ്ട്.",
   "examChooseLanguage": "പരീക്ഷാ ഭാഷ തിരഞ്ഞെടുക്കുക",
   "examLanguageLookupFailed": "പരീക്ഷാ ഭാഷകൾ പരിശോധിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.",
-  "examLanguageWithCode": "ഭാഷ ({code})"
+  "examLanguageWithCode": "ഭാഷ ({code})",
+  "pdfLessonTabDocument": "PDF",
+  "pdfAiGreeting": "ഹലോ! ഞാൻ നിങ്ങളുടെ AI പഠന സഹായിയാണ്. ഈ ഡോക്യുമെന്റിനെക്കുറിച്ച് എന്തും ചോദിക്കൂ!",
+  "pdfMcqPracticeQuizSubtitle": "ഈ ഡോക്യുമെന്റിന് അനുയോജ്യമായ മൾട്ടിപ്പിൾ ചോയ്‌സ് ചോദ്യങ്ങൾ സൃഷ്ടിക്കുക.",
+  "pdfMcqNoQuestionsDesc": "ഈ ഡോക്യുമെന്റിനായി ഇതുവരെ പരിശീലന ചോദ്യങ്ങളൊന്നും ലഭ്യമല്ല.",
+  "lessonTabAiSupport": "AI-യോട് ചോദിക്കുക",
+  "lessonTabMcq": "പരിശീലന ചോദ്യങ്ങൾ"
 }

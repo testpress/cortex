@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 
+import 'lesson_ai_copy.dart';
+
 class AITab extends ConsumerStatefulWidget {
   final LessonDto lesson;
   final ValueChanged<Duration>? onSeek;
@@ -64,9 +66,7 @@ class _AITabState extends ConsumerState<AITab>
       final l10n = L10n.of(context);
       _messages.add(
         _ChatMessage(
-          text: widget.lesson.type == LessonType.pdf
-              ? l10n.pdfAiGreeting
-              : l10n.videoAiGreeting,
+          text: LessonAiCopy.greeting(l10n, widget.lesson.type),
           isAi: true,
         ),
       );

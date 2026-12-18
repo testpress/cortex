@@ -4227,4 +4227,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pdfMcqNoQuestionsDesc =>
       'There are no practice MCQs available for this document yet.';
+
+  @override
+  String get lessonTabAiSupport => 'Ask AI';
+
+  @override
+  String get lessonTabMcq => 'MCQ';
 }

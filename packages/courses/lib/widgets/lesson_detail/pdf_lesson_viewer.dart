@@ -45,11 +45,15 @@ class _PdfLessonViewerState extends ConsumerState<PdfLessonViewer> {
   PdfLessonTab _activeTab = PdfLessonTab.document;
   final Set<PdfLessonTab> _visitedTabs = {PdfLessonTab.document};
 
+  bool get _isPdfAiEnabled =>
+      AppConfig.enablePdfAi && widget.lesson.isLearnlensAiAvailable;
+
   @override
   void didUpdateWidget(PdfLessonViewer oldWidget) {
     super.didUpdateWidget(oldWidget);
     final lessonChanged = oldWidget.lesson.id != widget.lesson.id;
-    final aiBecameUnavailable = !widget.lesson.isLearnlensAiAvailable;
+    final aiBecameUnavailable = oldWidget.lesson.isLearnlensAiAvailable &&
+        !widget.lesson.isLearnlensAiAvailable;
     if (lessonChanged || aiBecameUnavailable) {
       final previousTab = _activeTab;
       _activeTab = PdfLessonTab.document;
@@ -77,7 +81,7 @@ class _PdfLessonViewerState extends ConsumerState<PdfLessonViewer> {
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.lesson.isLearnlensAiAvailable) {
+    if (!_isPdfAiEnabled) {
       return _buildPdfContent();
     }
 
@@ -164,9 +168,9 @@ class _PdfLessonViewerState extends ConsumerState<PdfLessonViewer> {
       case PdfLessonTab.document:
         return l10n.pdfLessonTabDocument;
       case PdfLessonTab.aiSupport:
-        return l10n.videoLessonTabAiSupport;
+        return l10n.lessonTabAiSupport;
       case PdfLessonTab.aiMcq:
-        return l10n.videoLessonTabMcq;
+        return l10n.lessonTabMcq;
     }
   }
 

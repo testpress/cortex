@@ -2429,5 +2429,13 @@
   "pdfMcqNoQuestionsDesc": "There are no practice MCQs available for this document yet.",
   "@pdfMcqNoQuestionsDesc": {
     "description": "Empty-state description when no AI practice MCQs are generated for a PDF lesson"
+  },
+  "lessonTabAiSupport": "Ask AI",
+  "@lessonTabAiSupport": {
+    "description": "Tab label for LearnLens AI Chat in lesson viewers"
+  },
+  "lessonTabMcq": "MCQ",
+  "@lessonTabMcq": {
+    "description": "Tab label for LearnLens AI Practice Quiz in lesson viewers"
   }
 }

@@ -4221,13 +4221,19 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pdfAiGreeting =>
-      'Hello! I\'m your AI study assistant. Ask me anything about this document!';
+      'مرحبًا! أنا مساعدك الدراسي بالذكاء الاصطناعي. اسألني أي شيء عن هذا المستند!';
 
   @override
   String get pdfMcqPracticeQuizSubtitle =>
-      'Generate multiple-choice questions tailored to this document.';
+      'أنشئ أسئلة اختيار من متعدد مخصصة لهذا المستند.';
 
   @override
   String get pdfMcqNoQuestionsDesc =>
-      'There are no practice MCQs available for this document yet.';
+      'لا توجد أسئلة تدريب متاحة لهذا المستند بعد.';
+
+  @override
+  String get lessonTabAiSupport => 'اسأل AI';
+
+  @override
+  String get lessonTabMcq => 'أسئلة التدريب';
 }
