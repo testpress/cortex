@@ -23,7 +23,7 @@ class _BilingualExamSource extends MockDataSource {
   @override
   Future<Map<String, String>> getExamLanguages(String examSlug) async {
     expect(examSlug, 'practice');
-    return {'en': 'English', 'hi': 'Hindi'};
+    return {'en': 'English', 'hi': 'Hindi (India)'};
   }
 }
 
@@ -119,7 +119,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Choose exam language'), findsOneWidget);
 
-    await tester.tap(find.text('Hindi'));
+    await tester.tap(find.text('Hindi (India)'));
     await tester.pumpAndSettle();
     expect(starts, 0);
 
@@ -130,7 +130,7 @@ void main() {
 
     await tester.tap(find.text('Retake Incorrect'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Hindi'));
+    await tester.tap(find.text('Hindi (India)'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Retake Incorrect').hitTestable());

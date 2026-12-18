@@ -83,9 +83,10 @@ Future<String?> showExamLanguagePicker(
                             for (final entry in languages.entries)
                               _LanguageOption(
                                 label: entry.value.trim().isEmpty
-                                    ? l10n.examLanguageWithCode(
-                                        entry.key.toUpperCase(),
-                                      )
+                                    ? englishLanguageDisplayName(entry.key) ??
+                                          l10n.examLanguageWithCode(
+                                            entry.key.toUpperCase(),
+                                          )
                                     : entry.value,
                                 selected: selected == entry.key,
                                 onTap: () {

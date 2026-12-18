@@ -14,6 +14,7 @@ dependencies:
     sdk: flutter
   go_router: ^17.1.0
   intl: any
+  language_code: ^0.7.1
   lucide_icons_flutter: ^3.1.14+1
   font_awesome_flutter: ^11.0.0
   package_info_plus: ^8.2.1

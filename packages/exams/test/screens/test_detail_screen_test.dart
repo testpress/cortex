@@ -163,13 +163,11 @@ void main() {
   ExamAttemptState buildAttemptState({
     required bool allowPreemptiveSectionEnding,
     int currentSectionIndex = 1,
-    Map<String, String> languageTitles = const {},
   }) {
     return ExamAttemptState(
       status: ExamAttemptStatus.inProgress,
       exam: ExamDto(
         id: testId,
-        languages: languageTitles,
         title: 'RRB CLERK PRELIMS',
         duration: '0:45:00',
         questionCount: 1,
@@ -239,11 +237,8 @@ void main() {
       selectedOptions: ['opt1'],
       isMarked: true,
     );
-    final state =
-        buildAttemptState(
-          allowPreemptiveSectionEnding: true,
-          languageTitles: {'en': 'English', 'hi': 'Hindi'},
-        ).copyWith(
+    final state = buildAttemptState(allowPreemptiveSectionEnding: true)
+        .copyWith(
           questionLanguages: {'en', 'hi'},
           questions: [
             questions.single.copyWith(
@@ -282,6 +277,8 @@ void main() {
     await tester.tap(languageIcon);
     await tester.pumpAndSettle();
     final pickerTitle = find.text('Choose exam language');
+    expect(find.text('English'), findsOneWidget);
+    expect(find.text('Hindi'), findsOneWidget);
     await Navigator.of(tester.element(pickerTitle)).maybePop();
     await tester.pumpAndSettle();
     expect(pickerTitle, findsNothing);

@@ -113,6 +113,7 @@ export 'utils/ai_attachment_utils.dart';
 // Localization
 export 'localization/localization_provider.dart';
 export 'localization/l10n_helper.dart';
+export 'localization/language_display_name.dart';
 export 'generated/l10n/app_localizations.dart';
 
 // Payment
