@@ -22,20 +22,20 @@ Each Brilliant Pala image includes `"SINCE 1984 Brilliant STUDY CENTRE, PALA / E
 
 ## Decisions
 
-1. **Responsive asset resolution in `AppConfig`**
-   - *Choice:* Add `AppConfig.isBrilliantPala` (checking `apiBaseUrl.contains('brilliantpalalms.testpress.in')` with `@visibleForTesting static bool? isBrilliantPalaOverride`, matching `enableAiDoubtOverride`) and `AppConfig.loginBackgroundImagePath({required bool isTablet, required bool isLandscape})`.
-   - *Rationale:* Mirrors how `AppConfig.instituteLogoPath` and `AppConfig.showExamResults` already select Brilliant Pala-specific assets without hardcoding them inside UI packages, while still falling back to `loginScreenImageLocalPath` for `run_client.dart` white-label builds.
+1. **Generic config-driven responsive asset resolution in `AppConfig`**
+   - *Choice:* Read `LOGIN_BACKGROUND_MOBILE_PATH`, `LOGIN_BACKGROUND_TABLET_PORTRAIT_PATH`, `LOGIN_BACKGROUND_TABLET_LANDSCAPE_PATH`, and `HIDE_LOGIN_BRANDING_ON_BACKGROUND` from `--dart-define` / `--dart-define-from-file` (configured in `config/elearn_brilliantpala.json`, with `@visibleForTesting` overrides) and resolve them in `AppConfig.loginBackgroundImagePath({required bool isTablet, required bool isLandscape})`, falling back to `loginScreenImageLocalPath` when unset.
+   - *Rationale:* Follows the repository's feature-flag pattern (`enableAiDoubt`, `showExamTab`), avoids hardcoding client domains or client-specific asset paths in `core`, and scales to any future white-label client needing responsive variants.
 
 2. **Shared `LoginBackgroundShell` in `packages/profile`**
    - *Choice:* Extract `LoginBackgroundShell` into `packages/profile/lib/widgets/login_background_shell.dart` and use it in both `LoginScreen` and `MobileLoginScreen`.
    - *Rationale:* Eliminates duplicate layout, scrim, card decoration, and asset-probe logic between the two login screens.
 
 3. **Asset availability check via `DefaultAssetBundle.of(context).load(assetPath)`**
-   - *Choice:* Verify whether the resolved `assetPath` exists in the active `AssetBundle` before switching to background-image mode (plus `errorBuilder` fallback on `Image.asset`).
-   - *Rationale:* Generic builds (like `lmsdemo.testpress.in` or package unit tests) do not bundle `assets/images/login_screen_image.png`. Checking the bundle ensures missing assets gracefully keep the solid background and `LoginBranding()` rather than hiding branding or flashing an error widget.
+   - *Choice:* Verify whether the resolved `assetPath` exists in the active `AssetBundle` before switching to background-image mode, log missing-asset errors in debug builds, and keep an `errorBuilder` fallback on `Image.asset` (rendered with `excludeFromSemantics: true`).
+   - *Rationale:* Generic builds (like `lmsdemo.testpress.in` or package unit tests) do not bundle `assets/images/login_screen_image.png`. Checking the bundle ensures missing assets gracefully keep the solid background and `LoginBranding()` while keeping missing-asset issues diagnosable in debug logs.
 
 4. **Contrast, scrim, and vertical placement**
-   - *Choice:* Render a subtle full-screen scrim (`Colors.black` at low alpha in light mode and higher alpha in dark mode), reserve proportional top spacing (~20% of available height on Brilliant Pala layouts) inside `SingleChildScrollView` so the baked-in top `"E-Learning"` logo stays visible, and style the form container with `design.colors.card.withValues(alpha: 0.94)`, a `design.colors.border` border, and a soft elevation shadow.
+   - *Choice:* Render a subtle full-screen scrim using design tokens (`design.colors.overlay` in dark mode, `design.colors.card` at low alpha in light mode), reserve proportional top spacing using named layout constants inside `SingleChildScrollView` when `hideLoginBrandingOnBackground` is enabled so baked-in top branding stays visible, and style the form container with `design.colors.card.withValues(alpha: ...)`, `design.colors.border`, and `design.shadows.floating`.
    - *Rationale:* Ensures WCAG AA readability over sky/building details and prevents keyboard overflow on compact screens.
 
 ## Risks / Trade-offs

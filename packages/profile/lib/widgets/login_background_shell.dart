@@ -1,5 +1,6 @@
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'login_branding.dart';
@@ -24,6 +25,19 @@ class LoginBackgroundShell extends StatefulWidget {
 }
 
 class _LoginBackgroundShellState extends State<LoginBackgroundShell> {
+  static const double _phoneCardMaxWidth = 400.0;
+  static const double _tabletCardMaxWidth = 440.0;
+  static const double _portraitTopSpacerRatio = 0.21;
+  static const double _landscapeTopSpacerRatio = 0.24;
+  static const double _minTopSpacer = 110.0;
+  static const double _maxTopSpacer = 220.0;
+  static const double _darkCardAlpha = 0.94;
+  static const double _lightCardAlpha = 0.92;
+  static const double _cardBorderAlpha = 0.85;
+  static const double _darkScrimAlpha = 0.45;
+  static const double _lightScrimAlpha = 0.08;
+  static const double _actionChipAlpha = 0.88;
+
   AssetBundle? _lastBundle;
   String? _lastPath;
   Future<bool>? _assetExistsFuture;
@@ -45,7 +59,12 @@ class _LoginBackgroundShellState extends State<LoginBackgroundShell> {
     try {
       await bundle.load(assetPath);
       return true;
-    } catch (_) {
+    } catch (error) {
+      if (kDebugMode) {
+        debugPrint(
+          'LoginBackgroundShell: asset "$assetPath" unavailable ($error); falling back to surface background.',
+        );
+      }
       return false;
     }
   }
@@ -54,7 +73,7 @@ class _LoginBackgroundShellState extends State<LoginBackgroundShell> {
   Widget build(BuildContext context) {
     final design = Design.of(context);
     final bundle = DefaultAssetBundle.of(context);
-    final isBrilliantPala = AppConfig.isBrilliantPala;
+    final hideBrandingWhenActive = AppConfig.hideLoginBrandingOnBackground;
 
     return ColoredBox(
       color: design.colors.surface,
@@ -72,35 +91,33 @@ class _LoginBackgroundShellState extends State<LoginBackgroundShell> {
             future: _probeAsset(bundle, imagePath),
             builder: (context, snapshot) {
               final hasBackgroundImage = snapshot.data == true;
-              final isWaitingBrilliantPala =
-                  isBrilliantPala &&
+              final isWaitingWithHiddenBranding =
+                  hideBrandingWhenActive &&
                   snapshot.connectionState == ConnectionState.waiting;
               final hideBranding =
-                  isBrilliantPala &&
-                  (hasBackgroundImage || isWaitingBrilliantPala);
+                  hideBrandingWhenActive &&
+                  (hasBackgroundImage || isWaitingWithHiddenBranding);
 
               final formCard = Container(
                 width: double.infinity,
-                constraints: BoxConstraints(maxWidth: isTablet ? 440 : 400),
+                constraints: BoxConstraints(
+                  maxWidth: isTablet ? _tabletCardMaxWidth : _phoneCardMaxWidth,
+                ),
                 padding: EdgeInsets.all(design.spacing.lg),
                 decoration: hasBackgroundImage
                     ? BoxDecoration(
                         color: design.colors.card.withValues(
-                          alpha: design.isDark ? 0.94 : 0.92,
+                          alpha: design.isDark
+                              ? _darkCardAlpha
+                              : _lightCardAlpha,
                         ),
                         borderRadius: design.radius.card,
                         border: Border.all(
-                          color: design.colors.border.withValues(alpha: 0.85),
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(
-                              0xFF000000,
-                            ).withValues(alpha: design.isDark ? 0.35 : 0.14),
-                            blurRadius: 24,
-                            offset: const Offset(0, 8),
+                          color: design.colors.border.withValues(
+                            alpha: _cardBorderAlpha,
                           ),
-                        ],
+                        ),
+                        boxShadow: design.shadows.floating,
                       )
                     : BoxDecoration(
                         color: design.colors.card,
@@ -110,10 +127,11 @@ class _LoginBackgroundShellState extends State<LoginBackgroundShell> {
               );
 
               final topLogoSpacer =
-                  (constraints.maxHeight * (isLandscape ? 0.24 : 0.21)).clamp(
-                    110.0,
-                    220.0,
-                  );
+                  (constraints.maxHeight *
+                          (isLandscape
+                              ? _landscapeTopSpacerRatio
+                              : _portraitTopSpacerRatio))
+                      .clamp(_minTopSpacer, _maxTopSpacer);
 
               final scrollContent = SingleChildScrollView(
                 padding: EdgeInsets.only(
@@ -143,6 +161,7 @@ class _LoginBackgroundShellState extends State<LoginBackgroundShell> {
                         imagePath,
                         fit: BoxFit.cover,
                         alignment: Alignment.center,
+                        excludeFromSemantics: true,
                         errorBuilder: (_, _, _) =>
                             ColoredBox(color: design.colors.surface),
                       ),
@@ -151,8 +170,12 @@ class _LoginBackgroundShellState extends State<LoginBackgroundShell> {
                       child: IgnorePointer(
                         child: ColoredBox(
                           color: design.isDark
-                              ? const Color(0xFF000000).withValues(alpha: 0.45)
-                              : const Color(0xFFFFFFFF).withValues(alpha: 0.08),
+                              ? design.colors.overlay.withValues(
+                                  alpha: _darkScrimAlpha,
+                                )
+                              : design.colors.card.withValues(
+                                  alpha: _lightScrimAlpha,
+                                ),
                         ),
                       ),
                     ),
@@ -175,7 +198,7 @@ class _LoginBackgroundShellState extends State<LoginBackgroundShell> {
                                 ? DecoratedBox(
                                     decoration: BoxDecoration(
                                       color: design.colors.card.withValues(
-                                        alpha: 0.88,
+                                        alpha: _actionChipAlpha,
                                       ),
                                       borderRadius: design.radius.button,
                                       border: Border.all(

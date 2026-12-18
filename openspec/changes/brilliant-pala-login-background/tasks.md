@@ -1,7 +1,7 @@
 ## 1. Assets & Configuration (`app` and `packages/core`)
 
-- [x] 1.1 Copy the three Brilliant Pala background images into `app/assets/images/` (`brilliant_pala_login_bg_mobile.jpg`, `brilliant_pala_login_bg_tablet_portrait.jpg`, `brilliant_pala_login_bg_tablet_landscape.jpg`).
-- [x] 1.2 Add `isBrilliantPala`, `isBrilliantPalaOverride`, and `loginBackgroundImagePath({required bool isTablet, required bool isLandscape})` to `AppConfig` in `packages/core/lib/data/config/app_config.dart`.
+- [x] 1.1 Copy the three Brilliant Pala background images into `app/assets/images/` (`brilliant_pala_login_bg_mobile.jpg`, `brilliant_pala_login_bg_tablet_portrait.jpg`, `brilliant_pala_login_bg_tablet_landscape.jpg`, covered by `app/pubspec.yaml` `assets/images/`).
+- [x] 1.2 Configure `LOGIN_BACKGROUND_*_PATH` and `HIDE_LOGIN_BRANDING_ON_BACKGROUND` in `config/elearn_brilliantpala.json`, and add generic config-driven getters/overrides + `loginBackgroundImagePath({required bool isTablet, required bool isLandscape})` to `AppConfig` in `packages/core/lib/data/config/app_config.dart`.
 - [x] 1.3 Add unit tests for `AppConfig.loginBackgroundImagePath` in `packages/core/test/data/config/app_config_login_bg_test.dart`.
 
 ## 2. Responsive Login Background UI (`packages/profile`)

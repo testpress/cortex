@@ -45,7 +45,10 @@ class _FakeLoginAssetBundle extends CachingAssetBundle {
 
 void main() {
   tearDown(() {
-    AppConfig.isBrilliantPalaOverride = null;
+    AppConfig.loginBackgroundMobilePathOverride = null;
+    AppConfig.loginBackgroundTabletPortraitPathOverride = null;
+    AppConfig.loginBackgroundTabletLandscapePathOverride = null;
+    AppConfig.hideLoginBrandingOnBackgroundOverride = null;
   });
 
   Widget buildTestApp({
@@ -100,26 +103,42 @@ void main() {
   }
 
   group('LoginScreen responsive background', () {
-    final allBrilliantPalaAssets = {
-      AppConfig.brilliantPalaLoginBgMobilePath,
-      AppConfig.brilliantPalaLoginBgTabletPortraitPath,
-      AppConfig.brilliantPalaLoginBgTabletLandscapePath,
+    const mobileBgPath = 'assets/images/brilliant_pala_login_bg_mobile.jpg';
+    const tabletPortraitBgPath =
+        'assets/images/brilliant_pala_login_bg_tablet_portrait.jpg';
+    const tabletLandscapeBgPath =
+        'assets/images/brilliant_pala_login_bg_tablet_landscape.jpg';
+
+    final allConfiguredAssets = {
+      mobileBgPath,
+      tabletPortraitBgPath,
+      tabletLandscapeBgPath,
     };
+
+    void enableConfiguredBackgrounds({bool hideBranding = true}) {
+      AppConfig.loginBackgroundMobilePathOverride = mobileBgPath;
+      AppConfig.loginBackgroundTabletPortraitPathOverride =
+          tabletPortraitBgPath;
+      AppConfig.loginBackgroundTabletLandscapePathOverride =
+          tabletLandscapeBgPath;
+      AppConfig.hideLoginBrandingOnBackgroundOverride = hideBranding;
+    }
 
     testWidgets(
       'uses mobile portrait background and hides duplicate LoginBranding',
       (tester) async {
-        AppConfig.isBrilliantPalaOverride = true;
+        enableConfiguredBackgrounds();
         await setViewportSize(tester, const Size(400, 800));
 
         await tester.pumpWidget(
-          buildTestApp(bundle: _FakeLoginAssetBundle(allBrilliantPalaAssets)),
+          buildTestApp(bundle: _FakeLoginAssetBundle(allConfiguredAssets)),
         );
         await tester.pumpAndSettle();
 
         final image = tester.widget<Image>(find.byType(Image));
         final assetImage = image.image as AssetImage;
-        expect(assetImage.assetName, AppConfig.brilliantPalaLoginBgMobilePath);
+        expect(assetImage.assetName, mobileBgPath);
+        expect(image.excludeFromSemantics, isTrue);
         expect(find.byType(LoginBranding), findsNothing);
         expect(find.byType(AppButton), findsOneWidget);
       },
@@ -128,12 +147,12 @@ void main() {
     testWidgets('uses tablet portrait background on portrait tablet sizes', (
       tester,
     ) async {
-      AppConfig.isBrilliantPalaOverride = true;
+      enableConfiguredBackgrounds();
       await setViewportSize(tester, const Size(800, 1280));
 
       await tester.pumpWidget(
         buildTestApp(
-          bundle: _FakeLoginAssetBundle(allBrilliantPalaAssets),
+          bundle: _FakeLoginAssetBundle(allConfiguredAssets),
           surfaceSize: const Size(800, 1280),
         ),
       );
@@ -141,22 +160,19 @@ void main() {
 
       final image = tester.widget<Image>(find.byType(Image));
       final assetImage = image.image as AssetImage;
-      expect(
-        assetImage.assetName,
-        AppConfig.brilliantPalaLoginBgTabletPortraitPath,
-      );
+      expect(assetImage.assetName, tabletPortraitBgPath);
       expect(find.byType(LoginBranding), findsNothing);
     });
 
     testWidgets('uses tablet landscape background on landscape tablet sizes', (
       tester,
     ) async {
-      AppConfig.isBrilliantPalaOverride = true;
+      enableConfiguredBackgrounds();
       await setViewportSize(tester, const Size(1280, 800));
 
       await tester.pumpWidget(
         buildTestApp(
-          bundle: _FakeLoginAssetBundle(allBrilliantPalaAssets),
+          bundle: _FakeLoginAssetBundle(allConfiguredAssets),
           surfaceSize: const Size(1280, 800),
         ),
       );
@@ -164,17 +180,17 @@ void main() {
 
       final image = tester.widget<Image>(find.byType(Image));
       final assetImage = image.image as AssetImage;
-      expect(
-        assetImage.assetName,
-        AppConfig.brilliantPalaLoginBgTabletLandscapePath,
-      );
+      expect(assetImage.assetName, tabletLandscapeBgPath);
       expect(find.byType(LoginBranding), findsNothing);
     });
 
     testWidgets(
       'falls back to solid surface and LoginBranding when asset is missing',
       (tester) async {
-        AppConfig.isBrilliantPalaOverride = false;
+        AppConfig.loginBackgroundMobilePathOverride = '';
+        AppConfig.loginBackgroundTabletPortraitPathOverride = '';
+        AppConfig.loginBackgroundTabletLandscapePathOverride = '';
+        AppConfig.hideLoginBrandingOnBackgroundOverride = false;
         await setViewportSize(tester, const Size(400, 800));
 
         await tester.pumpWidget(

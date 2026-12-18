@@ -168,36 +168,74 @@ class AppConfig {
   static const String loginScreenImageLocalPath =
       'assets/images/login_screen_image.png';
 
-  static const String brilliantPalaLoginBgMobilePath =
-      'assets/images/brilliant_pala_login_bg_mobile.jpg';
+  static const String _loginBackgroundMobilePathFromEnv =
+      String.fromEnvironment('LOGIN_BACKGROUND_MOBILE_PATH', defaultValue: '');
 
-  static const String brilliantPalaLoginBgTabletPortraitPath =
-      'assets/images/brilliant_pala_login_bg_tablet_portrait.jpg';
+  static const String _loginBackgroundTabletPortraitPathFromEnv =
+      String.fromEnvironment(
+        'LOGIN_BACKGROUND_TABLET_PORTRAIT_PATH',
+        defaultValue: '',
+      );
 
-  static const String brilliantPalaLoginBgTabletLandscapePath =
-      'assets/images/brilliant_pala_login_bg_tablet_landscape.jpg';
+  static const String _loginBackgroundTabletLandscapePathFromEnv =
+      String.fromEnvironment(
+        'LOGIN_BACKGROUND_TABLET_LANDSCAPE_PATH',
+        defaultValue: '',
+      );
+
+  static const bool _hideLoginBrandingOnBackgroundFromEnv =
+      bool.fromEnvironment(
+        'HIDE_LOGIN_BRANDING_ON_BACKGROUND',
+        defaultValue: false,
+      );
 
   @visibleForTesting
-  static bool? isBrilliantPalaOverride;
+  static String? loginBackgroundMobilePathOverride;
 
-  /// Whether this build targets the Brilliant Pala institute.
-  static bool get isBrilliantPala =>
-      isBrilliantPalaOverride ??
-      apiBaseUrl.contains('brilliantpalalms.testpress.in');
+  @visibleForTesting
+  static String? loginBackgroundTabletPortraitPathOverride;
 
-  /// Returns the login background asset path for the active institute,
-  /// selecting responsive Brilliant Pala variants by form factor & orientation.
+  @visibleForTesting
+  static String? loginBackgroundTabletLandscapePathOverride;
+
+  @visibleForTesting
+  static bool? hideLoginBrandingOnBackgroundOverride;
+
+  /// Configured mobile login background asset path, if provided.
+  static String get loginBackgroundMobilePath =>
+      loginBackgroundMobilePathOverride ?? _loginBackgroundMobilePathFromEnv;
+
+  /// Configured tablet portrait login background asset path, if provided.
+  static String get loginBackgroundTabletPortraitPath =>
+      loginBackgroundTabletPortraitPathOverride ??
+      _loginBackgroundTabletPortraitPathFromEnv;
+
+  /// Configured tablet landscape login background asset path, if provided.
+  static String get loginBackgroundTabletLandscapePath =>
+      loginBackgroundTabletLandscapePathOverride ??
+      _loginBackgroundTabletLandscapePathFromEnv;
+
+  /// Whether the login background already renders institute branding.
+  static bool get hideLoginBrandingOnBackground =>
+      hideLoginBrandingOnBackgroundOverride ??
+      _hideLoginBrandingOnBackgroundFromEnv;
+
+  /// Returns the login background asset path for the active configuration,
+  /// selecting configured responsive variants by form factor and orientation.
   static String loginBackgroundImagePath({
     required bool isTablet,
     required bool isLandscape,
   }) {
-    if (isBrilliantPala) {
-      if (isTablet) {
-        return isLandscape
-            ? brilliantPalaLoginBgTabletLandscapePath
-            : brilliantPalaLoginBgTabletPortraitPath;
-      }
-      return brilliantPalaLoginBgMobilePath;
+    if (isTablet &&
+        isLandscape &&
+        loginBackgroundTabletLandscapePath.isNotEmpty) {
+      return loginBackgroundTabletLandscapePath;
+    }
+    if (isTablet && loginBackgroundTabletPortraitPath.isNotEmpty) {
+      return loginBackgroundTabletPortraitPath;
+    }
+    if (loginBackgroundMobilePath.isNotEmpty) {
+      return loginBackgroundMobilePath;
     }
     return loginScreenImageLocalPath;
   }

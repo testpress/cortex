@@ -310,10 +310,15 @@ void main() {
   );
 
   testWidgets(
-    'renders Brilliant Pala background and hides duplicate branding when asset exists',
+    'renders configured background and hides duplicate branding when asset exists',
     (tester) async {
-      AppConfig.isBrilliantPalaOverride = true;
-      addTearDown(() => AppConfig.isBrilliantPalaOverride = null);
+      const mobileBgPath = 'assets/images/brilliant_pala_login_bg_mobile.jpg';
+      AppConfig.loginBackgroundMobilePathOverride = mobileBgPath;
+      AppConfig.hideLoginBrandingOnBackgroundOverride = true;
+      addTearDown(() {
+        AppConfig.loginBackgroundMobilePathOverride = null;
+        AppConfig.hideLoginBrandingOnBackgroundOverride = null;
+      });
       tester.view.physicalSize = const Size(400, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -321,9 +326,7 @@ void main() {
         tester.view.resetDevicePixelRatio();
       });
 
-      final bundle = _FakeMobileLoginAssetBundle({
-        AppConfig.brilliantPalaLoginBgMobilePath,
-      });
+      final bundle = _FakeMobileLoginAssetBundle({mobileBgPath});
 
       await tester.pumpWidget(
         DefaultAssetBundle(bundle: bundle, child: createTestApp()),
@@ -331,10 +334,8 @@ void main() {
       await tester.pumpAndSettle();
 
       final image = tester.widget<Image>(find.byType(Image));
-      expect(
-        (image.image as AssetImage).assetName,
-        AppConfig.brilliantPalaLoginBgMobilePath,
-      );
+      expect((image.image as AssetImage).assetName, mobileBgPath);
+      expect(image.excludeFromSemantics, isTrue);
       expect(find.byType(LoginBranding), findsNothing);
     },
   );
