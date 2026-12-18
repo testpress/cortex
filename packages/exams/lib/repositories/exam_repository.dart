@@ -28,6 +28,7 @@ class ExamAttemptState {
   final List<SectionDto> sections;
   final int currentSectionIndex;
   final List<QuestionDto> questions;
+  final Set<String> questionLanguages;
   final int currentQuestionIndex;
   final Map<String, AnswerDto> answers;
   final Set<String> checkedQuestions;
@@ -44,6 +45,7 @@ class ExamAttemptState {
     this.sections = const [],
     this.currentSectionIndex = 0,
     this.questions = const [],
+    this.questionLanguages = const {},
     this.currentQuestionIndex = 0,
     this.answers = const {},
     this.checkedQuestions = const {},
@@ -61,6 +63,7 @@ class ExamAttemptState {
     List<SectionDto>? sections,
     int? currentSectionIndex,
     List<QuestionDto>? questions,
+    Set<String>? questionLanguages,
     int? currentQuestionIndex,
     Map<String, AnswerDto>? answers,
     Set<String>? checkedQuestions,
@@ -77,6 +80,7 @@ class ExamAttemptState {
       sections: sections ?? this.sections,
       currentSectionIndex: currentSectionIndex ?? this.currentSectionIndex,
       questions: questions ?? this.questions,
+      questionLanguages: questionLanguages ?? this.questionLanguages,
       currentQuestionIndex: currentQuestionIndex ?? this.currentQuestionIndex,
       answers: answers ?? this.answers,
       checkedQuestions: checkedQuestions ?? this.checkedQuestions,
@@ -501,6 +505,52 @@ class OnlineExamRepository implements ExamRepository {
 
   Timer? _countdownTimer;
 
+  Future<List<QuestionDto>> _loadQuestions(
+    String attemptId,
+    ExamDto exam, {
+    required bool isResume,
+  }) async {
+    final cached = _sectionQuestionsCache[attemptId];
+    if (!isResume && cached != null) return cached;
+    final requests = await Future.wait([
+      _dataSource.getQuestions(attemptId),
+      _loadTranslations(attemptId, exam),
+    ]);
+    final questions = requests[0] as List<QuestionDto>;
+    final translations = requests[1] as Map<String, QuestionDto>;
+    final localized = [
+      for (final question in questions)
+        if (translations[question.id] case final variant?)
+          question.copyWith(
+            language: variant.language,
+            translations: variant.translations,
+          )
+        else
+          question,
+    ];
+    return _sectionQuestionsCache[attemptId] = localized;
+  }
+
+  Future<Map<String, QuestionDto>> _loadTranslations(
+    String attemptId,
+    ExamDto exam,
+  ) async {
+    try {
+      final languages = await _dataSource.discoverExamLanguages(exam);
+      if (languages.length < 2) return {};
+      return await _dataSource
+          .getTranslatedAttemptQuestions(attemptId)
+          .timeout(const Duration(seconds: 10));
+    } catch (error, stackTrace) {
+      _sentryService.captureException(
+        error,
+        stackTrace: stackTrace,
+        level: AppErrorLevel.warning,
+      );
+      return {};
+    }
+  }
+
   Future<void> _initializeAttempt(
     ExamDto exam,
     AttemptDto attempt, {
@@ -597,13 +647,11 @@ class OnlineExamRepository implements ExamRepository {
 
       final attemptIdStr = currentAttempt.activeId!.toString();
 
-      final Future<List<QuestionDto>> questionsFuture =
-          (!isResume && _sectionQuestionsCache.containsKey(attemptIdStr))
-          ? Future.value(_sectionQuestionsCache[attemptIdStr]!)
-          : _dataSource.getQuestions(attemptIdStr).then((q) {
-              _sectionQuestionsCache[attemptIdStr] = q;
-              return q;
-            });
+      final questionsFuture = _loadQuestions(
+        attemptIdStr,
+        exam,
+        isResume: isResume,
+      );
       // Await both operations concurrently
       final List<dynamic> results = await Future.wait([
         heartbeatFuture,
@@ -709,6 +757,7 @@ class OnlineExamRepository implements ExamRepository {
         sections: initializedSections,
         currentSectionIndex: activeIndex,
         questions: questions,
+        questionLanguages: QuestionDto.availableLanguages(allQuestions),
         currentQuestionIndex: initialQuestionIndex,
         answers: initialAnswers,
         remainingSeconds: remainingSeconds,
@@ -719,13 +768,11 @@ class OnlineExamRepository implements ExamRepository {
       remainingSeconds = _parseDuration(attempt.remainingTime ?? exam.duration);
 
       final attemptIdStr = attempt.activeId!.toString();
-      final Future<List<QuestionDto>> questionsFuture =
-          (!isResume && _sectionQuestionsCache.containsKey(attemptIdStr))
-          ? Future.value(_sectionQuestionsCache[attemptIdStr]!)
-          : _dataSource.getQuestions(attemptIdStr).then((q) {
-              _sectionQuestionsCache[attemptIdStr] = q;
-              return q;
-            });
+      final questionsFuture = _loadQuestions(
+        attemptIdStr,
+        exam,
+        isResume: isResume,
+      );
       // Await both operations concurrently
       final List<dynamic> results = await Future.wait([
         heartbeatFuture,
@@ -774,6 +821,7 @@ class OnlineExamRepository implements ExamRepository {
         exam: exam,
         attempt: updatedAttempt,
         questions: questions,
+        questionLanguages: QuestionDto.availableLanguages(questions),
         currentQuestionIndex: initialQuestionIndex,
         answers: initialAnswers,
         remainingSeconds: remainingSeconds,

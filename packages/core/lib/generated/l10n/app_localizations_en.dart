@@ -4094,4 +4094,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String courseFolderSearchEmpty(String query) {
     return 'No results found for \"$query\"';
   }
+
+  @override
+  String get examChooseLanguage => 'Choose exam language';
+
+  @override
+  String get examLanguageLookupFailed =>
+      'Could not check exam languages. Try again.';
 }

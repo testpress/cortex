@@ -9,6 +9,12 @@ import 'package:core/network/file_downloader.dart';
 
 part 'exam_providers.g.dart';
 
+/// The prescreen and its player route share this display preference.
+final examQuestionLanguageProvider = StateProvider.autoDispose
+    .family<({String? selected, Map<String, String> labels}), String>(
+      (ref, testId) => (selected: null, labels: const {}),
+    );
+
 const _onlineExamSettingsTimeout = Duration(seconds: 10);
 
 /// Waits for current settings so a stale timer mode cannot change a resume.

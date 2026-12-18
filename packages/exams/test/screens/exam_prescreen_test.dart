@@ -14,6 +14,17 @@ import 'package:exams/widgets/offline_exam_action_button.dart';
 class _IdleExamAttempt extends ExamAttempt {
   @override
   ExamAttemptState build() => const ExamAttemptState();
+
+  @override
+  void reset() {}
+}
+
+class _BilingualExamSource extends MockDataSource {
+  @override
+  Future<Map<String, String>> getExamLanguages(String examSlug) async {
+    expect(examSlug, 'practice');
+    return {'en': 'English', 'hi': 'Hindi'};
+  }
 }
 
 void main() {
@@ -21,10 +32,13 @@ void main() {
     Widget child, {
     OfflineExamDownloadsTableData? offlineDownload,
     LessonDto? lesson,
+    DataSource? dataSource,
     List<AttemptDto> attempts = const [],
   }) {
     return ProviderScope(
       overrides: [
+        if (dataSource != null)
+          dataSourceProvider.overrideWithValue(dataSource),
         examAttemptsProvider(
           ApiEndpoints.lessonAttempts('1'),
         ).overrideWith((r) async => attempts),
@@ -49,6 +63,68 @@ void main() {
       ),
     );
   }
+
+  testWidgets('Retake Incorrect waits for the selected exam language', (
+    tester,
+  ) async {
+    const lesson = LessonDto(
+      id: '1',
+      chapterId: '1',
+      title: 'Practice exam',
+      type: LessonType.test,
+      progressStatus: LessonProgressStatus.completed,
+      duration: '',
+      isLocked: false,
+      orderIndex: 1,
+      isDetailFetched: true,
+      exam: ExamDto(
+        id: '1',
+        slug: 'practice',
+        title: 'Practice exam',
+        duration: '01:00:00',
+        questionCount: 2,
+        attemptsUrl: '',
+      ),
+    );
+    String? selected;
+    await tester.pumpWidget(
+      buildAppWith(
+        Navigator(
+          onGenerateRoute: (_) => PageRouteBuilder<void>(
+            pageBuilder: (context, _, _) => ExamPrescreen(
+              testId: lesson.id,
+              lesson: lesson,
+              onClose: () {},
+              onStartAttempt:
+                  (mode, {isOffline = false, isPartial = false}) async {
+                    expect(isPartial, isTrue);
+                    expect(isOffline, isFalse);
+                    selected = ProviderScope.containerOf(
+                      context,
+                    ).read(examQuestionLanguageProvider(lesson.id)).selected;
+                  },
+            ),
+          ),
+        ),
+        lesson: lesson,
+        dataSource: _BilingualExamSource(),
+        attempts: const [AttemptDto(state: 'Completed')],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Retake Incorrect'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose exam language'), findsOneWidget);
+
+    await tester.tap(find.text('हिन्दी'));
+    await tester.pumpAndSettle();
+    expect(selected, isNull);
+
+    await tester.tap(find.text('Retake Incorrect').hitTestable());
+    await tester.pumpAndSettle();
+    expect(selected, 'hi');
+  });
 
   testWidgets('attempt history scrolls right up to the fixed actions', (
     tester,

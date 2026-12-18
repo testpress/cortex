@@ -6,6 +6,7 @@ import 'package:courses/courses.dart';
 import '../providers/exam_providers.dart';
 import '../repositories/exam_repository.dart';
 import '../widgets/exam_history_section.dart';
+import '../widgets/exam_language_picker.dart';
 import '../widgets/exam_mode_bottom_sheet.dart';
 import '../widgets/exam_prescreen_bottom_bar.dart';
 import '../widgets/exam_prescreen_metadata.dart';
@@ -34,6 +35,7 @@ class ExamPrescreen extends ConsumerStatefulWidget {
 class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
   bool _isModeSheetOpen = false;
   bool _selectedRetakeIsPartial = false;
+  bool _isChoosingLanguage = false;
 
   @override
   void initState() {
@@ -72,10 +74,76 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
     ref.invalidate(lessonDetailProvider(widget.testId));
   }
 
-  void _handleOnlineStart({
+  Future<bool> _chooseLanguage({
+    required ExamDto? exam,
+    required String actionLabel,
+    String? fallbackSlug,
+    bool offline = false,
+  }) async {
+    if (_isChoosingLanguage) return false;
+    setState(() => _isChoosingLanguage = true);
+    final provider = examQuestionLanguageProvider(widget.testId);
+    try {
+      final Map<String, String> languages;
+      if (offline) {
+        final repository = await ref.read(
+          offlineExamRepositoryFactoryProvider(widget.testId).future,
+        );
+        final downloaded = await repository.getDownloadedLanguages();
+        languages = {
+          for (final code in downloaded) code: exam?.languages[code] ?? '',
+        };
+      } else {
+        languages = await ref
+            .read(dataSourceProvider)
+            .discoverExamLanguages(exam, fallbackSlug: fallbackSlug);
+      }
+      if (!mounted) return false;
+      final selected = languages.length > 1
+          ? await showExamLanguagePicker(
+              context,
+              languages: languages,
+              selectedLanguage: ref.read(provider).selected,
+              confirmLabel: actionLabel,
+            )
+          : languages.keys.firstOrNull;
+      if (!mounted || (languages.length > 1 && selected == null)) return false;
+      ref.read(provider.notifier).state = (
+        selected: selected,
+        labels: languages,
+      );
+      return true;
+    } catch (_) {
+      if (mounted) {
+        AppToast.show(
+          context,
+          message: L10n.of(context).examLanguageLookupFailed,
+          isError: true,
+        );
+      }
+      return false;
+    } finally {
+      if (mounted) setState(() => _isChoosingLanguage = false);
+    }
+  }
+
+  Future<void> _handleOnlineStart({
+    required ExamDto? exam,
+    required String actionLabel,
+    required String? fallbackSlug,
     required bool isPartial,
     required bool showModeSelection,
+    required bool isResuming,
   }) async {
+    if (!isResuming &&
+        !await _chooseLanguage(
+          exam: exam,
+          actionLabel: actionLabel,
+          fallbackSlug: fallbackSlug,
+        )) {
+      return;
+    }
+    if (!mounted) return;
     if (showModeSelection) {
       setState(() {
         _selectedRetakeIsPartial = isPartial;
@@ -96,7 +164,15 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
     );
   }
 
-  Future<void> _handleStartOffline() async {
+  Future<void> _handleStartOffline(ExamDto? exam) async {
+    if (!await _chooseLanguage(
+      exam: exam,
+      actionLabel: L10n.of(context).startOfflineExam,
+      offline: true,
+    )) {
+      return;
+    }
+    if (!mounted) return;
     ref.read(examAttemptProvider.notifier).reset();
     // Force regular mode as per spec
     await _startAttemptAndRefresh(false, isPartial: false, isOffline: true);
@@ -107,6 +183,7 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
     final design = Design.of(context);
     final l10n = L10n.of(context);
 
+    ref.watch(examQuestionLanguageProvider(widget.testId));
     final lessonDetailAsync = ref.watch(lessonDetailProvider(widget.testId));
     final fetchedLesson = lessonDetailAsync.valueOrNull;
     final lesson = fetchedLesson?.mergeWith(widget.lesson) ?? widget.lesson;
@@ -218,6 +295,7 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
 
     final bool isButtonEnabled =
         !isMetadataLoading &&
+        !_isChoosingLanguage &&
         (!showModeSelection || !_isModeSheetOpen) &&
         !isExpiredViewOnly;
 
@@ -248,14 +326,24 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
                   isResuming: isResuming,
                   isRetaking: isRetaking,
                   onStartOnline: () => _handleOnlineStart(
+                    exam: exam,
+                    fallbackSlug: lesson?.slug,
+                    actionLabel: isRetaking
+                        ? l10n.retakeExamOnline
+                        : l10n.startExamOnline,
+                    isResuming: isResuming,
                     isPartial: false,
                     showModeSelection: showModeSelection,
                   ),
                   onRetakeIncorrect: () => _handleOnlineStart(
+                    exam: exam,
+                    fallbackSlug: lesson?.slug,
+                    actionLabel: l10n.retakeIncorrectExamOnline,
+                    isResuming: false,
                     isPartial: true,
                     showModeSelection: showModeSelection,
                   ),
-                  onStartOffline: _handleStartOffline,
+                  onStartOffline: () => _handleStartOffline(exam),
                 ),
           child: SafeArea(
             top: false,

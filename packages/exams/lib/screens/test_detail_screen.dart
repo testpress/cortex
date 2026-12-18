@@ -11,6 +11,7 @@ import '../providers/exam_providers.dart';
 import '../repositories/exam_repository.dart';
 import '../models/review_route_payload.dart';
 import '../widgets/test_detail/test_header.dart';
+import '../widgets/exam_language_picker.dart';
 import '../widgets/test_detail/question_palette.dart';
 import '../widgets/test_detail/question_palette_strategy.dart';
 import '../widgets/test_detail/test_result_view.dart';
@@ -219,6 +220,13 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
             .startCourseLinkedExam(
               ExamDto(
                 id: lesson.id,
+                slug: embeddedExam?.slug ?? lesson.slug,
+                languages: {
+                  ...?embeddedExam?.languages,
+                  ...ref
+                      .read(examQuestionLanguageProvider(widget.testId))
+                      .labels,
+                },
                 title: lesson.title,
                 duration: embeddedExam?.duration ?? lesson.duration,
                 questionCount: embeddedExam?.questionCount ?? 0,
@@ -271,6 +279,32 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
     final m = ((seconds % 3600) ~/ 60).toString().padLeft(2, '0');
     final s = (seconds % 60).toString().padLeft(2, '0');
     return h == '00' ? '$m:$s' : '$h:$m:$s';
+  }
+
+  Future<bool> _chooseQuestionLanguage(
+    ExamAttemptState state, {
+    String? confirmLabel,
+  }) async {
+    final provider = examQuestionLanguageProvider(widget.testId);
+    final preference = ref.read(provider);
+    final codes = state.questionLanguages;
+    if (codes.length < 2) return true;
+
+    final language = await showExamLanguagePicker(
+      context,
+      languages: {
+        for (final code in codes)
+          code: preference.labels[code] ?? state.exam?.languages[code] ?? '',
+      },
+      selectedLanguage: preference.selected,
+      confirmLabel: confirmLabel,
+    );
+    if (!mounted || language == null) return false;
+    ref.read(provider.notifier).state = (
+      selected: language,
+      labels: preference.labels,
+    );
+    return true;
   }
 
   @override
@@ -441,6 +475,9 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
       );
     }
 
+    final selectedLanguage = ref
+        .watch(examQuestionLanguageProvider(widget.testId))
+        .selected;
     final List<String> subjects = [];
     for (final q in state.questions) {
       if (!subjects.contains(q.subject)) {
@@ -589,6 +626,9 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
                         exam: state.exam!,
                         timeFormatted: _formatTime(state.remainingSeconds),
                         isQuizMode: state.isQuizMode,
+                        onChooseLanguage: state.questionLanguages.length > 1
+                            ? () => _chooseQuestionLanguage(state)
+                            : null,
                         onExit: () {
                           if (!_isSavingFileAnswer) {
                             setState(() => _showPauseConfirmation = true);
@@ -672,7 +712,7 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
 
                             return TestQuestionCard(
                               key: ValueKey(q.id),
-                              question: q,
+                              question: q.inLanguage(selectedLanguage),
                               answer: a,
                               fileAnswer: isFileQuestion
                                   ? _buildFileAnswer(state, q)
@@ -877,7 +917,12 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
                           widget.lesson?.allowRetake != false &&
                           (state.exam?.allowRetake ?? true),
                       isOffline: widget.isOfflineMode,
-                      onRetake: () {
+                      onRetake: () async {
+                        final confirmed = await _chooseQuestionLanguage(
+                          state,
+                          confirmLabel: l10n.retakeExamOnline,
+                        );
+                        if (!confirmed || !mounted) return;
                         ref.read(examAttemptProvider.notifier).reset();
                         setState(() {
                           _currentQuestionIndex = 0;

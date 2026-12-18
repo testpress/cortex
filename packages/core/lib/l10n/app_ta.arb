@@ -1744,5 +1744,7 @@
   "appleIapRestoreEmpty": "மீட்டெடுக்கக்கூடிய கொள்முதல்கள் எதுவும் கிடைக்கவில்லை.",
   "appleIapRestoreFailed": "கொள்முதல்களை மீட்டெடுக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
   "appleIapRestoreVerifyFailed": "மீட்டெடுக்கப்பட்ட கொள்முதல்களைச் சரிபார்க்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
-  "appleIapAlreadyPurchasedAnotherAccount": "வேறொரு கணக்கில் ஏற்கனவே வாங்கப்பட்டது."
+  "appleIapAlreadyPurchasedAnotherAccount": "வேறொரு கணக்கில் ஏற்கனவே வாங்கப்பட்டது.",
+  "examChooseLanguage": "தேர்வு மொழியைத் தேர்ந்தெடுக்கவும்",
+  "examLanguageLookupFailed": "தேர்வு மொழிகளைச் சரிபார்க்க முடியவில்லை. மீண்டும் முயலவும்."
 }

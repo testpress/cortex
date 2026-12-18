@@ -242,6 +242,14 @@ abstract class DataSource {
   /// Resume an existing attempt through its v2.3 start endpoint.
   Future<AttemptDto> startAttempt(String attemptId);
 
+  /// Fetches the language codes and titles offered before an attempt starts.
+  Future<Map<String, String>> getExamLanguages(String examSlug);
+
+  /// Fetches language variants keyed by the attempt's user answer IDs.
+  Future<Map<String, QuestionDto>> getTranslatedAttemptQuestions(
+    String attemptId,
+  );
+
   /// Fetch all questions for an attempt using v3 unified endpoint.
   Future<List<QuestionDto>> getQuestions(String attemptId);
 
@@ -428,4 +436,24 @@ abstract class DataSource {
 
   /// Fetch overall QOTD statistics/summary.
   Future<QotdSummaryDto> getQotdSummary();
+}
+
+extension ExamLanguageDiscovery on DataSource {
+  Future<Map<String, String>> discoverExamLanguages(
+    ExamDto? exam, {
+    String? fallbackSlug,
+  }) async {
+    final slug = exam?.slug ?? fallbackSlug;
+    final known = exam?.languages ?? const <String, String>{};
+    if (slug == null || slug.isEmpty || known.length > 1) return known;
+    try {
+      return {
+        ...known,
+        ...await getExamLanguages(slug).timeout(const Duration(seconds: 10)),
+      };
+    } on ApiException catch (error) {
+      if (error.type == ApiErrorType.notFound) return known;
+      rethrow;
+    }
+  }
 }

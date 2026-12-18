@@ -3,6 +3,43 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('QuestionDto', () {
+    test('offline language variants preserve grading IDs and option order', () {
+      final question = QuestionDto.fromJson({
+        'id': 'question-id',
+        'question_html': 'Question',
+        'language': 'en',
+        'selected_answers': ['correct'],
+        'answers': [
+          {'id': 'wrong', 'text_html': 'Wrong'},
+          {'id': 'correct', 'text_html': 'Correct', 'is_correct': true},
+        ],
+        'translations': [
+          {
+            'language': 'hi',
+            'question_html': 'प्रश्न',
+            'direction': '<p>निर्देश</p>',
+            'answers': [
+              {'id': 'correct', 'text_html': 'सही'},
+              {'id': 'wrong', 'text_html': 'गलत'},
+            ],
+          },
+        ],
+      });
+
+      final downloaded = QuestionDto.fromJson(question.toJson());
+      final hindi = downloaded.inLanguage('hi');
+
+      expect(QuestionDto.availableLanguages([downloaded]), {'en', 'hi'});
+      expect(downloaded.inLanguage('ta').text, 'Question');
+      expect(hindi.id, 'question-id');
+      expect(hindi.text, 'प्रश्न');
+      expect(hindi.directionHtml, '<p>निर्देश</p>');
+      expect(hindi.options.map((option) => option.id), ['wrong', 'correct']);
+      expect(hindi.options.map((option) => option.text), ['गलत', 'सही']);
+      expect(hindi.selectedOptionIds, ['correct']);
+      expect(hindi.correctOptionIds, ['correct']);
+    });
+
     test(
       'derives correct option ids from answer metadata when explicit ids are absent',
       () {

@@ -2255,5 +2255,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "examChooseLanguage": "Choose exam language",
+  "examLanguageLookupFailed": "Could not check exam languages. Try again."
 }

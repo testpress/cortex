@@ -94,6 +94,10 @@ class ApiEndpoints {
       '/api/v2.5/questions/$questionId/reportees/';
 
   // Exam Routing (v3 and v2.x hardcoded)
+  static String examLanguages(String slug) =>
+      '/api/v2.3/exams/${Uri.encodeComponent(slug)}/languages/';
+  static String translatedAttemptQuestions(String attemptId) =>
+      '/api/v2.2/attempts/$attemptId/questions/?page_size=1000';
   static String examQuestions(String attemptId) =>
       '/api/v3/attempts/$attemptId/user_answers/?page_size=1000';
   static String submitAnswer(String attemptId, String questionId) =>

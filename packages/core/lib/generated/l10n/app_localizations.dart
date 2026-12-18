@@ -7300,6 +7300,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No results found for \"{query}\"'**
   String courseFolderSearchEmpty(String query);
+
+  /// No description provided for @examChooseLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose exam language'**
+  String get examChooseLanguage;
+
+  /// No description provided for @examLanguageLookupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check exam languages. Try again.'**
+  String get examLanguageLookupFailed;
 }
 
 class _AppLocalizationsDelegate
