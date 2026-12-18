@@ -2408,6 +2408,22 @@ class MockDataSource implements DataSource {
       ),
     ];
   }
+
+  @override
+  Future<CustomExamAttemptDto> renameCustomTest(
+    String courseId,
+    String customTestId,
+    String title,
+  ) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    final parsedId = int.tryParse(customTestId) ?? 0;
+    return CustomExamAttemptDto(
+      id: parsedId,
+      userExamId: parsedId + 100,
+      title: title,
+      state: 'Completed',
+    );
+  }
   // ── Question of the Day ──────────────────────────────────────────────────
 
   static const List<QotdDto> mockQotdQuestions = [

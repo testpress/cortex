@@ -150,7 +150,8 @@ class CustomExamAttemptDto {
       date: json['date'] as String?,
       group: json['group'] as String?,
       questionnaires: questionnairesList,
-      userExamId: (json['user_exam_id'] as num?)?.toInt(),
+      userExamId: ((json['userexam_id'] ?? json['user_exam_id']) as num?)
+          ?.toInt(),
       examId: (json['exam_id'] as num?)?.toInt(),
     );
   }
@@ -167,7 +168,7 @@ class CustomExamAttemptDto {
     if (date != null) 'date': date,
     if (group != null) 'group': group,
     'questionnaires': questionnaires.map((q) => q.toJson()).toList(),
-    if (userExamId != null) 'user_exam_id': userExamId,
+    if (userExamId != null) 'userexam_id': userExamId,
     if (examId != null) 'exam_id': examId,
   };
 }

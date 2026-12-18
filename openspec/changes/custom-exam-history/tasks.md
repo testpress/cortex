@@ -12,6 +12,7 @@
 - [x] 2.2 Add custom test history and attempt action methods to `CustomExamRepository` and `DataSource`
 - [x] 2.3 Implement Riverpod provider for custom exam history state management and actions
 - [x] 2.4 Wire `CustomExamHistoryScreen` to real provider data, actions, and navigation
+- [x] 2.5 Wire `PATCH /api/v3/courses/<course_id>/custom-test/<id>/` rename API persistence, error feedback, and unit/widget tests
 
 ## 3. Verification & Testing
 

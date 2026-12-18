@@ -102,5 +102,35 @@ void main() {
       expect(json['remaining_time'], '05:00');
       expect((json['questionnaires'] as List).length, 1);
     });
+
+    test('parses userexam_id from PATCH response payload', () {
+      final json = {
+        'id': 1,
+        'title': 'My Renamed Custom Test',
+        'userexam_id': 134,
+        'date': '2026-12-10T15:27:38.019189+05:30',
+        'state': 'Running',
+        'score': '0.00',
+        'total_questions': 1,
+        'correct_count': 0,
+        'incorrect_count': 0,
+        'questionnaires': [
+          {
+            'subjects': <int>[],
+            'no_of_questions': 1,
+            'difficulty_levels': <String>[],
+            'question_types': <String>[],
+          },
+        ],
+        'remaining_time': null,
+      };
+
+      final dto = CustomExamAttemptDto.fromJson(json);
+
+      expect(dto.id, 1);
+      expect(dto.title, 'My Renamed Custom Test');
+      expect(dto.userExamId, 134);
+      expect(dto.remainingTime, isNull);
+    });
   });
 }

@@ -10,10 +10,14 @@ class _FakeCustomExamRepository implements CustomExamRepository {
   _FakeCustomExamRepository({
     this.attempts = _kSampleAttempts,
     this.shouldThrow = false,
+    this.throwOnRename = false,
   });
 
   final List<CustomExamAttemptDto> attempts;
   final bool shouldThrow;
+  final bool throwOnRename;
+  final List<({String courseId, String customTestId, String title})>
+  renameCalls = [];
 
   @override
   Future<List<CustomExamAttemptDto>> getCustomTestHistory(
@@ -41,6 +45,31 @@ class _FakeCustomExamRepository implements CustomExamRepository {
     CustomExamGenerationRequestDto request,
   ) async {
     return const AttemptDto(id: 1001, state: 'Running');
+  }
+
+  @override
+  Future<CustomExamAttemptDto> renameCustomTest({
+    required String courseId,
+    required String customTestId,
+    required String title,
+  }) async {
+    renameCalls.add((
+      courseId: courseId,
+      customTestId: customTestId,
+      title: title,
+    ));
+    if (throwOnRename) {
+      throw Exception('Rename failed');
+    }
+    final existing = attempts.firstWhere(
+      (item) => item.id.toString() == customTestId,
+      orElse: () => CustomExamAttemptDto(
+        id: int.tryParse(customTestId) ?? 0,
+        title: title,
+        state: 'Running',
+      ),
+    );
+    return existing.copyWith(title: title);
   }
 }
 
@@ -441,6 +470,93 @@ void main() {
         expect(find.textContaining('43'), findsNothing);
         expect(find.text('10:00 left'), findsOneWidget);
         expect(find.text('25 Nov'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'persists rename via repository and updates UI title on success',
+      (tester) async {
+        tester.view.physicalSize = const Size(360 * 3, 1000 * 3);
+        tester.view.devicePixelRatio = 3.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final repo = _FakeCustomExamRepository();
+        await tester.pumpWidget(createWidgetUnderTest(repository: repo));
+        await tester.pumpAndSettle();
+
+        final moreButtons = find.byWidgetPredicate(
+          (widget) =>
+              widget is AppIconButton &&
+              widget.accessibilityLabel == 'More options',
+        );
+        await tester.tap(moreButtons.first);
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Rename'));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(find.byType(EditableText), 'Updated Mock Title');
+        await tester.pump();
+        await tester.tap(find.text('Save'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(repo.renameCalls, hasLength(1));
+        expect(repo.renameCalls.single.customTestId, '1');
+        expect(repo.renameCalls.single.title, 'Updated Mock Title');
+        expect(find.text('Updated Mock Title'), findsOneWidget);
+        expect(find.text('Exam renamed'), findsOneWidget);
+
+        // Let AppToast (FToast 2.5s timer) finish cleanly before teardown.
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets(
+      'keeps original title and shows error toast when rename fails',
+      (tester) async {
+        tester.view.physicalSize = const Size(360 * 3, 1000 * 3);
+        tester.view.devicePixelRatio = 3.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final repo = _FakeCustomExamRepository(throwOnRename: true);
+        await tester.pumpWidget(createWidgetUnderTest(repository: repo));
+        await tester.pumpAndSettle();
+
+        final moreButtons = find.byWidgetPredicate(
+          (widget) =>
+              widget is AppIconButton &&
+              widget.accessibilityLabel == 'More options',
+        );
+        await tester.tap(moreButtons.first);
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Rename'));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(find.byType(EditableText), 'Will Fail');
+        await tester.pump();
+        await tester.tap(find.text('Save'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(repo.renameCalls, hasLength(1));
+        expect(find.text('Physics revision'), findsOneWidget);
+        expect(find.text('Will Fail'), findsNothing);
+        expect(
+          find.text('Failed to rename exam. Please try again.'),
+          findsOneWidget,
+        );
+
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pumpAndSettle();
       },
     );
   });

@@ -2168,6 +2168,10 @@
   "@customExamHistoryRenamedSuccess": {
     "description": "Toast message confirming exam was renamed"
   },
+  "customExamHistoryRenameFailed": "Failed to rename exam. Please try again.",
+  "@customExamHistoryRenameFailed": {
+    "description": "Toast error message when renaming custom exam fails"
+  },
   "customExamHistoryActionResume": "Resume",
   "@customExamHistoryActionResume": {
     "description": "Action label to resume an in-progress exam attempt"

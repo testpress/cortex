@@ -1589,4 +1589,20 @@ class HttpDataSource implements DataSource {
       },
     );
   }
+
+  @override
+  Future<CustomExamAttemptDto> renameCustomTest(
+    String courseId,
+    String customTestId,
+    String title,
+  ) async {
+    return performNetworkRequest(
+      _dio.patch(
+        ApiEndpoints.renameCustomTest(courseId, customTestId),
+        data: {'title': title},
+      ),
+      fromJson: (json) =>
+          CustomExamAttemptDto.fromJson(json as Map<String, dynamic>),
+    );
+  }
 }

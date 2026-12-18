@@ -12,15 +12,25 @@ class CustomExamHistory extends _$CustomExamHistory {
     return await repository.getCustomTestHistory(courseId);
   }
 
-  void renameAttempt(String id, String newTitle) {
+  Future<CustomExamAttemptDto> renameAttempt({
+    required String id,
+    required String newTitle,
+  }) async {
+    final repository = ref.read(customExamRepositoryProvider);
+    final updatedItem = await repository.renameCustomTest(
+      courseId: courseId,
+      customTestId: id,
+      title: newTitle,
+    );
     state.whenData((items) {
       final updated = items.map((item) {
         if (item.id.toString() == id) {
-          return item.copyWith(title: newTitle);
+          return updatedItem.copyWith(group: updatedItem.group ?? item.group);
         }
         return item;
       }).toList();
       state = AsyncData(updated);
     });
+    return updatedItem;
   }
 }

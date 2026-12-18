@@ -7073,6 +7073,12 @@ abstract class AppLocalizations {
   /// **'Exam renamed'**
   String get customExamHistoryRenamedSuccess;
 
+  /// Toast error message when renaming custom exam fails
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to rename exam. Please try again.'**
+  String get customExamHistoryRenameFailed;
+
   /// Action label to resume an in-progress exam attempt
   ///
   /// In en, this message translates to:

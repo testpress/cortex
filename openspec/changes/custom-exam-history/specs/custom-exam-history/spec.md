@@ -55,4 +55,4 @@ The system SHALL provide a context-sensitive options bottom sheet for each attem
 
 #### Scenario: Renaming an exam
 - **WHEN** user selects "Rename" from the options sheet
-- **THEN** system displays a rename dialog containing a text field pre-filled with the current title, along with Cancel and Save actions (disabled if input is blank); saving updates the attempt title and displays confirmation feedback
+- **THEN** system displays a rename dialog containing a text field pre-filled with the current title, along with Cancel and Save actions (disabled if input is blank); saving calls `PATCH /api/v3/courses/<course_id>/custom-test/<id>/` with `{"title": "<new_title>"}`, updates the attempt title, and displays confirmation feedback, or keeps the previous title and shows an error toast if the request fails

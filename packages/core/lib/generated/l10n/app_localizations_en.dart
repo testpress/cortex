@@ -3960,6 +3960,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customExamHistoryRenamedSuccess => 'Exam renamed';
 
   @override
+  String get customExamHistoryRenameFailed =>
+      'Failed to rename exam. Please try again.';
+
+  @override
   String get customExamHistoryActionResume => 'Resume';
 
   @override

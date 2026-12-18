@@ -119,7 +119,7 @@ class _CustomExamHistoryScreenState
               extra: attempt,
             );
           }
-        } catch (e) {
+        } catch (_) {
           if (mounted) {
             AppToast.show(context, message: l10n.customExamHistoryRetakeFailed);
           }
@@ -136,14 +136,25 @@ class _CustomExamHistoryScreenState
       currentTitle: CustomExamHistoryFormatter.resolveTitle(l10n, item.title),
     );
 
-    if (newTitle != null && newTitle.isNotEmpty && mounted) {
-      ref
+    if (newTitle == null || newTitle.isEmpty || !mounted) return;
+    if (item.title.trim().isNotEmpty && newTitle == item.title.trim()) {
+      return;
+    }
+
+    try {
+      final updated = await ref
           .read(customExamHistoryProvider(widget.courseId).notifier)
-          .renameAttempt(item.id.toString(), newTitle);
+          .renameAttempt(id: item.id.toString(), newTitle: newTitle);
+      if (!mounted) return;
       if (widget.onRenameAttempt != null) {
-        widget.onRenameAttempt!(item.copyWith(title: newTitle), newTitle);
+        widget.onRenameAttempt!(updated, updated.title);
       }
       AppToast.show(context, message: l10n.customExamHistoryRenamedSuccess);
+    } catch (e, st) {
+      ref.read(sentryServiceProvider).captureException(e, stackTrace: st);
+      if (mounted) {
+        AppToast.show(context, message: l10n.customExamHistoryRenameFailed);
+      }
     }
   }
 

@@ -11,7 +11,7 @@ Learners currently lack visibility into their custom exam attempts within a cour
 - Add Retake confirmation dialog to initiate a new custom exam attempt with the same questionnaire configuration.
 - Add Rename dialog with validation to customize the exam title.
 - Support empty state ("No custom exams yet" with "Create custom exam" button), error state ("Couldn't load your attempts" with "Retry" button), and skeleton loading state.
-- Integrate with API endpoint `GET /api/v3/courses/<course_id>/custom-test/` and relevant attempt actions.
+- Integrate with API endpoint `GET /api/v3/courses/<course_id>/custom-test/` and `PATCH /api/v3/courses/<course_id>/custom-test/<id>/` for attempt history retrieval and renaming.
 - Add navigation entry point to Custom Exam History from the custom exam builder or course workflow.
 
 ## Capabilities
@@ -26,4 +26,4 @@ Learners currently lack visibility into their custom exam attempts within a cour
 
 - `packages/exams`: New history screen, provider, widgets, models, and repository methods for fetching custom test history and performing attempt actions.
 - `packages/core`: Routing configuration or design token compliance for custom exam history.
-- API: Consumes `GET /api/v3/courses/<course_id>/custom-test/`.
+- API: Consumes `GET /api/v3/courses/<course_id>/custom-test/` and `PATCH /api/v3/courses/<course_id>/custom-test/<id>/`.
