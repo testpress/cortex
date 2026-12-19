@@ -1506,5 +1506,11 @@
   "appleIapAlreadyPurchasedAnotherAccount": "تم الشراء بالفعل على حساب آخر.",
   "examChooseLanguage": "اختر لغة الاختبار",
   "examLanguageLookupFailed": "تعذّر التحقق من لغات الاختبار. حاول مرة أخرى.",
-  "examLanguageWithCode": "اللغة ({code})"
+  "examLanguageWithCode": "اللغة ({code})",
+  "pdfLessonTabDocument": "PDF",
+  "pdfAiGreeting": "مرحبًا! أنا مساعدك الدراسي بالذكاء الاصطناعي. اسألني أي شيء عن هذا المستند!",
+  "pdfMcqPracticeQuizSubtitle": "أنشئ أسئلة اختيار من متعدد مخصصة لهذا المستند.",
+  "pdfMcqNoQuestionsDesc": "لا توجد أسئلة تدريب متاحة لهذا المستند بعد.",
+  "lessonTabAiSupport": "اسأل AI",
+  "lessonTabMcq": "أسئلة التدريب"
 }

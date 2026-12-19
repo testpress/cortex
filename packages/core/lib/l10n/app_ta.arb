@@ -1747,5 +1747,11 @@
   "appleIapAlreadyPurchasedAnotherAccount": "வேறொரு கணக்கில் ஏற்கனவே வாங்கப்பட்டது.",
   "examChooseLanguage": "தேர்வு மொழியைத் தேர்ந்தெடுக்கவும்",
   "examLanguageLookupFailed": "தேர்வு மொழிகளைச் சரிபார்க்க முடியவில்லை. மீண்டும் முயலவும்.",
-  "examLanguageWithCode": "மொழி ({code})"
+  "examLanguageWithCode": "மொழி ({code})",
+  "pdfLessonTabDocument": "PDF",
+  "pdfAiGreeting": "வணக்கம்! நான் உங்கள் AI கற்றல் உதவியாளர். இந்த ஆவணத்தைப் பற்றி எதுவும் கேளுங்கள்!",
+  "pdfMcqPracticeQuizSubtitle": "இந்த ஆவணத்திற்கேற்ற பல்தேர்வு வினாக்களை உருவாக்கவும்.",
+  "pdfMcqNoQuestionsDesc": "இந்த ஆவணத்திற்கான பயிற்சி வினாக்கள் இன்னும் இல்லை.",
+  "lessonTabAiSupport": "AI-யிடம் கேட்க",
+  "lessonTabMcq": "பயிற்சி வினாக்கள்"
 }

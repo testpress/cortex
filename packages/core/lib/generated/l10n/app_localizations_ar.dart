@@ -4215,4 +4215,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String customExamHistoryYesterdayTime(String time) {
     return 'yesterday, $time';
   }
+
+  @override
+  String get pdfLessonTabDocument => 'PDF';
+
+  @override
+  String get pdfAiGreeting =>
+      'مرحبًا! أنا مساعدك الدراسي بالذكاء الاصطناعي. اسألني أي شيء عن هذا المستند!';
+
+  @override
+  String get pdfMcqPracticeQuizSubtitle =>
+      'أنشئ أسئلة اختيار من متعدد مخصصة لهذا المستند.';
+
+  @override
+  String get pdfMcqNoQuestionsDesc =>
+      'لا توجد أسئلة تدريب متاحة لهذا المستند بعد.';
+
+  @override
+  String get lessonTabAiSupport => 'اسأل AI';
+
+  @override
+  String get lessonTabMcq => 'أسئلة التدريب';
 }

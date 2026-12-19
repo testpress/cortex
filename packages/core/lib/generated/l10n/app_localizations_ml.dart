@@ -4277,4 +4277,25 @@ class AppLocalizationsMl extends AppLocalizations {
   String customExamHistoryYesterdayTime(String time) {
     return 'yesterday, $time';
   }
+
+  @override
+  String get pdfLessonTabDocument => 'PDF';
+
+  @override
+  String get pdfAiGreeting =>
+      'ഹലോ! ഞാൻ നിങ്ങളുടെ AI പഠന സഹായിയാണ്. ഈ ഡോക്യുമെന്റിനെക്കുറിച്ച് എന്തും ചോദിക്കൂ!';
+
+  @override
+  String get pdfMcqPracticeQuizSubtitle =>
+      'ഈ ഡോക്യുമെന്റിന് അനുയോജ്യമായ മൾട്ടിപ്പിൾ ചോയ്‌സ് ചോദ്യങ്ങൾ സൃഷ്ടിക്കുക.';
+
+  @override
+  String get pdfMcqNoQuestionsDesc =>
+      'ഈ ഡോക്യുമെന്റിനായി ഇതുവരെ പരിശീലന ചോദ്യങ്ങളൊന്നും ലഭ്യമല്ല.';
+
+  @override
+  String get lessonTabAiSupport => 'AI-യോട് ചോദിക്കുക';
+
+  @override
+  String get lessonTabMcq => 'പരിശീലന ചോദ്യങ്ങൾ';
 }

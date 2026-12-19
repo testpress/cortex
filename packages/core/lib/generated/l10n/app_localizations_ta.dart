@@ -4279,4 +4279,25 @@ class AppLocalizationsTa extends AppLocalizations {
   String customExamHistoryYesterdayTime(String time) {
     return 'yesterday, $time';
   }
+
+  @override
+  String get pdfLessonTabDocument => 'PDF';
+
+  @override
+  String get pdfAiGreeting =>
+      'வணக்கம்! நான் உங்கள் AI கற்றல் உதவியாளர். இந்த ஆவணத்தைப் பற்றி எதுவும் கேளுங்கள்!';
+
+  @override
+  String get pdfMcqPracticeQuizSubtitle =>
+      'இந்த ஆவணத்திற்கேற்ற பல்தேர்வு வினாக்களை உருவாக்கவும்.';
+
+  @override
+  String get pdfMcqNoQuestionsDesc =>
+      'இந்த ஆவணத்திற்கான பயிற்சி வினாக்கள் இன்னும் இல்லை.';
+
+  @override
+  String get lessonTabAiSupport => 'AI-யிடம் கேட்க';
+
+  @override
+  String get lessonTabMcq => 'பயிற்சி வினாக்கள்';
 }

@@ -64,7 +64,14 @@ class LearnLensNetworkClient {
     return url;
   }
 
-  static LearnLensException parseDioException(DioException e) {
+  static const int _maxDioErrorUnwrapDepth = 4;
+
+  static LearnLensException parseDioException(DioException e, {int depth = 0}) {
+    if (depth < _maxDioErrorUnwrapDepth &&
+        e.response == null &&
+        e.error is DioException) {
+      return parseDioException(e.error as DioException, depth: depth + 1);
+    }
     if (e.type == DioExceptionType.cancel) {
       return LearnLensException(
         message: 'Request cancelled',

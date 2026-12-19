@@ -196,5 +196,62 @@ void main() {
         );
       },
     );
+
+    test(
+      'unwraps nested DioException in error when outer response is null',
+      () {
+        final inner = DioException(
+          requestOptions: RequestOptions(
+            path: '/api/v3/contents/2278/ai-sessions/create/',
+          ),
+          type: DioExceptionType.badResponse,
+          response: Response(
+            requestOptions: RequestOptions(
+              path: '/api/v3/contents/2278/ai-sessions/create/',
+            ),
+            statusCode: 503,
+            data: {'detail': 'LearnLens request failed.'},
+          ),
+        );
+        final outer = DioException(
+          requestOptions: RequestOptions(path: '/api/v2/org/assets/a/chat/'),
+          error: inner,
+          type: DioExceptionType.unknown,
+        );
+
+        final exception = LearnLensNetworkClient.parseDioException(outer);
+
+        expect(exception.statusCode, 503);
+        expect(exception.type, ApiErrorType.serverError);
+        expect(exception.message, 'LearnLens request failed.');
+      },
+    );
+
+    test(
+      'stops unwrapping nested DioException after max depth to avoid loops',
+      () {
+        DioException chain = DioException(
+          requestOptions: RequestOptions(path: '/leaf'),
+          type: DioExceptionType.badResponse,
+          response: Response(
+            requestOptions: RequestOptions(path: '/leaf'),
+            statusCode: 503,
+            data: {'detail': 'Should not be reached'},
+          ),
+        );
+        for (var i = 0; i < 6; i++) {
+          chain = DioException(
+            requestOptions: RequestOptions(path: '/wrap-$i'),
+            error: chain,
+            type: DioExceptionType.unknown,
+          );
+        }
+
+        final exception = LearnLensNetworkClient.parseDioException(chain);
+
+        expect(exception.statusCode, isNull);
+        expect(exception.type, ApiErrorType.unknown);
+      },
+    );
   });
 }

@@ -88,6 +88,13 @@ class AppConfig {
     defaultValue: false,
   );
 
+  /// Feature flag to enable AI Chat and AI Quiz tabs on PDF lessons.
+  /// Controlled via --dart-define=ENABLE_PDF_AI=true
+  static const bool enablePdfAi = bool.fromEnvironment(
+    'ENABLE_PDF_AI',
+    defaultValue: true,
+  );
+
   static const bool showResumeSection = bool.fromEnvironment(
     'SHOW_RESUME_SECTION',
     defaultValue: true,
