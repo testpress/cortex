@@ -804,6 +804,58 @@ void main() {
     );
 
     testWidgets(
+      'redirects cleanly to /login even if shell tears down while LogoutConfirmationSheet awaits logout',
+      (tester) async {
+        final logoutCompleter = Completer<void>();
+        final app = await pumpAuthNavigationRouter(
+          tester,
+          initialBootstrapState: BootstrapState.loading,
+          cachedAuthFlag: true,
+          onLogout: (container, bootstrapStateProvider) async {
+            // Flip bootstrap before logout finishes: on /profile, router.refresh()
+            // redirects to /login?redirect=%2Fprofile and unmounts _AppShellBuilder.
+            container.read(bootstrapStateProvider.notifier).state =
+                BootstrapState.unauthenticated;
+            await logoutCompleter.future;
+          },
+        );
+
+        app.router.go('/profile');
+        await tester.pump();
+        expect(app.router.routeInformationProvider.value.uri.path, '/profile');
+
+        app.container.read(isLogoutSheetOpenProvider.notifier).state = true;
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+
+        await tester.tap(
+          find
+              .descendant(
+                of: find.byType(LogoutConfirmationSheet),
+                matching: find.byType(AppButton),
+              )
+              .first,
+        );
+        await tester.pump();
+
+        expect(
+          app.router.routeInformationProvider.value.uri.toString(),
+          '/login?redirect=%2Fprofile',
+        );
+        expect(find.byType(LogoutConfirmationSheet), findsNothing);
+
+        logoutCompleter.complete();
+        await tester.pump();
+
+        expect(
+          app.router.routeInformationProvider.value.uri.toString(),
+          '/login',
+        );
+        expect(find.byType(LoginScreen), findsOneWidget);
+      },
+    );
+
+    testWidgets(
       'keeps guest user on /home on cold launch (loading -> unauthenticated without logout)',
       (tester) async {
         final app = await pumpAuthNavigationRouter(

@@ -24,5 +24,6 @@ Reading `isLoggingOutProvider` inside the `bootstrapProvider` listener would int
    - Non-signed-in transitions (`BootstrapState.loading` or `BootstrapState.error` -> `BootstrapState.unauthenticated` without explicit logout confirmation) intentionally fall through to `router.refresh()`, preserving guest browsing on guest-browsable screens (`/home`, `/store`, `/info`) during cold launch or boot retry.
 
 2. **Explicit `LogoutConfirmationSheet.onConfirm` guard:**
-   - After `await ref.read(authProvider.notifier).logout()` and closing the sheet, if `context.mounted` and `GoRouter.of(context).routeInformationProvider.value.uri.path != '/login'`, call `GoRouter.of(context).go('/login')`.
-   - This handles the edge case where a user with `cachedAuthFlagProvider == true` opens the Home Drawer and confirms logout while `bootstrapProvider` is still `BootstrapState.loading`, without relying on `isLoggingOutProvider`.
+   - Capture `final router = GoRouter.of(context);` before `await ref.read(authProvider.notifier).logout();`.
+   - After `logout()` resolves, close the sheet if `context.mounted`, then outside the `context.mounted` guard check `if (router.routeInformationProvider.value.uri.toString() != '/login') { router.go('/login'); }`.
+   - Capturing `router` up front guarantees `/login` navigation (without stale `?redirect=` params) even if the shell is torn down while `logout()` is awaiting, covering manual logout confirmation while `bootstrapProvider` is still `BootstrapState.loading`.

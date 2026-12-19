@@ -176,14 +176,14 @@ class _AppShellBuilder extends ConsumerWidget {
                 onClose: closeSheet,
                 child: LogoutConfirmationSheet(
                   onConfirm: () async {
+                    final router = GoRouter.of(context);
                     await ref.read(authProvider.notifier).logout();
                     if (context.mounted) {
                       closeSheet();
-                      final router = GoRouter.of(context);
-                      if (router.routeInformationProvider.value.uri.path !=
-                          '/login') {
-                        router.go('/login');
-                      }
+                    }
+                    if (router.routeInformationProvider.value.uri.toString() !=
+                        '/login') {
+                      router.go('/login');
                     }
                   },
                   onCancel: closeSheet,
