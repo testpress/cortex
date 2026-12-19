@@ -207,12 +207,17 @@ void main() {
         learnlensAssetId: 'asset-pdf-411',
       );
       final tabChanges = <PdfLessonTab>[];
+      final lessonNotifier = ValueNotifier<LessonDto>(lessonA);
+      addTearDown(lessonNotifier.dispose);
 
       await tester.pumpWidget(
         wrap(
-          PdfLessonViewer(
-            lesson: lessonA,
-            onTabChanged: tabChanges.add,
+          ValueListenableBuilder<LessonDto>(
+            valueListenable: lessonNotifier,
+            builder: (context, lesson, _) => PdfLessonViewer(
+              lesson: lesson,
+              onTabChanged: tabChanges.add,
+            ),
           ),
           overrides: [
             watchDownloadItemProvider(lessonA.id)
@@ -234,20 +239,7 @@ void main() {
       expect(tabChanges, [PdfLessonTab.aiSupport]);
 
       // Switching lesson ID resets back to document tab and fires once.
-      await tester.pumpWidget(
-        wrap(
-          PdfLessonViewer(
-            lesson: lessonB,
-            onTabChanged: tabChanges.add,
-          ),
-          overrides: [
-            watchDownloadItemProvider(lessonA.id)
-                .overrideWith((ref) => Stream.value(null)),
-            watchDownloadItemProvider(lessonB.id)
-                .overrideWith((ref) => Stream.value(null)),
-          ],
-        ),
-      );
+      lessonNotifier.value = lessonB;
       await tester.pump();
       expect(tabChanges, [PdfLessonTab.aiSupport, PdfLessonTab.document]);
     });
@@ -265,7 +257,7 @@ void main() {
         learnlensAssetId: 'asset-pdf-402',
       );
       final settings = InstituteSettings.fromJson({
-        'helpdesk_enabled': true,
+        'is_helpdesk_enabled': true,
         'bookmarks_enabled': false,
       });
 
@@ -316,15 +308,20 @@ void main() {
         isAiEnabled: false,
       );
       final settings = InstituteSettings.fromJson({
-        'helpdesk_enabled': true,
+        'is_helpdesk_enabled': true,
         'bookmarks_enabled': false,
       });
+      final lessonNotifier = ValueNotifier<LessonDto>(aiLesson);
+      addTearDown(lessonNotifier.dispose);
 
       await tester.pumpWidget(
         wrap(
-          LessonDetailOrchestrator(
-            lesson: aiLesson,
-            enableHelpdesk: true,
+          ValueListenableBuilder<LessonDto>(
+            valueListenable: lessonNotifier,
+            builder: (context, lesson, _) => LessonDetailOrchestrator(
+              lesson: lesson,
+              enableHelpdesk: true,
+            ),
           ),
           overrides: [
             instituteSettingsProvider.overrideWith((ref) => settings),
@@ -341,19 +338,7 @@ void main() {
       expect(find.byType(AskDoubtFab), findsNothing);
 
       // Update the same lesson with AI disabled; must not throw during build.
-      await tester.pumpWidget(
-        wrap(
-          LessonDetailOrchestrator(
-            lesson: nonAiLesson,
-            enableHelpdesk: true,
-          ),
-          overrides: [
-            instituteSettingsProvider.overrideWith((ref) => settings),
-            watchDownloadItemProvider(nonAiLesson.id)
-                .overrideWith((ref) => Stream.value(null)),
-          ],
-        ),
-      );
+      lessonNotifier.value = nonAiLesson;
       await tester.pump();
 
       expect(find.text('Ask AI'), findsNothing);
