@@ -4,9 +4,10 @@ After guest browsing made `/home`, `/home/posts`, `/store`, `/store/product/:slu
 
 ## What Changes
 
-- Update `goRouterProvider`'s `bootstrapProvider` listener in `packages/testpress/lib/navigation/app_router.dart` so transitioning to `BootstrapState.unauthenticated` after an authenticated session or explicit logout (`previous == BootstrapState.authenticated || ref.read(isLoggingOutProvider)`) navigates directly to `/login` via `router.go('/login')`.
-- Preserve cold-launch guest browsing (`loading` -> `unauthenticated` still refreshes normally and keeps guests on `/home`).
-- Add regression tests in `packages/testpress/test/navigation/app_router_test.dart` covering post-logout redirection to `/login` from `/home` while preserving cold-launch guest mode on `/home`.
+- Update `goRouterProvider`'s `bootstrapProvider` listener in `packages/testpress/lib/navigation/app_router.dart` so transitioning from any signed-in `BootstrapState` (`authenticated`, `enforceStudentData`, or `parallelLoginRequired`) to `BootstrapState.unauthenticated` navigates directly to `/login` via `router.go('/login')`, without depending on `isLoggingOutProvider`.
+- Ensure `LogoutConfirmationSheet.onConfirm` in `_AppShellBuilder` also navigates to `/login` if the current route is not already `/login` after logout completes (covering explicit logout while `bootstrapProvider` is still `loading`).
+- Preserve cold-launch guest browsing (`loading` or `error` -> `unauthenticated` still refreshes normally and keeps guests on `/home`).
+- Add regression tests in `packages/testpress/test/navigation/app_router_test.dart` covering transitions from `authenticated`, `enforceStudentData`, and `parallelLoginRequired` to `unauthenticated`, explicit logout confirmation during `loading`, and cold-launch guest retention on `/home`.
 
 ## Capabilities
 
@@ -15,5 +16,5 @@ After guest browsing made `/home`, `/home/posts`, `/store`, `/store/product/:slu
 
 ## Impact
 
-- `packages/testpress/lib/navigation/app_router.dart`: Update `bootstrapProvider` listener in `goRouterProvider`.
-- `packages/testpress/test/navigation/app_router_test.dart`: Add unit/widget tests for post-logout `/login` navigation.
+- `packages/testpress/lib/navigation/app_router.dart`: Update `bootstrapProvider` listener in `goRouterProvider` and `LogoutConfirmationSheet.onConfirm` fallback.
+- `packages/testpress/test/navigation/app_router_test.dart`: Add widget tests for post-logout `/login` navigation.

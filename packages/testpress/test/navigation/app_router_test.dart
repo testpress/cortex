@@ -23,6 +23,18 @@ class _AuthLoading extends Auth {
   FutureOr<bool> build() => Completer<bool>().future; // never resolves
 }
 
+class _AuthLoadingWithLogout extends Auth {
+  _AuthLoadingWithLogout(this._onLogout);
+
+  final Future<void> Function() _onLogout;
+
+  @override
+  FutureOr<bool> build() => Completer<bool>().future;
+
+  @override
+  Future<void> logout() => _onLogout();
+}
+
 class _FakePlatformWebViewController extends PlatformWebViewController {
   _FakePlatformWebViewController(super.params) : super.implementation();
 
@@ -598,14 +610,26 @@ void main() {
       WidgetTester tester, {
       required BootstrapState initialBootstrapState,
       required bool cachedAuthFlag,
+      Future<void> Function(
+        ProviderContainer container,
+        StateProvider<BootstrapState> bootstrapStateProvider,
+      )?
+      onLogout,
     }) async {
       final bootstrapStateProvider = StateProvider<BootstrapState>(
         (ref) => initialBootstrapState,
       );
-      final container = ProviderContainer(
+      late final ProviderContainer container;
+      container = ProviderContainer(
         overrides: [
           cachedAuthFlagProvider.overrideWithValue(cachedAuthFlag),
-          authProvider.overrideWith(_AuthLoading.new),
+          authProvider.overrideWith(
+            onLogout == null
+                ? _AuthLoading.new
+                : () => _AuthLoadingWithLogout(
+                    () => onLogout(container, bootstrapStateProvider),
+                  ),
+          ),
           dataSourceProvider.overrideWithValue(MockDataSource()),
           settingsInitializationProvider.overrideWith(
             (ref) => Completer<void>().future,
@@ -698,7 +722,7 @@ void main() {
     );
 
     testWidgets(
-      'redirects to /login when logout completes from enforceStudentData state',
+      'redirects to /login when leaving enforceStudentData for unauthenticated without isLoggingOutProvider',
       (tester) async {
         final app = await pumpAuthNavigationRouter(
           tester,
@@ -710,10 +734,68 @@ void main() {
           app.router.routeInformationProvider.value.uri.path,
           '/enforce-student-data',
         );
+        expect(app.container.read(isLoggingOutProvider), isFalse);
 
-        app.container.read(isLoggingOutProvider.notifier).state = true;
         app.container.read(app.bootstrapStateProvider.notifier).state =
             BootstrapState.unauthenticated;
+        await tester.pump();
+
+        expect(app.router.routeInformationProvider.value.uri.path, '/login');
+        expect(find.byType(LoginScreen), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'redirects to /login when leaving parallelLoginRequired for unauthenticated without isLoggingOutProvider',
+      (tester) async {
+        final app = await pumpAuthNavigationRouter(
+          tester,
+          initialBootstrapState: BootstrapState.parallelLoginRequired,
+          cachedAuthFlag: true,
+        );
+
+        expect(
+          app.router.routeInformationProvider.value.uri.path,
+          '/login-activity',
+        );
+        expect(app.container.read(isLoggingOutProvider), isFalse);
+
+        app.container.read(app.bootstrapStateProvider.notifier).state =
+            BootstrapState.unauthenticated;
+        await tester.pump();
+
+        expect(app.router.routeInformationProvider.value.uri.path, '/login');
+        expect(find.byType(LoginScreen), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'redirects to /login when confirming LogoutConfirmationSheet while bootstrapState is loading',
+      (tester) async {
+        final app = await pumpAuthNavigationRouter(
+          tester,
+          initialBootstrapState: BootstrapState.loading,
+          cachedAuthFlag: true,
+          onLogout: (container, bootstrapStateProvider) async {
+            container.read(bootstrapStateProvider.notifier).state =
+                BootstrapState.unauthenticated;
+          },
+        );
+
+        expect(app.router.routeInformationProvider.value.uri.path, '/home');
+
+        app.container.read(isLogoutSheetOpenProvider.notifier).state = true;
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+
+        await tester.tap(
+          find
+              .descendant(
+                of: find.byType(LogoutConfirmationSheet),
+                matching: find.byType(AppButton),
+              )
+              .first,
+        );
         await tester.pump();
 
         expect(app.router.routeInformationProvider.value.uri.path, '/login');
