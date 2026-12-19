@@ -184,32 +184,34 @@ class _PdfLessonViewerState extends ConsumerState<PdfLessonViewer> {
               label: label,
               selected: isSelected,
               onTap: () => _selectTab(tab),
-              child: AppFocusable(
-                onTap: () => _selectTab(tab),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  child: Container(
-                    alignment: Alignment.center,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: design.spacing.sm,
-                      vertical: design.spacing.sm,
+              child: ExcludeSemantics(
+                child: AppFocusable(
+                  onTap: () => _selectTab(tab),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Container(
+                      alignment: Alignment.center,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: design.spacing.sm,
+                        vertical: design.spacing.sm,
+                      ),
+                      color: isSelected
+                          ? design.colors.primaryContainer
+                          : design.colors.transparent,
+                      child: isSelected
+                          ? AppText.labelBold(
+                              label,
+                              color: design.colors.primary,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            )
+                          : AppText.label(
+                              label,
+                              color: design.colors.textSecondary,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                     ),
-                    color: isSelected
-                        ? design.colors.primaryContainer
-                        : design.colors.transparent,
-                    child: isSelected
-                        ? AppText.labelBold(
-                            label,
-                            color: design.colors.primary,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          )
-                        : AppText.label(
-                            label,
-                            color: design.colors.textSecondary,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
                   ),
                 ),
               ),

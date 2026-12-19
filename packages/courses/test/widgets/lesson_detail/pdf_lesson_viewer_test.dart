@@ -19,17 +19,15 @@ void main() {
           child: Builder(
             builder: (context) {
               final locale = LocalizationProvider.of(context).locale;
-              return Localizations(
+              return WidgetsApp(
+                color: const Color(0xFF000000),
                 locale: locale,
-                delegates: LocalizationProvider.delegates,
-                child: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Overlay(
-                    initialEntries: [
-                      OverlayEntry(builder: (context) => child),
-                    ],
-                  ),
+                localizationsDelegates: LocalizationProvider.delegates,
+                pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+                  settings: settings,
+                  pageBuilder: (ctx, anim1, anim2) => builder(ctx),
                 ),
+                home: child,
               );
             },
           ),
