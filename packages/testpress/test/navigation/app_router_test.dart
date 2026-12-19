@@ -599,6 +599,14 @@ void main() {
   });
 
   group('Post-logout navigation', () {
+    Future<void> pumpRouteTransition(WidgetTester tester) async {
+      // Allow GoRouter's async route parsing/rebuild and the 250ms slide transition
+      // to complete without pumpAndSettle hanging on Skeletonizer shimmer on /home.
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
     Future<
       ({
         ProviderContainer container,
@@ -667,7 +675,7 @@ void main() {
           ),
         ),
       );
-      await tester.pump();
+      await pumpRouteTransition(tester);
 
       return (
         container: container,
@@ -689,7 +697,7 @@ void main() {
 
         app.container.read(app.bootstrapStateProvider.notifier).state =
             BootstrapState.unauthenticated;
-        await tester.pump();
+        await pumpRouteTransition(tester);
 
         expect(app.router.routeInformationProvider.value.uri.path, '/login');
         expect(find.byType(LoginScreen), findsOneWidget);
@@ -706,12 +714,12 @@ void main() {
         );
 
         app.router.go('/profile');
-        await tester.pump();
+        await pumpRouteTransition(tester);
         expect(app.router.routeInformationProvider.value.uri.path, '/profile');
 
         app.container.read(app.bootstrapStateProvider.notifier).state =
             BootstrapState.unauthenticated;
-        await tester.pump();
+        await pumpRouteTransition(tester);
 
         expect(
           app.router.routeInformationProvider.value.uri.toString(),
@@ -738,7 +746,7 @@ void main() {
 
         app.container.read(app.bootstrapStateProvider.notifier).state =
             BootstrapState.unauthenticated;
-        await tester.pump();
+        await pumpRouteTransition(tester);
 
         expect(app.router.routeInformationProvider.value.uri.path, '/login');
         expect(find.byType(LoginScreen), findsOneWidget);
@@ -762,7 +770,7 @@ void main() {
 
         app.container.read(app.bootstrapStateProvider.notifier).state =
             BootstrapState.unauthenticated;
-        await tester.pump();
+        await pumpRouteTransition(tester);
 
         expect(app.router.routeInformationProvider.value.uri.path, '/login');
         expect(find.byType(LoginScreen), findsOneWidget);
@@ -796,7 +804,7 @@ void main() {
               )
               .first,
         );
-        await tester.pump();
+        await pumpRouteTransition(tester);
 
         expect(app.router.routeInformationProvider.value.uri.path, '/login');
         expect(find.byType(LoginScreen), findsOneWidget);
@@ -821,7 +829,7 @@ void main() {
         );
 
         app.router.go('/profile');
-        await tester.pump();
+        await pumpRouteTransition(tester);
         expect(app.router.routeInformationProvider.value.uri.path, '/profile');
 
         app.container.read(isLogoutSheetOpenProvider.notifier).state = true;
@@ -836,7 +844,7 @@ void main() {
               )
               .first,
         );
-        await tester.pump();
+        await pumpRouteTransition(tester);
 
         expect(
           app.router.routeInformationProvider.value.uri.toString(),
@@ -845,7 +853,7 @@ void main() {
         expect(find.byType(LogoutConfirmationSheet), findsNothing);
 
         logoutCompleter.complete();
-        await tester.pump();
+        await pumpRouteTransition(tester);
 
         expect(
           app.router.routeInformationProvider.value.uri.toString(),
@@ -868,7 +876,7 @@ void main() {
 
         app.container.read(app.bootstrapStateProvider.notifier).state =
             BootstrapState.unauthenticated;
-        await tester.pump();
+        await pumpRouteTransition(tester);
 
         expect(app.router.routeInformationProvider.value.uri.path, '/home');
       },
