@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
+import 'lesson_ai_copy.dart';
 import 'mcq/video_mcq_initial_card.dart';
 import 'mcq/video_mcq_palette_sheet.dart';
 import 'mcq/video_mcq_stepper_card.dart';
@@ -105,6 +106,7 @@ class _VideoMcqTabState extends ConsumerState<VideoMcqTab>
       return VideoMcqInitialCard(
         difficulty: widget.difficulty,
         questionCount: widget.questionCount,
+        subtitle: LessonAiCopy.mcqSubtitle(l10n, widget.lesson.type),
         onGenerate: _loadQuiz,
         onOpenFilterSheet: widget.onOpenFilterSheet,
       );
@@ -179,7 +181,7 @@ class _VideoMcqTabState extends ConsumerState<VideoMcqTab>
               ),
               SizedBox(height: design.spacing.xs),
               AppText.caption(
-                l10n.videoMcqNoQuestionsDesc,
+                LessonAiCopy.mcqEmptyDescription(l10n, widget.lesson.type),
                 color: design.colors.textSecondary,
                 textAlign: TextAlign.center,
               ),

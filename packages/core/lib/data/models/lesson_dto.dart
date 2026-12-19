@@ -1,4 +1,5 @@
 import '../../utils/time_formatter.dart';
+import '../config/app_config.dart';
 import 'exam_dto.dart';
 
 /// Lesson content type.
@@ -117,6 +118,16 @@ class LessonDto {
   /// Whether video is currently processing / transcoding.
   bool get isTranscodingProcessing =>
       type == LessonType.video && !isTranscodingCompleted;
+
+  /// Whether LearnLens AI (Chat and Practice Quiz) is enabled and processed for this lesson.
+  bool get isLearnlensAiAvailable =>
+      isAiEnabled &&
+      canEnableLearnlensAi &&
+      learnlensAssetStatus?.toLowerCase() == 'completed';
+
+  /// Whether LearnLens AI tabs should be exposed for this PDF lesson.
+  bool get isPdfAiAvailable =>
+      type == LessonType.pdf && AppConfig.enablePdfAi && isLearnlensAiAvailable;
 
   /// Whether this live stream or conference uses Zoom.
   bool get isZoom =>

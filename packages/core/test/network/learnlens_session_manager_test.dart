@@ -693,6 +693,93 @@ void main() {
         expect(sessionCreateCount, 2);
       },
     );
+
+    test(
+      'LearnLensSessionInterceptor.onRequest preserves DioException from session creation',
+      () async {
+        final failingDio = Dio(
+          BaseOptions(baseUrl: 'https://testpress.example'),
+        );
+        failingDio.httpClientAdapter = _MockHttpClientAdapter((options) async {
+          return ResponseBody.fromString(
+            '{"detail":"Asset not found"}',
+            404,
+            headers: {
+              Headers.contentTypeHeader: [Headers.jsonContentType],
+            },
+          );
+        });
+
+        final manager = LearnLensSessionManager(dio: failingDio);
+        final clientDio = Dio(
+          BaseOptions(baseUrl: 'https://learnlens.example'),
+        );
+        clientDio.interceptors.add(
+          LearnLensSessionInterceptor(sessionManager: manager, dio: clientDio),
+        );
+
+        DioException? caught;
+        try {
+          await clientDio.post(
+            '/api/v2/org1/assets/asset-1/chat/',
+            options: Options(extra: {'content_id': 2278}),
+          );
+        } on DioException catch (e) {
+          caught = e;
+        }
+
+        expect(caught, isNotNull);
+        expect(caught!.response?.statusCode, 404);
+        expect(caught.response?.data, {'detail': 'Asset not found'});
+      },
+    );
+
+    test(
+      'LearnLensSessionInterceptor.onRequest preserves cancel and timeout types',
+      () async {
+        for (final expectedType in [
+          DioExceptionType.cancel,
+          DioExceptionType.receiveTimeout,
+        ]) {
+          final failingDio = Dio(
+            BaseOptions(baseUrl: 'https://testpress.example'),
+          );
+          failingDio.interceptors.add(
+            InterceptorsWrapper(
+              onRequest: (options, handler) {
+                handler.reject(
+                  DioException(requestOptions: options, type: expectedType),
+                );
+              },
+            ),
+          );
+
+          final manager = LearnLensSessionManager(dio: failingDio);
+          final clientDio = Dio(
+            BaseOptions(baseUrl: 'https://learnlens.example'),
+          );
+          clientDio.interceptors.add(
+            LearnLensSessionInterceptor(
+              sessionManager: manager,
+              dio: clientDio,
+            ),
+          );
+
+          DioException? caught;
+          try {
+            await clientDio.post(
+              '/api/v2/org1/assets/asset-1/chat/',
+              options: Options(extra: {'content_id': 2278}),
+            );
+          } on DioException catch (e) {
+            caught = e;
+          }
+
+          expect(caught, isNotNull);
+          expect(caught!.type, expectedType);
+        }
+      },
+    );
   });
 }
 
