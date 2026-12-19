@@ -58,7 +58,13 @@ final goRouterProvider = Provider<GoRouter>((ref) {
     ],
   );
 
-  ref.listen(bootstrapProvider, (_, _) {
+  ref.listen(bootstrapProvider, (previous, next) {
+    final isLoggingOut = ref.read(isLoggingOutProvider);
+    if (next == BootstrapState.unauthenticated &&
+        (previous == BootstrapState.authenticated || isLoggingOut)) {
+      router.go('/login');
+      return;
+    }
     router.refresh();
   });
 

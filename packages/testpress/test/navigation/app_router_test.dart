@@ -585,4 +585,159 @@ void main() {
       expect(AuthRoutes.isGuestBrowsablePath('/bookmarks'), isFalse);
     });
   });
+
+  group('Post-logout navigation', () {
+    Future<
+      ({
+        ProviderContainer container,
+        GoRouter router,
+        StateProvider<BootstrapState> bootstrapStateProvider,
+      })
+    >
+    pumpAuthNavigationRouter(
+      WidgetTester tester, {
+      required BootstrapState initialBootstrapState,
+      required bool cachedAuthFlag,
+    }) async {
+      final bootstrapStateProvider = StateProvider<BootstrapState>(
+        (ref) => initialBootstrapState,
+      );
+      final container = ProviderContainer(
+        overrides: [
+          cachedAuthFlagProvider.overrideWithValue(cachedAuthFlag),
+          authProvider.overrideWith(_AuthLoading.new),
+          dataSourceProvider.overrideWithValue(MockDataSource()),
+          settingsInitializationProvider.overrideWith(
+            (ref) => Completer<void>().future,
+          ),
+          instituteSettingsProvider.overrideWith(
+            (ref) => InstituteSettings.fromJson({
+              'domain_url': 'https://test.com',
+              'store_enabled': true,
+            }),
+          ),
+          bootstrapProvider.overrideWith(
+            (ref) => ref.watch(bootstrapStateProvider),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final router = container.read(goRouterProvider);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: DesignProvider(
+            config: DesignConfig.defaults(),
+            child: LocalizationProvider(
+              child: Builder(
+                builder: (context) => MaterialApp.router(
+                  locale: LocalizationProvider.of(context).locale,
+                  localizationsDelegates: LocalizationProvider.delegates,
+                  supportedLocales: LocalizationProvider.supportedLocales,
+                  routerConfig: router,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      return (
+        container: container,
+        router: router,
+        bootstrapStateProvider: bootstrapStateProvider,
+      );
+    }
+
+    testWidgets(
+      'redirects authenticated user on /home to /login when logged out',
+      (tester) async {
+        final app = await pumpAuthNavigationRouter(
+          tester,
+          initialBootstrapState: BootstrapState.authenticated,
+          cachedAuthFlag: true,
+        );
+
+        expect(app.router.routeInformationProvider.value.uri.path, '/home');
+
+        app.container.read(app.bootstrapStateProvider.notifier).state =
+            BootstrapState.unauthenticated;
+        await tester.pump();
+
+        expect(app.router.routeInformationProvider.value.uri.path, '/login');
+        expect(find.byType(LoginScreen), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'redirects authenticated user on /profile to /login without redirect query param when logged out',
+      (tester) async {
+        final app = await pumpAuthNavigationRouter(
+          tester,
+          initialBootstrapState: BootstrapState.authenticated,
+          cachedAuthFlag: true,
+        );
+
+        app.router.go('/profile');
+        await tester.pump();
+        expect(app.router.routeInformationProvider.value.uri.path, '/profile');
+
+        app.container.read(app.bootstrapStateProvider.notifier).state =
+            BootstrapState.unauthenticated;
+        await tester.pump();
+
+        expect(
+          app.router.routeInformationProvider.value.uri.toString(),
+          '/login',
+        );
+        expect(find.byType(LoginScreen), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'redirects to /login when logout completes from enforceStudentData state',
+      (tester) async {
+        final app = await pumpAuthNavigationRouter(
+          tester,
+          initialBootstrapState: BootstrapState.enforceStudentData,
+          cachedAuthFlag: true,
+        );
+
+        expect(
+          app.router.routeInformationProvider.value.uri.path,
+          '/enforce-student-data',
+        );
+
+        app.container.read(isLoggingOutProvider.notifier).state = true;
+        app.container.read(app.bootstrapStateProvider.notifier).state =
+            BootstrapState.unauthenticated;
+        await tester.pump();
+
+        expect(app.router.routeInformationProvider.value.uri.path, '/login');
+        expect(find.byType(LoginScreen), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'keeps guest user on /home on cold launch (loading -> unauthenticated without logout)',
+      (tester) async {
+        final app = await pumpAuthNavigationRouter(
+          tester,
+          initialBootstrapState: BootstrapState.loading,
+          cachedAuthFlag: false,
+        );
+
+        expect(app.router.routeInformationProvider.value.uri.path, '/home');
+
+        app.container.read(app.bootstrapStateProvider.notifier).state =
+            BootstrapState.unauthenticated;
+        await tester.pump();
+
+        expect(app.router.routeInformationProvider.value.uri.path, '/home');
+      },
+    );
+  });
 }
