@@ -23,6 +23,18 @@ class _AuthLoading extends Auth {
   FutureOr<bool> build() => Completer<bool>().future; // never resolves
 }
 
+class _AuthLoadingWithLogout extends Auth {
+  _AuthLoadingWithLogout(this._onLogout);
+
+  final Future<void> Function() _onLogout;
+
+  @override
+  FutureOr<bool> build() => Completer<bool>().future;
+
+  @override
+  Future<void> logout() => _onLogout();
+}
+
 class _FakePlatformWebViewController extends PlatformWebViewController {
   _FakePlatformWebViewController(super.params) : super.implementation();
 
@@ -584,5 +596,290 @@ void main() {
       expect(AuthRoutes.isGuestBrowsablePath('/profile'), isFalse);
       expect(AuthRoutes.isGuestBrowsablePath('/bookmarks'), isFalse);
     });
+  });
+
+  group('Post-logout navigation', () {
+    Future<void> pumpRouteTransition(WidgetTester tester) async {
+      // Allow GoRouter's async route parsing/rebuild and the 250ms slide transition
+      // to complete without pumpAndSettle hanging on Skeletonizer shimmer on /home.
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    Future<
+      ({
+        ProviderContainer container,
+        GoRouter router,
+        StateProvider<BootstrapState> bootstrapStateProvider,
+      })
+    >
+    pumpAuthNavigationRouter(
+      WidgetTester tester, {
+      required BootstrapState initialBootstrapState,
+      required bool cachedAuthFlag,
+      Future<void> Function(
+        ProviderContainer container,
+        StateProvider<BootstrapState> bootstrapStateProvider,
+      )?
+      onLogout,
+    }) async {
+      final bootstrapStateProvider = StateProvider<BootstrapState>(
+        (ref) => initialBootstrapState,
+      );
+      late final ProviderContainer container;
+      container = ProviderContainer(
+        overrides: [
+          cachedAuthFlagProvider.overrideWithValue(cachedAuthFlag),
+          authProvider.overrideWith(
+            onLogout == null
+                ? _AuthLoading.new
+                : () => _AuthLoadingWithLogout(
+                    () => onLogout(container, bootstrapStateProvider),
+                  ),
+          ),
+          dataSourceProvider.overrideWithValue(MockDataSource()),
+          settingsInitializationProvider.overrideWith(
+            (ref) => Completer<void>().future,
+          ),
+          instituteSettingsProvider.overrideWith(
+            (ref) => InstituteSettings.fromJson({
+              'domain_url': 'https://test.com',
+              'store_enabled': true,
+            }),
+          ),
+          bootstrapProvider.overrideWith(
+            (ref) => ref.watch(bootstrapStateProvider),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final router = container.read(goRouterProvider);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: DesignProvider(
+            config: DesignConfig.defaults(),
+            child: LocalizationProvider(
+              child: Builder(
+                builder: (context) => MaterialApp.router(
+                  locale: LocalizationProvider.of(context).locale,
+                  localizationsDelegates: LocalizationProvider.delegates,
+                  supportedLocales: LocalizationProvider.supportedLocales,
+                  routerConfig: router,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await pumpRouteTransition(tester);
+
+      return (
+        container: container,
+        router: router,
+        bootstrapStateProvider: bootstrapStateProvider,
+      );
+    }
+
+    testWidgets(
+      'redirects authenticated user on /home to /login when logged out',
+      (tester) async {
+        final app = await pumpAuthNavigationRouter(
+          tester,
+          initialBootstrapState: BootstrapState.authenticated,
+          cachedAuthFlag: true,
+        );
+
+        expect(app.router.routeInformationProvider.value.uri.path, '/home');
+
+        app.container.read(app.bootstrapStateProvider.notifier).state =
+            BootstrapState.unauthenticated;
+        await pumpRouteTransition(tester);
+
+        expect(app.router.routeInformationProvider.value.uri.path, '/login');
+        expect(find.byType(LoginScreen), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'redirects authenticated user on /profile to /login without redirect query param when logged out',
+      (tester) async {
+        final app = await pumpAuthNavigationRouter(
+          tester,
+          initialBootstrapState: BootstrapState.authenticated,
+          cachedAuthFlag: true,
+        );
+
+        app.router.go('/profile');
+        await pumpRouteTransition(tester);
+        expect(app.router.routeInformationProvider.value.uri.path, '/profile');
+
+        app.container.read(app.bootstrapStateProvider.notifier).state =
+            BootstrapState.unauthenticated;
+        await pumpRouteTransition(tester);
+
+        expect(
+          app.router.routeInformationProvider.value.uri.toString(),
+          '/login',
+        );
+        expect(find.byType(LoginScreen), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'redirects to /login when leaving enforceStudentData for unauthenticated without isLoggingOutProvider',
+      (tester) async {
+        final app = await pumpAuthNavigationRouter(
+          tester,
+          initialBootstrapState: BootstrapState.enforceStudentData,
+          cachedAuthFlag: true,
+        );
+
+        expect(
+          app.router.routeInformationProvider.value.uri.path,
+          '/enforce-student-data',
+        );
+        expect(app.container.read(isLoggingOutProvider), isFalse);
+
+        app.container.read(app.bootstrapStateProvider.notifier).state =
+            BootstrapState.unauthenticated;
+        await pumpRouteTransition(tester);
+
+        expect(app.router.routeInformationProvider.value.uri.path, '/login');
+        expect(find.byType(LoginScreen), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'redirects to /login when leaving parallelLoginRequired for unauthenticated without isLoggingOutProvider',
+      (tester) async {
+        final app = await pumpAuthNavigationRouter(
+          tester,
+          initialBootstrapState: BootstrapState.parallelLoginRequired,
+          cachedAuthFlag: true,
+        );
+
+        expect(
+          app.router.routeInformationProvider.value.uri.path,
+          '/login-activity',
+        );
+        expect(app.container.read(isLoggingOutProvider), isFalse);
+
+        app.container.read(app.bootstrapStateProvider.notifier).state =
+            BootstrapState.unauthenticated;
+        await pumpRouteTransition(tester);
+
+        expect(app.router.routeInformationProvider.value.uri.path, '/login');
+        expect(find.byType(LoginScreen), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'redirects to /login when confirming LogoutConfirmationSheet while bootstrapState is loading',
+      (tester) async {
+        final app = await pumpAuthNavigationRouter(
+          tester,
+          initialBootstrapState: BootstrapState.loading,
+          cachedAuthFlag: true,
+          onLogout: (container, bootstrapStateProvider) async {
+            container.read(bootstrapStateProvider.notifier).state =
+                BootstrapState.unauthenticated;
+          },
+        );
+
+        expect(app.router.routeInformationProvider.value.uri.path, '/home');
+
+        app.container.read(isLogoutSheetOpenProvider.notifier).state = true;
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+
+        await tester.tap(
+          find
+              .descendant(
+                of: find.byType(LogoutConfirmationSheet),
+                matching: find.byType(AppButton),
+              )
+              .first,
+        );
+        await pumpRouteTransition(tester);
+
+        expect(app.router.routeInformationProvider.value.uri.path, '/login');
+        expect(find.byType(LoginScreen), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'redirects cleanly to /login even if shell tears down while LogoutConfirmationSheet awaits logout',
+      (tester) async {
+        final logoutCompleter = Completer<void>();
+        final app = await pumpAuthNavigationRouter(
+          tester,
+          initialBootstrapState: BootstrapState.loading,
+          cachedAuthFlag: true,
+          onLogout: (container, bootstrapStateProvider) async {
+            // Flip bootstrap before logout finishes: on /profile, router.refresh()
+            // redirects to /login?redirect=%2Fprofile and unmounts _AppShellBuilder.
+            container.read(bootstrapStateProvider.notifier).state =
+                BootstrapState.unauthenticated;
+            await logoutCompleter.future;
+          },
+        );
+
+        app.router.go('/profile');
+        await pumpRouteTransition(tester);
+        expect(app.router.routeInformationProvider.value.uri.path, '/profile');
+
+        app.container.read(isLogoutSheetOpenProvider.notifier).state = true;
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+
+        await tester.tap(
+          find
+              .descendant(
+                of: find.byType(LogoutConfirmationSheet),
+                matching: find.byType(AppButton),
+              )
+              .first,
+        );
+        await pumpRouteTransition(tester);
+
+        expect(
+          app.router.routeInformationProvider.value.uri.toString(),
+          '/login?redirect=%2Fprofile',
+        );
+        expect(find.byType(LogoutConfirmationSheet), findsNothing);
+
+        logoutCompleter.complete();
+        await pumpRouteTransition(tester);
+
+        expect(
+          app.router.routeInformationProvider.value.uri.toString(),
+          '/login',
+        );
+        expect(find.byType(LoginScreen), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'keeps guest user on /home on cold launch (loading -> unauthenticated without logout)',
+      (tester) async {
+        final app = await pumpAuthNavigationRouter(
+          tester,
+          initialBootstrapState: BootstrapState.loading,
+          cachedAuthFlag: false,
+        );
+
+        expect(app.router.routeInformationProvider.value.uri.path, '/home');
+
+        app.container.read(app.bootstrapStateProvider.notifier).state =
+            BootstrapState.unauthenticated;
+        await pumpRouteTransition(tester);
+
+        expect(app.router.routeInformationProvider.value.uri.path, '/home');
+      },
+    );
   });
 }

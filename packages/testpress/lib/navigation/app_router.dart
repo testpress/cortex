@@ -8,6 +8,12 @@ import '../widgets/dashboard_drawer.dart';
 import 'bootstrap_provider.dart';
 import 'deep_link_handler.dart';
 
+const _signedInBootstrapStates = {
+  BootstrapState.authenticated,
+  BootstrapState.enforceStudentData,
+  BootstrapState.parallelLoginRequired,
+};
+
 /// The root navigator key for the whole app
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
@@ -58,7 +64,12 @@ final goRouterProvider = Provider<GoRouter>((ref) {
     ],
   );
 
-  ref.listen(bootstrapProvider, (_, _) {
+  ref.listen(bootstrapProvider, (previous, next) {
+    if (next == BootstrapState.unauthenticated &&
+        _signedInBootstrapStates.contains(previous)) {
+      router.go('/login');
+      return;
+    }
     router.refresh();
   });
 
@@ -165,9 +176,14 @@ class _AppShellBuilder extends ConsumerWidget {
                 onClose: closeSheet,
                 child: LogoutConfirmationSheet(
                   onConfirm: () async {
+                    final router = GoRouter.of(context);
                     await ref.read(authProvider.notifier).logout();
                     if (context.mounted) {
                       closeSheet();
+                    }
+                    if (router.routeInformationProvider.value.uri.toString() !=
+                        '/login') {
+                      router.go('/login');
                     }
                   },
                   onCancel: closeSheet,
