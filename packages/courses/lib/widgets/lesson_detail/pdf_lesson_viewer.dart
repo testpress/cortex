@@ -45,15 +45,12 @@ class _PdfLessonViewerState extends ConsumerState<PdfLessonViewer> {
   PdfLessonTab _activeTab = PdfLessonTab.document;
   final Set<PdfLessonTab> _visitedTabs = {PdfLessonTab.document};
 
-  bool get _isPdfAiEnabled =>
-      AppConfig.enablePdfAi && widget.lesson.isLearnlensAiAvailable;
-
   @override
   void didUpdateWidget(PdfLessonViewer oldWidget) {
     super.didUpdateWidget(oldWidget);
     final lessonChanged = oldWidget.lesson.id != widget.lesson.id;
-    final aiBecameUnavailable = oldWidget.lesson.isLearnlensAiAvailable &&
-        !widget.lesson.isLearnlensAiAvailable;
+    final aiBecameUnavailable =
+        oldWidget.lesson.isPdfAiAvailable && !widget.lesson.isPdfAiAvailable;
     if (lessonChanged || aiBecameUnavailable) {
       final previousTab = _activeTab;
       _activeTab = PdfLessonTab.document;
@@ -81,7 +78,7 @@ class _PdfLessonViewerState extends ConsumerState<PdfLessonViewer> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_isPdfAiEnabled) {
+    if (!widget.lesson.isPdfAiAvailable) {
       return _buildPdfContent();
     }
 

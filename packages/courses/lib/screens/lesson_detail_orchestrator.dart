@@ -247,10 +247,6 @@ class _LessonDetailOrchestratorState
         !lesson.isScheduled &&
         canDownload;
 
-    final isPdfAiEnabled = lesson.type == LessonType.pdf &&
-        AppConfig.enablePdfAi &&
-        lesson.isLearnlensAiAvailable;
-
     return Stack(
       children: [
         LessonDetailShell(
@@ -299,7 +295,7 @@ class _LessonDetailOrchestratorState
                   widget.error != null ||
                   (lesson.type != LessonType.video &&
                       lesson.type != LessonType.liveStream &&
-                      !isPdfAiEnabled)),
+                      !lesson.isPdfAiAvailable)),
           child: _buildLessonContent(context),
         ),
         if (widget.enableHelpdesk &&
@@ -314,9 +310,10 @@ class _LessonDetailOrchestratorState
               LessonType.embedContent,
               LessonType.attachment,
             ].contains(lesson.type) &&
-            !(isPdfAiEnabled && _activePdfTab != PdfLessonTab.document))
+            !(lesson.isPdfAiAvailable &&
+                _activePdfTab != PdfLessonTab.document))
           Positioned(
-            bottom: 88 + MediaQuery.paddingOf(context).bottom,
+            bottom: 106,
             right: 24,
             child: AskDoubtFab(
               onTap: () {
@@ -471,12 +468,10 @@ class _LessonDetailOrchestratorState
           mcqQuestionCount: _mcqQuestionCount,
         );
       case LessonType.pdf:
-        final isPdfAiEnabled =
-            AppConfig.enablePdfAi && lesson.isLearnlensAiAvailable;
         return PdfLessonViewer(
           lesson: lesson,
           onProgressChanged: (progress) => _readingProgress.value = progress,
-          footerBuilder: isPdfAiEnabled
+          footerBuilder: lesson.isPdfAiAvailable
               ? (context) => LessonDetailShell.buildStaticFooter(
                     context,
                     onNext: onNext,

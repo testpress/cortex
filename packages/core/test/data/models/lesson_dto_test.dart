@@ -1052,5 +1052,27 @@ void main() {
         isFalse,
       );
     });
+
+    test(
+      'isPdfAiAvailable requires LessonType.pdf and isLearnlensAiAvailable',
+      () {
+        expect(
+          pdfLesson(
+            isAiEnabled: true,
+            canEnableLearnlensAi: true,
+            learnlensAssetStatus: 'Completed',
+          ).isPdfAiAvailable,
+          isTrue,
+        );
+        expect(
+          pdfLesson(
+            isAiEnabled: true,
+            canEnableLearnlensAi: true,
+            learnlensAssetStatus: 'Completed',
+          ).copyWith(type: LessonType.video).isPdfAiAvailable,
+          isFalse,
+        );
+      },
+    );
   });
 }
