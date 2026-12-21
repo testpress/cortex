@@ -1720,10 +1720,10 @@ packages:
     dependency: transitive
     description:
       name: tpstreams_player_sdk
-      sha256: eb950c08d93efafe5d6d312da7d8de4c560bbf900068c6ab1a69bba3ec6a3905
+      sha256: "85170278931a333cb9c41129040d863a86d0602e1f95a46b13dc5f07ed5c8244"
       url: "https://pub.dev"
     source: hosted
-    version: "2.2.45"
+    version: "3.0.0"
   tuple:
     dependency: transitive
     description:
