@@ -6,7 +6,7 @@ part of 'exam_time_analytics_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$examTimeAnalyticsHash() => r'3db4bd44ab75eb9f9b223c7cdb30930883977971';
+String _$examTimeAnalyticsHash() => r'ff4c7fd772c4a2db7e8378993a66ebc2bc395343';
 
 /// Copied from Dart SDK
 class _SystemHash {
