@@ -19,7 +19,9 @@ class AnnouncementsSectionWidget extends ConsumerWidget {
     return announcements.when(
       skipLoadingOnReload: true,
       data: (data) => UpdatesAnnouncementsSection(
-        title: settings?.postsLabel,
+        title: AppConfig.postsSectionTitle.isNotEmpty
+            ? AppConfig.postsSectionTitle
+            : settings?.postsLabel,
         posts: data.take(3).toList(),
         onViewAll: () => context.push('/home/posts'),
         onItemTap: (post) =>

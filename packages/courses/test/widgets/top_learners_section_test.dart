@@ -261,4 +261,45 @@ void main() {
       },
     );
   });
+
+  group('TopLearnersSection title', () {
+    const dummyLearner = LearnerDto(
+      id: '1',
+      rank: 1,
+      name: 'Student Name',
+      avatar: '',
+      points: 1200,
+    );
+
+    testWidgets('renders default Top Learners title when title is not provided',
+        (tester) async {
+      await tester.pumpWidget(
+        wrapWidget(
+          const TopLearnersSection(
+            topLearners: [dummyLearner],
+            otherLearners: [],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Top Learners'), findsOneWidget);
+    });
+
+    testWidgets('renders custom title when title is provided', (tester) async {
+      await tester.pumpWidget(
+        wrapWidget(
+          const TopLearnersSection(
+            topLearners: [dummyLearner],
+            otherLearners: [],
+            title: 'Our Achievers',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Our Achievers'), findsOneWidget);
+      expect(find.text('Top Learners'), findsNothing);
+    });
+  });
 }

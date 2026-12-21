@@ -530,7 +530,9 @@ class LessonCardsSectionWidget extends StatelessWidget {
         if (AppConfig.showWhatsNewSection)
           _buildCarouselSection(
             context,
-            l10n.dashboardWhatsNewTitle,
+            AppConfig.whatsNewTitle.isNotEmpty
+                ? AppConfig.whatsNewTitle
+                : l10n.dashboardWhatsNewTitle,
             whatsNewLessons,
             isResume: false,
             showMetadata: false,

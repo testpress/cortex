@@ -23,10 +23,17 @@ class TopLearnersSectionWidget extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
+    final customTitle = AppConfig.topLearnersSectionTitle.isNotEmpty
+        ? AppConfig.topLearnersSectionTitle
+        : (settings?.leaderboardLabel?.trim().isNotEmpty == true
+              ? settings!.leaderboardLabel!.trim()
+              : null);
+
     return TopLearnersSection(
       topLearners: learners.take(3).toList(),
       otherLearners: learners.skip(3).toList(),
       isLoading: isInitialLoading,
+      title: customTitle,
     );
   }
 }

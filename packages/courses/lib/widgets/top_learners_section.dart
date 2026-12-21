@@ -36,11 +36,13 @@ class TopLearnersSection extends StatelessWidget {
     required this.topLearners,
     required this.otherLearners,
     this.isLoading = false,
+    this.title,
   });
 
   final List<LearnerDto> topLearners;
   final List<LearnerDto> otherLearners;
   final bool isLoading;
+  final String? title;
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +81,10 @@ class TopLearnersSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _SectionHeader(horizontalPadding: sectionPadding),
+            _SectionHeader(
+              horizontalPadding: sectionPadding,
+              title: title,
+            ),
             // Preserved 12dp phone header-to-carousel gap (between spacing.sm and spacing.md).
             const SizedBox(height: 12),
             _LearnersCarousel(
@@ -107,13 +112,23 @@ class TopLearnersSection extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.horizontalPadding});
+  const _SectionHeader({
+    required this.horizontalPadding,
+    this.title,
+  });
+
   final double horizontalPadding;
+  final String? title;
 
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
     final l10n = L10n.of(context);
+    final displayTitle = (title != null && title!.isNotEmpty)
+        ? title!
+        : (AppConfig.topLearnersSectionTitle.isNotEmpty
+            ? AppConfig.topLearnersSectionTitle
+            : l10n.topLearnersTitle);
 
     void openTopLearners() {
       Navigator.of(
@@ -129,9 +144,9 @@ class _SectionHeader extends StatelessWidget {
         children: [
           Expanded(
             child: AppSemantics.header(
-              label: l10n.topLearnersTitle,
+              label: displayTitle,
               child: AppText.title(
-                l10n.topLearnersTitle,
+                displayTitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
