@@ -258,7 +258,7 @@ void main() {
     );
 
     test(
-      'handles empty map and single map questionnaires without throwing',
+      'handles empty, single, and unknown-key map questionnaires without throwing',
       () {
         final emptyMapDto = CustomExamAttemptDto.fromJson({
           'id': 857984,
@@ -295,11 +295,20 @@ void main() {
         expect(singleMapDto.questionnaires.first.subjects, [10]);
         expect(singleMapDto.questionnaires.first.noOfQuestions, 15);
         expect(singleMapDto.questionnaires.first.difficultyLevel, ['Easy']);
+
+        final unknownMapDto = CustomExamAttemptDto.fromJson({
+          'id': 857986,
+          'title': 'Unknown Map',
+          'state': 'Completed',
+          'questionnaires': {'unexpected_key': true},
+        });
+
+        expect(unknownMapDto.questionnaires, isEmpty);
       },
     );
 
     test(
-      'parses serialized subject objects and guards non-list questionnaire fields',
+      'parses serialized subjects, wraps bare string types, and guards non-list fields',
       () {
         final dto = CustomExamAttemptDto.fromJson({
           'id': 845363,
@@ -328,7 +337,14 @@ void main() {
         expect(dto.questionnaires.length, 1);
         expect(dto.questionnaires.first.subjects, [814, 920, 105]);
         expect(dto.questionnaires.first.difficultyLevel, isEmpty);
-        expect(dto.questionnaires.first.questionTypes, isEmpty);
+        expect(dto.questionnaires.first.questionTypes, ['MCQ']);
+
+        final bareDifficulty = CustomExamQuestionnaireDto.fromJson({
+          'difficulty_level': 'E',
+          'question_type': '   ',
+        });
+        expect(bareDifficulty.difficultyLevel, ['Easy']);
+        expect(bareDifficulty.questionTypes, isEmpty);
       },
     );
 

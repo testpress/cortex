@@ -1,4 +1,6 @@
-import 'package:flutter/foundation.dart';
+import 'dart:developer' as dev;
+
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
@@ -262,7 +264,12 @@ class _CustomExamHistoryScreenState
       loading: () => _buildLoadingState(design),
       error: (error, stack) {
         if (kDebugMode) {
-          debugPrint('CustomExamHistoryScreen load error: $error\n$stack');
+          dev.log(
+            'Failed to load custom exam history',
+            name: 'CustomExamHistoryScreen',
+            error: error,
+            stackTrace: stack,
+          );
         }
         return _buildErrorState();
       },

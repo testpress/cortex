@@ -4,17 +4,17 @@ Custom Exam History fails to load on institutes (such as Brilliant Pala) whose `
 
 ## What Changes
 
-- Update `CustomExamAttemptDto.fromJson` and `CustomExamQuestionnaireDto.fromJson` in `packages/core/lib/data/models/custom_exam_attempt_dto.dart` to safely parse `questionnaires` across `List`, `{}` / single `Map`, and `null` shapes, safely extract subject IDs from ints, numeric strings, or `{pk, id}` maps, and coerce list fields defensively across all institutes.
-- Add `if (kDebugMode) debugPrint(...)` logging in `CustomExamHistoryScreen`'s `AsyncValue.error` branch (`packages/exams/lib/screens/custom_exam_history_screen.dart`) so failure causes are visible in debug logs.
-- Add unit tests in `packages/core/test/data/models/custom_exam_attempt_dto_test.dart` covering `"questionnaires": {}`, single-map `questionnaires`, serialized `subjects` objects, and non-list field fallbacks.
+- Update `CustomExamAttemptDto.fromJson` and `CustomExamQuestionnaireDto.fromJson` in `packages/core/lib/data/models/custom_exam_attempt_dto.dart` to safely parse `questionnaires` across `List`, `{}` / single `Map`, and `null` shapes (logging unexpected `Map`/non-collection shapes in `kDebugMode` via `dart:developer` `dev.log`), safely extract subject IDs from ints, numeric strings, or `{pk, id}` maps, and coerce bare non-empty string values for `question_types`/`difficulty_levels` into single-element lists.
+- Add `if (kDebugMode) dev.log(...)` logging in `CustomExamHistoryScreen`'s `AsyncValue.error` branch (`packages/exams/lib/screens/custom_exam_history_screen.dart`) consistent with `ExamRepository` and `QuizReviewResultDto`.
+- Add unit tests in `packages/core/test/data/models/custom_exam_attempt_dto_test.dart` covering `"questionnaires": {}`, single-map `questionnaires`, unknown-key `questionnaires` maps, serialized `subjects` objects, bare-string `question_types`/`difficulty_level`, and non-list field fallbacks.
 
 ## Capabilities
 
 ### Modified Capabilities
-- `custom-exam-history`: Handle `{}` / non-list `questionnaires` payloads, serialized `subjects` objects, and debug-mode error logging cleanly for all institutes.
+- `custom-exam-history`: Handle `{}` / non-list `questionnaires` payloads, serialized `subjects` objects, bare-string list fields, and debug-mode `dev.log` error visibility cleanly for all institutes.
 
 ## Impact
 
-- `packages/core/lib/data/models/custom_exam_attempt_dto.dart`: Defensive JSON parsing for `questionnaires`, `subjects`, `difficulty_levels`, and `question_types`.
-- `packages/exams/lib/screens/custom_exam_history_screen.dart`: Debug-mode `debugPrint` logging on error state.
+- `packages/core/lib/data/models/custom_exam_attempt_dto.dart`: Defensive JSON parsing for `questionnaires`, `subjects`, `difficulty_levels`, and `question_types`, plus `dev.log` on unexpected questionnaire shapes.
+- `packages/exams/lib/screens/custom_exam_history_screen.dart`: Debug-mode `dev.log` error logging on failure state.
 - `packages/core/test/data/models/custom_exam_attempt_dto_test.dart`: Regression unit tests for legacy/object payload shapes.
