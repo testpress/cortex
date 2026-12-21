@@ -11,6 +11,7 @@ class ExamPrescreenActionButton extends StatelessWidget {
   /// Shows "Retake Exam Online" — user has completed attempts but no running one.
   /// [isResuming] takes precedence over [isRetaking].
   final bool isRetaking;
+  final bool isChoosingLanguage;
 
   final VoidCallback? onTap;
 
@@ -22,6 +23,7 @@ class ExamPrescreenActionButton extends StatelessWidget {
     required this.isButtonEnabled,
     required this.isResuming,
     this.isRetaking = false,
+    this.isChoosingLanguage = false,
     this.onTap,
     this.onRetakeIncorrectTap,
   });
@@ -42,7 +44,20 @@ class ExamPrescreenActionButton extends StatelessWidget {
       );
     }
 
-    // Retaking scenario: Adaptive layout based on available width
+    // Keep both retake actions visually steady while language selection blocks taps.
+    final retake = AppButton.secondary(
+      label: l10n.retakeExamOnline,
+      onPressed: isButtonEnabled ? onTap : null,
+      foregroundColor: isChoosingLanguage ? design.colors.textPrimary : null,
+      fullWidth: true,
+    );
+    final retakeIncorrect = AppButton.primary(
+      label: l10n.retakeIncorrectExamOnline,
+      onPressed: isButtonEnabled ? onRetakeIncorrectTap : null,
+      backgroundColor: isChoosingLanguage ? design.colors.primary : null,
+      foregroundColor: isChoosingLanguage ? design.colors.onPrimary : null,
+      fullWidth: true,
+    );
     return Skeleton.ignore(
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -51,38 +66,18 @@ class ExamPrescreenActionButton extends StatelessWidget {
             return Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AppButton.primary(
-                  label: l10n.retakeIncorrectExamOnline,
-                  onPressed: isButtonEnabled ? onRetakeIncorrectTap : null,
-                  fullWidth: true,
-                ),
+                retakeIncorrect,
                 SizedBox(height: design.spacing.sm),
-                AppButton.secondary(
-                  label: l10n.retakeExamOnline,
-                  onPressed: isButtonEnabled ? onTap : null,
-                  fullWidth: true,
-                ),
+                retake,
               ],
             );
           }
 
           return Row(
             children: [
-              Expanded(
-                child: AppButton.secondary(
-                  label: l10n.retakeExamOnline,
-                  onPressed: isButtonEnabled ? onTap : null,
-                  fullWidth: true,
-                ),
-              ),
+              Expanded(child: retake),
               SizedBox(width: design.spacing.md),
-              Expanded(
-                child: AppButton.primary(
-                  label: l10n.retakeIncorrectExamOnline,
-                  onPressed: isButtonEnabled ? onRetakeIncorrectTap : null,
-                  fullWidth: true,
-                ),
-              ),
+              Expanded(child: retakeIncorrect),
             ],
           );
         },

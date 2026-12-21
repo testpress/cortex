@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:exams/providers/exam_providers.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,10 +22,12 @@ class _IdleExamAttempt extends ExamAttempt {
 }
 
 class _BilingualExamSource extends MockDataSource {
+  final languages = Completer<Map<String, String>>();
+
   @override
   Future<Map<String, String>> getExamLanguages(String examSlug) async {
     expect(examSlug, 'practice');
-    return {'en': 'English', 'hi': 'Hindi (India)'};
+    return languages.future;
   }
 }
 
@@ -64,7 +68,7 @@ void main() {
     );
   }
 
-  testWidgets('Retake Incorrect waits for the selected exam language', (
+  testWidgets('Retake actions stay visually steady while choosing a language', (
     tester,
   ) async {
     const lesson = LessonDto(
@@ -88,6 +92,7 @@ void main() {
     );
     String? selected;
     var starts = 0;
+    final dataSource = _BilingualExamSource();
     await tester.pumpWidget(
       buildAppWith(
         Navigator(
@@ -109,11 +114,27 @@ void main() {
           ),
         ),
         lesson: lesson,
-        dataSource: _BilingualExamSource(),
+        dataSource: dataSource,
         attempts: const [AttemptDto(state: 'Completed')],
       ),
     );
     await tester.pumpAndSettle();
+
+    final retakeIncorrect = find.widgetWithText(AppButton, 'Retake Incorrect');
+    final design = Design.of(tester.element(retakeIncorrect));
+    await tester.tap(find.widgetWithText(AppButton, 'Retake'));
+    await tester.pump();
+
+    final button = tester.widget<AppButton>(retakeIncorrect);
+    expect(button.backgroundColor, design.colors.primary);
+    expect(button.foregroundColor, design.colors.onPrimary);
+    expect(button.onPressed, isNull);
+
+    dataSource.languages.complete({'en': 'English', 'hi': 'Hindi (India)'});
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(starts, 0);
 
     await tester.tap(find.text('Retake Incorrect'));
     await tester.pumpAndSettle();
