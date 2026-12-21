@@ -20,7 +20,7 @@
    - Separate `img, table` from `video` and `iframe` rules so `iframe` does not collapse under `height: auto` without `width: 100%` and `aspect-ratio`.
    - Avoid CSS `vh` units because `AppHtml` initially measures at `SizedBox(height: 1)` while `!_isReady`.
    - Run `setupMediaSizing()` from `cleanAll()` and `sendHeight()` (idempotent via `dataset.mediaSized`).
-2. **Conditional `'MessageChannel'` registration:**
-   - Register `'MessageChannel'` only when `widget.onMessage != null` so embeds like YouTube can instantiate native `window.MessageChannel`.
+2. **Conditional `'MessageChannel'` registration & updates:**
+   - Register `'MessageChannel'` only while `widget.onMessage != null` (including `didUpdateWidget` transitions) so embeds like YouTube can instantiate native `window.MessageChannel`.
 3. **Pure-Flutter fullscreen route in `packages/core`:**
-   - When `controller.platform` is `AndroidWebViewController`, push an opaque `PageRouteBuilder` containing the custom widget inside `ColoredBox` + `SafeArea` + `Center` + `PopScope`, keeping `_isFullscreenOpen` and `_hideFullscreenCallback` synchronized across both player-initiated exit (`onHideCustomWidget`) and system back/dispose.
+   - When `controller.platform` is `AndroidWebViewController`, push an opaque `PageRouteBuilder` on the root navigator (so fullscreen overlays shell navigation chrome) containing the custom widget inside `ColoredBox(color: design.colors.overlay.withValues(alpha: 1.0))` + `SafeArea` + `Center` + `PopScope`, keeping `_fullscreenRoute`, `_fullscreenNavigator`, and `_hideFullscreenCallback` synchronized across player exit (`onHideCustomWidget`), Android back navigation, and widget disposal.

@@ -133,7 +133,7 @@ void main() {
     });
 
     testWidgets(
-      'omits MessageChannel when onMessage is null and registers it when provided',
+      'omits MessageChannel when onMessage is null and syncs channel on widget updates',
       (tester) async {
         await tester.pumpWidget(
           wrap(
@@ -149,15 +149,33 @@ void main() {
           isNot(contains('MessageChannel')),
         );
 
-        _FakePlatformWebViewController.registeredChannels.clear();
         await tester.pumpWidget(
-          wrap(AppHtml(key: UniqueKey(), data: '<p>Hi</p>', onMessage: (_) {})),
+          wrap(
+            AppHtml(
+              data: '<iframe src="https://www.youtube.com/embed/abc"></iframe>',
+              onMessage: (_) {},
+            ),
+          ),
         );
         await tester.pump();
 
         expect(
           _FakePlatformWebViewController.registeredChannels,
           contains('MessageChannel'),
+        );
+
+        await tester.pumpWidget(
+          wrap(
+            const AppHtml(
+              data: '<iframe src="https://www.youtube.com/embed/abc"></iframe>',
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(
+          _FakePlatformWebViewController.registeredChannels,
+          isNot(contains('MessageChannel')),
         );
       },
     );
@@ -186,6 +204,11 @@ class _FakePlatformWebViewController extends PlatformWebViewController {
     JavaScriptChannelParams javaScriptChannelParams,
   ) async {
     registeredChannels.add(javaScriptChannelParams.name);
+  }
+
+  @override
+  Future<void> removeJavaScriptChannel(String javaScriptChannelName) async {
+    registeredChannels.remove(javaScriptChannelName);
   }
 
   @override

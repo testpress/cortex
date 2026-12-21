@@ -84,6 +84,7 @@ class AppHtml extends StatefulWidget {
     required String txCss,
     required double fontSize,
     required bool isDark,
+    String mediaBgCss = 'transparent',
   }) {
     return '''
       <!DOCTYPE html>
@@ -131,13 +132,14 @@ class AppHtml extends StatefulWidget {
               height: auto !important;
               margin: 8px auto;
               object-fit: contain;
-              background-color: #000000;
+              background-color: $mediaBgCss;
               box-sizing: border-box;
             }
             iframe {
               display: block;
               width: 100% !important;
               max-width: 100% !important;
+              /* Aspect-ratio governs height via height: auto so embeds stay 16:9 instead of 300x150. */
               aspect-ratio: 16 / 9;
               height: auto !important;
               border: 0;
@@ -340,6 +342,8 @@ class _AppHtmlState extends State<AppHtml> {
   late final WebViewController _controller;
   double _height = 0.0;
   bool _isReady = false;
+  bool _hasMessageChannel = false;
+  NavigatorState? _fullscreenNavigator;
   PageRouteBuilder<void>? _fullscreenRoute;
   VoidCallback? _hideFullscreenCallback;
 
@@ -357,6 +361,9 @@ class _AppHtmlState extends State<AppHtml> {
       oldWidget.controller?._runner = null;
       widget.controller?._runner = (js) => _controller.runJavaScript(js);
     }
+    if ((oldWidget.onMessage == null) != (widget.onMessage == null)) {
+      _syncMessageChannel();
+    }
     if (oldWidget.data != widget.data ||
         oldWidget.textColor != widget.textColor ||
         oldWidget.backgroundColor != widget.backgroundColor) {
@@ -366,11 +373,21 @@ class _AppHtmlState extends State<AppHtml> {
 
   @override
   void dispose() {
-    if (_hideFullscreenCallback != null) {
+    final route = _fullscreenRoute;
+    final navigator = _fullscreenNavigator;
+    if (_hideFullscreenCallback != null || route != null) {
       final hide = _hideFullscreenCallback;
       _hideFullscreenCallback = null;
       _fullscreenRoute = null;
+      _fullscreenNavigator = null;
       hide?.call();
+      if (route != null && navigator != null && route.isActive) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (route.isActive) {
+            navigator.removeRoute(route);
+          }
+        });
+      }
     }
     widget.controller?._runner = null;
     super.dispose();
@@ -439,9 +456,23 @@ class _AppHtmlState extends State<AppHtml> {
         ),
       );
 
-    // Only register MessageChannel when a Dart handler is attached so the
-    // channel proxy does not overwrite window.MessageChannel inside embeds.
-    if (widget.onMessage != null) {
+    _syncMessageChannel();
+
+    final platformController = _controller.platform;
+    if (platformController is AndroidWebViewController) {
+      platformController.setCustomWidgetCallbacks(
+        onShowCustomWidget: _handleShowFullscreenWidget,
+        onHideCustomWidget: _handleHideFullscreenWidget,
+      );
+    }
+  }
+
+  void _syncMessageChannel() {
+    final shouldRegister = widget.onMessage != null;
+    if (shouldRegister && !_hasMessageChannel) {
+      _hasMessageChannel = true;
+      // Register only while a Dart listener is active so window.MessageChannel
+      // stays intact for embedded players such as YouTube.
       _controller.addJavaScriptChannel(
         'MessageChannel',
         onMessageReceived: (JavaScriptMessage message) {
@@ -450,14 +481,9 @@ class _AppHtmlState extends State<AppHtml> {
           }
         },
       );
-    }
-
-    final platformController = _controller.platform;
-    if (platformController is AndroidWebViewController) {
-      platformController.setCustomWidgetCallbacks(
-        onShowCustomWidget: _handleShowFullscreenWidget,
-        onHideCustomWidget: _handleHideFullscreenWidget,
-      );
+    } else if (!shouldRegister && _hasMessageChannel) {
+      _hasMessageChannel = false;
+      _controller.removeJavaScriptChannel('MessageChannel');
     }
   }
 
@@ -473,8 +499,10 @@ class _AppHtmlState extends State<AppHtml> {
       return;
     }
 
-    _hideFullscreenCallback = callback;
+    final design = Design.of(context);
     final navigator = Navigator.of(context, rootNavigator: true);
+    _hideFullscreenCallback = callback;
+    _fullscreenNavigator = navigator;
     final route = PageRouteBuilder<void>(
       opaque: true,
       pageBuilder: (routeContext, animation, secondaryAnimation) {
@@ -485,7 +513,7 @@ class _AppHtmlState extends State<AppHtml> {
             }
           },
           child: ColoredBox(
-            color: const Color(0xFF000000),
+            color: design.colors.overlay.withValues(alpha: 1.0),
             child: SafeArea(child: Center(child: customWidget)),
           ),
         );
@@ -500,6 +528,7 @@ class _AppHtmlState extends State<AppHtml> {
       return;
     }
     _fullscreenRoute = null;
+    _fullscreenNavigator = null;
     final hide = _hideFullscreenCallback;
     _hideFullscreenCallback = null;
     hide?.call();
@@ -507,16 +536,19 @@ class _AppHtmlState extends State<AppHtml> {
 
   void _handleHideFullscreenWidget() {
     final route = _fullscreenRoute;
+    final navigator = _fullscreenNavigator;
     _fullscreenRoute = null;
+    _fullscreenNavigator = null;
     _hideFullscreenCallback = null;
     if (route == null || !mounted || !route.isActive) {
       return;
     }
-    final navigator = Navigator.of(context, rootNavigator: true);
+    final activeNavigator =
+        navigator ?? Navigator.of(context, rootNavigator: true);
     if (route.isCurrent) {
-      navigator.pop();
+      activeNavigator.pop();
     } else {
-      navigator.removeRoute(route);
+      activeNavigator.removeRoute(route);
     }
   }
 
@@ -535,6 +567,9 @@ class _AppHtmlState extends State<AppHtml> {
         ? 'transparent'
         : _colorToRgba(bgColor);
     final txCss = _colorToRgba(txtColor);
+    final mediaBgCss = _colorToRgba(
+      design.colors.overlay.withValues(alpha: 1.0),
+    );
 
     var rawHtml = widget.data;
 
@@ -546,6 +581,7 @@ class _AppHtmlState extends State<AppHtml> {
       txCss: txCss,
       fontSize: widget.fontSize,
       isDark: design.isDark,
+      mediaBgCss: mediaBgCss,
     );
 
     _controller.loadHtmlString(html, baseUrl: 'https://testpress.in/');
