@@ -50,6 +50,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: enhanced
+          cache-read-only: false
           build-scan-publish: false
 
       - name: Setup Flutter
