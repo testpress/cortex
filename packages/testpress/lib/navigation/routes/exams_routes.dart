@@ -5,6 +5,24 @@ import 'package:courses/courses.dart';
 import 'package:exams/exams.dart';
 
 class ExamsRoutes {
+  static GoRoute timeAnalyticsRoute(
+    GlobalKey<NavigatorState> rootNavigatorKey,
+  ) => GoRoute(
+    path: 'time-analytics',
+    parentNavigatorKey: rootNavigatorKey,
+    builder: (context, state) {
+      final extra = state.extra;
+      final payload = extra is ReviewRoutePayload ? extra : null;
+      return ReviewTimeAnalyticsScreen(
+        attemptId: int.tryParse(state.uri.queryParameters['attemptId'] ?? ''),
+        contentId: state.pathParameters['id'],
+        attempt: payload?.attempt,
+        exam: payload?.exam,
+        onBack: () => context.pop(),
+      );
+    },
+  );
+
   static List<RouteBase> routes(GlobalKey<NavigatorState> rootNavigatorKey) => [
     GoRoute(
       path: '/exams',
@@ -282,23 +300,7 @@ class ExamsRoutes {
             );
           },
           routes: [
-            GoRoute(
-              path: 'time-analytics',
-              parentNavigatorKey: rootNavigatorKey,
-              builder: (context, state) {
-                final extra = state.extra;
-                final payload = extra is ReviewRoutePayload ? extra : null;
-                return ReviewTimeAnalyticsScreen(
-                  attemptId: int.tryParse(
-                    state.uri.queryParameters['attemptId'] ?? '',
-                  ),
-                  contentId: state.pathParameters['id'],
-                  attempt: payload?.attempt,
-                  exam: payload?.exam,
-                  onBack: () => context.pop(),
-                );
-              },
-            ),
+            timeAnalyticsRoute(rootNavigatorKey),
             GoRoute(
               path: 'subject-performance',
               parentNavigatorKey: rootNavigatorKey,

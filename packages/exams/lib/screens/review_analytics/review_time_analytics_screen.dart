@@ -24,14 +24,6 @@ class ReviewTimeAnalyticsScreen extends ConsumerStatefulWidget {
   final ExamDto? exam;
   final VoidCallback onBack;
 
-  static int? eligibleAttemptId(ExamDto? exam, AttemptDto? attempt) {
-    if (exam?.showAnalytics != true ||
-        attempt?.state?.toLowerCase() != 'completed') {
-      return null;
-    }
-    return attempt?.activeId;
-  }
-
   @override
   ConsumerState<ReviewTimeAnalyticsScreen> createState() =>
       _ReviewTimeAnalyticsScreenState();
@@ -45,7 +37,7 @@ class _ReviewTimeAnalyticsScreenState
   Widget build(BuildContext context) {
     final design = Design.of(context);
     final l10n = L10n.of(context);
-    final eligibleAttemptId = ReviewTimeAnalyticsScreen.eligibleAttemptId(
+    final eligibleAttemptId = eligibleTimeAnalyticsAttemptId(
       widget.exam,
       widget.attempt,
     );

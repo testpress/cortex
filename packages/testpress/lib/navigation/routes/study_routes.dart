@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
 import 'package:courses/courses.dart';
 import 'package:exams/exams.dart';
+import 'exams_routes.dart';
 
 class StudyRoutes {
   static List<RouteBase> routes(GlobalKey<NavigatorState> rootNavigatorKey) => [
@@ -264,23 +265,7 @@ List<RouteBase> _buildReviewRoutes(GlobalKey<NavigatorState> rootNavigatorKey) {
         );
       },
       routes: [
-        GoRoute(
-          path: 'time-analytics',
-          parentNavigatorKey: rootNavigatorKey,
-          builder: (context, state) {
-            final extra = state.extra;
-            final payload = extra is ReviewRoutePayload ? extra : null;
-            return ReviewTimeAnalyticsScreen(
-              attemptId: int.tryParse(
-                state.uri.queryParameters['attemptId'] ?? '',
-              ),
-              contentId: state.pathParameters['id'],
-              attempt: payload?.attempt,
-              exam: payload?.exam,
-              onBack: () => context.pop(),
-            );
-          },
-        ),
+        ExamsRoutes.timeAnalyticsRoute(rootNavigatorKey),
         GoRoute(
           path: 'subject-performance',
           parentNavigatorKey: rootNavigatorKey,

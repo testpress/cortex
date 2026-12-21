@@ -6,6 +6,16 @@ import 'exam_providers.dart';
 
 part 'exam_time_analytics_provider.g.dart';
 
+/// Returns the attempt ID when [exam] enables time analytics and [attempt] is
+/// completed.
+int? eligibleTimeAnalyticsAttemptId(ExamDto? exam, AttemptDto? attempt) {
+  if (exam?.showAnalytics != true ||
+      attempt?.state?.toLowerCase() != 'completed') {
+    return null;
+  }
+  return attempt?.activeId;
+}
+
 /// Loads the report after verifying eligibility when a restored route has no
 /// review payload.
 @Riverpod(dependencies: [examRepository])

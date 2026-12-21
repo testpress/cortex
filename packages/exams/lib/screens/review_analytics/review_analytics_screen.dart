@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:core/data/data.dart';
 import '../../models/review_route_payload.dart';
+import '../../providers/exam_time_analytics_provider.dart';
 import 'review_analytics_controller.dart';
-import 'review_time_analytics_screen.dart';
 import 'widgets/analytics_header.dart';
 import 'widgets/explore_details_card.dart';
 import 'widgets/metrics_grid.dart';
@@ -35,7 +35,7 @@ class ReviewAnalyticsScreen extends ConsumerWidget {
     final design = Design.of(context);
     final l10n = L10n.of(context);
     final headerTitle = l10n.reviewAnalyticsForTitle(assessmentTitle);
-    final timeAnalyticsAttemptId = ReviewTimeAnalyticsScreen.eligibleAttemptId(
+    final timeAnalyticsAttemptId = eligibleTimeAnalyticsAttemptId(
       exam,
       attempt,
     );

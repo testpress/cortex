@@ -417,14 +417,11 @@ void main() {
 
   test('requires an explicitly enabled exam and a completed attempt', () {
     expect(
-      ReviewTimeAnalyticsScreen.eligibleAttemptId(
-        parseExam(false),
-        completedAttempt,
-      ),
+      eligibleTimeAnalyticsAttemptId(parseExam(false), completedAttempt),
       isNull,
     );
     expect(
-      ReviewTimeAnalyticsScreen.eligibleAttemptId(
+      eligibleTimeAnalyticsAttemptId(
         parseExam(true),
         const AttemptDto(id: 42, state: 'Running'),
       ),

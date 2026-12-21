@@ -18,6 +18,7 @@ export 'screens/review_analytics/review_time_analytics_screen.dart';
 export 'screens/review_analytics/review_subject_performance_screen.dart';
 export 'repositories/exam_repository.dart';
 export 'providers/exam_providers.dart';
+export 'providers/exam_time_analytics_provider.dart';
 export 'screens/subject_analytics/subject_analytics_screen.dart';
 export 'screens/subject_analytics/topic_analytics_screen.dart';
 export 'screens/offline_exams_list_screen.dart';
