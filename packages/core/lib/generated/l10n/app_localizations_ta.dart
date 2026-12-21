@@ -4300,4 +4300,43 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get lessonTabMcq => 'பயிற்சி வினாக்கள்';
+
+  @override
+  String get reviewTimeAnalyticsTitle => 'நேரப் பகுப்பாய்வு';
+
+  @override
+  String get reviewTimeAnalyticsDescription =>
+      'ஒவ்வொரு கேள்விக்கும் எடுத்த நேரத்தை ஒப்பிடுங்கள்';
+
+  @override
+  String get reviewTimeAnalyticsUnavailable =>
+      'இந்த முயற்சிக்கு நேரப் பகுப்பாய்வு கிடைக்கவில்லை.';
+
+  @override
+  String get reviewYourTime => 'உங்கள் நேரம்';
+
+  @override
+  String get reviewAverageTime => 'சராசரி';
+
+  @override
+  String get reviewBestTime => 'சிறந்த நேரம்';
+
+  @override
+  String reviewSeconds(String seconds) {
+    return '$seconds வி';
+  }
+
+  @override
+  String get reviewPartiallyCorrect => 'ஓரளவு சரி';
+
+  @override
+  String get reviewPendingEvaluation => 'மதிப்பீடு நிலுவையில் உள்ளது';
+
+  @override
+  String get reviewPercentageGotCorrect => 'சரியாகப் பதிலளித்தோர் சதவீதம்';
+
+  @override
+  String reviewMinutesSeconds(String minutes, String seconds) {
+    return '$minutes நி $seconds வி';
+  }
 }

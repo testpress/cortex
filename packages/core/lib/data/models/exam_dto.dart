@@ -17,6 +17,7 @@ class ExamDto {
   final bool allowRetake;
   final int maxRetakes;
   final bool enableQuizMode;
+  final bool showAnalytics;
   final String? startDate;
   final String? endDate;
   final String? gracePeriod;
@@ -43,6 +44,7 @@ class ExamDto {
     this.allowRetake = true,
     this.maxRetakes = -1,
     this.enableQuizMode = false,
+    this.showAnalytics = false,
     this.startDate,
     this.endDate,
     this.gracePeriod,
@@ -67,6 +69,7 @@ class ExamDto {
     bool? allowRetake,
     int? maxRetakes,
     bool? enableQuizMode,
+    bool? showAnalytics,
     String? startDate,
     String? endDate,
     String? gracePeriod,
@@ -91,6 +94,7 @@ class ExamDto {
       allowRetake: allowRetake ?? this.allowRetake,
       maxRetakes: maxRetakes ?? this.maxRetakes,
       enableQuizMode: enableQuizMode ?? this.enableQuizMode,
+      showAnalytics: showAnalytics ?? this.showAnalytics,
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
       gracePeriod: gracePeriod ?? this.gracePeriod,
@@ -120,6 +124,7 @@ class ExamDto {
       allowRetake: json['allow_retake'] as bool? ?? true,
       maxRetakes: json['max_retakes'] as int? ?? -1,
       enableQuizMode: json['enable_quiz_mode'] as bool? ?? false,
+      showAnalytics: json['show_analytics'] == true,
       startDate: json['start_date'] as String?,
       endDate: json['end_date'] as String?,
       gracePeriod: json['grace_period']?.toString(),
@@ -164,6 +169,7 @@ class ExamDto {
       'allow_retake': allowRetake,
       'max_retakes': maxRetakes,
       'enable_quiz_mode': enableQuizMode,
+      'show_analytics': showAnalytics,
       'start_date': startDate,
       'end_date': endDate,
       'grace_period': gracePeriod,

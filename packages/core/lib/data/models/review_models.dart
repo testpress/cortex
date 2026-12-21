@@ -146,6 +146,7 @@ class ReviewQuestionDto {
   final String? subject;
   final List<ReviewAnswerDto> answers;
   final String? language;
+  final double? percentageGotCorrect;
   final List<QuestionDto> translations;
 
   const ReviewQuestionDto({
@@ -157,6 +158,7 @@ class ReviewQuestionDto {
     this.subject,
     required this.answers,
     this.language,
+    this.percentageGotCorrect,
     this.translations = const [],
   });
 
@@ -171,6 +173,9 @@ class ReviewQuestionDto {
       type: (json['type'] ?? 'R').toString(),
       subject: json['subject']?.toString(),
       language: (json['language'] as String?)?.trim().toLowerCase(),
+      percentageGotCorrect: double.tryParse(
+        json['percentage_got_correct']?.toString() ?? '',
+      ),
       translations: [
         for (final value in json['translations'] as List? ?? const [])
           if (value is Map<String, dynamic>) QuestionDto.fromJson(value),
@@ -191,6 +196,8 @@ class ReviewQuestionDto {
       'subject': subject,
       'answers': answers.map((a) => a.toJson()).toList(),
       if (language != null) 'language': language,
+      if (percentageGotCorrect != null)
+        'percentage_got_correct': percentageGotCorrect,
       if (translations.isNotEmpty)
         'translations': translations.map((value) => value.toJson()).toList(),
     };
@@ -204,6 +211,8 @@ class ReviewItemDto {
   final String? result;
   final String? marks;
   final String? duration;
+  final String? averageDuration;
+  final String? bestDuration;
   final int? bookmarkId;
   final int? correctPercentage;
   final String? shortText;
@@ -218,6 +227,8 @@ class ReviewItemDto {
     this.result,
     this.marks,
     this.duration,
+    this.averageDuration,
+    this.bestDuration,
     this.bookmarkId,
     this.correctPercentage,
     this.shortText,
@@ -237,6 +248,8 @@ class ReviewItemDto {
       result: json['result']?.toString(),
       marks: json['marks']?.toString(),
       duration: json['duration']?.toString(),
+      averageDuration: json['average_duration']?.toString(),
+      bestDuration: json['best_duration']?.toString(),
       bookmarkId: (json['bookmark_id'] as num?)?.toInt(),
       correctPercentage: (json['correct_percentage'] as num?)?.toInt(),
       shortText: json['short_text']?.toString(),
@@ -260,6 +273,8 @@ class ReviewItemDto {
       'result': result,
       'marks': marks,
       'duration': duration,
+      'average_duration': averageDuration,
+      'best_duration': bestDuration,
       'bookmark_id': bookmarkId,
       'correct_percentage': correctPercentage,
       if (shortText != null) 'short_text': shortText,

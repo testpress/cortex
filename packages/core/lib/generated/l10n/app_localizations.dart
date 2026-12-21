@@ -7534,6 +7534,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'MCQ'**
   String get lessonTabMcq;
+
+  /// No description provided for @reviewTimeAnalyticsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time Analytics'**
+  String get reviewTimeAnalyticsTitle;
+
+  /// No description provided for @reviewTimeAnalyticsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare time spent on each question'**
+  String get reviewTimeAnalyticsDescription;
+
+  /// No description provided for @reviewTimeAnalyticsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Time analytics are unavailable for this attempt.'**
+  String get reviewTimeAnalyticsUnavailable;
+
+  /// No description provided for @reviewYourTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Your time'**
+  String get reviewYourTime;
+
+  /// No description provided for @reviewAverageTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Average'**
+  String get reviewAverageTime;
+
+  /// No description provided for @reviewBestTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Best'**
+  String get reviewBestTime;
+
+  /// No description provided for @reviewSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s'**
+  String reviewSeconds(String seconds);
+
+  /// No description provided for @reviewPartiallyCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Partially correct'**
+  String get reviewPartiallyCorrect;
+
+  /// No description provided for @reviewPendingEvaluation.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending evaluation'**
+  String get reviewPendingEvaluation;
+
+  /// No description provided for @reviewPercentageGotCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Got correct'**
+  String get reviewPercentageGotCorrect;
+
+  /// No description provided for @reviewMinutesSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes}m {seconds}s'**
+  String reviewMinutesSeconds(String minutes, String seconds);
 }
 
 class _AppLocalizationsDelegate

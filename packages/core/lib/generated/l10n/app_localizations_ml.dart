@@ -4298,4 +4298,43 @@ class AppLocalizationsMl extends AppLocalizations {
 
   @override
   String get lessonTabMcq => 'പരിശീലന ചോദ്യങ്ങൾ';
+
+  @override
+  String get reviewTimeAnalyticsTitle => 'സമയ വിശകലനം';
+
+  @override
+  String get reviewTimeAnalyticsDescription =>
+      'ഓരോ ചോദ്യത്തിനും എടുത്ത സമയം താരതമ്യം ചെയ്യുക';
+
+  @override
+  String get reviewTimeAnalyticsUnavailable =>
+      'ഈ ശ്രമത്തിന് സമയ വിശകലനം ലഭ്യമല്ല.';
+
+  @override
+  String get reviewYourTime => 'നിങ്ങളുടെ സമയം';
+
+  @override
+  String get reviewAverageTime => 'ശരാശരി';
+
+  @override
+  String get reviewBestTime => 'മികച്ച സമയം';
+
+  @override
+  String reviewSeconds(String seconds) {
+    return '$seconds സെ';
+  }
+
+  @override
+  String get reviewPartiallyCorrect => 'ഭാഗികമായി ശരി';
+
+  @override
+  String get reviewPendingEvaluation => 'മൂല്യനിർണയം ബാക്കിയുണ്ട്';
+
+  @override
+  String get reviewPercentageGotCorrect => 'ശരിയുത്തരം നൽകിയവരുടെ ശതമാനം';
+
+  @override
+  String reviewMinutesSeconds(String minutes, String seconds) {
+    return '$minutes മി $seconds സെ';
+  }
 }

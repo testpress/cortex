@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/data/data.dart';
 import '../../models/review_route_payload.dart';
 import 'review_analytics_controller.dart';
+import 'review_time_analytics_screen.dart';
 import 'widgets/analytics_header.dart';
 import 'widgets/explore_details_card.dart';
 import 'widgets/metrics_grid.dart';
@@ -33,6 +34,8 @@ class ReviewAnalyticsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final design = Design.of(context);
     final l10n = L10n.of(context);
+    final canShowTimeAnalytics =
+        ReviewTimeAnalyticsScreen.eligibleAttemptId(exam, attempt) != null;
 
     final param = ReviewAnalyticsParam(
       attempt: attempt,
@@ -107,6 +110,27 @@ class ReviewAnalyticsScreen extends ConsumerWidget {
                     );
                   },
                 ),
+                if (canShowTimeAnalytics) ...[
+                  SizedBox(height: design.spacing.sm),
+                  ExploreActionTile(
+                    iconData: LucideIcons.clock,
+                    title: l10n.reviewTimeAnalyticsTitle,
+                    description: l10n.reviewTimeAnalyticsDescription,
+                    onTap: () {
+                      final currentPath = GoRouterState.of(context).uri.path;
+                      context.push(
+                        '$currentPath/time-analytics',
+                        extra: ReviewRoutePayload(
+                          assessmentTitle: assessmentTitle,
+                          questions: questions,
+                          attemptStates: attemptStates,
+                          attempt: attempt,
+                          exam: exam,
+                        ),
+                      );
+                    },
+                  ),
+                ],
                 SizedBox(height: design.spacing.sm),
                 ExploreActionTile(
                   iconData: LucideIcons.fileText,

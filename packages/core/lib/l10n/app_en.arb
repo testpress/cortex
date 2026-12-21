@@ -2437,5 +2437,33 @@
   "lessonTabMcq": "MCQ",
   "@lessonTabMcq": {
     "description": "Tab label for LearnLens AI Practice Quiz in lesson viewers"
+  },
+  "reviewTimeAnalyticsTitle": "Time Analytics",
+  "reviewTimeAnalyticsDescription": "Compare time spent on each question",
+  "reviewTimeAnalyticsUnavailable": "Time analytics are unavailable for this attempt.",
+  "reviewYourTime": "Your time",
+  "reviewAverageTime": "Average",
+  "reviewBestTime": "Best",
+  "reviewSeconds": "{seconds} s",
+  "@reviewSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewPartiallyCorrect": "Partially correct",
+  "reviewPendingEvaluation": "Pending evaluation",
+  "reviewPercentageGotCorrect": "Got correct",
+  "reviewMinutesSeconds": "{minutes}m {seconds}s",
+  "@reviewMinutesSeconds": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
   }
 }

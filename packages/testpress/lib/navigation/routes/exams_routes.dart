@@ -283,6 +283,18 @@ class ExamsRoutes {
           },
           routes: [
             GoRoute(
+              path: 'time-analytics',
+              parentNavigatorKey: rootNavigatorKey,
+              builder: (context, state) {
+                final payload = state.extra as ReviewRoutePayload?;
+                return ReviewTimeAnalyticsScreen(
+                  attempt: payload?.attempt,
+                  exam: payload?.exam,
+                  onBack: () => context.pop(),
+                );
+              },
+            ),
+            GoRoute(
               path: 'subject-performance',
               parentNavigatorKey: rootNavigatorKey,
               builder: (context, state) {
