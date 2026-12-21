@@ -93,8 +93,17 @@ class AppSemantics {
   ///   child: Column(...),
   /// )
   /// ```
-  static Widget container({required String label, required Widget child}) {
-    return Semantics(container: true, label: label, child: child);
+  static Widget container({
+    String? label,
+    bool? selected,
+    required Widget child,
+  }) {
+    return Semantics(
+      container: true,
+      label: label,
+      selected: selected,
+      child: child,
+    );
   }
 
   /// Names content within a route that already provides a semantics scope.

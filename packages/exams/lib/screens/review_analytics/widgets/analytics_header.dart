@@ -11,7 +11,6 @@ class AnalyticsHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final design = Design.of(context);
     final l10n = L10n.of(context);
-    final localizedTitle = l10n.reviewAnalyticsForTitle(title);
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -48,9 +47,9 @@ class AnalyticsHeader extends StatelessWidget {
               ),
               Expanded(
                 child: AppSemantics.header(
-                  label: localizedTitle,
+                  label: title,
                   child: AppText.title(
-                    localizedTitle,
+                    title,
                     color: design.colors.textPrimary,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,

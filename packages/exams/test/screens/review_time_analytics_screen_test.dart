@@ -1,11 +1,25 @@
+import 'dart:async';
+
 import 'package:core/core.dart';
 import 'package:exams/exams.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class _ReviewRepository extends Fake implements ExamRepository {
+  _ReviewRepository({this.reviewReady, this.attempts = const []});
+
+  final Future<void>? reviewReady;
+  final List<AttemptDto> attempts;
   final reviewUrls = <String>[];
+  final attemptUrls = <String>[];
+
+  @override
+  Future<List<AttemptDto>> getAttempts(String attemptsUrl) async {
+    attemptUrls.add(attemptsUrl);
+    return attempts;
+  }
 
   @override
   Future<List<SubjectAnalyticsDto>> getSubjectAnalytics(String url) async => [];
@@ -13,6 +27,7 @@ class _ReviewRepository extends Fake implements ExamRepository {
   @override
   Future<List<ReviewItemDto>> getReviewItems(String url) async {
     reviewUrls.add(url);
+    await reviewReady;
     return [
       ReviewItemDto.fromJson({
         'duration': 0,
@@ -70,6 +85,22 @@ class _ReviewRepository extends Fake implements ExamRepository {
   }
 }
 
+class _RestoredExamSource extends MockDataSource {
+  _RestoredExamSource({required this.showAnalytics});
+
+  final bool showAnalytics;
+  final lessonIds = <String>[];
+
+  @override
+  Future<LessonDto> getLessonDetail(String lessonId) async {
+    lessonIds.add(lessonId);
+    return LessonDto.fromJson({
+      'id': lessonId,
+      'exam': {'id': 2, 'show_analytics': showAnalytics},
+    });
+  }
+}
+
 void main() {
   const completedAttempt = AttemptDto(
     id: 9,
@@ -84,14 +115,18 @@ void main() {
     }).exam!;
   }
 
-  GoRouter buildRouter(ExamDto exam, AttemptDto? attempt) {
+  GoRouter buildRouter(
+    ExamDto? exam,
+    AttemptDto? attempt, {
+    String initialLocation = '/test/1/review-analytics',
+  }) {
     return GoRouter(
-      initialLocation: '/review-analytics',
+      initialLocation: initialLocation,
       routes: [
         GoRoute(
-          path: '/review-analytics',
+          path: '/test/:id/review-analytics',
           builder: (context, _) => ReviewAnalyticsScreen(
-            testId: exam.id,
+            testId: '1',
             assessmentTitle: 'Practice exam',
             questions: const [],
             attemptStates: const {},
@@ -103,10 +138,14 @@ void main() {
             GoRoute(
               path: 'time-analytics',
               builder: (context, state) {
-                final payload = state.extra as ReviewRoutePayload;
+                final payload = state.extra as ReviewRoutePayload?;
                 return ReviewTimeAnalyticsScreen(
-                  attempt: payload.attempt,
-                  exam: payload.exam,
+                  attemptId: int.tryParse(
+                    state.uri.queryParameters['attemptId'] ?? '',
+                  ),
+                  contentId: state.pathParameters['id'],
+                  attempt: payload?.attempt,
+                  exam: payload?.exam,
                   onBack: () => context.pop(),
                 );
               },
@@ -117,9 +156,16 @@ void main() {
     );
   }
 
-  Widget buildApp(GoRouter router, _ReviewRepository repository) {
+  Widget buildApp(
+    GoRouter router,
+    _ReviewRepository repository, {
+    DataSource? source,
+  }) {
     return ProviderScope(
-      overrides: [examRepositoryProvider.overrideWithValue(repository)],
+      overrides: [
+        examRepositoryProvider.overrideWithValue(repository),
+        if (source != null) dataSourceProvider.overrideWithValue(source),
+      ],
       child: WidgetsApp.router(
         color: const Color(0xFF000000),
         routerConfig: router,
@@ -149,8 +195,30 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.reviewUrls, ['/api/v2.2.1/attempts/42/review/']);
-    expect(find.text('Question 1'), findsOneWidget);
-    expect(find.text('Question 2'), findsOneWidget);
+    expect(find.text('Time Analytics'), findsOneWidget);
+    expect(find.bySemanticsLabel('Time Analytics, 3 items'), findsOneWidget);
+    final questionGroup = find.byWidgetPredicate(
+      (widget) =>
+          widget is Semantics &&
+          widget.container &&
+          widget.properties.label == 'Question 1',
+    );
+    expect(questionGroup, findsOneWidget);
+    final expandControl = find.descendant(
+      of: questionGroup,
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is Semantics &&
+            widget.properties.label == 'Question 1' &&
+            widget.properties.expanded != null,
+      ),
+    );
+    expect(
+      tester.widget<Semantics>(expandControl).properties.expanded,
+      isFalse,
+    );
+    expect(find.textContaining('Question 1'), findsOneWidget);
+    expect(find.textContaining('Question 2'), findsOneWidget);
     expect(find.text('0 s'), findsOneWidget);
     expect(find.text('12.25 s'), findsOneWidget);
     expect(find.text('5 s'), findsOneWidget);
@@ -158,6 +226,12 @@ void main() {
     expect(find.text('1m 0s'), findsOneWidget);
     expect(find.text('Correct'), findsOneWidget);
     expect(find.text('Incorrect'), findsOneWidget);
+
+    final heading = tester.widget<Text>(find.textContaining('Question 2'));
+    final statusSpan =
+        (heading.textSpan! as TextSpan).children!.single as WidgetSpan;
+    expect(statusSpan.alignment, PlaceholderAlignment.baseline);
+    expect(statusSpan.baseline, TextBaseline.alphabetic);
     expect(find.text('Question 3'), findsOneWidget);
     expect(find.text('Unanswered'), findsNothing);
     expect(find.text('Got correct'), findsNWidgets(3));
@@ -165,8 +239,9 @@ void main() {
     expect(find.text('—'), findsNWidgets(6));
     expect(find.byType(AppHtmlV2), findsNothing);
 
-    await tester.tap(find.text('Question 1'));
+    await tester.tap(find.textContaining('Question 1'));
     await tester.pumpAndSettle();
+    expect(tester.widget<Semantics>(expandControl).properties.expanded, isTrue);
 
     final passage = find.text(
       'Read the passage before answering.',
@@ -193,8 +268,8 @@ void main() {
     );
     expect(find.byType(AppHtml), findsNothing);
 
-    await tester.ensureVisible(find.text('Question 2'));
-    await tester.tap(find.text('Question 2'));
+    await tester.ensureVisible(find.textContaining('Question 2'));
+    await tester.tap(find.textContaining('Question 2'));
     await tester.pumpAndSettle();
 
     expect(passage, findsNothing);
@@ -224,10 +299,43 @@ void main() {
       greaterThan(tester.getCenter(correctAnswer).dx),
     );
 
-    await tester.tap(find.text('Question 2'));
+    await tester.tap(find.textContaining('Question 2'));
     await tester.pumpAndSettle();
     expect(find.byType(AppHtmlV2), findsNothing);
     expect(repository.reviewUrls, hasLength(1));
+  });
+
+  testWidgets('shows collapsed card skeletons until review data arrives', (
+    tester,
+  ) async {
+    final reviewReady = Completer<void>();
+    final repository = _ReviewRepository(reviewReady: reviewReady.future);
+    final router = buildRouter(parseExam(true), completedAttempt);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(buildApp(router, repository));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Time Analytics'));
+    await tester.tap(find.text('Time Analytics'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    final skeleton = find.byWidgetPredicate((widget) => widget is Skeletonizer);
+    expect(skeleton, findsOneWidget);
+    expect(
+      find.descendant(of: skeleton, matching: find.byType(AppBadge)),
+      findsNothing,
+    );
+    expect(find.byType(AppLoadingIndicator), findsNothing);
+    expect(find.bySemanticsLabel('Loading...'), findsOneWidget);
+    expect(find.bySemanticsLabel('Time Analytics, 3 items'), findsNothing);
+
+    reviewReady.complete();
+    await tester.pumpAndSettle();
+
+    expect(skeleton, findsNothing);
+    expect(find.bySemanticsLabel('Time Analytics, 3 items'), findsOneWidget);
+    expect(find.text('12.25 s'), findsOneWidget);
   });
 
   testWidgets('hides time analytics when the exam lacks the flag', (
@@ -242,6 +350,74 @@ void main() {
 
     expect(find.text('Time Analytics'), findsNothing);
     expect(repository.reviewUrls, isEmpty);
+  });
+
+  testWidgets('restores a valid report without a navigation payload', (
+    tester,
+  ) async {
+    final repository = _ReviewRepository(attempts: [completedAttempt]);
+    final source = _RestoredExamSource(showAnalytics: true);
+    final router = buildRouter(
+      null,
+      null,
+      initialLocation: '/test/1/review-analytics/time-analytics?attemptId=42',
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(buildApp(router, repository, source: source));
+    await tester.pumpAndSettle();
+
+    expect(source.lessonIds, ['1']);
+    expect(repository.attemptUrls, ['/api/v2.3/contents/1/attempts/']);
+    expect(repository.reviewUrls, ['/api/v2.2.1/attempts/42/review/']);
+    expect(find.text('12.25 s'), findsOneWidget);
+  });
+
+  testWidgets('rejects a restored attempt from outside the exam history', (
+    tester,
+  ) async {
+    final repository = _ReviewRepository(attempts: [completedAttempt]);
+    final source = _RestoredExamSource(showAnalytics: true);
+    final router = buildRouter(
+      null,
+      null,
+      initialLocation: '/test/1/review-analytics/time-analytics?attemptId=99',
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(buildApp(router, repository, source: source));
+    await tester.pumpAndSettle();
+
+    expect(repository.attemptUrls, ['/api/v2.3/contents/1/attempts/']);
+    expect(repository.reviewUrls, isEmpty);
+    expect(
+      find.text('Time analytics are unavailable for this attempt.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('does not fetch a report when restored analytics are disabled', (
+    tester,
+  ) async {
+    final repository = _ReviewRepository(attempts: [completedAttempt]);
+    final source = _RestoredExamSource(showAnalytics: false);
+    final router = buildRouter(
+      null,
+      null,
+      initialLocation: '/test/1/review-analytics/time-analytics?attemptId=42',
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(buildApp(router, repository, source: source));
+    await tester.pumpAndSettle();
+
+    expect(source.lessonIds, ['1']);
+    expect(repository.attemptUrls, isEmpty);
+    expect(repository.reviewUrls, isEmpty);
+    expect(
+      find.text('Time analytics are unavailable for this attempt.'),
+      findsOneWidget,
+    );
   });
 
   test('requires an explicitly enabled exam and a completed attempt', () {

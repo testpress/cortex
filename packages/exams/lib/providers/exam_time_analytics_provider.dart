@@ -1,0 +1,40 @@
+import 'package:core/data/data.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import 'exam_providers.dart';
+
+part 'exam_time_analytics_provider.g.dart';
+
+/// Loads the report after verifying eligibility when a restored route has no
+/// review payload.
+@Riverpod(dependencies: [examRepository])
+Future<List<ReviewItemDto>?> examTimeAnalytics(
+  Ref ref,
+  int attemptId, {
+  String? restoreContentId,
+}) async {
+  final repository = ref.watch(examRepositoryProvider);
+
+  if (restoreContentId != null) {
+    final lesson = await ref
+        .watch(dataSourceProvider)
+        .getLessonDetail(restoreContentId);
+    if (lesson.exam?.showAnalytics != true) return null;
+
+    final attempts = await repository.getAttempts(
+      ApiEndpoints.lessonAttempts(restoreContentId),
+    );
+    if (!attempts.any(
+      (attempt) =>
+          attempt.activeId == attemptId &&
+          attempt.state?.toLowerCase() == 'completed',
+    )) {
+      return null;
+    }
+  }
+
+  return repository.getReviewItems(
+    ApiEndpoints.solutionsReview(attemptId.toString()),
+  );
+}

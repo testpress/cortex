@@ -34,8 +34,11 @@ class ReviewAnalyticsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final design = Design.of(context);
     final l10n = L10n.of(context);
-    final canShowTimeAnalytics =
-        ReviewTimeAnalyticsScreen.eligibleAttemptId(exam, attempt) != null;
+    final headerTitle = l10n.reviewAnalyticsForTitle(assessmentTitle);
+    final timeAnalyticsAttemptId = ReviewTimeAnalyticsScreen.eligibleAttemptId(
+      exam,
+      attempt,
+    );
 
     final param = ReviewAnalyticsParam(
       attempt: attempt,
@@ -52,7 +55,7 @@ class ReviewAnalyticsScreen extends ConsumerWidget {
         color: design.colors.canvas,
         child: Column(
           children: [
-            AnalyticsHeader(title: assessmentTitle, onBack: onBack),
+            AnalyticsHeader(title: headerTitle, onBack: onBack),
             const Expanded(child: Center(child: AppLoadingIndicator())),
           ],
         ),
@@ -64,7 +67,7 @@ class ReviewAnalyticsScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AnalyticsHeader(title: assessmentTitle, onBack: onBack),
+          AnalyticsHeader(title: headerTitle, onBack: onBack),
           Expanded(
             child: AppScroll(
               padding: EdgeInsets.fromLTRB(
@@ -110,7 +113,7 @@ class ReviewAnalyticsScreen extends ConsumerWidget {
                     );
                   },
                 ),
-                if (canShowTimeAnalytics) ...[
+                if (timeAnalyticsAttemptId != null) ...[
                   SizedBox(height: design.spacing.sm),
                   ExploreActionTile(
                     iconData: LucideIcons.clock,
@@ -119,7 +122,7 @@ class ReviewAnalyticsScreen extends ConsumerWidget {
                     onTap: () {
                       final currentPath = GoRouterState.of(context).uri.path;
                       context.push(
-                        '$currentPath/time-analytics',
+                        '$currentPath/time-analytics?attemptId=$timeAnalyticsAttemptId',
                         extra: ReviewRoutePayload(
                           assessmentTitle: assessmentTitle,
                           questions: questions,

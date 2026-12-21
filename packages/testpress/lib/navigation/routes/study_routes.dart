@@ -268,8 +268,13 @@ List<RouteBase> _buildReviewRoutes(GlobalKey<NavigatorState> rootNavigatorKey) {
           path: 'time-analytics',
           parentNavigatorKey: rootNavigatorKey,
           builder: (context, state) {
-            final payload = state.extra as ReviewRoutePayload?;
+            final extra = state.extra;
+            final payload = extra is ReviewRoutePayload ? extra : null;
             return ReviewTimeAnalyticsScreen(
+              attemptId: int.tryParse(
+                state.uri.queryParameters['attemptId'] ?? '',
+              ),
+              contentId: state.pathParameters['id'],
               attempt: payload?.attempt,
               exam: payload?.exam,
               onBack: () => context.pop(),
