@@ -471,6 +471,11 @@ class OfflineExamRepository implements ExamRepository {
   }
 
   @override
+  Future<bool> getExamShowAnalytics(String contentId) async {
+    return false; // Offline analytics not supported yet
+  }
+
+  @override
   Future<List<ReviewItemDto>> getReviewItems(String reviewUrl) async {
     return []; // Offline review not supported yet
   }

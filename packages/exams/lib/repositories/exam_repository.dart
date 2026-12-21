@@ -135,6 +135,7 @@ abstract class ExamRepository {
   Future<void> endExam();
   Future<void> pauseExam();
 
+  Future<bool> getExamShowAnalytics(String contentId);
   Future<List<ReviewItemDto>> getReviewItems(String reviewUrl);
   Future<List<SubjectAnalyticsDto>> getSubjectAnalytics(String analyticsUrl);
 
@@ -1479,6 +1480,12 @@ class OnlineExamRepository implements ExamRepository {
     await _flushPendingAnswers();
     stopCountdown();
     stopHeartbeat();
+  }
+
+  @override
+  Future<bool> getExamShowAnalytics(String contentId) async {
+    final lesson = await _dataSource.getLessonDetail(contentId);
+    return lesson.exam?.showAnalytics == true;
   }
 
   @override

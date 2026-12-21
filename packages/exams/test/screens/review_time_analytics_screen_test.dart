@@ -8,12 +8,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 class _ReviewRepository extends Fake implements ExamRepository {
-  _ReviewRepository({this.reviewReady, this.attempts = const []});
+  _ReviewRepository({
+    this.reviewReady,
+    this.attempts = const [],
+    this.showAnalytics = false,
+  });
 
   final Future<void>? reviewReady;
   final List<AttemptDto> attempts;
+  final bool showAnalytics;
+  final lessonIds = <String>[];
   final reviewUrls = <String>[];
   final attemptUrls = <String>[];
+
+  @override
+  Future<bool> getExamShowAnalytics(String contentId) async {
+    lessonIds.add(contentId);
+    return showAnalytics;
+  }
 
   @override
   Future<List<AttemptDto>> getAttempts(String attemptsUrl) async {
@@ -85,22 +97,6 @@ class _ReviewRepository extends Fake implements ExamRepository {
   }
 }
 
-class _RestoredExamSource extends MockDataSource {
-  _RestoredExamSource({required this.showAnalytics});
-
-  final bool showAnalytics;
-  final lessonIds = <String>[];
-
-  @override
-  Future<LessonDto> getLessonDetail(String lessonId) async {
-    lessonIds.add(lessonId);
-    return LessonDto.fromJson({
-      'id': lessonId,
-      'exam': {'id': 2, 'show_analytics': showAnalytics},
-    });
-  }
-}
-
 void main() {
   const completedAttempt = AttemptDto(
     id: 9,
@@ -156,16 +152,9 @@ void main() {
     );
   }
 
-  Widget buildApp(
-    GoRouter router,
-    _ReviewRepository repository, {
-    DataSource? source,
-  }) {
+  Widget buildApp(GoRouter router, _ReviewRepository repository) {
     return ProviderScope(
-      overrides: [
-        examRepositoryProvider.overrideWithValue(repository),
-        if (source != null) dataSourceProvider.overrideWithValue(source),
-      ],
+      overrides: [examRepositoryProvider.overrideWithValue(repository)],
       child: WidgetsApp.router(
         color: const Color(0xFF000000),
         routerConfig: router,
@@ -355,8 +344,10 @@ void main() {
   testWidgets('restores a valid report without a navigation payload', (
     tester,
   ) async {
-    final repository = _ReviewRepository(attempts: [completedAttempt]);
-    final source = _RestoredExamSource(showAnalytics: true);
+    final repository = _ReviewRepository(
+      attempts: [completedAttempt],
+      showAnalytics: true,
+    );
     final router = buildRouter(
       null,
       null,
@@ -364,10 +355,10 @@ void main() {
     );
     addTearDown(router.dispose);
 
-    await tester.pumpWidget(buildApp(router, repository, source: source));
+    await tester.pumpWidget(buildApp(router, repository));
     await tester.pumpAndSettle();
 
-    expect(source.lessonIds, ['1']);
+    expect(repository.lessonIds, ['1']);
     expect(repository.attemptUrls, ['/api/v2.3/contents/1/attempts/']);
     expect(repository.reviewUrls, ['/api/v2.2.1/attempts/42/review/']);
     expect(find.text('12.25 s'), findsOneWidget);
@@ -376,8 +367,10 @@ void main() {
   testWidgets('rejects a restored attempt from outside the exam history', (
     tester,
   ) async {
-    final repository = _ReviewRepository(attempts: [completedAttempt]);
-    final source = _RestoredExamSource(showAnalytics: true);
+    final repository = _ReviewRepository(
+      attempts: [completedAttempt],
+      showAnalytics: true,
+    );
     final router = buildRouter(
       null,
       null,
@@ -385,7 +378,7 @@ void main() {
     );
     addTearDown(router.dispose);
 
-    await tester.pumpWidget(buildApp(router, repository, source: source));
+    await tester.pumpWidget(buildApp(router, repository));
     await tester.pumpAndSettle();
 
     expect(repository.attemptUrls, ['/api/v2.3/contents/1/attempts/']);
@@ -399,8 +392,10 @@ void main() {
   testWidgets('does not fetch a report when restored analytics are disabled', (
     tester,
   ) async {
-    final repository = _ReviewRepository(attempts: [completedAttempt]);
-    final source = _RestoredExamSource(showAnalytics: false);
+    final repository = _ReviewRepository(
+      attempts: [completedAttempt],
+      showAnalytics: false,
+    );
     final router = buildRouter(
       null,
       null,
@@ -408,11 +403,11 @@ void main() {
     );
     addTearDown(router.dispose);
 
-    await tester.pumpWidget(buildApp(router, repository, source: source));
+    await tester.pumpWidget(buildApp(router, repository));
     await tester.pumpAndSettle();
 
-    expect(source.lessonIds, ['1']);
-    expect(repository.attemptUrls, isEmpty);
+    expect(repository.lessonIds, ['1']);
+    expect(repository.attemptUrls, ['/api/v2.3/contents/1/attempts/']);
     expect(repository.reviewUrls, isEmpty);
     expect(
       find.text('Time analytics are unavailable for this attempt.'),

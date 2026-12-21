@@ -109,6 +109,9 @@ class FakeExamRepository implements ExamRepository {
   Future<void> pauseExam() async {}
 
   @override
+  Future<bool> getExamShowAnalytics(String contentId) async => false;
+
+  @override
   Future<List<ReviewItemDto>> getReviewItems(String reviewUrl) async => [];
 
   @override

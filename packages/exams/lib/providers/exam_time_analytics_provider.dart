@@ -17,14 +17,12 @@ Future<List<ReviewItemDto>?> examTimeAnalytics(
   final repository = ref.watch(examRepositoryProvider);
 
   if (restoreContentId != null) {
-    final lesson = await ref
-        .watch(dataSourceProvider)
-        .getLessonDetail(restoreContentId);
-    if (lesson.exam?.showAnalytics != true) return null;
+    final (showAnalytics, attempts) = await (
+      repository.getExamShowAnalytics(restoreContentId),
+      repository.getAttempts(ApiEndpoints.lessonAttempts(restoreContentId)),
+    ).wait;
+    if (!showAnalytics) return null;
 
-    final attempts = await repository.getAttempts(
-      ApiEndpoints.lessonAttempts(restoreContentId),
-    );
     if (!attempts.any(
       (attempt) =>
           attempt.activeId == attemptId &&

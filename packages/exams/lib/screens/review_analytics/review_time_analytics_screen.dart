@@ -39,7 +39,7 @@ class ReviewTimeAnalyticsScreen extends ConsumerStatefulWidget {
 
 class _ReviewTimeAnalyticsScreenState
     extends ConsumerState<ReviewTimeAnalyticsScreen> {
-  ReviewItemDto? _expandedItem;
+  int? _expandedIndex;
 
   @override
   Widget build(BuildContext context) {
@@ -155,13 +155,13 @@ class _ReviewTimeAnalyticsScreenState
         separatorBuilder: (_, _) => SizedBox(height: design.spacing.sm),
         itemBuilder: (context, index) {
           final item = items[index];
-          final isExpanded = _expandedItem == item;
+          final isExpanded = _expandedIndex == index;
           return _QuestionTimingCard(
             questionNumber: index + 1,
             item: item,
             isExpanded: isExpanded,
             onToggle: () => setState(() {
-              _expandedItem = isExpanded ? null : item;
+              _expandedIndex = isExpanded ? null : index;
             }),
           );
         },
