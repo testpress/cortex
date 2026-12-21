@@ -46,6 +46,13 @@ jobs:
           distribution: 'zulu'
           java-version-file: '.java-version'
 
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: enhanced
+          cache-read-only: false
+          build-scan-publish: false
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -56,13 +63,8 @@ jobs:
         run: flutter config --jdk-dir="$JAVA_HOME"
 
       - name: Fetch Dependencies
-        run: |
-          for dir in app packages/*; do
-            if [ -d "$dir" ] && [ -f "$dir/pubspec.yaml" ]; then
-              echo "Fetching dependencies in $dir..."
-              (cd "$dir" && flutter pub get)
-            fi
-          done
+        working-directory: app
+        run: flutter pub get
 
       - name: Generate Android APK
         env:
@@ -71,10 +73,12 @@ jobs:
           if [[ -n "$CONFIG_PATH" ]]; then
             dart run app/scripts/generate_client_app.dart \
               --config="$CONFIG_PATH" \
-              --api-base-url="$API_BASE_URL"
+              --api-base-url="$API_BASE_URL" \
+              --no-pub
           else
             dart run app/scripts/generate_client_app.dart \
-              --api-base-url="$API_BASE_URL"
+              --api-base-url="$API_BASE_URL" \
+              --no-pub
           fi
 
       - name: Print Asset Links Config
