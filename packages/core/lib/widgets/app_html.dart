@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
+import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../design/design_provider.dart';
 import '../design/design_config.dart';
@@ -118,9 +120,32 @@ class AppHtml extends StatefulWidget {
             #content > *:last-child {
               margin-bottom: 0 !important;
             }
-            img, iframe, table {
+            img, table {
               max-width: 100% !important;
               height: auto !important;
+            }
+            video {
+              display: block;
+              width: 100% !important;
+              max-width: 100% !important;
+              height: auto !important;
+              margin: 8px auto;
+              object-fit: contain;
+              background-color: #000000;
+              box-sizing: border-box;
+            }
+            iframe {
+              display: block;
+              width: 100% !important;
+              max-width: 100% !important;
+              aspect-ratio: 16 / 9;
+              height: auto !important;
+              border: 0;
+              margin: 8px auto;
+              box-sizing: border-box;
+            }
+            video:last-child, iframe:last-child {
+              margin-bottom: 0;
             }
             table {
               border-collapse: collapse;
@@ -223,6 +248,32 @@ class AppHtml extends StatefulWidget {
               });
             }
 
+            function setupMediaSizing() {
+              document.querySelectorAll('video').forEach(video => {
+                if (video.dataset.mediaSized) return;
+                video.dataset.mediaSized = 'true';
+                const preload = (video.getAttribute('preload') || '').toLowerCase();
+                if (!preload || preload === 'none') {
+                  video.preload = 'metadata';
+                }
+                video.playsInline = true;
+                video.setAttribute('playsinline', '');
+                video.addEventListener('loadedmetadata', sendHeight);
+                video.addEventListener('resize', sendHeight);
+              });
+
+              document.querySelectorAll('iframe').forEach(iframe => {
+                if (iframe.dataset.mediaSized) return;
+                iframe.dataset.mediaSized = 'true';
+                const w = parseFloat(iframe.getAttribute('width') || '');
+                const h = parseFloat(iframe.getAttribute('height') || '');
+                if (w > 0 && h > 0) {
+                  iframe.style.aspectRatio = w + ' / ' + h;
+                }
+                iframe.addEventListener('load', sendHeight);
+              });
+            }
+
             function cleanAll() {
               removeEmptyNodes(document.getElementById('content'));
               cleanTrailingEmptyNodes(document.getElementById('content'));
@@ -231,6 +282,7 @@ class AppHtml extends StatefulWidget {
                 cleanTrailingEmptyNodes(el);
               });
               setupImageClickHandlers();
+              setupMediaSizing();
               ${isDark ? 'invertEquationImages();' : ''}
             }
 
@@ -259,6 +311,7 @@ class AppHtml extends StatefulWidget {
 
             function sendHeight() {
               setupImageClickHandlers();
+              setupMediaSizing();
               const height = document.getElementById('content').offsetHeight;
               if (window.HeightChannel) {
                 window.HeightChannel.postMessage(JSON.stringify({
@@ -287,6 +340,8 @@ class _AppHtmlState extends State<AppHtml> {
   late final WebViewController _controller;
   double _height = 0.0;
   bool _isReady = false;
+  PageRouteBuilder<void>? _fullscreenRoute;
+  VoidCallback? _hideFullscreenCallback;
 
   @override
   void initState() {
@@ -311,12 +366,30 @@ class _AppHtmlState extends State<AppHtml> {
 
   @override
   void dispose() {
+    if (_hideFullscreenCallback != null) {
+      final hide = _hideFullscreenCallback;
+      _hideFullscreenCallback = null;
+      _fullscreenRoute = null;
+      hide?.call();
+    }
     widget.controller?._runner = null;
     super.dispose();
   }
 
   void _setupController() {
-    _controller = WebViewController()
+    late final PlatformWebViewControllerCreationParams params;
+    if (WebViewPlatform.instance is WebKitWebViewPlatform) {
+      params = WebKitWebViewControllerCreationParams(
+        allowsInlineMediaPlayback: true,
+        mediaTypesRequiringUserAction: const <PlaybackMediaTypes>{},
+      );
+    } else if (WebViewPlatform.instance is AndroidWebViewPlatform) {
+      params = AndroidWebViewControllerCreationParams();
+    } else {
+      params = const PlatformWebViewControllerCreationParams();
+    }
+
+    _controller = WebViewController.fromPlatformCreationParams(params)
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(const Color(0x00000000))
       ..addJavaScriptChannel(
@@ -350,14 +423,6 @@ class _AppHtmlState extends State<AppHtml> {
         },
       )
       ..addJavaScriptChannel(
-        'MessageChannel',
-        onMessageReceived: (JavaScriptMessage message) {
-          if (mounted) {
-            widget.onMessage?.call(message.message);
-          }
-        },
-      )
-      ..addJavaScriptChannel(
         'ImageClickChannel',
         onMessageReceived: (JavaScriptMessage message) {
           if (mounted) {
@@ -373,6 +438,86 @@ class _AppHtmlState extends State<AppHtml> {
           },
         ),
       );
+
+    // Only register MessageChannel when a Dart handler is attached so the
+    // channel proxy does not overwrite window.MessageChannel inside embeds.
+    if (widget.onMessage != null) {
+      _controller.addJavaScriptChannel(
+        'MessageChannel',
+        onMessageReceived: (JavaScriptMessage message) {
+          if (mounted) {
+            widget.onMessage?.call(message.message);
+          }
+        },
+      );
+    }
+
+    final platformController = _controller.platform;
+    if (platformController is AndroidWebViewController) {
+      platformController.setCustomWidgetCallbacks(
+        onShowCustomWidget: _handleShowFullscreenWidget,
+        onHideCustomWidget: _handleHideFullscreenWidget,
+      );
+    }
+  }
+
+  void _handleShowFullscreenWidget(
+    Widget customWidget,
+    OnHideCustomWidgetCallback callback,
+  ) {
+    if (!mounted) {
+      callback();
+      return;
+    }
+    if (_fullscreenRoute != null) {
+      return;
+    }
+
+    _hideFullscreenCallback = callback;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final route = PageRouteBuilder<void>(
+      opaque: true,
+      pageBuilder: (routeContext, animation, secondaryAnimation) {
+        return PopScope(
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) {
+              _clearFullscreenFromRoute();
+            }
+          },
+          child: ColoredBox(
+            color: const Color(0xFF000000),
+            child: SafeArea(child: Center(child: customWidget)),
+          ),
+        );
+      },
+    );
+    _fullscreenRoute = route;
+    navigator.push(route).whenComplete(_clearFullscreenFromRoute);
+  }
+
+  void _clearFullscreenFromRoute() {
+    if (_fullscreenRoute == null && _hideFullscreenCallback == null) {
+      return;
+    }
+    _fullscreenRoute = null;
+    final hide = _hideFullscreenCallback;
+    _hideFullscreenCallback = null;
+    hide?.call();
+  }
+
+  void _handleHideFullscreenWidget() {
+    final route = _fullscreenRoute;
+    _fullscreenRoute = null;
+    _hideFullscreenCallback = null;
+    if (route == null || !mounted || !route.isActive) {
+      return;
+    }
+    final navigator = Navigator.of(context, rootNavigator: true);
+    if (route.isCurrent) {
+      navigator.pop();
+    } else {
+      navigator.removeRoute(route);
+    }
   }
 
   @override
