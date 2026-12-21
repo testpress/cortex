@@ -1753,5 +1753,16 @@
   "pdfMcqPracticeQuizSubtitle": "இந்த ஆவணத்திற்கேற்ற பல்தேர்வு வினாக்களை உருவாக்கவும்.",
   "pdfMcqNoQuestionsDesc": "இந்த ஆவணத்திற்கான பயிற்சி வினாக்கள் இன்னும் இல்லை.",
   "lessonTabAiSupport": "AI-யிடம் கேட்க",
-  "lessonTabMcq": "பயிற்சி வினாக்கள்"
+  "lessonTabMcq": "பயிற்சி வினாக்கள்",
+  "reviewTimeAnalyticsTitle": "நேரப் பகுப்பாய்வு",
+  "reviewTimeAnalyticsDescription": "ஒவ்வொரு கேள்விக்கும் எடுத்த நேரத்தை ஒப்பிடுங்கள்",
+  "reviewTimeAnalyticsUnavailable": "இந்த முயற்சிக்கு நேரப் பகுப்பாய்வு கிடைக்கவில்லை.",
+  "reviewYourTime": "உங்கள் நேரம்",
+  "reviewAverageTime": "சராசரி",
+  "reviewBestTime": "சிறந்த நேரம்",
+  "reviewSeconds": "{seconds} வி",
+  "reviewPartiallyCorrect": "ஓரளவு சரி",
+  "reviewPendingEvaluation": "மதிப்பீடு நிலுவையில் உள்ளது",
+  "reviewPercentageGotCorrect": "சரியாகப் பதிலளித்தோர் சதவீதம்",
+  "reviewMinutesSeconds": "{minutes} நி {seconds} வி"
 }

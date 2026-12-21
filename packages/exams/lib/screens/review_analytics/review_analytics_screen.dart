@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:core/data/data.dart';
 import '../../models/review_route_payload.dart';
+import '../../providers/exam_time_analytics_provider.dart';
 import 'review_analytics_controller.dart';
 import 'widgets/analytics_header.dart';
 import 'widgets/explore_details_card.dart';
@@ -33,6 +34,11 @@ class ReviewAnalyticsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final design = Design.of(context);
     final l10n = L10n.of(context);
+    final headerTitle = l10n.reviewAnalyticsForTitle(assessmentTitle);
+    final timeAnalyticsAttemptId = eligibleTimeAnalyticsAttemptId(
+      exam,
+      attempt,
+    );
 
     final param = ReviewAnalyticsParam(
       attempt: attempt,
@@ -49,7 +55,7 @@ class ReviewAnalyticsScreen extends ConsumerWidget {
         color: design.colors.canvas,
         child: Column(
           children: [
-            AnalyticsHeader(title: assessmentTitle, onBack: onBack),
+            AnalyticsHeader(title: headerTitle, onBack: onBack),
             const Expanded(child: Center(child: AppLoadingIndicator())),
           ],
         ),
@@ -61,7 +67,7 @@ class ReviewAnalyticsScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AnalyticsHeader(title: assessmentTitle, onBack: onBack),
+          AnalyticsHeader(title: headerTitle, onBack: onBack),
           Expanded(
             child: AppScroll(
               padding: EdgeInsets.fromLTRB(
@@ -107,6 +113,27 @@ class ReviewAnalyticsScreen extends ConsumerWidget {
                     );
                   },
                 ),
+                if (timeAnalyticsAttemptId != null) ...[
+                  SizedBox(height: design.spacing.sm),
+                  ExploreActionTile(
+                    iconData: LucideIcons.clock,
+                    title: l10n.reviewTimeAnalyticsTitle,
+                    description: l10n.reviewTimeAnalyticsDescription,
+                    onTap: () {
+                      final currentPath = GoRouterState.of(context).uri.path;
+                      context.push(
+                        '$currentPath/time-analytics?attemptId=$timeAnalyticsAttemptId',
+                        extra: ReviewRoutePayload(
+                          assessmentTitle: assessmentTitle,
+                          questions: questions,
+                          attemptStates: attemptStates,
+                          attempt: attempt,
+                          exam: exam,
+                        ),
+                      );
+                    },
+                  ),
+                ],
                 SizedBox(height: design.spacing.sm),
                 ExploreActionTile(
                   iconData: LucideIcons.fileText,

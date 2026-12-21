@@ -1512,5 +1512,16 @@
   "pdfMcqPracticeQuizSubtitle": "ഈ ഡോക്യുമെന്റിന് അനുയോജ്യമായ മൾട്ടിപ്പിൾ ചോയ്‌സ് ചോദ്യങ്ങൾ സൃഷ്ടിക്കുക.",
   "pdfMcqNoQuestionsDesc": "ഈ ഡോക്യുമെന്റിനായി ഇതുവരെ പരിശീലന ചോദ്യങ്ങളൊന്നും ലഭ്യമല്ല.",
   "lessonTabAiSupport": "AI-യോട് ചോദിക്കുക",
-  "lessonTabMcq": "പരിശീലന ചോദ്യങ്ങൾ"
+  "lessonTabMcq": "പരിശീലന ചോദ്യങ്ങൾ",
+  "reviewTimeAnalyticsTitle": "സമയ വിശകലനം",
+  "reviewTimeAnalyticsDescription": "ഓരോ ചോദ്യത്തിനും എടുത്ത സമയം താരതമ്യം ചെയ്യുക",
+  "reviewTimeAnalyticsUnavailable": "ഈ ശ്രമത്തിന് സമയ വിശകലനം ലഭ്യമല്ല.",
+  "reviewYourTime": "നിങ്ങളുടെ സമയം",
+  "reviewAverageTime": "ശരാശരി",
+  "reviewBestTime": "മികച്ച സമയം",
+  "reviewSeconds": "{seconds} സെ",
+  "reviewPartiallyCorrect": "ഭാഗികമായി ശരി",
+  "reviewPendingEvaluation": "മൂല്യനിർണയം ബാക്കിയുണ്ട്",
+  "reviewPercentageGotCorrect": "ശരിയുത്തരം നൽകിയവരുടെ ശതമാനം",
+  "reviewMinutesSeconds": "{minutes} മി {seconds} സെ"
 }

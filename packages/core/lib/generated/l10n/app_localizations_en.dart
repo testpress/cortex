@@ -4233,4 +4233,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lessonTabMcq => 'MCQ';
+
+  @override
+  String get reviewTimeAnalyticsTitle => 'Time Analytics';
+
+  @override
+  String get reviewTimeAnalyticsDescription =>
+      'Compare time spent on each question';
+
+  @override
+  String get reviewTimeAnalyticsUnavailable =>
+      'Time analytics are unavailable for this attempt.';
+
+  @override
+  String get reviewYourTime => 'Your time';
+
+  @override
+  String get reviewAverageTime => 'Average';
+
+  @override
+  String get reviewBestTime => 'Best';
+
+  @override
+  String reviewSeconds(String seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String get reviewPartiallyCorrect => 'Partially correct';
+
+  @override
+  String get reviewPendingEvaluation => 'Pending evaluation';
+
+  @override
+  String get reviewPercentageGotCorrect => 'Got correct';
+
+  @override
+  String reviewMinutesSeconds(String minutes, String seconds) {
+    return '${minutes}m ${seconds}s';
+  }
 }

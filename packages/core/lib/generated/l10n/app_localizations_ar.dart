@@ -4236,4 +4236,42 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get lessonTabMcq => 'أسئلة التدريب';
+
+  @override
+  String get reviewTimeAnalyticsTitle => 'تحليل الوقت';
+
+  @override
+  String get reviewTimeAnalyticsDescription => 'قارن الوقت المستغرق في كل سؤال';
+
+  @override
+  String get reviewTimeAnalyticsUnavailable =>
+      'تحليل الوقت غير متاح لهذه المحاولة.';
+
+  @override
+  String get reviewYourTime => 'وقتك';
+
+  @override
+  String get reviewAverageTime => 'المتوسط';
+
+  @override
+  String get reviewBestTime => 'الأفضل';
+
+  @override
+  String reviewSeconds(String seconds) {
+    return '$seconds ث';
+  }
+
+  @override
+  String get reviewPartiallyCorrect => 'صحيح جزئيًا';
+
+  @override
+  String get reviewPendingEvaluation => 'بانتظار التقييم';
+
+  @override
+  String get reviewPercentageGotCorrect => 'نسبة الإجابات الصحيحة';
+
+  @override
+  String reviewMinutesSeconds(String minutes, String seconds) {
+    return '$minutes د $seconds ث';
+  }
 }

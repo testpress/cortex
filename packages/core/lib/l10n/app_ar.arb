@@ -1512,5 +1512,16 @@
   "pdfMcqPracticeQuizSubtitle": "أنشئ أسئلة اختيار من متعدد مخصصة لهذا المستند.",
   "pdfMcqNoQuestionsDesc": "لا توجد أسئلة تدريب متاحة لهذا المستند بعد.",
   "lessonTabAiSupport": "اسأل AI",
-  "lessonTabMcq": "أسئلة التدريب"
+  "lessonTabMcq": "أسئلة التدريب",
+  "reviewTimeAnalyticsTitle": "تحليل الوقت",
+  "reviewTimeAnalyticsDescription": "قارن الوقت المستغرق في كل سؤال",
+  "reviewTimeAnalyticsUnavailable": "تحليل الوقت غير متاح لهذه المحاولة.",
+  "reviewYourTime": "وقتك",
+  "reviewAverageTime": "المتوسط",
+  "reviewBestTime": "الأفضل",
+  "reviewSeconds": "{seconds} ث",
+  "reviewPartiallyCorrect": "صحيح جزئيًا",
+  "reviewPendingEvaluation": "بانتظار التقييم",
+  "reviewPercentageGotCorrect": "نسبة الإجابات الصحيحة",
+  "reviewMinutesSeconds": "{minutes} د {seconds} ث"
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
 import 'package:courses/courses.dart';
 import 'package:exams/exams.dart';
+import 'exams_routes.dart';
 
 class StudyRoutes {
   static List<RouteBase> routes(GlobalKey<NavigatorState> rootNavigatorKey) => [
@@ -264,6 +265,7 @@ List<RouteBase> _buildReviewRoutes(GlobalKey<NavigatorState> rootNavigatorKey) {
         );
       },
       routes: [
+        ExamsRoutes.timeAnalyticsRoute(rootNavigatorKey),
         GoRoute(
           path: 'subject-performance',
           parentNavigatorKey: rootNavigatorKey,

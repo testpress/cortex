@@ -32,6 +32,9 @@ class ReviewSubjectPerformanceScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final design = Design.of(context);
     final l10n = L10n.of(context);
+    final headerTitle = l10n.reviewAnalyticsForTitle(
+      l10n.reviewSubjectPerformanceTitle,
+    );
 
     final param = ReviewAnalyticsParam(
       attempt: attempt,
@@ -48,10 +51,7 @@ class ReviewSubjectPerformanceScreen extends ConsumerWidget {
         color: design.colors.canvas,
         child: Column(
           children: [
-            AnalyticsHeader(
-              title: l10n.reviewSubjectPerformanceTitle,
-              onBack: onBack,
-            ),
+            AnalyticsHeader(title: headerTitle, onBack: onBack),
             const Expanded(child: Center(child: AppLoadingIndicator())),
           ],
         ),
@@ -63,10 +63,7 @@ class ReviewSubjectPerformanceScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AnalyticsHeader(
-            title: l10n.reviewSubjectPerformanceTitle,
-            onBack: onBack,
-          ),
+          AnalyticsHeader(title: headerTitle, onBack: onBack),
           Expanded(
             child: AppScroll(
               padding: EdgeInsets.fromLTRB(
