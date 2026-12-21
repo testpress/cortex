@@ -11,6 +11,8 @@ class ExamPrescreenActionButton extends StatelessWidget {
   /// Shows "Retake Exam Online" — user has completed attempts but no running one.
   /// [isResuming] takes precedence over [isRetaking].
   final bool isRetaking;
+
+  /// Keeps retake actions styled as enabled while language selection blocks taps.
   final bool isChoosingLanguage;
 
   final VoidCallback? onTap;
