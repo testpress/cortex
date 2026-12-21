@@ -347,6 +347,7 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
                   isButtonEnabled: isButtonEnabled,
                   isResuming: isResuming,
                   isRetaking: isRetaking,
+                  isChoosingLanguage: _isChoosingLanguage,
                   onStartOnline: () => _handleOnlineStart(
                     exam: exam,
                     fallbackSlug: lesson?.slug,

@@ -16,6 +16,7 @@ class ExamPrescreenBottomBar extends StatelessWidget {
   final bool isButtonEnabled;
   final bool isResuming;
   final bool isRetaking;
+  final bool isChoosingLanguage;
   final VoidCallback? onStartOnline;
   final VoidCallback? onRetakeIncorrect;
   final Future<void> Function() onStartOffline;
@@ -32,6 +33,7 @@ class ExamPrescreenBottomBar extends StatelessWidget {
     required this.isButtonEnabled,
     required this.isResuming,
     required this.isRetaking,
+    this.isChoosingLanguage = false,
     required this.onStartOnline,
     required this.onRetakeIncorrect,
     required this.onStartOffline,
@@ -95,6 +97,7 @@ class ExamPrescreenBottomBar extends StatelessWidget {
               isButtonEnabled: isButtonEnabled,
               isResuming: isResuming,
               isRetaking: isRetaking,
+              isChoosingLanguage: isChoosingLanguage,
               onTap: isButtonEnabled ? onStartOnline : null,
               onRetakeIncorrectTap: isButtonEnabled ? onRetakeIncorrect : null,
             ),
