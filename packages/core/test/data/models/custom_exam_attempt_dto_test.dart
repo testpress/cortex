@@ -257,6 +257,97 @@ void main() {
       },
     );
 
+    test(
+      'handles empty, single, and unknown-key map questionnaires without throwing',
+      () {
+        final emptyMapDto = CustomExamAttemptDto.fromJson({
+          'id': 857984,
+          'title': null,
+          'userexam_id': 19206936,
+          'state': 'Running',
+          'score': '0.00',
+          'total_questions': 0,
+          'correct_count': 0,
+          'incorrect_count': 0,
+          'questionnaires': <String, dynamic>{},
+          'remaining_time': '00:00:00',
+          'exam_mode': 'quiz',
+        });
+
+        expect(emptyMapDto.id, 857984);
+        expect(emptyMapDto.title, '');
+        expect(emptyMapDto.questionnaires, isEmpty);
+        expect(emptyMapDto.calculatedTotalQuestions, 0);
+
+        final singleMapDto = CustomExamAttemptDto.fromJson({
+          'id': 857985,
+          'title': 'Single Map',
+          'state': 'Completed',
+          'questionnaires': {
+            'subjects': [10],
+            'no_of_questions': 15,
+            'difficulty_levels': ['E'],
+            'question_types': ['MCQ'],
+          },
+        });
+
+        expect(singleMapDto.questionnaires.length, 1);
+        expect(singleMapDto.questionnaires.first.subjects, [10]);
+        expect(singleMapDto.questionnaires.first.noOfQuestions, 15);
+        expect(singleMapDto.questionnaires.first.difficultyLevel, ['Easy']);
+
+        final unknownMapDto = CustomExamAttemptDto.fromJson({
+          'id': 857986,
+          'title': 'Unknown Map',
+          'state': 'Completed',
+          'questionnaires': {'unexpected_key': true},
+        });
+
+        expect(unknownMapDto.questionnaires, isEmpty);
+      },
+    );
+
+    test(
+      'parses serialized subjects, wraps bare string types, and guards non-list fields',
+      () {
+        final dto = CustomExamAttemptDto.fromJson({
+          'id': 845363,
+          'title': 'Oct 23, 2026 E',
+          'userexam_id': 19014840,
+          'state': 'Completed',
+          'total_questions': 60,
+          'questionnaires': [
+            {
+              'subjects': [
+                {
+                  'model': 'subjects.subject',
+                  'pk': 814,
+                  'fields': {'name': 'PHYSICS', 'slug': 'physics'},
+                },
+                {'id': '920'},
+                '105',
+              ],
+              'no_of_questions': 60,
+              'difficulty_levels': <String, dynamic>{},
+              'question_types': 'MCQ',
+            },
+          ],
+        });
+
+        expect(dto.questionnaires.length, 1);
+        expect(dto.questionnaires.first.subjects, [814, 920, 105]);
+        expect(dto.questionnaires.first.difficultyLevel, isEmpty);
+        expect(dto.questionnaires.first.questionTypes, ['MCQ']);
+
+        final bareDifficulty = CustomExamQuestionnaireDto.fromJson({
+          'difficulty_level': 'E',
+          'question_type': '   ',
+        });
+        expect(bareDifficulty.difficultyLevel, ['Easy']);
+        expect(bareDifficulty.questionTypes, isEmpty);
+      },
+    );
+
     test('ExamDto.copyWith updates duration while preserving fields', () {
       const original = ExamDto(
         id: '10',

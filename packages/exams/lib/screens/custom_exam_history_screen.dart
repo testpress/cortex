@@ -1,3 +1,6 @@
+import 'dart:developer' as dev;
+
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
@@ -259,7 +262,17 @@ class _CustomExamHistoryScreenState
     final historyAsync = ref.watch(customExamHistoryProvider(widget.courseId));
     return historyAsync.when(
       loading: () => _buildLoadingState(design),
-      error: (error, stack) => _buildErrorState(),
+      error: (error, stack) {
+        if (kDebugMode) {
+          dev.log(
+            'Failed to load custom exam history',
+            name: 'CustomExamHistoryScreen',
+            error: error,
+            stackTrace: stack,
+          );
+        }
+        return _buildErrorState();
+      },
       data: (items) {
         if (items.isEmpty) {
           return _buildEmptyState();

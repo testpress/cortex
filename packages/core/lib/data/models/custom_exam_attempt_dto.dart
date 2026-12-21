@@ -1,3 +1,7 @@
+import 'dart:developer' as dev;
+
+import 'package:flutter/foundation.dart' show kDebugMode;
+
 import '../../utils/time_formatter.dart';
 import 'attempt_dto.dart';
 
@@ -23,33 +27,50 @@ class CustomExamQuestionnaireDto {
     'VH': 'Very Hard',
   };
 
+  static int? _parseSubjectId(Object? item) {
+    if (item is num) return item.toInt();
+    if (item is String) return int.tryParse(item.trim());
+    // Legacy custom-test records serialize subjects as Django objects ({pk, ...}).
+    if (item is Map) {
+      final rawId = item['pk'] ?? item['id'];
+      if (rawId is num) return rawId.toInt();
+      if (rawId is String) return int.tryParse(rawId.trim());
+    }
+    return null;
+  }
+
+  static List<String> _toStringList(Object? raw) {
+    if (raw is List) {
+      return raw.map((e) => e.toString()).toList();
+    }
+    if (raw is String && raw.trim().isNotEmpty) {
+      return [raw.trim()];
+    }
+    return const [];
+  }
+
   factory CustomExamQuestionnaireDto.fromJson(Map<String, dynamic> json) {
-    final rawSubjects = json['subjects'] as List<dynamic>?;
-    final parsedSubjects =
-        rawSubjects
-            ?.map((e) => int.tryParse(e.toString()))
-            .whereType<int>()
-            .toList() ??
-        const <int>[];
+    final rawSubjects = json['subjects'];
+    final parsedSubjects = rawSubjects is List
+        ? rawSubjects.map(_parseSubjectId).whereType<int>().toList()
+        : const <int>[];
 
-    final rawDifficulties =
-        (json['difficulty_levels'] ?? json['difficulty_level'])
-            as List<dynamic>?;
-    final mappedDifficulties =
-        rawDifficulties?.map((e) {
-          final str = e.toString();
-          return _difficultyMap[str] ?? str;
-        }).toList() ??
-        const [];
+    final rawDifficulties = _toStringList(
+      json['difficulty_levels'] ?? json['difficulty_level'],
+    );
+    final mappedDifficulties = rawDifficulties
+        .map((str) => _difficultyMap[str] ?? str)
+        .toList();
 
-    final rawTypes =
-        (json['question_types'] ?? json['question_type']) as List<dynamic>?;
+    final parsedTypes = _toStringList(
+      json['question_types'] ?? json['question_type'],
+    );
 
     return CustomExamQuestionnaireDto(
       subjects: parsedSubjects,
       noOfQuestions: (json['no_of_questions'] as num?)?.toInt() ?? 0,
       difficultyLevel: mappedDifficulties,
-      questionTypes: rawTypes?.map((e) => e.toString()).toList() ?? const [],
+      questionTypes: parsedTypes,
     );
   }
 
@@ -189,17 +210,49 @@ class CustomExamAttemptDto {
     );
   }
 
-  factory CustomExamAttemptDto.fromJson(Map<String, dynamic> json) {
-    final questionnairesList =
-        (json['questionnaires'] as List<dynamic>?)
-            ?.map(
-              (e) => CustomExamQuestionnaireDto.fromJson(
-                e as Map<String, dynamic>,
-              ),
-            )
-            .toList() ??
-        const [];
+  static List<CustomExamQuestionnaireDto> _parseQuestionnaires(Object? raw) {
+    if (raw is List) {
+      return raw
+          .whereType<Map>()
+          .map(
+            (e) => CustomExamQuestionnaireDto.fromJson(
+              Map<String, dynamic>.from(e),
+            ),
+          )
+          .toList();
+    }
+    // Legacy/empty attempts may send '{}' or a single questionnaire object.
+    if (raw is Map) {
+      if (raw.isEmpty) return const [];
+      final map = Map<String, dynamic>.from(raw);
+      final hasQuestionnaireFields =
+          map.containsKey('no_of_questions') ||
+          map.containsKey('subjects') ||
+          map.containsKey('difficulty_levels') ||
+          map.containsKey('difficulty_level') ||
+          map.containsKey('question_types') ||
+          map.containsKey('question_type');
+      if (hasQuestionnaireFields) {
+        return [CustomExamQuestionnaireDto.fromJson(map)];
+      }
+      if (kDebugMode) {
+        dev.log(
+          'Ignoring questionnaires map without known fields: ${map.keys.toList()}',
+          name: 'CustomExamAttemptDto',
+        );
+      }
+      return const [];
+    }
+    if (raw != null && kDebugMode) {
+      dev.log(
+        'Unexpected questionnaires type: ${raw.runtimeType}',
+        name: 'CustomExamAttemptDto',
+      );
+    }
+    return const [];
+  }
 
+  factory CustomExamAttemptDto.fromJson(Map<String, dynamic> json) {
     return CustomExamAttemptDto(
       id: (json['id'] as num?)?.toInt() ?? 0,
       title: (json['title'] as String?) ?? '',
@@ -212,7 +265,7 @@ class CustomExamAttemptDto {
       totalQuestions: (json['total_questions'] as num?)?.toInt(),
       date: json['date'] as String?,
       group: json['group'] as String?,
-      questionnaires: questionnairesList,
+      questionnaires: _parseQuestionnaires(json['questionnaires']),
       userExamId: ((json['userexam_id'] ?? json['user_exam_id']) as num?)
           ?.toInt(),
       examId: (json['exam_id'] as num?)?.toInt(),
