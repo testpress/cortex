@@ -11,6 +11,7 @@ void main() {
 
   setUp(() {
     _FakePlatformWebViewController.lastLoadedHtml = null;
+    _FakePlatformWebViewController.loadCount = 0;
     _FakePlatformWebViewController.registeredChannels.clear();
   });
 
@@ -133,7 +134,7 @@ void main() {
     });
 
     testWidgets(
-      'omits MessageChannel when onMessage is null and syncs channel on widget updates',
+      'omits MessageChannel when onMessage is null and reloads when toggled',
       (tester) async {
         await tester.pumpWidget(
           wrap(
@@ -148,6 +149,7 @@ void main() {
           _FakePlatformWebViewController.registeredChannels,
           isNot(contains('MessageChannel')),
         );
+        expect(_FakePlatformWebViewController.loadCount, 1);
 
         await tester.pumpWidget(
           wrap(
@@ -163,6 +165,8 @@ void main() {
           _FakePlatformWebViewController.registeredChannels,
           contains('MessageChannel'),
         );
+        // Android addJavascriptInterface requires a reload when data is unchanged.
+        expect(_FakePlatformWebViewController.loadCount, 2);
 
         await tester.pumpWidget(
           wrap(
@@ -177,6 +181,7 @@ void main() {
           _FakePlatformWebViewController.registeredChannels,
           isNot(contains('MessageChannel')),
         );
+        expect(_FakePlatformWebViewController.loadCount, 3);
       },
     );
   });
@@ -186,6 +191,7 @@ class _FakePlatformWebViewController extends PlatformWebViewController {
   _FakePlatformWebViewController(super.params) : super.implementation();
 
   static String? lastLoadedHtml;
+  static int loadCount = 0;
   static final List<String> registeredChannels = [];
 
   @override
@@ -214,6 +220,7 @@ class _FakePlatformWebViewController extends PlatformWebViewController {
   @override
   Future<void> loadHtmlString(String html, {String? baseUrl}) async {
     lastLoadedHtml = html;
+    loadCount++;
   }
 }
 

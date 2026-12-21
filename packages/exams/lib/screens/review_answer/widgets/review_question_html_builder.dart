@@ -343,7 +343,7 @@ abstract final class ReviewQuestionHtmlBuilder {
           border-width: 1px;
         }
         .explanation-title { font-weight: 600; margin-bottom: 8px; }
-        .explanation-text  { font-size: 14px; overflow-x: auto; }
+        .explanation-text  { font-size: 14px; }
         .feedback-banner {
           display: flex;
           align-items: center;

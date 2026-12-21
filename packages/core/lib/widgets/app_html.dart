@@ -361,12 +361,15 @@ class _AppHtmlState extends State<AppHtml> {
       oldWidget.controller?._runner = null;
       widget.controller?._runner = (js) => _controller.runJavaScript(js);
     }
-    if ((oldWidget.onMessage == null) != (widget.onMessage == null)) {
+    final didToggleMessageChannel =
+        (oldWidget.onMessage == null) != (widget.onMessage == null);
+    if (didToggleMessageChannel) {
       _syncMessageChannel();
     }
     if (oldWidget.data != widget.data ||
         oldWidget.textColor != widget.textColor ||
-        oldWidget.backgroundColor != widget.backgroundColor) {
+        oldWidget.backgroundColor != widget.backgroundColor ||
+        didToggleMessageChannel) {
       _loadHtml();
     }
   }
@@ -398,7 +401,6 @@ class _AppHtmlState extends State<AppHtml> {
     if (WebViewPlatform.instance is WebKitWebViewPlatform) {
       params = WebKitWebViewControllerCreationParams(
         allowsInlineMediaPlayback: true,
-        mediaTypesRequiringUserAction: const <PlaybackMediaTypes>{},
       );
     } else if (WebViewPlatform.instance is AndroidWebViewPlatform) {
       params = AndroidWebViewControllerCreationParams();
