@@ -328,6 +328,33 @@ void main() {
       expect(find.text('Retry'), findsOneWidget);
     });
 
+    testWidgets('logs load error via debugPrint in debug mode', (tester) async {
+      final logs = <String>[];
+      final originalDebugPrint = debugPrint;
+      debugPrint = (String? message, {int? wrapWidth}) {
+        if (message != null) logs.add(message);
+      };
+      try {
+        await tester.pumpWidget(
+          createWidgetUnderTest(
+            repository: _FakeCustomExamRepository(shouldThrow: true),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          logs.any(
+            (msg) =>
+                msg.contains('CustomExamHistoryScreen load error') &&
+                msg.contains('Network error'),
+          ),
+          isTrue,
+        );
+      } finally {
+        debugPrint = originalDebugPrint;
+      }
+    });
+
     testWidgets('renders loading skeleton correctly', (tester) async {
       await tester.pumpWidget(
         createWidgetUnderTest(initialState: CustomExamHistoryViewState.loading),

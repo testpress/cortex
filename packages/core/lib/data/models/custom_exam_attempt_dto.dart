@@ -23,33 +23,42 @@ class CustomExamQuestionnaireDto {
     'VH': 'Very Hard',
   };
 
+  static int? _parseSubjectId(Object? item) {
+    if (item is num) return item.toInt();
+    if (item is String) return int.tryParse(item.trim());
+    // Legacy custom-test records serialize subjects as Django objects ({pk, ...}).
+    if (item is Map) {
+      final rawId = item['pk'] ?? item['id'];
+      if (rawId is num) return rawId.toInt();
+      if (rawId is String) return int.tryParse(rawId.trim());
+    }
+    return null;
+  }
+
   factory CustomExamQuestionnaireDto.fromJson(Map<String, dynamic> json) {
-    final rawSubjects = json['subjects'] as List<dynamic>?;
-    final parsedSubjects =
-        rawSubjects
-            ?.map((e) => int.tryParse(e.toString()))
-            .whereType<int>()
-            .toList() ??
-        const <int>[];
+    final rawSubjects = json['subjects'];
+    final parsedSubjects = rawSubjects is List
+        ? rawSubjects.map(_parseSubjectId).whereType<int>().toList()
+        : const <int>[];
 
     final rawDifficulties =
-        (json['difficulty_levels'] ?? json['difficulty_level'])
-            as List<dynamic>?;
-    final mappedDifficulties =
-        rawDifficulties?.map((e) {
-          final str = e.toString();
-          return _difficultyMap[str] ?? str;
-        }).toList() ??
-        const [];
+        json['difficulty_levels'] ?? json['difficulty_level'];
+    final mappedDifficulties = rawDifficulties is List
+        ? rawDifficulties.map((e) {
+            final str = e.toString();
+            return _difficultyMap[str] ?? str;
+          }).toList()
+        : const <String>[];
 
-    final rawTypes =
-        (json['question_types'] ?? json['question_type']) as List<dynamic>?;
+    final rawTypes = json['question_types'] ?? json['question_type'];
 
     return CustomExamQuestionnaireDto(
       subjects: parsedSubjects,
       noOfQuestions: (json['no_of_questions'] as num?)?.toInt() ?? 0,
       difficultyLevel: mappedDifficulties,
-      questionTypes: rawTypes?.map((e) => e.toString()).toList() ?? const [],
+      questionTypes: rawTypes is List
+          ? rawTypes.map((e) => e.toString()).toList()
+          : const [],
     );
   }
 
@@ -189,30 +198,48 @@ class CustomExamAttemptDto {
     );
   }
 
-  factory CustomExamAttemptDto.fromJson(Map<String, dynamic> json) {
-    final questionnairesList =
-        (json['questionnaires'] as List<dynamic>?)
-            ?.map(
-              (e) => CustomExamQuestionnaireDto.fromJson(
-                e as Map<String, dynamic>,
-              ),
-            )
-            .toList() ??
-        const [];
+  static List<CustomExamQuestionnaireDto> _parseQuestionnaires(Object? raw) {
+    if (raw is List) {
+      return raw
+          .whereType<Map>()
+          .map(
+            (e) => CustomExamQuestionnaireDto.fromJson(
+              Map<String, dynamic>.from(e),
+            ),
+          )
+          .toList();
+    }
+    // Legacy/empty attempts may send '{}' or a single questionnaire object.
+    if (raw is Map && raw.isNotEmpty) {
+      final map = Map<String, dynamic>.from(raw);
+      final hasQuestionnaireFields =
+          map.containsKey('no_of_questions') ||
+          map.containsKey('subjects') ||
+          map.containsKey('difficulty_levels') ||
+          map.containsKey('difficulty_level') ||
+          map.containsKey('question_types') ||
+          map.containsKey('question_type');
+      if (hasQuestionnaireFields) {
+        return [CustomExamQuestionnaireDto.fromJson(map)];
+      }
+    }
+    return const [];
+  }
 
+  factory CustomExamAttemptDto.fromJson(Map<String, dynamic> json) {
     return CustomExamAttemptDto(
       id: (json['id'] as num?)?.toInt() ?? 0,
-      title: (json['title'] as String?) ?? '',
-      state: (json['state'] as String?) ?? 'Completed',
+      title: json['title']?.toString() ?? '',
+      state: json['state']?.toString() ?? 'Completed',
       examMode: (json['exam_mode'] ?? json['test_mode'])?.toString(),
-      remainingTime: json['remaining_time'] as String?,
+      remainingTime: json['remaining_time']?.toString(),
       score: json['score']?.toString(),
       correctCount: (json['correct_count'] as num?)?.toInt(),
       incorrectCount: (json['incorrect_count'] as num?)?.toInt(),
       totalQuestions: (json['total_questions'] as num?)?.toInt(),
-      date: json['date'] as String?,
-      group: json['group'] as String?,
-      questionnaires: questionnairesList,
+      date: json['date']?.toString(),
+      group: json['group']?.toString(),
+      questionnaires: _parseQuestionnaires(json['questionnaires']),
       userExamId: ((json['userexam_id'] ?? json['user_exam_id']) as num?)
           ?.toInt(),
       examId: (json['exam_id'] as num?)?.toInt(),
