@@ -1,4 +1,8 @@
+import 'dart:async';
+
+import 'package:core/data/data.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:core/core.dart';
 import 'package:courses/courses.dart';
@@ -28,6 +32,69 @@ void main() {
       ),
     );
   }
+
+  testWidgets('both video row layouts reflect completed and deleted downloads',
+      (tester) async {
+    const lesson = LessonDto(
+      id: 'lesson-id',
+      chapterId: 'chapter-id',
+      uuid: 'asset-id',
+      title: 'Video Lesson',
+      type: LessonType.video,
+      duration: '10 min',
+      progressStatus: LessonProgressStatus.notStarted,
+      isLocked: false,
+      orderIndex: 1,
+    );
+    const completed = DownloadItem(
+      id: 'asset-id',
+      title: 'Video Lesson',
+      course: 'Course',
+      chapter: 'Chapter',
+      sizeInBytes: 1000,
+      downloadedDate: '',
+      type: DownloadType.video,
+      status: DownloadStatus.completed,
+      progress: 100,
+    );
+    final downloads = StreamController<DownloadItem?>();
+    addTearDown(downloads.close);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          watchDownloadItemProvider('asset-id')
+              .overrideWith((ref) => downloads.stream),
+        ],
+        child: wrap(
+          Column(
+            children: [
+              const LessonListItem(lesson: lesson),
+              ChapterContentItem(lesson: lesson, onTap: () {}),
+            ],
+          ),
+        ),
+      ),
+    );
+    final indicator = find.text('Downloaded');
+    for (final status in [
+      DownloadStatus.downloading,
+      DownloadStatus.paused,
+      DownloadStatus.error,
+    ]) {
+      downloads.add(completed.copyWith(status: status, progress: 50));
+      await tester.pumpAndSettle();
+      expect(indicator, findsNothing);
+    }
+
+    downloads.add(completed);
+    await tester.pumpAndSettle();
+    expect(indicator, findsNWidgets(2));
+
+    downloads.add(null);
+    await tester.pumpAndSettle();
+    expect(indicator, findsNothing);
+  });
 
   group('LessonListItem Expiry', () {
     final expiredLesson = LessonDto(
