@@ -296,6 +296,13 @@ abstract final class ReviewQuestionHtmlBuilder {
           padding: 0;
           font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
         }
+        .review-container,
+        .question-text,
+        .explanation-box,
+        .explanation-text {
+          box-sizing: border-box;
+          max-width: 100%;
+        }
         .question-text     { font-size: 16px; margin-bottom: 24px; }
         .question-text:last-child,
         .question-text:last-child > :last-child { margin-bottom: 0; }
@@ -326,7 +333,7 @@ abstract final class ReviewQuestionHtmlBuilder {
           border-radius: 50%;
           background-color: #ffffff;
         }
-        .option-text     { flex: 1; font-size: 15px; }
+        .option-text     { flex: 1; min-width: 0; font-size: 15px; }
         .option-text p   { margin: 0; }
         .explanation-box {
           margin-top: 16px;

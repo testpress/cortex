@@ -193,4 +193,41 @@ void main() {
       expect(html, contains('Option 1'));
     },
   );
+
+  testWidgets(
+    'build includes box-sizing and max-width containment for explanation media',
+    (WidgetTester tester) async {
+      final design = DesignConfig.light();
+      final question = const QuestionDto(
+        id: 'q1',
+        text: 'Sample Q',
+        type: 'singleSelect',
+        answerUrl: '',
+        options: [QuestionOptionDto(id: '1', text: 'Option 1')],
+        explanation:
+            '<video controls src="https://example.com/solution.mp4"></video>',
+      );
+
+      final attemptState = AnswerDto(questionId: 'q1', selectedOptions: ['1']);
+
+      final html = ReviewQuestionHtmlBuilder.build(
+        question: question,
+        attemptState: attemptState,
+        quizReview: null,
+        design: design,
+        l10n: l10n,
+      );
+
+      expect(html, contains('.explanation-box'));
+      expect(html, contains('box-sizing: border-box;'));
+      expect(html, contains('max-width: 100%;'));
+      expect(html, contains('min-width: 0;'));
+      expect(
+        html,
+        contains(
+          '<video controls src="https://example.com/solution.mp4"></video>',
+        ),
+      );
+    },
+  );
 }

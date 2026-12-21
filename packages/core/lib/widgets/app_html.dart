@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
+import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../design/design_provider.dart';
 import '../design/design_config.dart';
@@ -82,6 +84,7 @@ class AppHtml extends StatefulWidget {
     required String txCss,
     required double fontSize,
     required bool isDark,
+    String mediaBgCss = 'transparent',
   }) {
     return '''
       <!DOCTYPE html>
@@ -118,9 +121,33 @@ class AppHtml extends StatefulWidget {
             #content > *:last-child {
               margin-bottom: 0 !important;
             }
-            img, iframe, table {
+            img, table {
               max-width: 100% !important;
               height: auto !important;
+            }
+            video {
+              display: block;
+              width: 100% !important;
+              max-width: 100% !important;
+              height: auto !important;
+              margin: 8px auto;
+              object-fit: contain;
+              background-color: $mediaBgCss;
+              box-sizing: border-box;
+            }
+            iframe {
+              display: block;
+              width: 100% !important;
+              max-width: 100% !important;
+              /* Aspect-ratio governs height via height: auto so embeds stay 16:9 instead of 300x150. */
+              aspect-ratio: 16 / 9;
+              height: auto !important;
+              border: 0;
+              margin: 8px auto;
+              box-sizing: border-box;
+            }
+            video:last-child, iframe:last-child {
+              margin-bottom: 0;
             }
             table {
               border-collapse: collapse;
@@ -223,6 +250,32 @@ class AppHtml extends StatefulWidget {
               });
             }
 
+            function setupMediaSizing() {
+              document.querySelectorAll('video').forEach(video => {
+                if (video.dataset.mediaSized) return;
+                video.dataset.mediaSized = 'true';
+                const preload = (video.getAttribute('preload') || '').toLowerCase();
+                if (!preload || preload === 'none') {
+                  video.preload = 'metadata';
+                }
+                video.playsInline = true;
+                video.setAttribute('playsinline', '');
+                video.addEventListener('loadedmetadata', sendHeight);
+                video.addEventListener('resize', sendHeight);
+              });
+
+              document.querySelectorAll('iframe').forEach(iframe => {
+                if (iframe.dataset.mediaSized) return;
+                iframe.dataset.mediaSized = 'true';
+                const w = parseFloat(iframe.getAttribute('width') || '');
+                const h = parseFloat(iframe.getAttribute('height') || '');
+                if (w > 0 && h > 0) {
+                  iframe.style.aspectRatio = w + ' / ' + h;
+                }
+                iframe.addEventListener('load', sendHeight);
+              });
+            }
+
             function cleanAll() {
               removeEmptyNodes(document.getElementById('content'));
               cleanTrailingEmptyNodes(document.getElementById('content'));
@@ -231,6 +284,7 @@ class AppHtml extends StatefulWidget {
                 cleanTrailingEmptyNodes(el);
               });
               setupImageClickHandlers();
+              setupMediaSizing();
               ${isDark ? 'invertEquationImages();' : ''}
             }
 
@@ -259,6 +313,7 @@ class AppHtml extends StatefulWidget {
 
             function sendHeight() {
               setupImageClickHandlers();
+              setupMediaSizing();
               const height = document.getElementById('content').offsetHeight;
               if (window.HeightChannel) {
                 window.HeightChannel.postMessage(JSON.stringify({
@@ -287,6 +342,10 @@ class _AppHtmlState extends State<AppHtml> {
   late final WebViewController _controller;
   double _height = 0.0;
   bool _isReady = false;
+  bool _hasMessageChannel = false;
+  NavigatorState? _fullscreenNavigator;
+  PageRouteBuilder<void>? _fullscreenRoute;
+  VoidCallback? _hideFullscreenCallback;
 
   @override
   void initState() {
@@ -302,21 +361,54 @@ class _AppHtmlState extends State<AppHtml> {
       oldWidget.controller?._runner = null;
       widget.controller?._runner = (js) => _controller.runJavaScript(js);
     }
+    final didToggleMessageChannel =
+        (oldWidget.onMessage == null) != (widget.onMessage == null);
+    if (didToggleMessageChannel) {
+      _syncMessageChannel();
+    }
     if (oldWidget.data != widget.data ||
         oldWidget.textColor != widget.textColor ||
-        oldWidget.backgroundColor != widget.backgroundColor) {
+        oldWidget.backgroundColor != widget.backgroundColor ||
+        didToggleMessageChannel) {
       _loadHtml();
     }
   }
 
   @override
   void dispose() {
+    final route = _fullscreenRoute;
+    final navigator = _fullscreenNavigator;
+    if (_hideFullscreenCallback != null || route != null) {
+      final hide = _hideFullscreenCallback;
+      _hideFullscreenCallback = null;
+      _fullscreenRoute = null;
+      _fullscreenNavigator = null;
+      hide?.call();
+      if (route != null && navigator != null && route.isActive) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (route.isActive) {
+            navigator.removeRoute(route);
+          }
+        });
+      }
+    }
     widget.controller?._runner = null;
     super.dispose();
   }
 
   void _setupController() {
-    _controller = WebViewController()
+    late final PlatformWebViewControllerCreationParams params;
+    if (WebViewPlatform.instance is WebKitWebViewPlatform) {
+      params = WebKitWebViewControllerCreationParams(
+        allowsInlineMediaPlayback: true,
+      );
+    } else if (WebViewPlatform.instance is AndroidWebViewPlatform) {
+      params = AndroidWebViewControllerCreationParams();
+    } else {
+      params = const PlatformWebViewControllerCreationParams();
+    }
+
+    _controller = WebViewController.fromPlatformCreationParams(params)
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(const Color(0x00000000))
       ..addJavaScriptChannel(
@@ -350,14 +442,6 @@ class _AppHtmlState extends State<AppHtml> {
         },
       )
       ..addJavaScriptChannel(
-        'MessageChannel',
-        onMessageReceived: (JavaScriptMessage message) {
-          if (mounted) {
-            widget.onMessage?.call(message.message);
-          }
-        },
-      )
-      ..addJavaScriptChannel(
         'ImageClickChannel',
         onMessageReceived: (JavaScriptMessage message) {
           if (mounted) {
@@ -373,6 +457,101 @@ class _AppHtmlState extends State<AppHtml> {
           },
         ),
       );
+
+    _syncMessageChannel();
+
+    final platformController = _controller.platform;
+    if (platformController is AndroidWebViewController) {
+      platformController.setCustomWidgetCallbacks(
+        onShowCustomWidget: _handleShowFullscreenWidget,
+        onHideCustomWidget: _handleHideFullscreenWidget,
+      );
+    }
+  }
+
+  void _syncMessageChannel() {
+    final shouldRegister = widget.onMessage != null;
+    if (shouldRegister && !_hasMessageChannel) {
+      _hasMessageChannel = true;
+      // Register only while a Dart listener is active so window.MessageChannel
+      // stays intact for embedded players such as YouTube.
+      _controller.addJavaScriptChannel(
+        'MessageChannel',
+        onMessageReceived: (JavaScriptMessage message) {
+          if (mounted) {
+            widget.onMessage?.call(message.message);
+          }
+        },
+      );
+    } else if (!shouldRegister && _hasMessageChannel) {
+      _hasMessageChannel = false;
+      _controller.removeJavaScriptChannel('MessageChannel');
+    }
+  }
+
+  void _handleShowFullscreenWidget(
+    Widget customWidget,
+    OnHideCustomWidgetCallback callback,
+  ) {
+    if (!mounted) {
+      callback();
+      return;
+    }
+    if (_fullscreenRoute != null) {
+      return;
+    }
+
+    final design = Design.of(context);
+    final navigator = Navigator.of(context, rootNavigator: true);
+    _hideFullscreenCallback = callback;
+    _fullscreenNavigator = navigator;
+    final route = PageRouteBuilder<void>(
+      opaque: true,
+      pageBuilder: (routeContext, animation, secondaryAnimation) {
+        return PopScope(
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) {
+              _clearFullscreenFromRoute();
+            }
+          },
+          child: ColoredBox(
+            color: design.colors.overlay.withValues(alpha: 1.0),
+            child: SafeArea(child: Center(child: customWidget)),
+          ),
+        );
+      },
+    );
+    _fullscreenRoute = route;
+    navigator.push(route).whenComplete(_clearFullscreenFromRoute);
+  }
+
+  void _clearFullscreenFromRoute() {
+    if (_fullscreenRoute == null && _hideFullscreenCallback == null) {
+      return;
+    }
+    _fullscreenRoute = null;
+    _fullscreenNavigator = null;
+    final hide = _hideFullscreenCallback;
+    _hideFullscreenCallback = null;
+    hide?.call();
+  }
+
+  void _handleHideFullscreenWidget() {
+    final route = _fullscreenRoute;
+    final navigator = _fullscreenNavigator;
+    _fullscreenRoute = null;
+    _fullscreenNavigator = null;
+    _hideFullscreenCallback = null;
+    if (route == null || !mounted || !route.isActive) {
+      return;
+    }
+    final activeNavigator =
+        navigator ?? Navigator.of(context, rootNavigator: true);
+    if (route.isCurrent) {
+      activeNavigator.pop();
+    } else {
+      activeNavigator.removeRoute(route);
+    }
   }
 
   @override
@@ -390,6 +569,9 @@ class _AppHtmlState extends State<AppHtml> {
         ? 'transparent'
         : _colorToRgba(bgColor);
     final txCss = _colorToRgba(txtColor);
+    final mediaBgCss = _colorToRgba(
+      design.colors.overlay.withValues(alpha: 1.0),
+    );
 
     var rawHtml = widget.data;
 
@@ -401,6 +583,7 @@ class _AppHtmlState extends State<AppHtml> {
       txCss: txCss,
       fontSize: widget.fontSize,
       isDark: design.isDark,
+      mediaBgCss: mediaBgCss,
     );
 
     _controller.loadHtmlString(html, baseUrl: 'https://testpress.in/');

@@ -11,6 +11,8 @@ void main() {
 
   setUp(() {
     _FakePlatformWebViewController.lastLoadedHtml = null;
+    _FakePlatformWebViewController.loadCount = 0;
+    _FakePlatformWebViewController.registeredChannels.clear();
   });
 
   Widget wrap(Widget child, {bool isDark = false}) {
@@ -73,6 +75,35 @@ void main() {
         expect(html, isNot(contains('invertEquationImages();')));
       },
     );
+
+    test(
+      'includes responsive video and iframe framing rules and setupMediaSizing JS',
+      () {
+        final html = AppHtml.buildHtmlDocument(
+          content:
+              '<video controls src="https://example.com/solution.mp4"></video>'
+              '<iframe width="560" height="315" src="https://www.youtube.com/embed/abc"></iframe>',
+          bgCss: '#ffffff',
+          txCss: '#000000',
+          fontSize: 16.0,
+          isDark: false,
+        );
+
+        expect(html, contains('video {'));
+        expect(html, contains('width: 100% !important;'));
+        expect(html, contains('object-fit: contain;'));
+        expect(html, contains('iframe {'));
+        expect(html, contains('aspect-ratio: 16 / 9;'));
+        expect(html, contains('function setupMediaSizing()'));
+        expect(html, contains('setupMediaSizing();'));
+        expect(html, contains("video.preload = 'metadata'"));
+        expect(
+          html,
+          contains("video.addEventListener('loadedmetadata', sendHeight)"),
+        );
+        expect(html, contains('iframe.style.aspectRatio'));
+      },
+    );
   });
 
   group('AppHtml WebView Controller Integration', () {
@@ -101,6 +132,58 @@ void main() {
       expect(loadedHtml, isNotNull);
       expect(loadedHtml, isNot(contains('invertEquationImages();')));
     });
+
+    testWidgets(
+      'omits MessageChannel when onMessage is null and reloads when toggled',
+      (tester) async {
+        await tester.pumpWidget(
+          wrap(
+            const AppHtml(
+              data: '<iframe src="https://www.youtube.com/embed/abc"></iframe>',
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(
+          _FakePlatformWebViewController.registeredChannels,
+          isNot(contains('MessageChannel')),
+        );
+        expect(_FakePlatformWebViewController.loadCount, 1);
+
+        await tester.pumpWidget(
+          wrap(
+            AppHtml(
+              data: '<iframe src="https://www.youtube.com/embed/abc"></iframe>',
+              onMessage: (_) {},
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(
+          _FakePlatformWebViewController.registeredChannels,
+          contains('MessageChannel'),
+        );
+        // Android addJavascriptInterface requires a reload when data is unchanged.
+        expect(_FakePlatformWebViewController.loadCount, 2);
+
+        await tester.pumpWidget(
+          wrap(
+            const AppHtml(
+              data: '<iframe src="https://www.youtube.com/embed/abc"></iframe>',
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(
+          _FakePlatformWebViewController.registeredChannels,
+          isNot(contains('MessageChannel')),
+        );
+        expect(_FakePlatformWebViewController.loadCount, 3);
+      },
+    );
   });
 }
 
@@ -108,6 +191,8 @@ class _FakePlatformWebViewController extends PlatformWebViewController {
   _FakePlatformWebViewController(super.params) : super.implementation();
 
   static String? lastLoadedHtml;
+  static int loadCount = 0;
+  static final List<String> registeredChannels = [];
 
   @override
   Future<void> setJavaScriptMode(JavaScriptMode javaScriptMode) async {}
@@ -123,11 +208,19 @@ class _FakePlatformWebViewController extends PlatformWebViewController {
   @override
   Future<void> addJavaScriptChannel(
     JavaScriptChannelParams javaScriptChannelParams,
-  ) async {}
+  ) async {
+    registeredChannels.add(javaScriptChannelParams.name);
+  }
+
+  @override
+  Future<void> removeJavaScriptChannel(String javaScriptChannelName) async {
+    registeredChannels.remove(javaScriptChannelName);
+  }
 
   @override
   Future<void> loadHtmlString(String html, {String? baseUrl}) async {
     lastLoadedHtml = html;
+    loadCount++;
   }
 }
 
