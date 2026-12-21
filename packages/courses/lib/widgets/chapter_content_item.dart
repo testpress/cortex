@@ -4,6 +4,8 @@ import 'package:core/data/data.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
+import 'video_download_indicator.dart';
+
 /// Component to display individual lesson or assessment items in the chapter detail.
 class ChapterContentItem extends StatelessWidget {
   const ChapterContentItem({
@@ -189,6 +191,10 @@ class ChapterContentItem extends StatelessWidget {
                             AppText.cardSubtitle(
                               _buildSubtitle(context),
                               color: design.colors.textSecondary,
+                            ),
+                            VideoDownloadIndicator(
+                              lesson: lesson,
+                              isSkeleton: isSkeleton,
                             ),
                           ],
                         ),

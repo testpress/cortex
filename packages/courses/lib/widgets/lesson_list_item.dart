@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'lesson_status_badge.dart';
+import 'video_download_indicator.dart';
 
 /// A list item for a lesson or content type in the filtered view.
 ///
@@ -197,6 +198,10 @@ class LessonListItem extends StatelessWidget {
                               ],
                             ),
                           ],
+                          VideoDownloadIndicator(
+                            lesson: lesson,
+                            isSkeleton: isSkeleton,
+                          ),
                         ],
                       ),
                     ),
