@@ -41,9 +41,8 @@ void main() {
       'chapter_id': 3100,
       'title': 'Scheduled video',
       'content_type': 'Video',
-      'is_scheduled': true,
       'start': start.toIso8601String(),
-    }).copyWith(duration: '2m 46s');
+    }).copyWith(duration: '2m 46s', isScheduled: true);
     var taps = 0;
 
     await tester.pumpWidget(wrap(Column(children: [
@@ -56,6 +55,12 @@ void main() {
     expect(find.text('Available on $release'), findsNWidgets(2));
     expect(find.textContaining(lesson.duration), findsNothing);
     expect(find.byIcon(LucideIcons.calendarClock), findsNWidgets(2));
+    expect(
+      find.bySemanticsLabel(
+        'Open lesson: Scheduled video, Available on $release',
+      ),
+      findsNWidgets(2),
+    );
 
     await tester.tap(find.byType(AppFocusable).first);
     await tester.tap(find.byType(AppFocusable).last);
@@ -78,9 +83,39 @@ void main() {
     ])));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining(lesson.duration), findsOneWidget);
-    expect(find.textContaining('Video Lesson'), findsNothing);
+    expect(find.textContaining(lesson.duration), findsNWidgets(2));
+    expect(find.text('Video Lesson · ${lesson.duration}'), findsOneWidget);
     expect(find.byIcon(LucideIcons.calendarClock), findsNothing);
+  });
+
+  testWidgets('rebuilds automatically when the scheduled release time passes',
+      (tester) async {
+    final start = DateTime.now().toUtc().add(const Duration(milliseconds: 150));
+    final lesson = LessonDto.fromJson({
+      'id': 11684,
+      'chapter_id': 3100,
+      'title': 'Soon released video',
+      'content_type': 'Video',
+      'start': start.toIso8601String(),
+    }).copyWith(duration: '2m 46s', isScheduled: true);
+
+    await tester.pumpWidget(wrap(Column(children: [
+      LessonListItem(lesson: lesson),
+      ChapterContentItem(lesson: lesson, onTap: () {}),
+    ])));
+    await tester.pump();
+
+    expect(find.byIcon(LucideIcons.calendarClock), findsNWidgets(2));
+
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 250)),
+    );
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(LucideIcons.calendarClock), findsNothing);
+    expect(find.textContaining(lesson.duration), findsNWidgets(2));
+    expect(find.text('Video Lesson · ${lesson.duration}'), findsOneWidget);
   });
 
   testWidgets('both video row layouts reflect completed and deleted downloads',
