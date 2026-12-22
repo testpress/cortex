@@ -3,6 +3,8 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
+import 'package:image/image.dart' as image;
+import 'package:testpress/christmas_season.dart';
 
 /// Formats and prints colorized CLI messages.
 class Logger {
@@ -107,6 +109,15 @@ Future<void> runClientWorkflow(
   final downloadedFiles = <File>[];
   bool brandingUpdated = false;
   final appDir = Directory('app');
+  final dependencyFiles = [
+    File('${appDir.path}/pubspec.yaml'),
+    File('${appDir.path}/pubspec.lock'),
+  ];
+  final originalDependencyFiles = await Future.wait(
+    dependencyFiles.map(
+      (file) async => await file.exists() ? file.readAsBytes() : null,
+    ),
+  );
 
   try {
     final client = await fetchClientConfig(cliArgs.apiBaseUrl, cliArgs.apiKey);
@@ -140,9 +151,18 @@ Future<void> runClientWorkflow(
 
     await updateZoomDependency(appDir.path, client.zoomEnabled);
 
+    const christmasDefine = '--dart-define=CHRISTMAS_DECORATIONS=';
+    final christmasOverride = cliArgs.extraArgs.lastWhere(
+      (arg) => arg.startsWith(christmasDefine),
+      orElse: () => '',
+    );
+    final christmas = christmasOverride.isNotEmpty
+        ? christmasOverride.substring(christmasDefine.length)
+        : readCustomDefines(cliArgs.configPath)['CHRISTMAS_DECORATIONS'];
     final iconConfig = await generateNativeIcons(
       appDir.path,
       platform: cliArgs.platform,
+      christmas: isChristmasSeason(override: christmas),
     );
     if (iconConfig != null) {
       downloadedFiles.add(iconConfig);
@@ -156,6 +176,15 @@ Future<void> runClientWorkflow(
       await cleanupTempFiles(downloadedFiles);
     }
     if (brandingUpdated) {
+      for (var index = 0; index < dependencyFiles.length; index++) {
+        final file = dependencyFiles[index];
+        final original = originalDependencyFiles[index];
+        if (original != null) {
+          await file.writeAsBytes(original);
+        } else if (await file.exists()) {
+          await file.delete();
+        }
+      }
       await restoreGitChanges(platform: cliArgs.platform);
     }
   }
@@ -551,10 +580,27 @@ Future<void> updateZoomDependency(String appDirPath, bool enabled) async {
   }
 }
 
-/// Generates native launcher icons from `temp_launcher.png` for the target platform.
+Map<String, String> readCustomDefines(String? configPath) {
+  if (configPath == null || configPath.isEmpty) return {};
+  final file = File(configPath);
+  if (!file.existsSync()) return {};
+
+  try {
+    final content = jsonDecode(file.readAsStringSync());
+    if (content is Map<String, dynamic>) {
+      return content.map((key, value) => MapEntry(key, value.toString()));
+    }
+  } catch (error) {
+    Logger.warn('Could not read custom config JSON: $error');
+  }
+  return {};
+}
+
+/// Generates native launcher icons from the downloaded client artwork.
 Future<File?> generateNativeIcons(
   String workingDir, {
   String platform = 'android',
+  bool christmas = false,
 }) async {
   final iconFile = File('$workingDir/assets/images/temp_launcher.png');
   if (!iconFile.existsSync()) {
@@ -566,23 +612,66 @@ Future<File?> generateNativeIcons(
   Logger.info(
     'Generating ${isAndroid ? "Android" : "iOS"} native launcher icons...',
   );
-  final iconConfig = File('$workingDir/flutter_launcher_icons.yaml');
-  await iconConfig.writeAsString('''
+  final temporaryDir = christmas
+      ? await Directory.systemTemp.createTemp('cortex-launcher-')
+      : null;
+  try {
+    final iconConfig = File(
+      '${temporaryDir?.path ?? workingDir}/flutter_launcher_icons.yaml',
+    );
+    var imagePath = 'assets/images/temp_launcher.png';
+    if (temporaryDir != null) {
+      final clientIcon = image.decodeImage(await iconFile.readAsBytes());
+      final hat = image.decodePng(
+        await File('$workingDir/scripts/assets/santa_hat.png').readAsBytes(),
+      );
+      if (clientIcon == null || hat == null) {
+        throw const FormatException(
+          'Could not decode Christmas launcher artwork',
+        );
+      }
+
+      final hatWidth = (clientIcon.width * 0.48).round().clamp(
+        1,
+        clientIcon.width,
+      );
+      final overlay = image.copyResize(
+        hat,
+        width: hatWidth,
+        interpolation: image.Interpolation.average,
+      );
+      final decorated = clientIcon.convert(numChannels: 4);
+      image.compositeImage(
+        decorated,
+        overlay,
+        dstX: (clientIcon.width * 0.42).round(),
+        dstY: (clientIcon.height * 0.11).round(),
+      );
+      final output = File('${temporaryDir.path}/launcher.png');
+      await output.writeAsBytes(image.encodePng(decorated));
+      imagePath = output.path;
+    }
+    await iconConfig.writeAsString('''
 flutter_launcher_icons:
   android: ${isAndroid ? "true" : "false"}
   ios: ${isAndroid ? "false" : "true"}
-  image_path: "assets/images/temp_launcher.png"
+  remove_alpha_ios: ${christmas && !isAndroid}
+  image_path: ${jsonEncode(imagePath)}
 ''');
 
-  final result = await Process.run('dart', [
-    'run',
-    'flutter_launcher_icons',
-  ], workingDirectory: workingDir);
+    final result = await Process.run('dart', [
+      'run',
+      'flutter_launcher_icons',
+      if (temporaryDir != null) ...['-f', iconConfig.path],
+    ], workingDirectory: workingDir);
 
-  if (result.exitCode != 0) {
-    throw Exception('Failed to generate icons: ${result.stderr}');
+    if (result.exitCode != 0) {
+      throw Exception('Failed to generate icons: ${result.stderr}');
+    }
+    return temporaryDir == null ? iconConfig : null;
+  } finally {
+    await temporaryDir?.delete(recursive: true);
   }
-  return iconConfig;
 }
 
 /// Cleans up temporary downloaded asset files.
@@ -598,11 +687,7 @@ Future<void> cleanupTempFiles(List<File> files) async {
 /// Restores git working tree to a clean state.
 Future<void> restoreGitChanges({String platform = 'android'}) async {
   Logger.info('Cleaning up native configuration changes...');
-  final pathsToCheckout = [
-    if (platform == 'ios') 'app/ios' else 'app/android',
-    'app/pubspec.yaml',
-    'app/pubspec.lock',
-  ];
+  final pathsToCheckout = [if (platform == 'ios') 'app/ios' else 'app/android'];
 
   final checkoutResult = await Process.run('git', [
     'checkout',

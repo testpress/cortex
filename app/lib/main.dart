@@ -96,6 +96,7 @@ class CortexApp extends ConsumerWidget {
     );
 
     final scaleMultiplier = ref.watch(appTextScaleMultiplierProvider);
+    final router = ref.watch(goRouterProvider);
 
     return MaterialApp.router(
       title: 'Cortex',
@@ -118,7 +119,7 @@ class CortexApp extends ConsumerWidget {
         }
         return const Locale('en');
       },
-      routerConfig: ref.watch(goRouterProvider),
+      routerConfig: router,
       // Derive the font family from the design typography scale so the font
       // is declared once in core and the app shell just reads it.
       theme: ThemeData(
@@ -143,12 +144,15 @@ class CortexApp extends ConsumerWidget {
           data: originalData.copyWith(
             textScaler: TextScaler.linear(systemScale * scaleMultiplier),
           ),
-          child: DefaultTextStyle(
-            style: design.typography.body.copyWith(
-              color: design.colors.textPrimary,
-              decoration: TextDecoration.none,
+          child: ChristmasSplash(
+            router: router,
+            child: DefaultTextStyle(
+              style: design.typography.body.copyWith(
+                color: design.colors.textPrimary,
+                decoration: TextDecoration.none,
+              ),
+              child: unFocusChild,
             ),
-            child: unFocusChild,
           ),
         );
 

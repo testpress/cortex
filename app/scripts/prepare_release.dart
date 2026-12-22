@@ -3,6 +3,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
+import 'package:testpress/christmas_season.dart';
 import 'client_utils.dart';
 
 void main(List<String> args) async {
@@ -105,10 +106,7 @@ void main(List<String> args) async {
   // 4. Update Zoom dependency if configured
   await updateZoomDependency(appDir.path, client.zoomEnabled);
 
-  // 5. Generate native launcher icons
-  await generateNativeIcons(appDir.path, platform: platform);
-
-  // 6. Generate dart_defines.json for Flutter to consume safely without shell quoting issues
+  // 5. Resolve Flutter build settings and generate the matching launcher icon.
   final definesMap = <String, String>{
     'API_BASE_URL': client.apiBaseUrl,
     if (File('${appDir.path}/assets/images/institute_logo.png').existsSync())
@@ -120,24 +118,16 @@ void main(List<String> args) async {
       'PRIMARY_COLOR': client.primaryColor!,
     if (readBrilliantPalaApiKey().isNotEmpty)
       'BRILLIANT_PALA_ERP_API_KEY': readBrilliantPalaApiKey(),
+    ...readCustomDefines(configPath),
   };
 
-  if (configPath != null && configPath.isNotEmpty) {
-    final customConfigFile = File(configPath);
-    if (customConfigFile.existsSync()) {
-      try {
-        final content = jsonDecode(await customConfigFile.readAsString());
-        if (content is Map<String, dynamic>) {
-          for (final entry in content.entries) {
-            definesMap[entry.key] = entry.value.toString();
-          }
-        }
-      } catch (e) {
-        Logger.warn('Could not parse custom config JSON: $e');
-      }
-    }
-  }
+  await generateNativeIcons(
+    appDir.path,
+    platform: platform,
+    christmas: isChristmasSeason(override: definesMap['CHRISTMAS_DECORATIONS']),
+  );
 
+  // 6. Generate dart_defines.json for Flutter to consume safely without shell quoting issues
   final jsonContent = const JsonEncoder.withIndent('  ').convert(definesMap);
   await File('${appDir.path}/dart_defines.json').writeAsString(jsonContent);
   await File('dart_defines.json').writeAsString(jsonContent);

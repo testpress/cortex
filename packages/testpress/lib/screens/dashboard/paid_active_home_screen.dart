@@ -9,6 +9,8 @@ import 'package:courses/courses.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 import '../../navigation/app_route_visibility.dart';
+import '../../navigation/bootstrap_provider.dart';
+import '../../widgets/christmas_decorations.dart';
 import 'widgets/dashboard_header_widget.dart';
 import 'widgets/greeting_section_widget.dart';
 import 'widgets/top_carousel_section_widget.dart';
@@ -32,6 +34,12 @@ class PaidActiveHomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final design = Design.of(context);
+    final appearance = christmasDecorationsEnabled
+        ? appRouteAppearance(context, ref)
+        : null;
+    final showSnow =
+        appearance != null &&
+        ref.watch(bootstrapProvider) == BootstrapState.authenticated;
 
     return SkeletonizerConfig(
       data: SkeletonizerConfigData(
@@ -47,14 +55,22 @@ class PaidActiveHomeScreen extends ConsumerWidget {
       ),
       child: ColoredBox(
         color: design.colors.canvas,
-        child: const _HomeLayout(),
+        child: Stack(
+          children: [
+            _HomeLayout(christmasAppearance: showSnow ? appearance : null),
+            if (showSnow)
+              Positioned.fill(child: DashboardSnow(key: ValueKey(appearance))),
+          ],
+        ),
       ),
     );
   }
 }
 
 class _HomeLayout extends ConsumerStatefulWidget {
-  const _HomeLayout();
+  const _HomeLayout({this.christmasAppearance});
+
+  final Object? christmasAppearance;
 
   @override
   ConsumerState<_HomeLayout> createState() => _HomeLayoutState();
@@ -109,7 +125,10 @@ class _HomeLayoutState extends ConsumerState<_HomeLayout> {
 
         return Column(
           children: [
-            DashboardHeaderWidget(isLandscape: isLandscape),
+            DashboardHeaderWidget(
+              isLandscape: isLandscape,
+              christmasAppearance: widget.christmasAppearance,
+            ),
             Expanded(
               child: AppRefreshIndicator(
                 semanticsLabel: L10n.of(context).pullToRefresh,

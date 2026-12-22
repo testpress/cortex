@@ -20,3 +20,4 @@ export 'providers/push_notification_service.dart'
 
 // Re-export navigation
 export 'navigation/app_router.dart';
+export 'widgets/christmas_decorations.dart' show ChristmasSplash;
