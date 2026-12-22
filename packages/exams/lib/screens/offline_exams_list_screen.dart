@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
-import 'package:core/network/api_endpoints.dart';
 
 class OfflineExamsListScreen extends ConsumerWidget {
   const OfflineExamsListScreen({super.key});
