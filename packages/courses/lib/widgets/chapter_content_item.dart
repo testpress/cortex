@@ -4,6 +4,7 @@ import 'package:core/data/data.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
+import 'scheduled_release_builder.dart';
 import 'video_download_indicator.dart';
 
 /// Component to display individual lesson or assessment items in the chapter detail.
@@ -38,6 +39,8 @@ class ChapterContentItem extends StatelessWidget {
     };
     final icon = _getIconForType(lesson.type);
     final isCompleted = lesson.progressStatus == LessonProgressStatus.completed;
+    final l10n = L10n.of(context);
+    final formattedEnd = lesson.hasEnded ? lesson.formattedEndDate : null;
     final activeOnTap = isSkeleton
         ? null
         : () {
@@ -60,191 +63,198 @@ class ChapterContentItem extends StatelessWidget {
             onTap();
           };
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: design.spacing.sm),
-      child: Container(
-        decoration: BoxDecoration(
-          color: design.colors.card,
-          borderRadius: BorderRadius.circular(design.radius.md),
-          boxShadow: design.shadows.surfaceSoft,
-        ),
-        child: AppSemantics.button(
-          label: L10n.of(context).openDetailedLesson(lesson.title),
-          onTap: activeOnTap ?? () {},
-          child: AppFocusable(
-            onTap: activeOnTap,
-            borderRadius: BorderRadius.circular(design.radius.md),
-            child: Skeletonizer(
-              enabled: isSkeleton,
-              ignoreContainers: true,
-              effect: ShimmerEffect(
-                baseColor: design.colors.skeleton,
-                highlightColor: design.colors.onSkeleton,
-              ),
-              child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SizedBox(
-                      width: 140,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        clipBehavior: Clip.none,
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.only(
-                              topLeft: Radius.circular(design.radius.md),
-                              bottomLeft: Radius.circular(design.radius.md),
-                            ),
-                            child: Skeleton.replace(
-                              width: 140,
-                              height: 80,
-                              replacement: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: design.colors.skeleton,
+    return ScheduledReleaseBuilder(
+      lesson: lesson,
+      isSkeleton: isSkeleton,
+      builder: (context, formattedRelease) {
+        final buttonLabel = formattedRelease != null
+            ? '${l10n.openDetailedLesson(lesson.title)}, ${l10n.contentAvailableOn(formattedRelease)}'
+            : l10n.openDetailedLesson(lesson.title);
+
+        return Padding(
+          padding: EdgeInsets.only(bottom: design.spacing.sm),
+          child: Container(
+            decoration: BoxDecoration(
+              color: design.colors.card,
+              borderRadius: BorderRadius.circular(design.radius.md),
+              boxShadow: design.shadows.surfaceSoft,
+            ),
+            child: AppSemantics.button(
+              label: buttonLabel,
+              onTap: activeOnTap ?? () {},
+              child: AppFocusable(
+                onTap: activeOnTap,
+                borderRadius: BorderRadius.circular(design.radius.md),
+                child: Skeletonizer(
+                  enabled: isSkeleton,
+                  ignoreContainers: true,
+                  effect: ShimmerEffect(
+                    baseColor: design.colors.skeleton,
+                    highlightColor: design.colors.onSkeleton,
+                  ),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(
+                          width: 140,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            clipBehavior: Clip.none,
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.only(
+                                  topLeft: Radius.circular(design.radius.md),
+                                  bottomLeft: Radius.circular(design.radius.md),
+                                ),
+                                child: Skeleton.replace(
+                                  width: 140,
+                                  height: 80,
+                                  replacement: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: design.colors.skeleton,
+                                    ),
+                                  ),
+                                  child: Container(
+                                    width: 140,
+                                    decoration: BoxDecoration(
+                                      color: lesson.image?.isNotEmpty == true
+                                          ? null
+                                          : typeTheme.background,
+                                    ),
+                                    child: lesson.image?.isNotEmpty == true
+                                        ? CachedNetworkImage(
+                                            imageUrl: lesson.image!,
+                                            width: 140,
+                                            memCacheWidth: 280,
+                                            fit: BoxFit.cover,
+                                            placeholder: (context, url) =>
+                                                Container(
+                                              color: design.colors.skeleton,
+                                            ),
+                                            errorWidget:
+                                                (context, url, error) => Center(
+                                              child: Icon(
+                                                icon,
+                                                size: design.iconSize.display,
+                                                color: typeTheme.foreground,
+                                              ),
+                                            ),
+                                          )
+                                        : Center(
+                                            child: Icon(
+                                              icon,
+                                              size: design.iconSize.display,
+                                              color: typeTheme.foreground,
+                                            ),
+                                          ),
+                                  ),
                                 ),
                               ),
-                              child: Container(
-                                width: 140,
-                                decoration: BoxDecoration(
-                                  color: lesson.image?.isNotEmpty == true
-                                      ? null
-                                      : typeTheme.background,
-                                ),
-                                child: lesson.image?.isNotEmpty == true
-                                    ? CachedNetworkImage(
-                                        imageUrl: lesson.image!,
-                                        width: 140,
-                                        memCacheWidth: 280,
-                                        fit: BoxFit.cover,
-                                        placeholder: (context, url) =>
-                                            Container(
-                                          color: design.colors.skeleton,
-                                        ),
-                                        errorWidget: (context, url, error) =>
-                                            Center(
-                                          child: Icon(
-                                            icon,
-                                            size: design.iconSize.display,
-                                            color: typeTheme.foreground,
-                                          ),
-                                        ),
-                                      )
-                                    : Center(
-                                        child: Icon(
-                                          icon,
-                                          size: design.iconSize.display,
-                                          color: typeTheme.foreground,
+                              if (isCompleted)
+                                Positioned(
+                                  top: -6,
+                                  right: -6,
+                                  child: AppSemantics.progressValue(
+                                    value: 1.0,
+                                    label: L10n.of(context).examCompletedLabel,
+                                    child: Container(
+                                      width: design.iconSize.md,
+                                      height: design.iconSize.md,
+                                      decoration: BoxDecoration(
+                                        color: design.colors.accent4,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: design.colors.card,
+                                          width: 1.5,
                                         ),
                                       ),
-                              ),
-                            ),
-                          ),
-                          if (isCompleted)
-                            Positioned(
-                              top: -6,
-                              right: -6,
-                              child: AppSemantics.progressValue(
-                                value: 1.0,
-                                label: L10n.of(context).examCompletedLabel,
-                                child: Container(
-                                  width: design.iconSize.md,
-                                  height: design.iconSize.md,
-                                  decoration: BoxDecoration(
-                                    color: design.colors.accent4,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: design.colors.card,
-                                      width: 1.5,
-                                    ),
-                                  ),
-                                  child: Center(
-                                    child: Icon(
-                                      LucideIcons.check,
-                                      size: design.iconSize.xs,
-                                      color: design.colors.onSuccess,
+                                      child: Center(
+                                        child: Icon(
+                                          LucideIcons.check,
+                                          size: design.iconSize.xs,
+                                          color: design.colors.onSuccess,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: design.spacing.md,
-                          vertical: 14,
+                            ],
+                          ),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            AppText.cardTitle(
-                              lesson.title,
-                              color: design.colors.textPrimary,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
+                        Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: design.spacing.md,
+                              vertical: 14,
                             ),
-                            SizedBox(height: design.spacing.xs),
-                            AppText.cardSubtitle(
-                              _buildSubtitle(context),
-                              color: design.colors.textSecondary,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                AppText.cardTitle(
+                                  lesson.title,
+                                  color: design.colors.textPrimary,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                if (formattedRelease != null) ...[
+                                  SizedBox(height: design.spacing.xs),
+                                  AppText.cardCaption(
+                                    l10n.contentAvailableOn(formattedRelease),
+                                    color: design.colors.textSecondary,
+                                  ),
+                                ] else if (lesson.hasEnded) ...[
+                                  SizedBox(height: design.spacing.xs),
+                                  AppText.cardSubtitle(
+                                    formattedEnd == null
+                                        ? l10n.accessExpired
+                                        : l10n.accessExpiredOn(formattedEnd),
+                                    color: design.colors.textSecondary,
+                                  ),
+                                ] else ...[
+                                  SizedBox(height: design.spacing.xs),
+                                  AppText.cardSubtitle(
+                                    _buildSubtitle(context),
+                                    color: design.colors.textSecondary,
+                                  ),
+                                ],
+                                VideoDownloadIndicator(
+                                  lesson: lesson,
+                                  isSkeleton: isSkeleton,
+                                ),
+                              ],
                             ),
-                            VideoDownloadIndicator(
-                              lesson: lesson,
-                              isSkeleton: isSkeleton,
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ),
-                    Padding(
-                      padding: EdgeInsets.only(right: design.spacing.md),
-                      child: Center(
-                        child: Icon(
-                          lesson.isExpired
-                              ? LucideIcons.calendarClock
-                              : (lesson.isLocked
-                                  ? LucideIcons.lock
-                                  : LucideIcons.chevronRight),
-                          size: design.iconSize.action,
-                          color: design.colors.textSecondary
-                              .withValues(alpha: 0.5),
+                        Padding(
+                          padding: EdgeInsets.only(right: design.spacing.md),
+                          child: Center(
+                            child: Icon(
+                              switch (lesson) {
+                                _ when lesson.isExpired =>
+                                  LucideIcons.calendarClock,
+                                _ when lesson.isLocked => LucideIcons.lock,
+                                _ when formattedRelease != null =>
+                                  LucideIcons.calendarClock,
+                                _ => LucideIcons.chevronRight,
+                              },
+                              size: design.iconSize.action,
+                              color: design.colors.textSecondary
+                                  .withValues(alpha: 0.5),
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
-  }
-
-  String _buildSubtitle(BuildContext context) {
-    final typeLabel = _getLabelForType(context, lesson.type);
-    final duration = TimeFormatter.formatDuration(lesson.duration);
-
-    if (lesson.hasEnded) {
-      final dateStr =
-          lesson.end != null ? TimeFormatter.formatDate(lesson.end!) : null;
-      if (dateStr != null && dateStr.isNotEmpty) {
-        return L10n.of(context).accessExpiredOn(dateStr);
-      }
-      return L10n.of(context).accessExpired;
-    }
-
-    if (duration == null ||
-        duration.isEmpty ||
-        lesson.type == LessonType.test) {
-      return typeLabel;
-    }
-
-    return '$typeLabel · $duration';
   }
 
   IconData _getIconForType(LessonType type) {
@@ -272,6 +282,19 @@ class ChapterContentItem extends StatelessWidget {
       case LessonType.unknown:
         return LucideIcons.helpCircle;
     }
+  }
+
+  String _buildSubtitle(BuildContext context) {
+    final typeLabel = _getLabelForType(context, lesson.type);
+    final duration = TimeFormatter.formatDuration(lesson.duration);
+
+    if (duration == null ||
+        duration.isEmpty ||
+        lesson.type == LessonType.test) {
+      return typeLabel;
+    }
+
+    return '$typeLabel · $duration';
   }
 
   String _getLabelForType(BuildContext context, LessonType type) {

@@ -3363,6 +3363,11 @@ class AppLocalizationsTa extends AppLocalizations {
   String get accessExpired => 'அணுகல் காலாவதியானது';
 
   @override
+  String contentAvailableOn(String date) {
+    return '$date அன்று கிடைக்கும்';
+  }
+
+  @override
   String accessExpiredOn(String date) {
     return '$date அன்று அணுகல் காலாவதியானது';
   }

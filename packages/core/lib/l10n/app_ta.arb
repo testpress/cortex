@@ -1496,6 +1496,7 @@
   "contentAccessEnded": "இந்த உள்ளடக்கத்திற்கான உங்கள் அணுகல் முடிந்துவிட்டது!",
   "completePreviousContentToUnlock": "திறக்க முந்தைய உள்ளடக்கத்தை முடிக்கவும்",
   "accessExpired": "அணுகல் காலாவதியானது",
+  "contentAvailableOn": "{date} அன்று கிடைக்கும்",
   "accessExpiredOn": "{date} அன்று அணுகல் காலாவதியானது",
   "@accessExpiredOn": {
     "placeholders": {

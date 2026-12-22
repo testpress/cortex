@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'lesson_status_badge.dart';
+import 'scheduled_release_builder.dart';
 import 'video_download_indicator.dart';
 
 /// A list item for a lesson or content type in the filtered view.
@@ -57,6 +58,7 @@ class LessonListItem extends StatelessWidget {
 
     final formattedEnd =
         lesson.end != null ? TimeFormatter.formatDate(lesson.end!) : null;
+    final l10n = L10n.of(context);
 
     final showBadge = LessonStatusBadge.shouldShow(
       status: lesson.progressStatus,
@@ -85,146 +87,168 @@ class LessonListItem extends StatelessWidget {
             onTap?.call();
           };
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: design.colors.card,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: design.shadows.surfaceSoft,
-      ),
-      clipBehavior: Clip.hardEdge,
-      child: Skeletonizer(
-        enabled: isSkeleton,
-        ignoreContainers: true,
-        effect: ShimmerEffect(
-          baseColor: design.colors.skeleton,
-          highlightColor: design.colors.onSkeleton,
-        ),
-        child: AppSemantics.button(
-          label: L10n.of(context).openDetailedLesson(lesson.title),
-          onTap: guardedOnTap ?? () {},
-          child: AppFocusable(
-            onTap: guardedOnTap,
+    return ScheduledReleaseBuilder(
+      lesson: lesson,
+      isSkeleton: isSkeleton,
+      builder: (context, formattedRelease) {
+        final buttonLabel = formattedRelease != null
+            ? '${l10n.openDetailedLesson(lesson.title)}, ${l10n.contentAvailableOn(formattedRelease)}'
+            : l10n.openDetailedLesson(lesson.title);
+
+        return Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          decoration: BoxDecoration(
+            color: design.colors.card,
             borderRadius: BorderRadius.circular(12),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Skeleton.replace(
-                    width: 140,
-                    height: 80,
-                    replacement: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: design.colors.skeleton,
-                      ),
-                    ),
-                    child: Container(
-                      width: 140,
-                      height: 80,
-                      decoration: BoxDecoration(
-                        color: lesson.image?.isNotEmpty == true
-                            ? null
-                            : typeTheme.background,
-                      ),
-                      child: lesson.image?.isNotEmpty == true
-                          ? CachedNetworkImage(
-                              imageUrl: lesson.image!,
-                              width: 140,
-                              height: 80,
-                              memCacheWidth: 280,
-                              fit: BoxFit.cover,
-                              placeholder: (context, url) => Container(
-                                color: design.colors.skeleton,
-                              ),
-                              errorWidget: (context, url, error) => Center(
-                                child: Icon(icon,
-                                    size: 24, color: typeTheme.foreground),
-                              ),
-                            )
-                          : Center(
-                              child: Icon(icon,
-                                  size: 24, color: typeTheme.foreground),
-                            ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          AppText.cardTitle(
-                            lesson.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+            boxShadow: design.shadows.surfaceSoft,
+          ),
+          clipBehavior: Clip.hardEdge,
+          child: Skeletonizer(
+            enabled: isSkeleton,
+            ignoreContainers: true,
+            effect: ShimmerEffect(
+              baseColor: design.colors.skeleton,
+              highlightColor: design.colors.onSkeleton,
+            ),
+            child: AppSemantics.button(
+              label: buttonLabel,
+              onTap: guardedOnTap ?? () {},
+              child: AppFocusable(
+                onTap: guardedOnTap,
+                borderRadius: BorderRadius.circular(12),
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Skeleton.replace(
+                        width: 140,
+                        height: 80,
+                        replacement: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: design.colors.skeleton,
                           ),
-                          const SizedBox(height: 4),
-                          AppText.cardSubtitle(
-                            lesson.chapterTitle ?? '',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                        ),
+                        child: Container(
+                          width: 140,
+                          height: 80,
+                          decoration: BoxDecoration(
+                            color: lesson.image?.isNotEmpty == true
+                                ? null
+                                : typeTheme.background,
                           ),
-                          if (!isSkeleton) ...[
-                            const SizedBox(height: 6),
-                            Row(
-                              children: [
-                                if (lesson.hasEnded) ...[
-                                  Expanded(
-                                    child: AppText.cardSubtitle(
-                                      (formattedEnd != null &&
-                                              formattedEnd.isNotEmpty)
-                                          ? L10n.of(context)
-                                              .accessExpiredOn(formattedEnd)
-                                          : L10n.of(context).accessExpired,
-                                      color: design.colors.textSecondary,
-                                    ),
+                          child: lesson.image?.isNotEmpty == true
+                              ? CachedNetworkImage(
+                                  imageUrl: lesson.image!,
+                                  width: 140,
+                                  height: 80,
+                                  memCacheWidth: 280,
+                                  fit: BoxFit.cover,
+                                  placeholder: (context, url) => Container(
+                                    color: design.colors.skeleton,
                                   ),
-                                ] else ...[
-                                  if (lesson.duration.isNotEmpty) ...[
-                                    AppText.cardSubtitle(
-                                      lesson.duration,
-                                      color: design.colors.textSecondary,
-                                    ),
-                                    if (showBadge)
-                                      SizedBox(width: design.spacing.sm),
+                                  errorWidget: (context, url, error) => Center(
+                                    child: Icon(icon,
+                                        size: 24, color: typeTheme.foreground),
+                                  ),
+                                )
+                              : Center(
+                                  child: Icon(icon,
+                                      size: 24, color: typeTheme.foreground),
+                                ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              AppText.cardTitle(
+                                lesson.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 4),
+                              AppText.cardSubtitle(
+                                lesson.chapterTitle ?? '',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              if (!isSkeleton) ...[
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    if (lesson.hasEnded) ...[
+                                      Expanded(
+                                        child: AppText.cardSubtitle(
+                                          (formattedEnd != null &&
+                                                  formattedEnd.isNotEmpty)
+                                              ? L10n.of(context)
+                                                  .accessExpiredOn(formattedEnd)
+                                              : L10n.of(context).accessExpired,
+                                          color: design.colors.textSecondary,
+                                        ),
+                                      ),
+                                    ] else if (formattedRelease != null) ...[
+                                      Expanded(
+                                        child: AppText.cardCaption(
+                                          L10n.of(context).contentAvailableOn(
+                                              formattedRelease),
+                                          color: design.colors.textSecondary,
+                                        ),
+                                      ),
+                                    ] else ...[
+                                      if (lesson.duration.isNotEmpty) ...[
+                                        AppText.cardSubtitle(
+                                          lesson.duration,
+                                          color: design.colors.textSecondary,
+                                        ),
+                                        if (showBadge)
+                                          SizedBox(width: design.spacing.sm),
+                                      ],
+                                      LessonStatusBadge(
+                                        status: lesson.progressStatus,
+                                        type: lesson.type,
+                                      ),
+                                    ],
                                   ],
-                                  LessonStatusBadge(
-                                    status: lesson.progressStatus,
-                                    type: lesson.type,
-                                  ),
-                                ],
+                                ),
                               ],
-                            ),
-                          ],
-                          VideoDownloadIndicator(
-                            lesson: lesson,
-                            isSkeleton: isSkeleton,
+                              VideoDownloadIndicator(
+                                lesson: lesson,
+                                isSkeleton: isSkeleton,
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
-                    ),
+                      // Navigation Indicator
+                      Padding(
+                        padding: const EdgeInsets.only(top: 14, right: 16),
+                        child: Icon(
+                          switch (lesson) {
+                            _ when lesson.isExpired =>
+                              LucideIcons.calendarClock,
+                            _ when lesson.isLocked => LucideIcons.lock,
+                            _ when formattedRelease != null =>
+                              LucideIcons.calendarClock,
+                            _ => LucideIcons.chevronRight,
+                          },
+                          color: design.colors.textSecondary
+                              .withValues(alpha: 0.5),
+                          size: 20,
+                        ),
+                      ),
+                    ],
                   ),
-                  // Navigation Indicator
-                  Padding(
-                    padding: const EdgeInsets.only(top: 14, right: 16),
-                    child: Icon(
-                      lesson.isExpired
-                          ? LucideIcons.calendarClock
-                          : (lesson.isLocked
-                              ? LucideIcons.lock
-                              : LucideIcons.chevronRight),
-                      color: design.colors.textSecondary.withValues(alpha: 0.5),
-                      size: 20,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
