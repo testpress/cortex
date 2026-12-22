@@ -69,3 +69,10 @@ The system SHALL submit the user's configured blocks as an array of `questionnai
 - **WHEN** the backend returns a 403 Forbidden due to daily or monthly limits
 - **THEN** system SHALL catch the error and display the detailed error message to the user
 
+### Requirement: Navigation to Custom Exam History
+The system SHALL provide an entry point to navigate from the custom exam experience to the custom exam history screen for the selected course.
+
+#### Scenario: User navigates to history from custom exam flow
+- **WHEN** user accesses the custom exam options or builder for a course
+- **THEN** system provides a navigation action to view the custom exam history for that course
+
