@@ -178,6 +178,43 @@ void main() {
     expect(find.text('Correct'), findsWidgets);
   });
 
+  testWidgets(
+    'renders Skip This Question option in review when enabled or skipped',
+    (tester) async {
+      final skippedItem = ReviewItemDto.fromJson({
+        'id': 102,
+        'explicitly_skipped': true,
+        'selected_answers': [],
+        'question': {
+          'id': 102,
+          'type': 'R',
+          'question_html': 'Skipped question',
+          'answers': [
+            {'id': 21, 'text_html': 'Choice A', 'is_correct': true},
+          ],
+        },
+      });
+
+      await tester.pumpWidget(
+        buildReviewScreen(
+          settings: InstituteSettings.fromJson({}),
+          reviewItem: skippedItem,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Explicitly skipped'), findsOneWidget);
+      final skippedHtml = tester.widget<AppHtml>(find.byType(AppHtml)).data;
+      expect(skippedHtml, contains('Skip This Question'));
+      expect(
+        skippedHtml,
+        contains(
+          '<div class="inner"></div>\n            </div>\n            <div class="option-text"',
+        ),
+      );
+    },
+  );
+
   for (final isDark in [false, true]) {
     testWidgets(
       'Report Issue shows and clears the missing-reason prompt (dark: $isDark)',

@@ -18,6 +18,7 @@ class ReviewQuestionCard extends StatelessWidget {
   final bool isCorrect;
   final bool isUnanswered;
   final String questionNumber;
+  final bool enableExplicitSkipOption;
   final VoidCallback? onBookmarkToggle;
 
   const ReviewQuestionCard({
@@ -28,6 +29,7 @@ class ReviewQuestionCard extends StatelessWidget {
     required this.isCorrect,
     required this.isUnanswered,
     required this.questionNumber,
+    this.enableExplicitSkipOption = false,
     this.onBookmarkToggle,
   });
 
@@ -90,6 +92,7 @@ class ReviewQuestionCard extends StatelessWidget {
               data: ReviewQuestionHtmlBuilder.build(
                 question: question,
                 attemptState: attemptState,
+                enableExplicitSkipOption: enableExplicitSkipOption,
                 design: design,
                 l10n: l10n,
               ),

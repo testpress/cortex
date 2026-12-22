@@ -296,6 +296,7 @@ List<RouteBase> _buildReviewRoutes(GlobalKey<NavigatorState> rootNavigatorKey) {
           questions: payload?.questions ?? const <QuestionDto>[],
           attemptStates: payload?.attemptStates ?? const <String, AnswerDto>{},
           attempt: payload?.attempt,
+          exam: payload?.exam,
           onBack: () => context.pop(),
         );
       },
