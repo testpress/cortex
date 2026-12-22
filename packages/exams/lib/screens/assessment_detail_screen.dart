@@ -325,12 +325,9 @@ class _AssessmentDetailScreenState
             );
           }),
           if (q.canExplicitlySkip)
-            OptionCard(
-              option: const QuestionOptionDto(id: '', text: ''),
-              textLabel: l10n.testSkipQuestion,
-              type: q.type == AssessmentQuestionType.multipleSelect
-                  ? 'multipleSelect'
-                  : 'singleSelect',
+            OptionCard.skip(
+              label: l10n.testSkipQuestion,
+              isMultipleSelect: q.type == AssessmentQuestionType.multipleSelect,
               isSelected: questionState.explicitlySkipped,
               onTap: questionState.isChecked
                   ? null

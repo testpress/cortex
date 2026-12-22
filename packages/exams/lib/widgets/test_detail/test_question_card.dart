@@ -204,10 +204,9 @@ class _TestQuestionCardState extends State<TestQuestionCard> {
                   _buildOptions(design, q, answer, correctIds),
 
                 if (widget.showExplicitSkip)
-                  OptionCard(
-                    option: const QuestionOptionDto(id: '', text: ''),
-                    textLabel: l10n.testSkipQuestion,
-                    type: q.type,
+                  OptionCard.skip(
+                    label: l10n.testSkipQuestion,
+                    isMultipleSelect: q.type == 'multipleSelect',
                     isSelected: answer?.explicitlySkipped == true,
                     onTap: widget.onExplicitSkip,
                   ),
