@@ -1,10 +1,10 @@
 import 'package:core/core.dart';
 import 'package:flutter/widgets.dart';
 
-/// Pagination footer for Brilliant Pala ERP announcements with 48x48dp touch
-/// targets and localized semantics.
-class BPElearnAnnouncementPagination extends StatelessWidget {
-  const BPElearnAnnouncementPagination({
+/// Pagination footer for announcements with 48x48dp touch targets and localized
+/// semantics.
+class AnnouncementPagination extends StatelessWidget {
+  const AnnouncementPagination({
     super.key,
     required this.currentPage,
     required this.totalPages,
@@ -49,7 +49,7 @@ class BPElearnAnnouncementPagination extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           _PaginationButton(
-            label: l10n.erpAnnouncementsPreviousAction,
+            label: l10n.navigationPrevious,
             icon: LucideIcons.chevronLeft,
             isLeadingIcon: true,
             isEnabled: currentPage > 1,
@@ -75,8 +75,8 @@ class BPElearnAnnouncementPagination extends StatelessWidget {
                   final isSelected = page == currentPage;
                   return AppSemantics.button(
                     label: isSelected
-                        ? l10n.erpAnnouncementsPageSelectedSemantics(page)
-                        : l10n.erpAnnouncementsPageSemantics(page),
+                        ? l10n.announcementsPageSelectedSemantics(page)
+                        : l10n.announcementsPageSemantics(page),
                     onTap: isSelected ? null : () => onPageChanged(page),
                     child: GestureDetector(
                       onTap: isSelected ? null : () => onPageChanged(page),
@@ -114,7 +114,7 @@ class BPElearnAnnouncementPagination extends StatelessWidget {
             ),
           ),
           _PaginationButton(
-            label: l10n.erpAnnouncementsNextAction,
+            label: l10n.navigationNext,
             icon: LucideIcons.chevronRight,
             isLeadingIcon: false,
             isEnabled: currentPage < totalPages,
@@ -156,8 +156,8 @@ class _PaginationButton extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         child: ConstrainedBox(
           constraints: const BoxConstraints(
-            minWidth: BPElearnAnnouncementPagination._minTouchTarget,
-            minHeight: BPElearnAnnouncementPagination._minTouchTarget,
+            minWidth: AnnouncementPagination._minTouchTarget,
+            minHeight: AnnouncementPagination._minTouchTarget,
           ),
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: design.spacing.sm),

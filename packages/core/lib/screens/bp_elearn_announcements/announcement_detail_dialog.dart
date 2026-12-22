@@ -1,15 +1,15 @@
 import 'package:core/core.dart';
+import 'package:core/data/data.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'announcement_error_resolver.dart';
+import 'announcements_provider.dart';
 
-/// Opens a platform-neutral modal showing the announcement detail with URLs
-/// rendered strictly as plain text and syncs the read state on load.
-void showBPElearnAnnouncementDetailDialog(
+/// Opens a platform-neutral modal showing the announcement detail with plain-text
+/// body and marks the item read once valid detail loads.
+void showAnnouncementDetailDialog(
   BuildContext context, {
-  required BPElearnAnnouncementItemDto item,
-  required VoidCallback onMarkedRead,
+  required AnnouncementSummary item,
 }) {
   final design = Design.of(context);
   showGeneralDialog<void>(
@@ -33,9 +33,8 @@ void showBPElearnAnnouncementDetailDialog(
         child: child,
       );
     },
-    pageBuilder: (dialogContext, _, _) => _BPElearnAnnouncementDetailDialog(
+    pageBuilder: (dialogContext, _, _) => _AnnouncementDetailDialog(
       item: item,
-      onMarkedRead: onMarkedRead,
       // showGeneralDialog pushes a raw modal overlay route rather than a
       // GoRouter page, so dismissing via dialogContext Navigator is required.
       onClose: () => Navigator.of(dialogContext).pop(),
@@ -43,41 +42,29 @@ void showBPElearnAnnouncementDetailDialog(
   );
 }
 
-class _BPElearnAnnouncementDetailDialog extends ConsumerStatefulWidget {
-  const _BPElearnAnnouncementDetailDialog({
-    required this.item,
-    required this.onMarkedRead,
-    required this.onClose,
-  });
+class _AnnouncementDetailDialog extends ConsumerStatefulWidget {
+  const _AnnouncementDetailDialog({required this.item, required this.onClose});
 
-  final BPElearnAnnouncementItemDto item;
-  final VoidCallback onMarkedRead;
+  final AnnouncementSummary item;
   final VoidCallback onClose;
 
   @override
-  ConsumerState<_BPElearnAnnouncementDetailDialog> createState() =>
-      _BPElearnAnnouncementDetailDialogState();
+  ConsumerState<_AnnouncementDetailDialog> createState() =>
+      _AnnouncementDetailDialogState();
 }
 
-class _BPElearnAnnouncementDetailDialogState
-    extends ConsumerState<_BPElearnAnnouncementDetailDialog> {
+class _AnnouncementDetailDialogState
+    extends ConsumerState<_AnnouncementDetailDialog> {
   bool _hasMarkedRead = false;
 
-  Future<void> _markReadIfNeeded(BPElearnAnnouncementDetailDto detail) async {
+  Future<void> _markReadIfNeeded(AnnouncementDetail detail) async {
     if (_hasMarkedRead || detail.read) return;
     _hasMarkedRead = true;
 
     try {
-      final user = await ref.read(userProvider.future);
-      final username = user?.username ?? '';
-      if (username.isEmpty) return;
-
-      await ref
-          .read(bPElearnAnnouncementRepositoryProvider)
-          .markAsRead(studentNo: username, id: widget.item.id);
-      widget.onMarkedRead();
+      await ref.read(dataSourceProvider).markStudentAnnouncementRead(detail.id);
     } catch (_) {
-      // Syncing read state in the background should not block reading content.
+      // Leave the announcement readable; reopening the modal retries read sync.
     }
   }
 
@@ -86,11 +73,11 @@ class _BPElearnAnnouncementDetailDialogState
     final design = Design.of(context);
     final l10n = L10n.of(context);
     final detailAsync = ref.watch(
-      bPElearnAnnouncementDetailProvider(id: widget.item.id),
+      announcementDetailProvider(id: widget.item.id),
     );
 
-    ref.listen<AsyncValue<BPElearnAnnouncementDetailDto>>(
-      bPElearnAnnouncementDetailProvider(id: widget.item.id),
+    ref.listen<AsyncValue<AnnouncementDetail>>(
+      announcementDetailProvider(id: widget.item.id),
       (_, next) {
         final detail = next.valueOrNull;
         if (detail != null) {
@@ -99,7 +86,6 @@ class _BPElearnAnnouncementDetailDialogState
       },
     );
 
-    // Handle cached detail already available during the first frame build.
     final cachedDetail = detailAsync.valueOrNull;
     if (cachedDetail != null && !_hasMarkedRead && !cachedDetail.read) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -165,14 +151,16 @@ class _BPElearnAnnouncementDetailDialogState
                   );
                 },
                 loading: () => Padding(
-                  padding: EdgeInsets.symmetric(vertical: design.spacing.xl),
-                  child: const Center(child: AppLoadingIndicator()),
+                  padding: EdgeInsets.symmetric(vertical: design.spacing.lg),
+                  child: const Center(
+                    heightFactor: 1,
+                    child: AppLoadingIndicator(),
+                  ),
                 ),
                 error: (error, _) => AppErrorView(
                   error: error,
-                  message: resolveErpAnnouncementErrorMessage(l10n, error),
                   onRetry: () => ref.invalidate(
-                    bPElearnAnnouncementDetailProvider(id: widget.item.id),
+                    announcementDetailProvider(id: widget.item.id),
                   ),
                 ),
               ),
@@ -182,7 +170,7 @@ class _BPElearnAnnouncementDetailDialogState
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 AppButton.secondary(
-                  label: l10n.erpAnnouncementsCloseAction,
+                  label: l10n.commonCloseButton,
                   backgroundColor: design.colors.transparent,
                   borderColor: design.colors.transparent,
                   foregroundColor: design.colors.primary,

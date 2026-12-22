@@ -1,20 +1,23 @@
 import 'dart:math' as math;
 
 import 'package:core/core.dart';
+import 'package:core/data/data.dart';
 import 'package:flutter/widgets.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-/// Paginated white card table rendering Brilliant Pala ERP announcements or a
-/// centered empty-state message.
-class BPElearnAnnouncementTable extends StatelessWidget {
-  const BPElearnAnnouncementTable({
+/// Paginated white card table rendering student announcements or a centered
+/// empty-state message.
+class AnnouncementTable extends StatelessWidget {
+  const AnnouncementTable({
     super.key,
-    required this.response,
+    required this.items,
+    required this.startSerial,
     required this.onViewTap,
   });
 
-  final BPElearnAnnouncementListResponseDto response;
-  final ValueChanged<BPElearnAnnouncementItemDto> onViewTap;
+  final List<AnnouncementSummary> items;
+  final int startSerial;
+  final ValueChanged<AnnouncementSummary> onViewTap;
 
   static const double _serialWidth = 56;
   static const double _dateWidth = 112;
@@ -26,9 +29,6 @@ class BPElearnAnnouncementTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final design = Design.of(context);
     final l10n = L10n.of(context);
-    final startSerial = response.from > 0
-        ? response.from
-        : ((response.page - 1) * response.length) + 1;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -59,7 +59,7 @@ class BPElearnAnnouncementTable extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Skeleton.keep(child: _buildHeaderRow(design, l10n)),
-                      if (response.data.isEmpty)
+                      if (items.isEmpty)
                         Container(
                           color: design.colors.card,
                           padding: EdgeInsets.symmetric(
@@ -68,13 +68,13 @@ class BPElearnAnnouncementTable extends StatelessWidget {
                           ),
                           child: Center(
                             child: AppText.body(
-                              l10n.erpAnnouncementsEmpty,
+                              l10n.announcementsEmpty,
                               color: design.colors.textSecondary,
                             ),
                           ),
                         )
                       else
-                        ...response.data.asMap().entries.map((entry) {
+                        ...items.asMap().entries.map((entry) {
                           final serialNumber = startSerial + entry.key;
                           return _buildDataRow(
                             design,
@@ -106,7 +106,7 @@ class BPElearnAnnouncementTable extends StatelessWidget {
           SizedBox(
             width: _serialWidth,
             child: AppText.sm(
-              l10n.erpAnnouncementsColumnSerial,
+              l10n.announcementsColumnSerial,
               style: const TextStyle(fontWeight: FontWeight.bold),
               color: design.colors.textPrimary,
             ),
@@ -114,14 +114,14 @@ class BPElearnAnnouncementTable extends StatelessWidget {
           SizedBox(
             width: _dateWidth,
             child: AppText.sm(
-              l10n.erpAnnouncementsColumnDate,
+              l10n.labelDate,
               style: const TextStyle(fontWeight: FontWeight.bold),
               color: design.colors.textPrimary,
             ),
           ),
           Expanded(
             child: AppText.sm(
-              l10n.erpAnnouncementsColumnSubject,
+              l10n.labelSubject,
               style: const TextStyle(fontWeight: FontWeight.bold),
               color: design.colors.textPrimary,
             ),
@@ -129,7 +129,7 @@ class BPElearnAnnouncementTable extends StatelessWidget {
           SizedBox(
             width: _actionWidth,
             child: AppText.sm(
-              l10n.erpAnnouncementsColumnAction,
+              l10n.announcementsColumnAction,
               textAlign: TextAlign.center,
               style: const TextStyle(fontWeight: FontWeight.bold),
               color: design.colors.textPrimary,
@@ -143,7 +143,7 @@ class BPElearnAnnouncementTable extends StatelessWidget {
   Widget _buildDataRow(
     DesignConfig design,
     AppLocalizations l10n,
-    BPElearnAnnouncementItemDto item,
+    AnnouncementSummary item,
     int serialNumber,
   ) {
     final formattedDate =
@@ -180,7 +180,7 @@ class BPElearnAnnouncementTable extends StatelessWidget {
           SizedBox(
             width: _actionWidth,
             child: AppSemantics.button(
-              label: '${l10n.erpAnnouncementsViewAction} ${item.subject}',
+              label: '${l10n.viewAction} ${item.subject}',
               onTap: () => onViewTap(item),
               child: GestureDetector(
                 onTap: () => onViewTap(item),
@@ -192,7 +192,7 @@ class BPElearnAnnouncementTable extends StatelessWidget {
                   ),
                   child: Center(
                     child: AppText.sm(
-                      l10n.erpAnnouncementsViewAction,
+                      l10n.viewAction,
                       style: const TextStyle(fontWeight: FontWeight.w600),
                       color: design.colors.primary,
                     ),

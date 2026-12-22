@@ -728,63 +728,30 @@ class AppLocalizationsTa extends AppLocalizations {
   String get drawerMyResults => 'எனது முடிவுகள்';
 
   @override
-  String get drawerErpAnnouncement => 'அறிவிப்பு';
+  String get drawerBrilliantPalaAnnouncements =>
+      'பிரில்லியன்ட் பாலா அறிவிப்புகள்';
 
   @override
-  String get erpAnnouncementsEmpty => 'அறிவிப்பு இல்லை';
+  String get announcementsEmpty => 'அறிவிப்பு இல்லை';
 
   @override
-  String get erpAnnouncementsColumnSerial => 'வ.எண்';
+  String get announcementsColumnSerial => 'வ.எண்';
 
   @override
-  String get erpAnnouncementsColumnDate => 'தேதி';
+  String get announcementsColumnAction => 'செயல்';
 
   @override
-  String get erpAnnouncementsColumnSubject => 'பொருள்';
-
-  @override
-  String get erpAnnouncementsColumnAction => 'செயல்';
-
-  @override
-  String get erpAnnouncementsViewAction => 'பார்க்க';
-
-  @override
-  String get erpAnnouncementsCloseAction => 'மூடு';
-
-  @override
-  String get erpAnnouncementsPreviousAction => 'முந்தைய';
-
-  @override
-  String get erpAnnouncementsNextAction => 'அடுத்து';
-
-  @override
-  String erpAnnouncementsPageSelectedSemantics(int page) {
+  String announcementsPageSelectedSemantics(int page) {
     return 'பக்கம் $page, தேர்ந்தெடுக்கப்பட்டது';
   }
 
   @override
-  String erpAnnouncementsPageSemantics(int page) {
+  String announcementsPageSemantics(int page) {
     return 'பக்கம் $page';
   }
 
   @override
-  String get erpAnnouncementsSkeletonSubject =>
-      'அறிவிப்பு தலைப்பு ஏற்றப்படுகிறது';
-
-  @override
-  String get erpAnnouncementsErrorSignInRequired =>
-      'மாணவர் கணக்கு கிடைக்கவில்லை. தயவுசெய்து மீண்டும் உள்நுழையவும்.';
-
-  @override
-  String get erpAnnouncementsErrorMissingId => 'அறிவிப்பு அடையாள எண் இல்லை.';
-
-  @override
-  String get erpAnnouncementsErrorNotConfigured =>
-      'அறிவிப்புகள் சேவை அமைக்கப்படவில்லை.';
-
-  @override
-  String get erpAnnouncementsErrorUnexpectedResponse =>
-      'அறிவிப்புகள் பதில் வடிவம் எதிர்பாராதது.';
+  String get announcementsSkeletonSubject => 'அறிவிப்பு தலைப்பு ஏற்றப்படுகிறது';
 
   @override
   String get drawerLiveClasses => 'நேரடி வகுப்புகள்';

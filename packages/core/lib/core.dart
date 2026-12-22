@@ -108,6 +108,7 @@ export 'utils/date_formatter.dart';
 export 'utils/time_formatter.dart';
 export 'utils/lesson_type_icon_x.dart';
 export 'utils/watermark_params.dart';
+export 'utils/html_to_plain_text.dart';
 export 'utils/device_orientation_helper.dart';
 export 'utils/ai_chat_actions.dart';
 export 'utils/ai_attachment_utils.dart';
@@ -135,7 +136,5 @@ export 'services/apple_iap_recovery_controller.dart';
 export 'data/services/sentry_service.dart';
 
 // Integrations
-export 'data/integrations/bp_elearn/bp_elearn_announcement_provider.dart';
 export 'data/integrations/bp_elearn/bp_elearn_exam_provider.dart';
-export 'data/integrations/bp_elearn/models/bp_elearn_announcement_dto.dart';
 export 'data/integrations/bp_elearn/models/bp_elearn_paginated_response_dto.dart';

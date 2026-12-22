@@ -1,64 +1,47 @@
 import 'package:core/core.dart';
+import 'package:core/data/data.dart' hide announcementsProvider;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 import 'bp_elearn_announcements/announcement_detail_dialog.dart';
-import 'bp_elearn_announcements/announcement_error_resolver.dart';
 import 'bp_elearn_announcements/announcement_pagination.dart';
 import 'bp_elearn_announcements/announcement_table.dart';
+import 'bp_elearn_announcements/announcements_provider.dart';
 
-export 'bp_elearn_announcements/bp_elearn_announcement_icon.dart';
-
-/// Displays Brilliant Pala ERP announcements in a paginated table with a
+/// Displays Brilliant Pala student announcements in a paginated table with a
 /// plain-text detail modal.
-class BPElearnAnnouncementsScreen extends ConsumerStatefulWidget {
-  const BPElearnAnnouncementsScreen({super.key});
+class AnnouncementsScreen extends ConsumerStatefulWidget {
+  const AnnouncementsScreen({super.key});
 
   @override
-  ConsumerState<BPElearnAnnouncementsScreen> createState() =>
-      _BPElearnAnnouncementsScreenState();
+  ConsumerState<AnnouncementsScreen> createState() =>
+      _AnnouncementsScreenState();
 }
 
-class _BPElearnAnnouncementsScreenState
-    extends ConsumerState<BPElearnAnnouncementsScreen> {
-  static const int _pageLength = 10;
-  static const int _defaultDays = 90;
+class _AnnouncementsScreenState extends ConsumerState<AnnouncementsScreen> {
+  static const int _defaultPageSize = 10;
 
   int _currentPage = 1;
+  int _pageSize = _defaultPageSize;
 
   Future<void> _refresh() async {
-    ref.invalidate(
-      bPElearnAnnouncementsProvider(
-        page: _currentPage,
-        length: _pageLength,
-        days: _defaultDays,
-      ),
-    );
-    await ref.read(
-      bPElearnAnnouncementsProvider(
-        page: _currentPage,
-        length: _pageLength,
-        days: _defaultDays,
-      ).future,
-    );
+    ref.invalidate(announcementsProvider(page: _currentPage));
+    await ref.read(announcementsProvider(page: _currentPage).future);
   }
 
-  void _openAnnouncement(BPElearnAnnouncementItemDto item) {
-    showBPElearnAnnouncementDetailDialog(
-      context,
-      item: item,
-      onMarkedRead: () {
-        if (!mounted) return;
-        ref.invalidate(
-          bPElearnAnnouncementsProvider(
-            page: _currentPage,
-            length: _pageLength,
-            days: _defaultDays,
-          ),
-        );
-      },
-    );
+  void _openAnnouncement(AnnouncementSummary item) {
+    showAnnouncementDetailDialog(context, item: item);
+  }
+
+  int _totalPagesFor(PaginatedResponseDto<AnnouncementSummary> response) {
+    if (_currentPage == 1 && response.next == null) {
+      return 1;
+    }
+    if (response.count <= 0) {
+      return 1;
+    }
+    return ((response.count + _pageSize - 1) ~/ _pageSize).clamp(1, 9999);
   }
 
   @override
@@ -66,11 +49,21 @@ class _BPElearnAnnouncementsScreenState
     final design = Design.of(context);
     final l10n = L10n.of(context);
     final announcementsAsync = ref.watch(
-      bPElearnAnnouncementsProvider(
-        page: _currentPage,
-        length: _pageLength,
-        days: _defaultDays,
-      ),
+      announcementsProvider(page: _currentPage),
+    );
+
+    ref.listen<AsyncValue<PaginatedResponseDto<AnnouncementSummary>>>(
+      announcementsProvider(page: _currentPage),
+      (_, next) {
+        final response = next.valueOrNull;
+        if (response != null &&
+            _currentPage == 1 &&
+            response.next != null &&
+            response.results.isNotEmpty &&
+            response.results.length != _pageSize) {
+          setState(() => _pageSize = response.results.length);
+        }
+      },
     );
 
     return Container(
@@ -80,34 +73,40 @@ class _BPElearnAnnouncementsScreenState
         child: Column(
           children: [
             AppHeader(
-              title: l10n.drawerErpAnnouncement,
+              title: l10n.drawerPosts,
               leading: AppBackButton(onTap: () => context.pop()),
             ),
             Expanded(
               child: announcementsAsync.when(
-                data: (response) => Column(
-                  children: [
-                    Expanded(
-                      child: AppRefreshIndicator(
-                        onRefresh: _refresh,
-                        child: SingleChildScrollView(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          child: BPElearnAnnouncementTable(
-                            response: response,
-                            onViewTap: _openAnnouncement,
+                data: (response) {
+                  final totalPages = _totalPagesFor(response);
+                  final startSerial = ((_currentPage - 1) * _pageSize) + 1;
+
+                  return Column(
+                    children: [
+                      Expanded(
+                        child: AppRefreshIndicator(
+                          onRefresh: _refresh,
+                          child: SingleChildScrollView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            child: AnnouncementTable(
+                              items: response.results,
+                              startSerial: startSerial,
+                              onViewTap: _openAnnouncement,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    if (response.pages > 1)
-                      BPElearnAnnouncementPagination(
-                        currentPage: _currentPage,
-                        totalPages: response.pages,
-                        onPageChanged: (page) =>
-                            setState(() => _currentPage = page),
-                      ),
-                  ],
-                ),
+                      if (totalPages > 1)
+                        AnnouncementPagination(
+                          currentPage: _currentPage,
+                          totalPages: totalPages,
+                          onPageChanged: (page) =>
+                              setState(() => _currentPage = page),
+                        ),
+                    ],
+                  );
+                },
                 loading: () => Skeletonizer(
                   enabled: true,
                   ignoreContainers: true,
@@ -116,17 +115,15 @@ class _BPElearnAnnouncementsScreenState
                     highlightColor: design.colors.onSkeleton,
                   ),
                   child: SingleChildScrollView(
-                    child: BPElearnAnnouncementTable(
-                      response: _mockAnnouncementResponse(l10n),
+                    child: AnnouncementTable(
+                      items: _skeletonItems(l10n),
+                      startSerial: 1,
                       onViewTap: (_) {},
                     ),
                   ),
                 ),
-                error: (error, _) => AppErrorView(
-                  error: error,
-                  message: resolveErpAnnouncementErrorMessage(l10n, error),
-                  onRetry: _refresh,
-                ),
+                error: (error, _) =>
+                    AppErrorView(error: error, onRetry: _refresh),
               ),
             ),
           ],
@@ -136,24 +133,14 @@ class _BPElearnAnnouncementsScreenState
   }
 }
 
-BPElearnAnnouncementListResponseDto _mockAnnouncementResponse(
-  AppLocalizations l10n,
-) {
-  return BPElearnAnnouncementListResponseDto(
-    page: 1,
-    pages: 1,
-    length: 6,
-    total: 6,
-    from: 1,
-    to: 6,
-    data: List.generate(
-      6,
-      (index) => BPElearnAnnouncementItemDto(
-        id: 'mock-$index',
-        subject: l10n.erpAnnouncementsSkeletonSubject,
-        createdAt: '2026-10-22 10:18:31',
-        read: false,
-      ),
+List<AnnouncementSummary> _skeletonItems(AppLocalizations l10n) {
+  return List.generate(
+    6,
+    (index) => AnnouncementSummary(
+      id: 'mock-$index',
+      subject: l10n.announcementsSkeletonSubject,
+      createdAt: '2026-10-22 10:18:31',
+      read: false,
     ),
   );
 }

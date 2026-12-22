@@ -1398,107 +1398,47 @@ abstract class AppLocalizations {
   /// **'My Results'**
   String get drawerMyResults;
 
-  /// No description provided for @drawerErpAnnouncement.
+  /// No description provided for @drawerBrilliantPalaAnnouncements.
   ///
   /// In en, this message translates to:
-  /// **'Announcement'**
-  String get drawerErpAnnouncement;
+  /// **'Brilliant Pala Announcements'**
+  String get drawerBrilliantPalaAnnouncements;
 
-  /// No description provided for @erpAnnouncementsEmpty.
+  /// No description provided for @announcementsEmpty.
   ///
   /// In en, this message translates to:
   /// **'No Announcement'**
-  String get erpAnnouncementsEmpty;
+  String get announcementsEmpty;
 
-  /// No description provided for @erpAnnouncementsColumnSerial.
+  /// No description provided for @announcementsColumnSerial.
   ///
   /// In en, this message translates to:
   /// **'S.No.'**
-  String get erpAnnouncementsColumnSerial;
+  String get announcementsColumnSerial;
 
-  /// No description provided for @erpAnnouncementsColumnDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Date'**
-  String get erpAnnouncementsColumnDate;
-
-  /// No description provided for @erpAnnouncementsColumnSubject.
-  ///
-  /// In en, this message translates to:
-  /// **'Subject'**
-  String get erpAnnouncementsColumnSubject;
-
-  /// No description provided for @erpAnnouncementsColumnAction.
+  /// No description provided for @announcementsColumnAction.
   ///
   /// In en, this message translates to:
   /// **'Action'**
-  String get erpAnnouncementsColumnAction;
+  String get announcementsColumnAction;
 
-  /// No description provided for @erpAnnouncementsViewAction.
-  ///
-  /// In en, this message translates to:
-  /// **'View'**
-  String get erpAnnouncementsViewAction;
-
-  /// No description provided for @erpAnnouncementsCloseAction.
-  ///
-  /// In en, this message translates to:
-  /// **'CLOSE'**
-  String get erpAnnouncementsCloseAction;
-
-  /// No description provided for @erpAnnouncementsPreviousAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Previous'**
-  String get erpAnnouncementsPreviousAction;
-
-  /// No description provided for @erpAnnouncementsNextAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Next'**
-  String get erpAnnouncementsNextAction;
-
-  /// No description provided for @erpAnnouncementsPageSelectedSemantics.
+  /// No description provided for @announcementsPageSelectedSemantics.
   ///
   /// In en, this message translates to:
   /// **'Page {page}, selected'**
-  String erpAnnouncementsPageSelectedSemantics(int page);
+  String announcementsPageSelectedSemantics(int page);
 
-  /// No description provided for @erpAnnouncementsPageSemantics.
+  /// No description provided for @announcementsPageSemantics.
   ///
   /// In en, this message translates to:
   /// **'Page {page}'**
-  String erpAnnouncementsPageSemantics(int page);
+  String announcementsPageSemantics(int page);
 
-  /// No description provided for @erpAnnouncementsSkeletonSubject.
+  /// No description provided for @announcementsSkeletonSubject.
   ///
   /// In en, this message translates to:
   /// **'Loading announcement subject'**
-  String get erpAnnouncementsSkeletonSubject;
-
-  /// No description provided for @erpAnnouncementsErrorSignInRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Student account is unavailable. Please sign in again.'**
-  String get erpAnnouncementsErrorSignInRequired;
-
-  /// No description provided for @erpAnnouncementsErrorMissingId.
-  ///
-  /// In en, this message translates to:
-  /// **'Announcement identifier is missing.'**
-  String get erpAnnouncementsErrorMissingId;
-
-  /// No description provided for @erpAnnouncementsErrorNotConfigured.
-  ///
-  /// In en, this message translates to:
-  /// **'Announcements service is not configured.'**
-  String get erpAnnouncementsErrorNotConfigured;
-
-  /// No description provided for @erpAnnouncementsErrorUnexpectedResponse.
-  ///
-  /// In en, this message translates to:
-  /// **'Unexpected announcements response format.'**
-  String get erpAnnouncementsErrorUnexpectedResponse;
+  String get announcementsSkeletonSubject;
 
   /// No description provided for @drawerLiveClasses.
   ///

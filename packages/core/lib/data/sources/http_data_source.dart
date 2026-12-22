@@ -900,6 +900,39 @@ class HttpDataSource implements DataSource {
   }
 
   @override
+  Future<PaginatedResponseDto<AnnouncementSummary>> getStudentAnnouncements({
+    int page = 1,
+  }) async {
+    return performNetworkRequest(
+      _dio.get(
+        ApiEndpoints.studentAnnouncements,
+        queryParameters: {'page': page},
+      ),
+      fromJson: (data) => PaginatedResponseDto<AnnouncementSummary>.fromJson(
+        data as Map<String, dynamic>,
+        AnnouncementSummary.fromJson,
+      ),
+    );
+  }
+
+  @override
+  Future<AnnouncementDetail> getStudentAnnouncement(String id) async {
+    return performNetworkRequest(
+      _dio.get(ApiEndpoints.studentAnnouncementDetail(id)),
+      fromJson: (data) =>
+          AnnouncementDetail.fromJson(data as Map<String, dynamic>),
+    );
+  }
+
+  @override
+  Future<void> markStudentAnnouncementRead(String id) async {
+    await performNetworkRequest(
+      _dio.put(ApiEndpoints.studentAnnouncementRead(id)),
+      fromJson: (_) => null,
+    );
+  }
+
+  @override
   Future<PaginatedLoginActivityDto> getLoginActivity({int page = 1}) async {
     return performNetworkRequest(
       _dio.get(ApiEndpoints.loginActivity, queryParameters: {'page': page}),

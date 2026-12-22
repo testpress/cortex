@@ -1,43 +1,33 @@
+import 'dart:async';
+
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
-import 'package:core/data/integrations/bp_elearn/bp_elearn_announcement_api_service.dart';
-import 'package:core/data/integrations/bp_elearn/bp_elearn_announcement_repository.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _FakeAnnouncementApiService extends BPElearnAnnouncementApiService {
-  _FakeAnnouncementApiService({
+class _FakeAnnouncementsDataSource extends MockDataSource {
+  _FakeAnnouncementsDataSource({
     required this.onList,
     required this.onDetail,
     required this.onMarkRead,
-  }) : super(Dio(), apiKey: 'test-key');
+  });
 
-  final Future<BPElearnAnnouncementListResponseDto> Function(int page) onList;
-  final Future<BPElearnAnnouncementDetailDto> Function(String id) onDetail;
-  final Future<bool> Function(String id) onMarkRead;
+  final Future<PaginatedResponseDto<AnnouncementSummary>> Function(int page)
+  onList;
+  final Future<AnnouncementDetail> Function(String id) onDetail;
+  final Future<void> Function(String id) onMarkRead;
 
   @override
-  Future<BPElearnAnnouncementListResponseDto> fetchAnnouncements({
-    required String studentNo,
+  Future<PaginatedResponseDto<AnnouncementSummary>> getStudentAnnouncements({
     int page = 1,
-    int length = 10,
-    int days = 90,
-    int unread = 0,
   }) => onList(page);
 
   @override
-  Future<BPElearnAnnouncementDetailDto> fetchAnnouncementDetail({
-    required String studentNo,
-    required String id,
-  }) => onDetail(id);
+  Future<AnnouncementDetail> getStudentAnnouncement(String id) => onDetail(id);
 
   @override
-  Future<bool> markAnnouncementRead({
-    required String studentNo,
-    required String id,
-  }) => onMarkRead(id);
+  Future<void> markStudentAnnouncementRead(String id) => onMarkRead(id);
 }
 
 void main() {
@@ -45,22 +35,9 @@ void main() {
     await LocalizationProvider.initializeDateFormatting();
   });
 
-  Widget buildTestApp({required BPElearnAnnouncementApiService apiService}) {
-    final repository = BPElearnAnnouncementRepository(apiService);
+  Widget buildTestApp({required DataSource dataSource}) {
     return ProviderScope(
-      overrides: [
-        userProvider.overrideWith(
-          (ref) => Stream.value(
-            const UsersTableData(
-              id: '1',
-              name: 'Student',
-              username: '698547',
-              email: 'student@example.com',
-            ),
-          ),
-        ),
-        bPElearnAnnouncementRepositoryProvider.overrideWithValue(repository),
-      ],
+      overrides: [dataSourceProvider.overrideWithValue(dataSource)],
       child: DesignProvider(
         config: DesignConfig.defaults(),
         child: LocalizationProvider(
@@ -77,7 +54,7 @@ void main() {
                           settings: settings,
                           pageBuilder: (_, _, _) => builder(context),
                         ),
-                home: const BPElearnAnnouncementsScreen(),
+                home: const AnnouncementsScreen(),
               );
             },
           ),
@@ -86,42 +63,36 @@ void main() {
     );
   }
 
-  group('BPElearnAnnouncementsScreen', () {
+  group('AnnouncementsScreen', () {
     testWidgets('renders table columns, formatted date, and View action', (
       tester,
     ) async {
-      final apiService = _FakeAnnouncementApiService(
-        onList: (page) async => const BPElearnAnnouncementListResponseDto(
-          total: 1,
-          unread: 1,
-          page: 1,
-          pages: 1,
-          length: 10,
-          from: 1,
-          to: 1,
-          data: [
-            BPElearnAnnouncementItemDto(
-              id: '6aa00c1cbb055',
+      final dataSource = _FakeAnnouncementsDataSource(
+        onList: (page) async => PaginatedResponseDto<AnnouncementSummary>(
+          count: 1,
+          results: const [
+            AnnouncementSummary(
+              id: 'a1',
               subject: 'NIFT ENTRANCE EXAM 2027',
               createdAt: '2026-10-22 10:18:31',
               read: false,
             ),
           ],
         ),
-        onDetail: (id) async => const BPElearnAnnouncementDetailDto(
-          id: '6aa00c1cbb055',
+        onDetail: (id) async => const AnnouncementDetail(
+          id: 'a1',
           subject: 'NIFT ENTRANCE EXAM 2027',
           createdAt: '2026-10-22 10:18:31',
-          read: false,
-          message: '',
+          read: true,
+          message: 'VIEW',
         ),
-        onMarkRead: (id) async => true,
+        onMarkRead: (_) async {},
       );
 
-      await tester.pumpWidget(buildTestApp(apiService: apiService));
+      await tester.pumpWidget(buildTestApp(dataSource: dataSource));
       await tester.pumpAndSettle();
 
-      expect(find.text('Announcement'), findsOneWidget);
+      expect(find.text('Announcements'), findsOneWidget);
       expect(find.text('S.No.'), findsOneWidget);
       expect(find.text('Date'), findsOneWidget);
       expect(find.text('Subject'), findsOneWidget);
@@ -130,70 +101,107 @@ void main() {
       expect(find.text('22 Oct 2026'), findsOneWidget);
       expect(find.text('NIFT ENTRANCE EXAM 2027'), findsOneWidget);
       expect(find.text('View'), findsOneWidget);
+
+      final viewTarget = tester.getSize(
+        find.bySemanticsLabel('View NIFT ENTRANCE EXAM 2027'),
+      );
+      expect(viewTarget.width, greaterThanOrEqualTo(48));
+      expect(viewTarget.height, greaterThanOrEqualTo(48));
     });
 
-    testWidgets('renders centered "No Announcement" when data is empty', (
+    testWidgets('renders No Announcement when results list is empty', (
       tester,
     ) async {
-      final apiService = _FakeAnnouncementApiService(
-        onList: (page) async => const BPElearnAnnouncementListResponseDto(
-          total: 0,
-          unread: 0,
-          page: 1,
-          pages: 0,
-          length: 10,
-          from: 0,
-          to: 0,
-          data: [],
-        ),
-        onDetail: (id) async => throw UnimplementedError(),
-        onMarkRead: (id) async => true,
+      final dataSource = _FakeAnnouncementsDataSource(
+        onList: (_) async =>
+            PaginatedResponseDto<AnnouncementSummary>(count: 0, results: []),
+        onDetail: (_) async => throw UnimplementedError(),
+        onMarkRead: (_) async {},
       );
 
-      await tester.pumpWidget(buildTestApp(apiService: apiService));
+      await tester.pumpWidget(buildTestApp(dataSource: dataSource));
       await tester.pumpAndSettle();
 
       expect(find.text('No Announcement'), findsOneWidget);
-      expect(find.text('Next'), findsNothing);
+    });
+
+    testWidgets('supports numbered pagination with 48dp touch targets', (
+      tester,
+    ) async {
+      final requestedPages = <int>[];
+      final dataSource = _FakeAnnouncementsDataSource(
+        onList: (page) async {
+          requestedPages.add(page);
+          return PaginatedResponseDto<AnnouncementSummary>(
+            count: 20,
+            next: page == 1
+                ? 'https://example.test/api/v3/student-announcements/?page=2'
+                : null,
+            results: List.generate(
+              10,
+              (index) => AnnouncementSummary(
+                id: 'id-$page-$index',
+                subject: 'Notice Page $page #$index',
+                createdAt: '2026-10-22 10:18:31',
+                read: false,
+              ),
+            ),
+          );
+        },
+        onDetail: (_) async => throw UnimplementedError(),
+        onMarkRead: (_) async {},
+      );
+
+      await tester.pumpWidget(buildTestApp(dataSource: dataSource));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Notice Page 1 #0'), findsOneWidget);
+      expect(
+        tester.getSize(find.bySemanticsLabel('Page 2')).height,
+        greaterThanOrEqualTo(48),
+      );
+
+      await tester.tap(find.bySemanticsLabel('Page 2'));
+      await tester.pumpAndSettle();
+
+      expect(requestedPages, [1, 2]);
+      expect(find.text('Notice Page 2 #0'), findsOneWidget);
+      expect(find.text('11'), findsOneWidget);
     });
 
     testWidgets(
-      'tapping View opens modal with plain-text URL, marks read once, and closes',
+      'opens detail modal with plain-text URL and retries markRead on reopen',
       (tester) async {
-        final markedIds = <String>[];
-        final apiService = _FakeAnnouncementApiService(
-          onList: (page) async => const BPElearnAnnouncementListResponseDto(
-            total: 1,
-            unread: 1,
-            page: 1,
-            pages: 1,
-            length: 10,
-            from: 1,
-            to: 1,
-            data: [
-              BPElearnAnnouncementItemDto(
-                id: 'ann-1',
+        var markReadCalls = 0;
+        final dataSource = _FakeAnnouncementsDataSource(
+          onList: (_) async => PaginatedResponseDto<AnnouncementSummary>(
+            count: 1,
+            results: const [
+              AnnouncementSummary(
+                id: 'a1',
                 subject: 'NIFT ENTRANCE EXAM 2027',
                 createdAt: '2026-10-22 10:18:31',
                 read: false,
               ),
             ],
           ),
-          onDetail: (id) async => const BPElearnAnnouncementDetailDto(
-            id: 'ann-1',
+          onDetail: (id) async => AnnouncementDetail(
+            id: id,
             subject: 'NIFT ENTRANCE EXAM 2027',
             createdAt: '2026-10-22 10:18:31',
             read: false,
             message:
                 '<p>VIEW :<br><a href="https://brilliantpala.org/wp-content/uploads/2026/10/nift-2110.jpeg">https://brilliantpala.org/wp-content/uploads/2026/10/nift-2110.jpeg</a></p>',
           ),
-          onMarkRead: (id) async {
-            markedIds.add(id);
-            return true;
+          onMarkRead: (_) async {
+            markReadCalls += 1;
+            if (markReadCalls == 1) {
+              throw const ApiException('network_error');
+            }
           },
         );
 
-        await tester.pumpWidget(buildTestApp(apiService: apiService));
+        await tester.pumpWidget(buildTestApp(dataSource: dataSource));
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('View'));
@@ -205,161 +213,63 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(find.text('CLOSE'), findsOneWidget);
-        expect(markedIds, ['ann-1']);
+        expect(markReadCalls, 1);
 
-        await tester.tap(find.text('CLOSE'));
+        await tester.tap(find.text('Close'));
         await tester.pumpAndSettle();
 
-        expect(find.text('CLOSE'), findsNothing);
+        await tester.tap(find.text('View'));
+        await tester.pumpAndSettle();
+        expect(markReadCalls, 2);
       },
     );
 
-    testWidgets('supports pagination across pages', (tester) async {
-      final requestedPages = <int>[];
-      final apiService = _FakeAnnouncementApiService(
-        onList: (page) async {
-          requestedPages.add(page);
-          return BPElearnAnnouncementListResponseDto(
-            total: 15,
-            unread: 0,
-            page: page,
-            pages: 2,
-            length: 10,
-            from: page == 1 ? 1 : 11,
-            to: page == 1 ? 10 : 15,
-            data: [
-              BPElearnAnnouncementItemDto(
-                id: 'id-$page',
-                subject: 'Page $page Subject',
+    testWidgets(
+      'detail modal stays compact while loading before data arrives',
+      (tester) async {
+        final detailCompleter = Completer<AnnouncementDetail>();
+        final dataSource = _FakeAnnouncementsDataSource(
+          onList: (_) async => PaginatedResponseDto<AnnouncementSummary>(
+            count: 1,
+            results: const [
+              AnnouncementSummary(
+                id: 'a1',
+                subject: 'VITEEE 2027',
                 createdAt: '2026-10-22 10:18:31',
                 read: true,
               ),
             ],
-          );
-        },
-        onDetail: (id) async => throw UnimplementedError(),
-        onMarkRead: (id) async => true,
-      );
-
-      await tester.pumpWidget(buildTestApp(apiService: apiService));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Page 1 Subject'), findsOneWidget);
-
-      final prevTarget = find.ancestor(
-        of: find.text('Previous'),
-        matching: find.byType(ConstrainedBox),
-      );
-      expect(tester.getSize(prevTarget.first).height, greaterThanOrEqualTo(48));
-      expect(tester.getSize(prevTarget.first).width, greaterThanOrEqualTo(48));
-
-      final nextTarget = find.ancestor(
-        of: find.text('Next'),
-        matching: find.byType(ConstrainedBox),
-      );
-      expect(tester.getSize(nextTarget.first).height, greaterThanOrEqualTo(48));
-      expect(tester.getSize(nextTarget.first).width, greaterThanOrEqualTo(48));
-
-      final pageOneBox = find.ancestor(
-        of: find.text('1'),
-        matching: find.byType(Container),
-      );
-      expect(tester.getSize(pageOneBox.first).height, greaterThanOrEqualTo(48));
-      expect(tester.getSize(pageOneBox.first).width, greaterThanOrEqualTo(48));
-
-      await tester.tap(find.text('Next'));
-      await tester.pumpAndSettle();
-
-      expect(requestedPages, [1, 2]);
-      expect(find.text('Page 2 Subject'), findsOneWidget);
-      expect(find.text('11'), findsOneWidget);
-    });
-
-    testWidgets('enforces 48x48dp minimum touch targets on View button', (
-      tester,
-    ) async {
-      final apiService = _FakeAnnouncementApiService(
-        onList: (page) async => const BPElearnAnnouncementListResponseDto(
-          total: 1,
-          unread: 1,
-          page: 1,
-          pages: 1,
-          length: 10,
-          from: 1,
-          to: 1,
-          data: [
-            BPElearnAnnouncementItemDto(
-              id: 'ann-1',
-              subject: 'NIFT ENTRANCE EXAM 2027',
-              createdAt: '2026-10-22 10:18:31',
-              read: false,
-            ),
-          ],
-        ),
-        onDetail: (id) async => throw UnimplementedError(),
-        onMarkRead: (id) async => true,
-      );
-
-      await tester.pumpWidget(buildTestApp(apiService: apiService));
-      await tester.pumpAndSettle();
-
-      final viewTarget = find.ancestor(
-        of: find.text('View'),
-        matching: find.byType(ConstrainedBox),
-      );
-      final size = tester.getSize(viewTarget.first);
-      expect(size.width, greaterThanOrEqualTo(48));
-      expect(size.height, greaterThanOrEqualTo(48));
-    });
-
-    testWidgets('shows localized error message when user is unauthenticated', (
-      tester,
-    ) async {
-      final apiService = _FakeAnnouncementApiService(
-        onList: (page) async => const BPElearnAnnouncementListResponseDto(),
-        onDetail: (id) async => throw UnimplementedError(),
-        onMarkRead: (id) async => true,
-      );
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            userProvider.overrideWith((ref) => Stream.value(null)),
-            bPElearnAnnouncementRepositoryProvider.overrideWithValue(
-              BPElearnAnnouncementRepository(apiService),
-            ),
-          ],
-          child: DesignProvider(
-            config: DesignConfig.defaults(),
-            child: LocalizationProvider(
-              child: Builder(
-                builder: (context) {
-                  final locale = LocalizationProvider.of(context).locale;
-                  return WidgetsApp(
-                    color: const Color(0xFF000000),
-                    locale: locale,
-                    localizationsDelegates: LocalizationProvider.delegates,
-                    pageRouteBuilder:
-                        <T>(RouteSettings settings, WidgetBuilder builder) =>
-                            PageRouteBuilder<T>(
-                              settings: settings,
-                              pageBuilder: (_, _, _) => builder(context),
-                            ),
-                    home: const BPElearnAnnouncementsScreen(),
-                  );
-                },
-              ),
-            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+          onDetail: (_) => detailCompleter.future,
+          onMarkRead: (_) async {},
+        );
 
-      expect(
-        find.text('Student account is unavailable. Please sign in again.'),
-        findsOneWidget,
-      );
-    });
+        await tester.pumpWidget(buildTestApp(dataSource: dataSource));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('View'));
+        await tester.pump();
+        await tester.pump();
+
+        final dialogCard = find
+            .ancestor(
+              of: find.byType(AppLoadingIndicator),
+              matching: find.byType(DecoratedBox),
+            )
+            .first;
+        expect(tester.getSize(dialogCard).height, lessThan(220));
+
+        detailCompleter.complete(
+          const AnnouncementDetail(
+            id: 'a1',
+            subject: 'VITEEE 2027',
+            createdAt: '2026-10-22 10:18:31',
+            read: true,
+            message: 'Test body',
+          ),
+        );
+        await tester.pumpAndSettle();
+      },
+    );
   });
 }

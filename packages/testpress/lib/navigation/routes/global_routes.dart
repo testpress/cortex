@@ -203,9 +203,11 @@ class GlobalRoutes {
       builder: (context, state) => const BPElearnMyResultsScreen(),
     ),
     GoRoute(
-      path: '/erp-announcements',
+      path: '/brilliant-pala/announcements',
       parentNavigatorKey: rootNavigatorKey,
-      builder: (context, state) => const BPElearnAnnouncementsScreen(),
+      redirect: (context, state) =>
+          AppConfig.showBrilliantPalaAnnouncements ? null : '/home',
+      builder: (context, state) => const AnnouncementsScreen(),
     ),
     GoRoute(
       path: '/live-classes',

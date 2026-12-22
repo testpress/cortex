@@ -155,40 +155,16 @@ class AppConfig {
     return apiBaseUrl.contains('brilliantpalalms.testpress.in');
   }
 
-  static const bool _showErpAnnouncementsFromEnv = bool.fromEnvironment(
-    'SHOW_ERP_ANNOUNCEMENTS',
+  static const bool _showBrilliantPalaAnnouncements = bool.fromEnvironment(
+    'SHOW_BRILLIANT_PALA_ANNOUNCEMENTS',
     defaultValue: false,
   );
 
-  static const String _bpErpApiKeyFromEnv = String.fromEnvironment(
-    'BRILLIANT_PALA_ERP_API_KEY',
-  );
-
-  static const String _bpErpBaseUrlFromEnv = String.fromEnvironment(
-    'BP_ERP_BASE_URL',
-    defaultValue: 'https://admissions.brilliantpala.org',
-  );
-
   @visibleForTesting
-  static bool? showErpAnnouncementsOverride;
+  static bool? showBrilliantPalaAnnouncementsOverride;
 
-  @visibleForTesting
-  static String? bpErpApiKeyOverride;
-
-  @visibleForTesting
-  static String? bpErpBaseUrlOverride;
-
-  static String get bpErpApiKey => bpErpApiKeyOverride ?? _bpErpApiKeyFromEnv;
-
-  static String get bpErpBaseUrl =>
-      bpErpBaseUrlOverride ?? _bpErpBaseUrlFromEnv;
-
-  static bool get showErpAnnouncements {
-    if (showErpAnnouncementsOverride != null) {
-      return showErpAnnouncementsOverride!;
-    }
-    return _showErpAnnouncementsFromEnv && bpErpApiKey.trim().isNotEmpty;
-  }
+  static bool get showBrilliantPalaAnnouncements =>
+      showBrilliantPalaAnnouncementsOverride ?? _showBrilliantPalaAnnouncements;
 
   static const String _instituteLogoPathFromEnv = String.fromEnvironment(
     'INSTITUTE_LOGO_PATH',

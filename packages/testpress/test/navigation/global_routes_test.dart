@@ -131,4 +131,90 @@ void main() {
       },
     );
   });
+
+  group('GlobalRoutes /brilliant-pala/announcements gate', () {
+    tearDown(() {
+      AppConfig.showBrilliantPalaAnnouncementsOverride = null;
+    });
+
+    testWidgets('redirects to /home when disabled', (tester) async {
+      AppConfig.showBrilliantPalaAnnouncementsOverride = false;
+      final rootNavigatorKey = GlobalKey<NavigatorState>();
+      final router = GoRouter(
+        navigatorKey: rootNavigatorKey,
+        initialLocation: '/brilliant-pala/announcements',
+        routes: [
+          GoRoute(path: '/home', builder: (_, _) => const SizedBox()),
+          ...GlobalRoutes.immersiveRoutes(rootNavigatorKey),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: DesignProvider(
+            config: DesignConfig.defaults(),
+            child: LocalizationProvider(
+              child: Builder(
+                builder: (context) {
+                  final locale = LocalizationProvider.of(context).locale;
+                  return WidgetsApp.router(
+                    color: const Color(0xFF000000),
+                    routerConfig: router,
+                    locale: locale,
+                    localizationsDelegates: LocalizationProvider.delegates,
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AnnouncementsScreen), findsNothing);
+      expect(router.routeInformationProvider.value.uri.path, '/home');
+    });
+
+    testWidgets('renders AnnouncementsScreen when enabled', (tester) async {
+      AppConfig.showBrilliantPalaAnnouncementsOverride = true;
+      final rootNavigatorKey = GlobalKey<NavigatorState>();
+      final router = GoRouter(
+        navigatorKey: rootNavigatorKey,
+        initialLocation: '/brilliant-pala/announcements',
+        routes: [
+          GoRoute(path: '/home', builder: (_, _) => const SizedBox()),
+          ...GlobalRoutes.immersiveRoutes(rootNavigatorKey),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            dataSourceProvider.overrideWithValue(const MockDataSource()),
+          ],
+          child: DesignProvider(
+            config: DesignConfig.defaults(),
+            child: LocalizationProvider(
+              child: Builder(
+                builder: (context) {
+                  final locale = LocalizationProvider.of(context).locale;
+                  return WidgetsApp.router(
+                    color: const Color(0xFF000000),
+                    routerConfig: router,
+                    locale: locale,
+                    localizationsDelegates: LocalizationProvider.delegates,
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AnnouncementsScreen), findsOneWidget);
+    });
+  });
 }

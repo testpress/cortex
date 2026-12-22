@@ -714,63 +714,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get drawerMyResults => 'My Results';
 
   @override
-  String get drawerErpAnnouncement => 'Announcement';
+  String get drawerBrilliantPalaAnnouncements => 'Brilliant Pala Announcements';
 
   @override
-  String get erpAnnouncementsEmpty => 'No Announcement';
+  String get announcementsEmpty => 'No Announcement';
 
   @override
-  String get erpAnnouncementsColumnSerial => 'S.No.';
+  String get announcementsColumnSerial => 'S.No.';
 
   @override
-  String get erpAnnouncementsColumnDate => 'Date';
+  String get announcementsColumnAction => 'Action';
 
   @override
-  String get erpAnnouncementsColumnSubject => 'Subject';
-
-  @override
-  String get erpAnnouncementsColumnAction => 'Action';
-
-  @override
-  String get erpAnnouncementsViewAction => 'View';
-
-  @override
-  String get erpAnnouncementsCloseAction => 'CLOSE';
-
-  @override
-  String get erpAnnouncementsPreviousAction => 'Previous';
-
-  @override
-  String get erpAnnouncementsNextAction => 'Next';
-
-  @override
-  String erpAnnouncementsPageSelectedSemantics(int page) {
+  String announcementsPageSelectedSemantics(int page) {
     return 'Page $page, selected';
   }
 
   @override
-  String erpAnnouncementsPageSemantics(int page) {
+  String announcementsPageSemantics(int page) {
     return 'Page $page';
   }
 
   @override
-  String get erpAnnouncementsSkeletonSubject => 'Loading announcement subject';
-
-  @override
-  String get erpAnnouncementsErrorSignInRequired =>
-      'Student account is unavailable. Please sign in again.';
-
-  @override
-  String get erpAnnouncementsErrorMissingId =>
-      'Announcement identifier is missing.';
-
-  @override
-  String get erpAnnouncementsErrorNotConfigured =>
-      'Announcements service is not configured.';
-
-  @override
-  String get erpAnnouncementsErrorUnexpectedResponse =>
-      'Unexpected announcements response format.';
+  String get announcementsSkeletonSubject => 'Loading announcement subject';
 
   @override
   String get drawerLiveClasses => 'Live Classes';

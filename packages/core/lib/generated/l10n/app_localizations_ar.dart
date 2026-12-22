@@ -713,61 +713,29 @@ class AppLocalizationsAr extends AppLocalizations {
   String get drawerMyResults => 'نتائجي';
 
   @override
-  String get drawerErpAnnouncement => 'إعلان';
+  String get drawerBrilliantPalaAnnouncements => 'إعلانات Brilliant Pala';
 
   @override
-  String get erpAnnouncementsEmpty => 'لا توجد إعلانات';
+  String get announcementsEmpty => 'لا توجد إعلانات';
 
   @override
-  String get erpAnnouncementsColumnSerial => 'م.';
+  String get announcementsColumnSerial => 'م.';
 
   @override
-  String get erpAnnouncementsColumnDate => 'التاريخ';
+  String get announcementsColumnAction => 'الإجراء';
 
   @override
-  String get erpAnnouncementsColumnSubject => 'الموضوع';
-
-  @override
-  String get erpAnnouncementsColumnAction => 'الإجراء';
-
-  @override
-  String get erpAnnouncementsViewAction => 'عرض';
-
-  @override
-  String get erpAnnouncementsCloseAction => 'إغلاق';
-
-  @override
-  String get erpAnnouncementsPreviousAction => 'السابق';
-
-  @override
-  String get erpAnnouncementsNextAction => 'التالي';
-
-  @override
-  String erpAnnouncementsPageSelectedSemantics(int page) {
+  String announcementsPageSelectedSemantics(int page) {
     return 'الصفحة $page، محددة';
   }
 
   @override
-  String erpAnnouncementsPageSemantics(int page) {
+  String announcementsPageSemantics(int page) {
     return 'الصفحة $page';
   }
 
   @override
-  String get erpAnnouncementsSkeletonSubject => 'جاري تحميل موضوع الإعلان';
-
-  @override
-  String get erpAnnouncementsErrorSignInRequired =>
-      'حساب الطالب غير متاح. يرجى تسجيل الدخول مرة أخرى.';
-
-  @override
-  String get erpAnnouncementsErrorMissingId => 'معرف الإعلان مفقود.';
-
-  @override
-  String get erpAnnouncementsErrorNotConfigured => 'خدمة الإعلانات غير مهيأة.';
-
-  @override
-  String get erpAnnouncementsErrorUnexpectedResponse =>
-      'تنسيق استجابة الإعلانات غير متوقع.';
+  String get announcementsSkeletonSubject => 'جاري تحميل موضوع الإعلان';
 
   @override
   String get drawerLiveClasses => 'الحصص المباشرة';

@@ -694,22 +694,79 @@ void main() {
     });
   });
 
-  group('DashboardDrawer ERP Announcement item', () {
+  group('DashboardDrawer Brilliant Pala Announcement item', () {
     tearDown(() {
-      AppConfig.showErpAnnouncementsOverride = null;
+      AppConfig.showBrilliantPalaAnnouncementsOverride = null;
+    });
+
+    testWidgets('shows item when enabled and hides when disabled', (
+      tester,
+    ) async {
+      AppConfig.showBrilliantPalaAnnouncementsOverride = false;
+      final container = ProviderContainer(
+        overrides: [isHomeDrawerOpenProvider.overrideWith((ref) => true)],
+      );
+      addTearDown(container.dispose);
+
+      Widget buildApp() {
+        return UncontrolledProviderScope(
+          container: container,
+          child: DesignProvider(
+            config: DesignConfig.defaults(),
+            child: LocalizationProvider(
+              child: Builder(
+                builder: (context) {
+                  final locale = LocalizationProvider.of(context).locale;
+                  return WidgetsApp(
+                    color: const Color(0xFF000000),
+                    locale: locale,
+                    localizationsDelegates: LocalizationProvider.delegates,
+                    pageRouteBuilder:
+                        <T>(RouteSettings settings, WidgetBuilder builder) =>
+                            PageRouteBuilder<T>(
+                              settings: settings,
+                              pageBuilder: (_, _, _) => builder(context),
+                            ),
+                    home: DashboardDrawer(key: UniqueKey()),
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+      }
+
+      await tester.pumpWidget(buildApp());
+      await tester.pumpAndSettle();
+      expect(find.text('Announcements'), findsNothing);
+      expect(find.byIcon(LucideIcons.bell), findsNothing);
+
+      AppConfig.showBrilliantPalaAnnouncementsOverride = true;
+      await tester.pumpWidget(buildApp());
+      await tester.pumpAndSettle();
+      expect(find.text('Announcements'), findsOneWidget);
+      expect(find.byIcon(LucideIcons.bell), findsOneWidget);
     });
 
     testWidgets(
-      'shows Announcement item when enabled and hides when disabled',
+      'uses Brilliant Pala Announcements label when LMS posts are also enabled',
       (tester) async {
-        AppConfig.showErpAnnouncementsOverride = false;
+        AppConfig.showBrilliantPalaAnnouncementsOverride = true;
         final container = ProviderContainer(
-          overrides: [isHomeDrawerOpenProvider.overrideWith((ref) => true)],
+          overrides: [
+            isHomeDrawerOpenProvider.overrideWith((ref) => true),
+            instituteSettingsProvider.overrideWith(
+              (ref) => InstituteSettings.fromJson({
+                'domain_url': 'https://academy.testpress.in',
+                'posts_enabled': true,
+              }),
+            ),
+          ],
         );
         addTearDown(container.dispose);
 
-        Widget buildApp() {
-          return UncontrolledProviderScope(
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
             container: container,
             child: DesignProvider(
               config: DesignConfig.defaults(),
@@ -727,44 +784,78 @@ void main() {
                                 settings: settings,
                                 pageBuilder: (_, _, _) => builder(context),
                               ),
-                      home: DashboardDrawer(key: UniqueKey()),
+                      home: const DashboardDrawer(),
                     );
                   },
                 ),
               ),
             ),
-          );
-        }
-
-        await tester.pumpWidget(buildApp());
-        await tester.pumpAndSettle();
-        expect(find.text('Announcement'), findsNothing);
-
-        AppConfig.showErpAnnouncementsOverride = true;
-        await tester.pumpWidget(buildApp());
-        await tester.pumpAndSettle();
-        expect(find.text('Announcement'), findsOneWidget);
-        expect(
-          find.byKey(const ValueKey('erp_announcement_bell_icon')),
-          findsOneWidget,
+          ),
         );
+        await tester.pumpAndSettle();
+        expect(find.text('Announcements'), findsOneWidget);
+        expect(find.text('Brilliant Pala Announcements'), findsOneWidget);
       },
     );
 
-    testWidgets('tapping Announcement closes drawer and navigates to screen', (
+    testWidgets(
+      'keeps Announcements label when LMS posts uses a custom label like News',
+      (tester) async {
+        AppConfig.showBrilliantPalaAnnouncementsOverride = true;
+        final renamedPostsContainer = ProviderContainer(
+          overrides: [
+            isHomeDrawerOpenProvider.overrideWith((ref) => true),
+            instituteSettingsProvider.overrideWith(
+              (ref) => InstituteSettings.fromJson({
+                'domain_url': 'https://academy.testpress.in',
+                'posts_enabled': true,
+                'posts_label': 'News',
+              }),
+            ),
+          ],
+        );
+        addTearDown(renamedPostsContainer.dispose);
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: renamedPostsContainer,
+            child: DesignProvider(
+              config: DesignConfig.defaults(),
+              child: LocalizationProvider(
+                child: Builder(
+                  builder: (context) {
+                    final locale = LocalizationProvider.of(context).locale;
+                    return WidgetsApp(
+                      color: const Color(0xFF000000),
+                      locale: locale,
+                      localizationsDelegates: LocalizationProvider.delegates,
+                      pageRouteBuilder:
+                          <T>(RouteSettings settings, WidgetBuilder builder) =>
+                              PageRouteBuilder<T>(
+                                settings: settings,
+                                pageBuilder: (_, _, _) => builder(context),
+                              ),
+                      home: const DashboardDrawer(),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('News'), findsOneWidget);
+        expect(find.text('Announcements'), findsOneWidget);
+      },
+    );
+
+    testWidgets('tapping drawer item closes drawer and navigates to screen', (
       tester,
     ) async {
-      AppConfig.showErpAnnouncementsOverride = true;
+      AppConfig.showBrilliantPalaAnnouncementsOverride = true;
       final container = ProviderContainer(
         overrides: [
           isHomeDrawerOpenProvider.overrideWith((ref) => true),
-          bPElearnAnnouncementsProvider(
-            page: 1,
-            length: 10,
-            days: 90,
-          ).overrideWith(
-            (ref) async => const BPElearnAnnouncementListResponseDto(),
-          ),
+          dataSourceProvider.overrideWithValue(const MockDataSource()),
         ],
       );
       addTearDown(container.dispose);
@@ -774,8 +865,8 @@ void main() {
         routes: [
           GoRoute(path: '/', builder: (_, _) => const DashboardDrawer()),
           GoRoute(
-            path: '/erp-announcements',
-            builder: (_, _) => const BPElearnAnnouncementsScreen(),
+            path: '/brilliant-pala/announcements',
+            builder: (_, _) => const AnnouncementsScreen(),
           ),
         ],
       );
@@ -804,12 +895,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Announcement'));
+      await tester.tap(find.text('Announcements'));
       await tester.pumpAndSettle();
 
       expect(container.read(isHomeDrawerOpenProvider), isFalse);
-      expect(find.byType(BPElearnAnnouncementsScreen), findsOneWidget);
-      expect(find.text('No Announcement'), findsOneWidget);
+      expect(find.byType(AnnouncementsScreen), findsOneWidget);
+      expect(find.text('NIFT ENTRANCE EXAM 2027'), findsOneWidget);
     });
   });
 }

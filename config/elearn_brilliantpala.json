@@ -9,7 +9,7 @@
   "SHOW_INFO_TAB": true,
   "SHOW_PROFILE_TAB": false,
   "SHOW_CERTIFICATE": false,
-  "SHOW_ERP_ANNOUNCEMENTS": true,
+  "SHOW_BRILLIANT_PALA_ANNOUNCEMENTS": true,
   "ENABLE_AI_DOUBT": false,
   "HIDE_LOGIN_BRANDING_ON_BACKGROUND": true,
   "LOGIN_BACKGROUND_MOBILE_PATH": "assets/images/brilliant_pala_login_bg_mobile.jpg",
