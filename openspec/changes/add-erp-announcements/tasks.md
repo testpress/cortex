@@ -1,7 +1,7 @@
 ## 1. OpenSpec & Configuration
 
 - [x] 1.1 Author OpenSpec change artifacts (`proposal.md`, `design.md`, `specs/erp-announcements/spec.md`, `tasks.md`) and ADR `packages/core/docs/decisions/0011-bp-elearn-erp-announcements.md`.
-- [x] 1.2 Add `showErpAnnouncements`, `bpErpApiKey` (`BP_ERP_API_KEY`), `bpErpBaseUrl` (`BP_ERP_BASE_URL`), and test overrides to `packages/core/lib/data/config/app_config.dart`, and enable `SHOW_ERP_ANNOUNCEMENTS` in `config/elearn_brilliantpala.json`.
+- [x] 1.2 Add `showErpAnnouncements`, `bpErpApiKey` (`BRILLIANT_PALA_ERP_API_KEY`), `bpErpBaseUrl` (`BP_ERP_BASE_URL`), and test overrides to `packages/core/lib/data/config/app_config.dart`, and enable `SHOW_ERP_ANNOUNCEMENTS` in `config/elearn_brilliantpala.json`.
 
 ## 2. Data Layer & Codegen
 

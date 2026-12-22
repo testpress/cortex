@@ -161,7 +161,7 @@ class AppConfig {
   );
 
   static const String _bpErpApiKeyFromEnv = String.fromEnvironment(
-    'BP_ERP_API_KEY',
+    'BRILLIANT_PALA_ERP_API_KEY',
   );
 
   static const String _bpErpBaseUrlFromEnv = String.fromEnvironment(

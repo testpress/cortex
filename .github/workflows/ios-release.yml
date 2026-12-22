@@ -19,7 +19,7 @@ on:
         required: true
       CERT_PASSWORD:
         required: true
-      BP_ERP_API_KEY:
+      BRILLIANT_PALA_ERP_API_KEY:
         required: false
 
 permissions:
@@ -94,7 +94,7 @@ jobs:
         env:
           SUBDOMAIN_INPUT: ${{ inputs.subdomain }}
           CONFIG_PATH_INPUT: ${{ inputs.config_path }}
-          BP_ERP_API_KEY: ${{ secrets.BP_ERP_API_KEY }}
+          BRILLIANT_PALA_ERP_API_KEY: ${{ secrets.BRILLIANT_PALA_ERP_API_KEY }}
         run: |
           if [ -n "$CONFIG_PATH_INPUT" ]; then
             dart run app/scripts/prepare_release.dart \

@@ -1,14 +1,14 @@
 ## ADDED Requirements
 
 ### Requirement: ERP Announcements Drawer Entry
-The system SHALL display an "Announcement" entry with the bell icon in the dashboard drawer only when `SHOW_ERP_ANNOUNCEMENTS` is enabled and `BP_ERP_API_KEY` is configured, navigating to `/erp-announcements`.
+The system SHALL display an "Announcement" entry with the bell icon in the dashboard drawer only when `SHOW_ERP_ANNOUNCEMENTS` is enabled and `BRILLIANT_PALA_ERP_API_KEY` is configured, navigating to `/erp-announcements`.
 
 #### Scenario: Enabled with explicit config flag and API key
-- **WHEN** `SHOW_ERP_ANNOUNCEMENTS` is true and `BP_ERP_API_KEY` is non-empty
+- **WHEN** `SHOW_ERP_ANNOUNCEMENTS` is true and `BRILLIANT_PALA_ERP_API_KEY` is non-empty
 - **THEN** `AppConfig.showErpAnnouncements` is true, the dashboard drawer displays the "Announcement" item, and tapping it closes the drawer and navigates to `/erp-announcements`
 
 #### Scenario: Disabled when flag is false or API key is missing
-- **WHEN** `SHOW_ERP_ANNOUNCEMENTS` is false OR `BP_ERP_API_KEY` is empty
+- **WHEN** `SHOW_ERP_ANNOUNCEMENTS` is false OR `BRILLIANT_PALA_ERP_API_KEY` is empty
 - **THEN** `AppConfig.showErpAnnouncements` is false and the "Announcement" ERP menu item is hidden from the dashboard drawer
 
 ### Requirement: ERP Announcements API Integration
@@ -19,7 +19,7 @@ The system SHALL fetch announcement lists, announcement details, and mark announ
 - **THEN** it sends `POST /mobileapi/announcements` with `{"studentno": <username>, "page": P, "length": L, "days": 90, "unread": 0}` and parses `data`, `total`, `unread`, `page`, `pages`, `length`, `from`, and `to`
 
 #### Scenario: Missing API key fails fast without network call
-- **WHEN** the API service is invoked with an empty `BP_ERP_API_KEY`
+- **WHEN** the API service is invoked with an empty `BRILLIANT_PALA_ERP_API_KEY`
 - **THEN** it throws an `ApiException` indicating the API key is not configured without making an unauthenticated HTTP request
 
 #### Scenario: API returns structured error payload

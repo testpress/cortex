@@ -69,7 +69,7 @@ jobs:
       - name: Generate Android APK
         env:
           CLIENT_API_KEY: ${{ secrets.TESTPRESS_API_KEY }}
-          BP_ERP_API_KEY: ${{ secrets.BP_ERP_API_KEY }}
+          BRILLIANT_PALA_ERP_API_KEY: ${{ secrets.BRILLIANT_PALA_ERP_API_KEY }}
         run: |
           if [[ -n "$CONFIG_PATH" ]]; then
             dart run app/scripts/generate_client_app.dart \

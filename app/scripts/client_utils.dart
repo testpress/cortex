@@ -792,9 +792,9 @@ class ClientConfig {
       defines.add('--dart-define=PRIMARY_COLOR=$primaryColor');
     }
 
-    final bpErpApiKey = Platform.environment['BP_ERP_API_KEY']?.trim();
-    if (bpErpApiKey != null && bpErpApiKey.isNotEmpty) {
-      defines.add('--dart-define=BP_ERP_API_KEY=$bpErpApiKey');
+    final bpErpApiKey = readBrilliantPalaErpApiKeyFromEnv();
+    if (bpErpApiKey.isNotEmpty) {
+      defines.add('--dart-define=BRILLIANT_PALA_ERP_API_KEY=$bpErpApiKey');
     } else {
       warnIfErpAnnouncementsMissingKey(configPath: configPath);
     }
@@ -803,8 +803,16 @@ class ClientConfig {
   }
 }
 
+/// Reads the Brilliant Pala ERP API key from the build environment.
+String readBrilliantPalaErpApiKeyFromEnv() {
+  return (Platform.environment['BRILLIANT_PALA_ERP_API_KEY'] ??
+          Platform.environment['brilliant_pala_erp_api_key'] ??
+          '')
+      .trim();
+}
+
 /// Logs a build-time warning when [configPath] enables ERP announcements but
-/// `BP_ERP_API_KEY` is unset in the build environment.
+/// `BRILLIANT_PALA_ERP_API_KEY` is unset in the build environment.
 void warnIfErpAnnouncementsMissingKey({String? configPath}) {
   if (configPath == null || configPath.isEmpty) return;
   final configFile = File(configPath);
@@ -814,11 +822,12 @@ void warnIfErpAnnouncementsMissingKey({String? configPath}) {
     final decoded = jsonDecode(configFile.readAsStringSync());
     if (decoded is Map<String, dynamic> &&
         decoded['SHOW_ERP_ANNOUNCEMENTS'] == true) {
-      final bpErpApiKey = Platform.environment['BP_ERP_API_KEY']?.trim();
-      if (bpErpApiKey == null || bpErpApiKey.isEmpty) {
+      final bpErpApiKey = readBrilliantPalaErpApiKeyFromEnv();
+      if (bpErpApiKey.isEmpty) {
         Logger.warn(
-          'SHOW_ERP_ANNOUNCEMENTS is true in $configPath, but BP_ERP_API_KEY '
-          'is not set. The ERP Announcement menu item will be hidden in this build.',
+          'SHOW_ERP_ANNOUNCEMENTS is true in $configPath, but '
+          'BRILLIANT_PALA_ERP_API_KEY is not set. The ERP Announcement menu item '
+          'will be hidden in this build.',
         );
       }
     }

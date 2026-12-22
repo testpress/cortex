@@ -118,8 +118,8 @@ void main(List<String> args) async {
       'GOOGLE_SERVER_CLIENT_ID': client.serverClientId!,
     if (client.primaryColor != null && client.primaryColor!.isNotEmpty)
       'PRIMARY_COLOR': client.primaryColor!,
-    if (Platform.environment['BP_ERP_API_KEY']?.trim().isNotEmpty == true)
-      'BP_ERP_API_KEY': Platform.environment['BP_ERP_API_KEY']!.trim(),
+    if (readBrilliantPalaErpApiKeyFromEnv().isNotEmpty)
+      'BRILLIANT_PALA_ERP_API_KEY': readBrilliantPalaErpApiKeyFromEnv(),
   };
 
   if (configPath != null && configPath.isNotEmpty) {
