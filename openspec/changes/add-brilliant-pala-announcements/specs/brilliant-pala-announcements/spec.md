@@ -24,7 +24,7 @@ The system SHALL fetch announcement lists, announcement details, and mark-read a
 
 #### Scenario: Structured ERP error mapping and localized UI rendering
 - **WHEN** the API returns a structured `status: "error"` payload or missing/malformed error
-- **THEN** `BPElearnExamApiService` maps the ERP `code` and HTTP status to `ApiErrorType` (`unauthorized`, `forbidden`, `notFound`, `rateLimited`, `badRequest`, `serverError`, or `malformedResponse`) and `AppErrorView` renders localized copy without exposing raw English exception text
+- **THEN** `BPElearnExamApiService` maps the ERP `code` and HTTP status to `ApiErrorType` (`unauthorized`, `forbidden`, `notFound`, `rateLimited`, `badRequest`, `serverError`, or `malformedResponse`) and `AppErrorView` renders localized copy (`sessionExpiredFallbackMessage` for `unauthorized`/`forbidden`, `errorServerMessage` for `serverError`, `errorSetupConnectionMessage` for `noInternet`, or `errorGenericMessage` otherwise) without exposing raw English exception text
 
 ### Requirement: Student Announcements Screen and Plain-Text Modal
 The system SHALL provide `AnnouncementsScreen` with neutral Core UI primitives displaying columns `S.No.`, `Date`, `Subject`, and `Action` (`View`), `>= 48x48dp` interactive targets, numbered pagination, pull-to-refresh, centered `"No Announcement"` empty state, and a compact `MotionPreferences`-aware detail modal rendering message content via shared `HtmlToPlainText`.

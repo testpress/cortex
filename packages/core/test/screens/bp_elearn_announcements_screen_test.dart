@@ -426,43 +426,38 @@ void main() {
     testWidgets(
       'renders localized error message instead of raw exception text',
       (tester) async {
-        final unauthorizedRepo = _FakeBPElearnRepository(
-          onList: (_) async => throw const ApiException(
-            'missing_api_key',
-            type: ApiErrorType.unauthorized,
+        final cases = <(ApiException error, String expectedMessage)>[
+          (
+            const ApiException('missing_api_key', type: ApiErrorType.unauthorized),
+            'Your session has expired. Please sign in again.',
           ),
-          onDetail: (_) async => throw UnimplementedError(),
-          onMarkRead: (_) async {},
-        );
-
-        await tester.pumpWidget(buildTestApp(repository: unauthorizedRepo));
-        await tester.pumpAndSettle();
-
-        expect(find.text('missing_api_key'), findsNothing);
-        expect(
-          find.text(
+          (
+            const ApiException('Forbidden', type: ApiErrorType.forbidden),
+            'Your session has expired. Please sign in again.',
+          ),
+          (
+            const ApiException('Server down', type: ApiErrorType.serverError),
+            'The server is having trouble. Please try again later.',
+          ),
+          (
+            const ApiException('Missing', type: ApiErrorType.notFound),
             'Failed to load data. Please check your connection and try again.',
           ),
-          findsOneWidget,
-        );
+        ];
 
-        final serverErrorRepo = _FakeBPElearnRepository(
-          onList: (_) async => throw const ApiException(
-            'Server down',
-            type: ApiErrorType.serverError,
-          ),
-          onDetail: (_) async => throw UnimplementedError(),
-          onMarkRead: (_) async {},
-        );
+        for (final testCase in cases) {
+          final repository = _FakeBPElearnRepository(
+            onList: (_) async => throw testCase.$1,
+            onDetail: (_) async => throw UnimplementedError(),
+            onMarkRead: (_) async {},
+          );
 
-        await tester.pumpWidget(buildTestApp(repository: serverErrorRepo));
-        await tester.pumpAndSettle();
+          await tester.pumpWidget(buildTestApp(repository: repository));
+          await tester.pumpAndSettle();
 
-        expect(find.text('Server down'), findsNothing);
-        expect(
-          find.text('The server is having trouble. Please try again later.'),
-          findsOneWidget,
-        );
+          expect(find.text(testCase.$1.message), findsNothing);
+          expect(find.text(testCase.$2), findsOneWidget);
+        }
       },
     );
   });
