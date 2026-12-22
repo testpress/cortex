@@ -1,30 +1,29 @@
 import 'package:dio/dio.dart';
 
+import '../../config/app_config.dart';
 import '../../exceptions/api_exception.dart';
 import 'models/bp_elearn_announcement_dto.dart';
 
-const _announcementsBaseUrl = 'https://admissions.brilliantpala.org';
 const _announcementsEndpoint = '/mobileapi/announcements';
 const _announcementDetailEndpoint = '/mobileapi/announcement';
 const _announcementReadEndpoint = '/mobileapi/announcementread';
 
-// Shared live API key for Brilliant Pala ERP APIs (never logged or displayed).
-const _defaultErpApiKey = 'f1ce81d8b0bb678116516f2b389e6d413a1ed3a1427d9f06';
-const _erpApiKeyFromEnv = String.fromEnvironment('BP_ERP_API_KEY');
-
 /// Client for Brilliant Pala Mobile API: Announcements.
 class BPElearnAnnouncementApiService {
   final Dio _dio;
+  final String _baseUrl;
   final String _apiKey;
 
-  BPElearnAnnouncementApiService(this._dio, {String? apiKey})
-    : _apiKey = (apiKey != null && apiKey.isNotEmpty)
-          ? apiKey
-          : (_erpApiKeyFromEnv.isNotEmpty
-                ? _erpApiKeyFromEnv
-                : _defaultErpApiKey);
+  BPElearnAnnouncementApiService(this._dio, {String? baseUrl, String? apiKey})
+    : _baseUrl = _normalizeBaseUrl(baseUrl ?? AppConfig.bpErpBaseUrl),
+      _apiKey = (apiKey ?? AppConfig.bpErpApiKey).trim();
 
-  static String get baseUrl => _announcementsBaseUrl;
+  static String _normalizeBaseUrl(String url) {
+    final trimmed = url.trim();
+    return trimmed.endsWith('/')
+        ? trimmed.substring(0, trimmed.length - 1)
+        : trimmed;
+  }
 
   Future<BPElearnAnnouncementListResponseDto> fetchAnnouncements({
     required String studentNo,
@@ -73,9 +72,22 @@ class BPElearnAnnouncementApiService {
     String endpoint,
     Map<String, dynamic> body,
   ) async {
+    if (_apiKey.isEmpty) {
+      throw const ApiException(
+        'ERP announcements API key is not configured.',
+        type: ApiErrorType.unknown,
+      );
+    }
+    if (_baseUrl.isEmpty) {
+      throw const ApiException(
+        'ERP announcements base URL is not configured.',
+        type: ApiErrorType.unknown,
+      );
+    }
+
     try {
       final response = await _dio.post<dynamic>(
-        '$_announcementsBaseUrl$endpoint',
+        '$_baseUrl$endpoint',
         data: body,
         options: Options(
           headers: {

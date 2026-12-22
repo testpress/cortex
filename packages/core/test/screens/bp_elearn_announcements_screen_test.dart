@@ -245,12 +245,71 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Page 1 Subject'), findsOneWidget);
+
+      final prevTarget = find.ancestor(
+        of: find.text('Previous'),
+        matching: find.byType(ConstrainedBox),
+      );
+      expect(tester.getSize(prevTarget.first).height, greaterThanOrEqualTo(48));
+      expect(tester.getSize(prevTarget.first).width, greaterThanOrEqualTo(48));
+
+      final nextTarget = find.ancestor(
+        of: find.text('Next'),
+        matching: find.byType(ConstrainedBox),
+      );
+      expect(tester.getSize(nextTarget.first).height, greaterThanOrEqualTo(48));
+      expect(tester.getSize(nextTarget.first).width, greaterThanOrEqualTo(48));
+
+      final pageOneBox = find.ancestor(
+        of: find.text('1'),
+        matching: find.byType(Container),
+      );
+      expect(tester.getSize(pageOneBox.first).height, greaterThanOrEqualTo(48));
+      expect(tester.getSize(pageOneBox.first).width, greaterThanOrEqualTo(48));
+
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
 
       expect(requestedPages, [1, 2]);
       expect(find.text('Page 2 Subject'), findsOneWidget);
       expect(find.text('11'), findsOneWidget);
+    });
+
+    testWidgets('enforces 48x48dp minimum touch targets on View button', (
+      tester,
+    ) async {
+      final apiService = _FakeAnnouncementApiService(
+        onList: (page) async => const BPElearnAnnouncementListResponseDto(
+          total: 1,
+          unread: 1,
+          page: 1,
+          pages: 1,
+          length: 10,
+          from: 1,
+          to: 1,
+          data: [
+            BPElearnAnnouncementItemDto(
+              id: 'ann-1',
+              subject: 'NIFT ENTRANCE EXAM 2027',
+              createdAt: '2026-10-22 10:18:31',
+              read: false,
+            ),
+          ],
+        ),
+        onDetail: (id) async => throw UnimplementedError(),
+        onMarkRead: (id) async => true,
+      );
+
+      await tester.pumpWidget(buildTestApp(apiService: apiService));
+      await tester.pumpAndSettle();
+
+      final viewTarget = find.ancestor(
+        of: find.text('View'),
+        matching: find.byType(ConstrainedBox),
+      );
+      final size = tester.getSize(viewTarget.first);
+      expect(size.width, greaterThanOrEqualTo(48));
+      expect(size.height, greaterThanOrEqualTo(48));
     });
   });
 }

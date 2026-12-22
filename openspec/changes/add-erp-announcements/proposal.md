@@ -4,8 +4,8 @@ Students using the Brilliant Pala app need to view official announcements publis
 
 ## What Changes
 
-- Add an `Announcement` menu item to the dashboard drawer (with bell icon) gated by Brilliant Pala ERP announcement configuration.
-- Integrate Brilliant Pala Mobile Announcements API (`https://admissions.brilliantpala.org/mobileapi/...`) using the existing `bp_elearn` integration layer in `packages/core`:
+- Add an `Announcement` menu item to the dashboard drawer (with bell icon) gated by `SHOW_ERP_ANNOUNCEMENTS` and a configured `BP_ERP_API_KEY`.
+- Integrate Brilliant Pala Mobile Announcements API (`/mobileapi/...` against `AppConfig.bpErpBaseUrl`) using the existing `bp_elearn` integration layer in `packages/core`:
   - `POST /mobileapi/announcements` (paginated announcement list)
   - `POST /mobileapi/announcement` (single announcement detail with HTML body)
   - `POST /mobileapi/announcementread` (idempotent mark-as-read action)
@@ -19,7 +19,8 @@ Students using the Brilliant Pala app need to view official announcements publis
 
 ## Impact
 
-- **Config**: `packages/core/lib/data/config/app_config.dart` adds `showErpAnnouncements` (enabled via `SHOW_ERP_ANNOUNCEMENTS` or Brilliant Pala domains `brilliantpalalms.testpress.in` / `elearn.brilliantpala.org`).
-- **Data Layer**: `packages/core/lib/data/integrations/bp_elearn/` adds announcement DTOs, API service, repository, and Riverpod providers.
-- **UI & Localization**: `packages/core/lib/screens/bp_elearn_announcements_screen.dart` and `packages/core/lib/l10n/*.arb` add localized strings and neutral Core UI components.
+- **Config**: `packages/core/lib/data/config/app_config.dart` adds `showErpAnnouncements`, `bpErpApiKey` (`BP_ERP_API_KEY`), and `bpErpBaseUrl` (`BP_ERP_BASE_URL`).
+- **Data Layer**: `packages/core/lib/data/integrations/bp_elearn/` adds announcement DTOs, API service, repository, and `@riverpod` DI providers (`bPElearnAnnouncementDioProvider`, `bPElearnAnnouncementApiServiceProvider`, `bPElearnAnnouncementRepositoryProvider`).
+- **ADR**: `packages/core/docs/decisions/0011-bp-elearn-erp-announcements.md` documents why the external ERP integration is intentionally isolated from Testpress LMS `DataSource` / `dioProvider`.
+- **UI & Localization**: `packages/core/lib/screens/bp_elearn_announcements_screen.dart` (plus modular table, pagination, detail dialog, and icon widgets) and `packages/core/lib/l10n/*.arb` add localized strings and neutral Core UI components.
 - **Navigation**: `packages/testpress/lib/widgets/dashboard_drawer.dart` and `packages/testpress/lib/navigation/routes/global_routes.dart` wire the sidebar entry and route.

@@ -744,6 +744,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get erpAnnouncementsNextAction => 'Next';
 
   @override
+  String erpAnnouncementsPageSelectedSemantics(int page) {
+    return 'Page $page, selected';
+  }
+
+  @override
+  String erpAnnouncementsPageSemantics(int page) {
+    return 'Page $page';
+  }
+
+  @override
   String get drawerLiveClasses => 'Live Classes';
 
   @override

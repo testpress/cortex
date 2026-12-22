@@ -261,6 +261,8 @@
   "erpAnnouncementsCloseAction": "അടയ്ക്കുക",
   "erpAnnouncementsPreviousAction": "മുൻപത്തെ",
   "erpAnnouncementsNextAction": "അടുത്തത്",
+  "erpAnnouncementsPageSelectedSemantics": "പേജ് {page}, തിരഞ്ഞെടുത്തത്",
+  "erpAnnouncementsPageSemantics": "പേജ് {page}",
   "drawerLiveClasses": "ലൈവ് ക്ലാസുകൾ",
   "liveClassesTitle": "ലൈവ് ക്ലാസുകൾ",
   "liveClassesCalendarView": "കലണ്ടർ കാഴ്ച",

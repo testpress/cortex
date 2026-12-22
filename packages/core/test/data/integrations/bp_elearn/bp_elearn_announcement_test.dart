@@ -1,4 +1,5 @@
 import 'package:core/core.dart';
+import 'package:core/data/config/app_config.dart';
 import 'package:core/data/integrations/bp_elearn/bp_elearn_announcement_api_service.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -250,6 +251,98 @@ void main() {
         '/mobileapi/announcement',
         '/mobileapi/announcementread',
       ]);
+    });
+
+    test('fails fast without HTTP call when ERP API key is missing', () async {
+      final dio = Dio();
+      addTearDown(() => dio.close(force: true));
+
+      var requestCount = 0;
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            requestCount++;
+            handler.reject(DioException(requestOptions: options));
+          },
+        ),
+      );
+
+      final service = BPElearnAnnouncementApiService(dio, apiKey: '');
+
+      await expectLater(
+        () => service.fetchAnnouncements(studentNo: '698547'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.message,
+            'message',
+            'ERP announcements API key is not configured.',
+          ),
+        ),
+      );
+      expect(requestCount, 0);
+    });
+
+    test('uses configured baseUrl without trailing slash', () async {
+      final dio = Dio();
+      addTearDown(() => dio.close(force: true));
+
+      Uri? capturedUri;
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            capturedUri = options.uri;
+            handler.resolve(
+              Response(
+                requestOptions: options,
+                statusCode: 200,
+                data: {
+                  'status': 'success',
+                  'data': {
+                    'data': [],
+                    'total': 0,
+                    'unread': 0,
+                    'days': 90,
+                    'page': 1,
+                    'pages': 0,
+                    'length': 10,
+                    'from': 0,
+                    'to': 0,
+                  },
+                },
+              ),
+            );
+          },
+        ),
+      );
+
+      final service = BPElearnAnnouncementApiService(
+        dio,
+        baseUrl: 'https://staging.example.org/',
+        apiKey: 'staging-key',
+      );
+      await service.fetchAnnouncements(studentNo: '698547');
+
+      expect(
+        capturedUri.toString(),
+        'https://staging.example.org/mobileapi/announcements',
+      );
+    });
+  });
+
+  group('AppConfig ERP announcements gating', () {
+    tearDown(() {
+      AppConfig.showErpAnnouncementsOverride = null;
+      AppConfig.bpErpApiKeyOverride = null;
+      AppConfig.bpErpBaseUrlOverride = null;
+    });
+
+    test('disables feature when flag or API key is missing', () {
+      AppConfig.bpErpApiKeyOverride = '';
+      expect(AppConfig.showErpAnnouncements, isFalse);
+      expect(AppConfig.bpErpBaseUrl, 'https://admissions.brilliantpala.org');
+
+      AppConfig.bpErpBaseUrlOverride = 'https://staging.example.org';
+      expect(AppConfig.bpErpBaseUrl, 'https://staging.example.org');
     });
   });
 

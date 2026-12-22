@@ -1458,6 +1458,18 @@ abstract class AppLocalizations {
   /// **'Next'**
   String get erpAnnouncementsNextAction;
 
+  /// No description provided for @erpAnnouncementsPageSelectedSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page}, selected'**
+  String erpAnnouncementsPageSelectedSemantics(int page);
+
+  /// No description provided for @erpAnnouncementsPageSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page}'**
+  String erpAnnouncementsPageSemantics(int page);
+
   /// No description provided for @drawerLiveClasses.
   ///
   /// In en, this message translates to:

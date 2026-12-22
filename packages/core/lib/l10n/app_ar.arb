@@ -261,6 +261,8 @@
   "erpAnnouncementsCloseAction": "إغلاق",
   "erpAnnouncementsPreviousAction": "السابق",
   "erpAnnouncementsNextAction": "التالي",
+  "erpAnnouncementsPageSelectedSemantics": "الصفحة {page}، محددة",
+  "erpAnnouncementsPageSemantics": "الصفحة {page}",
   "drawerLiveClasses": "الحصص المباشرة",
   "liveClassesTitle": "الحصص المباشرة",
   "liveClassesCalendarView": "عرض التقويم",

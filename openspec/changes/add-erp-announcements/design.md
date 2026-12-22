@@ -2,22 +2,23 @@
 
 Brilliant Pala already has an ERP integration module in `packages/core/lib/data/integrations/bp_elearn/` and `BPElearnMyResultsScreen` in `packages/core/lib/screens/bp_elearn_my_results_screen.dart`, wired into `packages/testpress` via `dashboard_drawer.dart` and `global_routes.dart`.
 
-The ERP Announcements API (`Brilliant Pala Mobile API: Announcements v1.0`) exposes three `POST` JSON endpoints under `https://admissions.brilliantpala.org/mobileapi/` authenticated with the same `X-Api-Key` used by the Performance Analysis API and scoped by `studentno` (`UserDto.username`).
+The ERP Announcements API (`Brilliant Pala Mobile API: Announcements v1.0`) exposes three `POST` JSON endpoints under `AppConfig.bpErpBaseUrl` (defaulting to `https://admissions.brilliantpala.org`) authenticated via `X-Api-Key` (`BP_ERP_API_KEY`) and scoped by `studentno` (`UserDto.username`).
 
 ## Goals / Non-Goals
 
 - **Goals**:
-  - Reuse the `bp_elearn` integration folder, naming conventions, neutral Core UI primitives, and Riverpod patterns.
+  - Reuse the `bp_elearn` integration folder, neutral Core UI primitives, and Riverpod `@riverpod` DI patterns.
   - Keep announcement data online-only (no Drift database caching, matching `BPElearnExamRepository`).
+  - Keep the API key strictly out of source control by reading `BP_ERP_API_KEY` from `--dart-define` and disabling the feature when absent.
   - Render announcement message bodies as clean plain text with URLs non-clickable (matching Android PR `#604` requirement).
-  - Never log or expose `X-Api-Key` in UI or error messages.
+  - Ensure WCAG 2.5.5 touch targets (`>= 48x48dp`), `MotionPreferences` dialog transitions, and full `l10n` coverage.
 - **Non-Goals**:
   - Modifying the existing LMS posts-based announcements screen (`/announcements`).
-  - Replacing admin-side ERP workflows.
+  - Routing external ERP APIs through Testpress LMS `DataSource` / `HttpDataSource` (documented in ADR `0011-bp-elearn-erp-announcements.md`).
 
 ## Decisions
 
-- **Feature Gate**: `AppConfig.showErpAnnouncements` checks an explicit `bool.fromEnvironment('SHOW_ERP_ANNOUNCEMENTS')` override or Brilliant Pala API hosts (`brilliantpalalms.testpress.in` and `elearn.brilliantpala.org`), with `@visibleForTesting` override support for deterministic tests.
-- **Dedicated Dio Instance**: `BPElearnAnnouncementApiService` uses a dedicated `Dio` configured with base URL `https://admissions.brilliantpala.org`, `Content-Type: application/json`, `Cache-Control: no-store`, and `X-Api-Key` header rather than sharing Testpress auth interceptors.
-- **Plain-Text HTML Rendering in Modal**: `BPElearnAnnouncementDetailDto` / pure formatting helper converts `<br>` and block closing tags into line breaks, strips HTML tags, and decodes common HTML entities so links appear as plain non-clickable text inside `AppText`.
-- **Neutral Dialog**: Uses `showGeneralDialog` styled with `Design.of(context)` tokens (mirroring `app_confirmation_dialog.dart`) so zero Material/Cupertino widgets are introduced in `packages/core`.
+- **Feature Gate & Secret Injection**: `AppConfig.showErpAnnouncements` checks the explicit compile-time flag `SHOW_ERP_ANNOUNCEMENTS` AND a non-empty `BP_ERP_API_KEY` (no hostname substring sniffing and no hardcoded fallback key). `AppConfig.bpErpBaseUrl` defaults to `https://admissions.brilliantpala.org` and can be overridden via `BP_ERP_BASE_URL`.
+- **Dedicated `@riverpod` `Dio` Provider**: `bPElearnAnnouncementDioProvider` supplies a dedicated `Dio` instance without Testpress `AuthInterceptor`, preventing Testpress JWT leakage to the external ERP host and preventing ERP 401 responses from triggering LMS logout.
+- **Plain-Text HTML Rendering in Modal**: `BPElearnAnnouncementDetailDto` converts `<br>` and block closing tags into line breaks, strips HTML tags, and decodes common HTML entities so links appear as plain non-clickable text inside `AppText`.
+- **Neutral Dialog & Modular Widgets**: Uses `showGeneralDialog` with `MotionPreferences` and `Navigator.of(dialogContext).pop()` (as `showGeneralDialog` pushes a modal overlay route rather than a GoRouter destination), split into focused table, pagination, detail dialog, and icon widgets under `packages/core/lib/screens/bp_elearn_announcements/`.

@@ -8,17 +8,28 @@ import 'models/bp_elearn_announcement_dto.dart';
 
 part 'bp_elearn_announcement_provider.g.dart';
 
+/// Isolated HTTP client for Brilliant Pala ERP announcement APIs.
+///
+/// Intentionally separate from the core Testpress `dioProvider` so Testpress
+/// JWT headers and `AuthInterceptor` session-expiry handling are never applied
+/// to external ERP endpoints (see ADR 0011).
 @riverpod
-BPElearnAnnouncementApiService bPElearnAnnouncementApiService(
-  BPElearnAnnouncementApiServiceRef _,
-) {
-  final dio = Dio(
+Dio bPElearnAnnouncementDio(BPElearnAnnouncementDioRef _) {
+  return Dio(
     BaseOptions(
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 15),
     ),
   );
-  return BPElearnAnnouncementApiService(dio);
+}
+
+@riverpod
+BPElearnAnnouncementApiService bPElearnAnnouncementApiService(
+  BPElearnAnnouncementApiServiceRef ref,
+) {
+  return BPElearnAnnouncementApiService(
+    ref.watch(bPElearnAnnouncementDioProvider),
+  );
 }
 
 @riverpod

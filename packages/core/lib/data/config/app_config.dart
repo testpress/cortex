@@ -160,16 +160,34 @@ class AppConfig {
     defaultValue: false,
   );
 
+  static const String _bpErpApiKeyFromEnv = String.fromEnvironment(
+    'BP_ERP_API_KEY',
+  );
+
+  static const String _bpErpBaseUrlFromEnv = String.fromEnvironment(
+    'BP_ERP_BASE_URL',
+    defaultValue: 'https://admissions.brilliantpala.org',
+  );
+
   @visibleForTesting
   static bool? showErpAnnouncementsOverride;
+
+  @visibleForTesting
+  static String? bpErpApiKeyOverride;
+
+  @visibleForTesting
+  static String? bpErpBaseUrlOverride;
+
+  static String get bpErpApiKey => bpErpApiKeyOverride ?? _bpErpApiKeyFromEnv;
+
+  static String get bpErpBaseUrl =>
+      bpErpBaseUrlOverride ?? _bpErpBaseUrlFromEnv;
 
   static bool get showErpAnnouncements {
     if (showErpAnnouncementsOverride != null) {
       return showErpAnnouncementsOverride!;
     }
-    return _showErpAnnouncementsFromEnv ||
-        apiBaseUrl.contains('brilliantpalalms.testpress.in') ||
-        apiBaseUrl.contains('elearn.brilliantpala.org');
+    return _showErpAnnouncementsFromEnv && bpErpApiKey.trim().isNotEmpty;
   }
 
   static const String _instituteLogoPathFromEnv = String.fromEnvironment(

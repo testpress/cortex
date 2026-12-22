@@ -758,6 +758,16 @@ class AppLocalizationsTa extends AppLocalizations {
   String get erpAnnouncementsNextAction => 'அடுத்து';
 
   @override
+  String erpAnnouncementsPageSelectedSemantics(int page) {
+    return 'பக்கம் $page, தேர்ந்தெடுக்கப்பட்டது';
+  }
+
+  @override
+  String erpAnnouncementsPageSemantics(int page) {
+    return 'பக்கம் $page';
+  }
+
+  @override
   String get drawerLiveClasses => 'நேரடி வகுப்புகள்';
 
   @override

@@ -752,6 +752,16 @@ class AppLocalizationsMl extends AppLocalizations {
   String get erpAnnouncementsNextAction => 'അടുത്തത്';
 
   @override
+  String erpAnnouncementsPageSelectedSemantics(int page) {
+    return 'പേജ് $page, തിരഞ്ഞെടുത്തത്';
+  }
+
+  @override
+  String erpAnnouncementsPageSemantics(int page) {
+    return 'പേജ് $page';
+  }
+
+  @override
   String get drawerLiveClasses => 'ലൈവ് ക്ലാസുകൾ';
 
   @override

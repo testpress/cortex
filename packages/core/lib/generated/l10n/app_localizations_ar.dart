@@ -743,6 +743,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get erpAnnouncementsNextAction => 'التالي';
 
   @override
+  String erpAnnouncementsPageSelectedSemantics(int page) {
+    return 'الصفحة $page، محددة';
+  }
+
+  @override
+  String erpAnnouncementsPageSemantics(int page) {
+    return 'الصفحة $page';
+  }
+
+  @override
   String get drawerLiveClasses => 'الحصص المباشرة';
 
   @override

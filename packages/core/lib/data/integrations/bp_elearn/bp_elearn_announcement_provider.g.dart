@@ -6,8 +6,32 @@ part of 'bp_elearn_announcement_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
+String _$bPElearnAnnouncementDioHash() =>
+    r'aa83bf143e2e0ef90df452f04414413adc44f27a';
+
+/// Isolated HTTP client for Brilliant Pala ERP announcement APIs.
+///
+/// Intentionally separate from the core Testpress `dioProvider` so Testpress
+/// JWT headers and `AuthInterceptor` session-expiry handling are never applied
+/// to external ERP endpoints (see ADR 0011).
+///
+/// Copied from [bPElearnAnnouncementDio].
+@ProviderFor(bPElearnAnnouncementDio)
+final bPElearnAnnouncementDioProvider = AutoDisposeProvider<Dio>.internal(
+  bPElearnAnnouncementDio,
+  name: r'bPElearnAnnouncementDioProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$bPElearnAnnouncementDioHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+@Deprecated('Will be removed in 3.0. Use Ref instead')
+// ignore: unused_element
+typedef BPElearnAnnouncementDioRef = AutoDisposeProviderRef<Dio>;
 String _$bPElearnAnnouncementApiServiceHash() =>
-    r'a7466610a5b20daad03ebc6100c0ba204a808b7e';
+    r'67a332f0d950c87af74725efdfb1f7a8828928d4';
 
 /// See also [bPElearnAnnouncementApiService].
 @ProviderFor(bPElearnAnnouncementApiService)

@@ -356,6 +356,22 @@
   "erpAnnouncementsCloseAction": "CLOSE",
   "erpAnnouncementsPreviousAction": "Previous",
   "erpAnnouncementsNextAction": "Next",
+  "erpAnnouncementsPageSelectedSemantics": "Page {page}, selected",
+  "@erpAnnouncementsPageSelectedSemantics": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "erpAnnouncementsPageSemantics": "Page {page}",
+  "@erpAnnouncementsPageSemantics": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
   "drawerLiveClasses": "Live Classes",
   "liveClassesTitle": "Live Classes",
   "liveClassesCalendarView": "Calendar view",
