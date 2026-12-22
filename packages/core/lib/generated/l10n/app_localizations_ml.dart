@@ -1289,6 +1289,12 @@ class AppLocalizationsMl extends AppLocalizations {
   String get testMarkForReview => 'റിവ്യൂവിനായി മാർക്ക് ചെയ്യുക';
 
   @override
+  String get testSkipQuestion => 'ഈ ചോദ്യം ഒഴിവാക്കുക';
+
+  @override
+  String get testExplicitlySkipped => 'മനഃപൂർവം ഒഴിവാക്കി';
+
+  @override
   String get testClearResponse => 'ഉത്തരം മായ്‌ക്കുക';
 
   @override

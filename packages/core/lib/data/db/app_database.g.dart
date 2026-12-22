@@ -16882,6 +16882,20 @@ class $OfflineExamDownloadsTableTable extends OfflineExamDownloadsTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _enableExplicitSkipOptionMeta =
+      const VerificationMeta('enableExplicitSkipOption');
+  @override
+  late final GeneratedColumn<bool> enableExplicitSkipOption =
+      GeneratedColumn<bool>(
+        'enable_explicit_skip_option',
+        aliasedName,
+        true,
+        type: DriftSqlType.bool,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("enable_explicit_skip_option" IN (0, 1))',
+        ),
+      );
   static const VerificationMeta _questionsJsonMeta = const VerificationMeta(
     'questionsJson',
   );
@@ -16968,6 +16982,7 @@ class $OfflineExamDownloadsTableTable extends OfflineExamDownloadsTable
     duration,
     questionCount,
     markPerQuestion,
+    enableExplicitSkipOption,
     questionsJson,
     downloadedAt,
     startedAt,
@@ -17040,6 +17055,15 @@ class $OfflineExamDownloadsTableTable extends OfflineExamDownloadsTable
         markPerQuestion.isAcceptableOrUnknown(
           data['mark_per_question']!,
           _markPerQuestionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('enable_explicit_skip_option')) {
+      context.handle(
+        _enableExplicitSkipOptionMeta,
+        enableExplicitSkipOption.isAcceptableOrUnknown(
+          data['enable_explicit_skip_option']!,
+          _enableExplicitSkipOptionMeta,
         ),
       );
     }
@@ -17141,6 +17165,10 @@ class $OfflineExamDownloadsTableTable extends OfflineExamDownloadsTable
         DriftSqlType.string,
         data['${effectivePrefix}mark_per_question'],
       ),
+      enableExplicitSkipOption: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}enable_explicit_skip_option'],
+      ),
       questionsJson: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}questions_json'],
@@ -17187,6 +17215,7 @@ class OfflineExamDownloadsTableData extends DataClass
   final String duration;
   final int questionCount;
   final String? markPerQuestion;
+  final bool? enableExplicitSkipOption;
   final String questionsJson;
   final DateTime downloadedAt;
   final DateTime? startedAt;
@@ -17202,6 +17231,7 @@ class OfflineExamDownloadsTableData extends DataClass
     required this.duration,
     required this.questionCount,
     this.markPerQuestion,
+    this.enableExplicitSkipOption,
     required this.questionsJson,
     required this.downloadedAt,
     this.startedAt,
@@ -17221,6 +17251,11 @@ class OfflineExamDownloadsTableData extends DataClass
     map['question_count'] = Variable<int>(questionCount);
     if (!nullToAbsent || markPerQuestion != null) {
       map['mark_per_question'] = Variable<String>(markPerQuestion);
+    }
+    if (!nullToAbsent || enableExplicitSkipOption != null) {
+      map['enable_explicit_skip_option'] = Variable<bool>(
+        enableExplicitSkipOption,
+      );
     }
     map['questions_json'] = Variable<String>(questionsJson);
     map['downloaded_at'] = Variable<DateTime>(downloadedAt);
@@ -17249,6 +17284,9 @@ class OfflineExamDownloadsTableData extends DataClass
       markPerQuestion: markPerQuestion == null && nullToAbsent
           ? const Value.absent()
           : Value(markPerQuestion),
+      enableExplicitSkipOption: enableExplicitSkipOption == null && nullToAbsent
+          ? const Value.absent()
+          : Value(enableExplicitSkipOption),
       questionsJson: Value(questionsJson),
       downloadedAt: Value(downloadedAt),
       startedAt: startedAt == null && nullToAbsent
@@ -17278,6 +17316,9 @@ class OfflineExamDownloadsTableData extends DataClass
       duration: serializer.fromJson<String>(json['duration']),
       questionCount: serializer.fromJson<int>(json['questionCount']),
       markPerQuestion: serializer.fromJson<String?>(json['markPerQuestion']),
+      enableExplicitSkipOption: serializer.fromJson<bool?>(
+        json['enableExplicitSkipOption'],
+      ),
       questionsJson: serializer.fromJson<String>(json['questionsJson']),
       downloadedAt: serializer.fromJson<DateTime>(json['downloadedAt']),
       startedAt: serializer.fromJson<DateTime?>(json['startedAt']),
@@ -17298,6 +17339,9 @@ class OfflineExamDownloadsTableData extends DataClass
       'duration': serializer.toJson<String>(duration),
       'questionCount': serializer.toJson<int>(questionCount),
       'markPerQuestion': serializer.toJson<String?>(markPerQuestion),
+      'enableExplicitSkipOption': serializer.toJson<bool?>(
+        enableExplicitSkipOption,
+      ),
       'questionsJson': serializer.toJson<String>(questionsJson),
       'downloadedAt': serializer.toJson<DateTime>(downloadedAt),
       'startedAt': serializer.toJson<DateTime?>(startedAt),
@@ -17316,6 +17360,7 @@ class OfflineExamDownloadsTableData extends DataClass
     String? duration,
     int? questionCount,
     Value<String?> markPerQuestion = const Value.absent(),
+    Value<bool?> enableExplicitSkipOption = const Value.absent(),
     String? questionsJson,
     DateTime? downloadedAt,
     Value<DateTime?> startedAt = const Value.absent(),
@@ -17333,6 +17378,9 @@ class OfflineExamDownloadsTableData extends DataClass
     markPerQuestion: markPerQuestion.present
         ? markPerQuestion.value
         : this.markPerQuestion,
+    enableExplicitSkipOption: enableExplicitSkipOption.present
+        ? enableExplicitSkipOption.value
+        : this.enableExplicitSkipOption,
     questionsJson: questionsJson ?? this.questionsJson,
     downloadedAt: downloadedAt ?? this.downloadedAt,
     startedAt: startedAt.present ? startedAt.value : this.startedAt,
@@ -17356,6 +17404,9 @@ class OfflineExamDownloadsTableData extends DataClass
       markPerQuestion: data.markPerQuestion.present
           ? data.markPerQuestion.value
           : this.markPerQuestion,
+      enableExplicitSkipOption: data.enableExplicitSkipOption.present
+          ? data.enableExplicitSkipOption.value
+          : this.enableExplicitSkipOption,
       questionsJson: data.questionsJson.present
           ? data.questionsJson.value
           : this.questionsJson,
@@ -17384,6 +17435,7 @@ class OfflineExamDownloadsTableData extends DataClass
           ..write('duration: $duration, ')
           ..write('questionCount: $questionCount, ')
           ..write('markPerQuestion: $markPerQuestion, ')
+          ..write('enableExplicitSkipOption: $enableExplicitSkipOption, ')
           ..write('questionsJson: $questionsJson, ')
           ..write('downloadedAt: $downloadedAt, ')
           ..write('startedAt: $startedAt, ')
@@ -17404,6 +17456,7 @@ class OfflineExamDownloadsTableData extends DataClass
     duration,
     questionCount,
     markPerQuestion,
+    enableExplicitSkipOption,
     questionsJson,
     downloadedAt,
     startedAt,
@@ -17423,6 +17476,7 @@ class OfflineExamDownloadsTableData extends DataClass
           other.duration == this.duration &&
           other.questionCount == this.questionCount &&
           other.markPerQuestion == this.markPerQuestion &&
+          other.enableExplicitSkipOption == this.enableExplicitSkipOption &&
           other.questionsJson == this.questionsJson &&
           other.downloadedAt == this.downloadedAt &&
           other.startedAt == this.startedAt &&
@@ -17441,6 +17495,7 @@ class OfflineExamDownloadsTableCompanion
   final Value<String> duration;
   final Value<int> questionCount;
   final Value<String?> markPerQuestion;
+  final Value<bool?> enableExplicitSkipOption;
   final Value<String> questionsJson;
   final Value<DateTime> downloadedAt;
   final Value<DateTime?> startedAt;
@@ -17456,6 +17511,7 @@ class OfflineExamDownloadsTableCompanion
     this.duration = const Value.absent(),
     this.questionCount = const Value.absent(),
     this.markPerQuestion = const Value.absent(),
+    this.enableExplicitSkipOption = const Value.absent(),
     this.questionsJson = const Value.absent(),
     this.downloadedAt = const Value.absent(),
     this.startedAt = const Value.absent(),
@@ -17472,6 +17528,7 @@ class OfflineExamDownloadsTableCompanion
     required String duration,
     required int questionCount,
     this.markPerQuestion = const Value.absent(),
+    this.enableExplicitSkipOption = const Value.absent(),
     required String questionsJson,
     required DateTime downloadedAt,
     this.startedAt = const Value.absent(),
@@ -17494,6 +17551,7 @@ class OfflineExamDownloadsTableCompanion
     Expression<String>? duration,
     Expression<int>? questionCount,
     Expression<String>? markPerQuestion,
+    Expression<bool>? enableExplicitSkipOption,
     Expression<String>? questionsJson,
     Expression<DateTime>? downloadedAt,
     Expression<DateTime>? startedAt,
@@ -17510,6 +17568,8 @@ class OfflineExamDownloadsTableCompanion
       if (duration != null) 'duration': duration,
       if (questionCount != null) 'question_count': questionCount,
       if (markPerQuestion != null) 'mark_per_question': markPerQuestion,
+      if (enableExplicitSkipOption != null)
+        'enable_explicit_skip_option': enableExplicitSkipOption,
       if (questionsJson != null) 'questions_json': questionsJson,
       if (downloadedAt != null) 'downloaded_at': downloadedAt,
       if (startedAt != null) 'started_at': startedAt,
@@ -17528,6 +17588,7 @@ class OfflineExamDownloadsTableCompanion
     Value<String>? duration,
     Value<int>? questionCount,
     Value<String?>? markPerQuestion,
+    Value<bool?>? enableExplicitSkipOption,
     Value<String>? questionsJson,
     Value<DateTime>? downloadedAt,
     Value<DateTime?>? startedAt,
@@ -17544,6 +17605,8 @@ class OfflineExamDownloadsTableCompanion
       duration: duration ?? this.duration,
       questionCount: questionCount ?? this.questionCount,
       markPerQuestion: markPerQuestion ?? this.markPerQuestion,
+      enableExplicitSkipOption:
+          enableExplicitSkipOption ?? this.enableExplicitSkipOption,
       questionsJson: questionsJson ?? this.questionsJson,
       downloadedAt: downloadedAt ?? this.downloadedAt,
       startedAt: startedAt ?? this.startedAt,
@@ -17577,6 +17640,11 @@ class OfflineExamDownloadsTableCompanion
     }
     if (markPerQuestion.present) {
       map['mark_per_question'] = Variable<String>(markPerQuestion.value);
+    }
+    if (enableExplicitSkipOption.present) {
+      map['enable_explicit_skip_option'] = Variable<bool>(
+        enableExplicitSkipOption.value,
+      );
     }
     if (questionsJson.present) {
       map['questions_json'] = Variable<String>(questionsJson.value);
@@ -17612,6 +17680,7 @@ class OfflineExamDownloadsTableCompanion
           ..write('duration: $duration, ')
           ..write('questionCount: $questionCount, ')
           ..write('markPerQuestion: $markPerQuestion, ')
+          ..write('enableExplicitSkipOption: $enableExplicitSkipOption, ')
           ..write('questionsJson: $questionsJson, ')
           ..write('downloadedAt: $downloadedAt, ')
           ..write('startedAt: $startedAt, ')
@@ -17703,6 +17772,20 @@ class $OfflineExamAnswersTableTable extends OfflineExamAnswersTable
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _explicitlySkippedMeta = const VerificationMeta(
+    'explicitlySkipped',
+  );
+  @override
+  late final GeneratedColumn<bool> explicitlySkipped = GeneratedColumn<bool>(
+    'explicitly_skipped',
+    aliasedName,
+    true,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("explicitly_skipped" IN (0, 1))',
+    ),
+  );
   static const VerificationMeta _savedAtMeta = const VerificationMeta(
     'savedAt',
   );
@@ -17733,6 +17816,7 @@ class $OfflineExamAnswersTableTable extends OfflineExamAnswersTable
     selectedChoices,
     shortAnswer,
     review,
+    explicitlySkipped,
     savedAt,
     unSyncedFiles,
   ];
@@ -17791,6 +17875,15 @@ class $OfflineExamAnswersTableTable extends OfflineExamAnswersTable
         review.isAcceptableOrUnknown(data['review']!, _reviewMeta),
       );
     }
+    if (data.containsKey('explicitly_skipped')) {
+      context.handle(
+        _explicitlySkippedMeta,
+        explicitlySkipped.isAcceptableOrUnknown(
+          data['explicitly_skipped']!,
+          _explicitlySkippedMeta,
+        ),
+      );
+    }
     if (data.containsKey('saved_at')) {
       context.handle(
         _savedAtMeta,
@@ -17813,6 +17906,10 @@ class $OfflineExamAnswersTableTable extends OfflineExamAnswersTable
 
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {downloadId, questionId},
+  ];
   @override
   OfflineExamAnswersTableData map(
     Map<String, dynamic> data, {
@@ -17844,6 +17941,10 @@ class $OfflineExamAnswersTableTable extends OfflineExamAnswersTable
         DriftSqlType.bool,
         data['${effectivePrefix}review'],
       )!,
+      explicitlySkipped: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}explicitly_skipped'],
+      ),
       savedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}saved_at'],
@@ -17869,6 +17970,7 @@ class OfflineExamAnswersTableData extends DataClass
   final String? selectedChoices;
   final String? shortAnswer;
   final bool review;
+  final bool? explicitlySkipped;
   final DateTime savedAt;
   final String? unSyncedFiles;
   const OfflineExamAnswersTableData({
@@ -17878,6 +17980,7 @@ class OfflineExamAnswersTableData extends DataClass
     this.selectedChoices,
     this.shortAnswer,
     required this.review,
+    this.explicitlySkipped,
     required this.savedAt,
     this.unSyncedFiles,
   });
@@ -17894,6 +17997,9 @@ class OfflineExamAnswersTableData extends DataClass
       map['short_answer'] = Variable<String>(shortAnswer);
     }
     map['review'] = Variable<bool>(review);
+    if (!nullToAbsent || explicitlySkipped != null) {
+      map['explicitly_skipped'] = Variable<bool>(explicitlySkipped);
+    }
     map['saved_at'] = Variable<DateTime>(savedAt);
     if (!nullToAbsent || unSyncedFiles != null) {
       map['un_synced_files'] = Variable<String>(unSyncedFiles);
@@ -17913,6 +18019,9 @@ class OfflineExamAnswersTableData extends DataClass
           ? const Value.absent()
           : Value(shortAnswer),
       review: Value(review),
+      explicitlySkipped: explicitlySkipped == null && nullToAbsent
+          ? const Value.absent()
+          : Value(explicitlySkipped),
       savedAt: Value(savedAt),
       unSyncedFiles: unSyncedFiles == null && nullToAbsent
           ? const Value.absent()
@@ -17932,6 +18041,7 @@ class OfflineExamAnswersTableData extends DataClass
       selectedChoices: serializer.fromJson<String?>(json['selectedChoices']),
       shortAnswer: serializer.fromJson<String?>(json['shortAnswer']),
       review: serializer.fromJson<bool>(json['review']),
+      explicitlySkipped: serializer.fromJson<bool?>(json['explicitlySkipped']),
       savedAt: serializer.fromJson<DateTime>(json['savedAt']),
       unSyncedFiles: serializer.fromJson<String?>(json['unSyncedFiles']),
     );
@@ -17946,6 +18056,7 @@ class OfflineExamAnswersTableData extends DataClass
       'selectedChoices': serializer.toJson<String?>(selectedChoices),
       'shortAnswer': serializer.toJson<String?>(shortAnswer),
       'review': serializer.toJson<bool>(review),
+      'explicitlySkipped': serializer.toJson<bool?>(explicitlySkipped),
       'savedAt': serializer.toJson<DateTime>(savedAt),
       'unSyncedFiles': serializer.toJson<String?>(unSyncedFiles),
     };
@@ -17958,6 +18069,7 @@ class OfflineExamAnswersTableData extends DataClass
     Value<String?> selectedChoices = const Value.absent(),
     Value<String?> shortAnswer = const Value.absent(),
     bool? review,
+    Value<bool?> explicitlySkipped = const Value.absent(),
     DateTime? savedAt,
     Value<String?> unSyncedFiles = const Value.absent(),
   }) => OfflineExamAnswersTableData(
@@ -17969,6 +18081,9 @@ class OfflineExamAnswersTableData extends DataClass
         : this.selectedChoices,
     shortAnswer: shortAnswer.present ? shortAnswer.value : this.shortAnswer,
     review: review ?? this.review,
+    explicitlySkipped: explicitlySkipped.present
+        ? explicitlySkipped.value
+        : this.explicitlySkipped,
     savedAt: savedAt ?? this.savedAt,
     unSyncedFiles: unSyncedFiles.present
         ? unSyncedFiles.value
@@ -17992,6 +18107,9 @@ class OfflineExamAnswersTableData extends DataClass
           ? data.shortAnswer.value
           : this.shortAnswer,
       review: data.review.present ? data.review.value : this.review,
+      explicitlySkipped: data.explicitlySkipped.present
+          ? data.explicitlySkipped.value
+          : this.explicitlySkipped,
       savedAt: data.savedAt.present ? data.savedAt.value : this.savedAt,
       unSyncedFiles: data.unSyncedFiles.present
           ? data.unSyncedFiles.value
@@ -18008,6 +18126,7 @@ class OfflineExamAnswersTableData extends DataClass
           ..write('selectedChoices: $selectedChoices, ')
           ..write('shortAnswer: $shortAnswer, ')
           ..write('review: $review, ')
+          ..write('explicitlySkipped: $explicitlySkipped, ')
           ..write('savedAt: $savedAt, ')
           ..write('unSyncedFiles: $unSyncedFiles')
           ..write(')'))
@@ -18022,6 +18141,7 @@ class OfflineExamAnswersTableData extends DataClass
     selectedChoices,
     shortAnswer,
     review,
+    explicitlySkipped,
     savedAt,
     unSyncedFiles,
   );
@@ -18035,6 +18155,7 @@ class OfflineExamAnswersTableData extends DataClass
           other.selectedChoices == this.selectedChoices &&
           other.shortAnswer == this.shortAnswer &&
           other.review == this.review &&
+          other.explicitlySkipped == this.explicitlySkipped &&
           other.savedAt == this.savedAt &&
           other.unSyncedFiles == this.unSyncedFiles);
 }
@@ -18047,6 +18168,7 @@ class OfflineExamAnswersTableCompanion
   final Value<String?> selectedChoices;
   final Value<String?> shortAnswer;
   final Value<bool> review;
+  final Value<bool?> explicitlySkipped;
   final Value<DateTime> savedAt;
   final Value<String?> unSyncedFiles;
   const OfflineExamAnswersTableCompanion({
@@ -18056,6 +18178,7 @@ class OfflineExamAnswersTableCompanion
     this.selectedChoices = const Value.absent(),
     this.shortAnswer = const Value.absent(),
     this.review = const Value.absent(),
+    this.explicitlySkipped = const Value.absent(),
     this.savedAt = const Value.absent(),
     this.unSyncedFiles = const Value.absent(),
   });
@@ -18066,6 +18189,7 @@ class OfflineExamAnswersTableCompanion
     this.selectedChoices = const Value.absent(),
     this.shortAnswer = const Value.absent(),
     this.review = const Value.absent(),
+    this.explicitlySkipped = const Value.absent(),
     required DateTime savedAt,
     this.unSyncedFiles = const Value.absent(),
   }) : downloadId = Value(downloadId),
@@ -18078,6 +18202,7 @@ class OfflineExamAnswersTableCompanion
     Expression<String>? selectedChoices,
     Expression<String>? shortAnswer,
     Expression<bool>? review,
+    Expression<bool>? explicitlySkipped,
     Expression<DateTime>? savedAt,
     Expression<String>? unSyncedFiles,
   }) {
@@ -18088,6 +18213,7 @@ class OfflineExamAnswersTableCompanion
       if (selectedChoices != null) 'selected_choices': selectedChoices,
       if (shortAnswer != null) 'short_answer': shortAnswer,
       if (review != null) 'review': review,
+      if (explicitlySkipped != null) 'explicitly_skipped': explicitlySkipped,
       if (savedAt != null) 'saved_at': savedAt,
       if (unSyncedFiles != null) 'un_synced_files': unSyncedFiles,
     });
@@ -18100,6 +18226,7 @@ class OfflineExamAnswersTableCompanion
     Value<String?>? selectedChoices,
     Value<String?>? shortAnswer,
     Value<bool>? review,
+    Value<bool?>? explicitlySkipped,
     Value<DateTime>? savedAt,
     Value<String?>? unSyncedFiles,
   }) {
@@ -18110,6 +18237,7 @@ class OfflineExamAnswersTableCompanion
       selectedChoices: selectedChoices ?? this.selectedChoices,
       shortAnswer: shortAnswer ?? this.shortAnswer,
       review: review ?? this.review,
+      explicitlySkipped: explicitlySkipped ?? this.explicitlySkipped,
       savedAt: savedAt ?? this.savedAt,
       unSyncedFiles: unSyncedFiles ?? this.unSyncedFiles,
     );
@@ -18136,6 +18264,9 @@ class OfflineExamAnswersTableCompanion
     if (review.present) {
       map['review'] = Variable<bool>(review.value);
     }
+    if (explicitlySkipped.present) {
+      map['explicitly_skipped'] = Variable<bool>(explicitlySkipped.value);
+    }
     if (savedAt.present) {
       map['saved_at'] = Variable<DateTime>(savedAt.value);
     }
@@ -18154,6 +18285,7 @@ class OfflineExamAnswersTableCompanion
           ..write('selectedChoices: $selectedChoices, ')
           ..write('shortAnswer: $shortAnswer, ')
           ..write('review: $review, ')
+          ..write('explicitlySkipped: $explicitlySkipped, ')
           ..write('savedAt: $savedAt, ')
           ..write('unSyncedFiles: $unSyncedFiles')
           ..write(')'))
@@ -26737,6 +26869,7 @@ typedef $$OfflineExamDownloadsTableTableCreateCompanionBuilder =
       required String duration,
       required int questionCount,
       Value<String?> markPerQuestion,
+      Value<bool?> enableExplicitSkipOption,
       required String questionsJson,
       required DateTime downloadedAt,
       Value<DateTime?> startedAt,
@@ -26754,6 +26887,7 @@ typedef $$OfflineExamDownloadsTableTableUpdateCompanionBuilder =
       Value<String> duration,
       Value<int> questionCount,
       Value<String?> markPerQuestion,
+      Value<bool?> enableExplicitSkipOption,
       Value<String> questionsJson,
       Value<DateTime> downloadedAt,
       Value<DateTime?> startedAt,
@@ -26846,6 +26980,11 @@ class $$OfflineExamDownloadsTableTableFilterComposer
 
   ColumnFilters<String> get markPerQuestion => $composableBuilder(
     column: $table.markPerQuestion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get enableExplicitSkipOption => $composableBuilder(
+    column: $table.enableExplicitSkipOption,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -26955,6 +27094,11 @@ class $$OfflineExamDownloadsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get enableExplicitSkipOption => $composableBuilder(
+    column: $table.enableExplicitSkipOption,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get questionsJson => $composableBuilder(
     column: $table.questionsJson,
     builder: (column) => ColumnOrderings(column),
@@ -27022,6 +27166,11 @@ class $$OfflineExamDownloadsTableTableAnnotationComposer
 
   GeneratedColumn<String> get markPerQuestion => $composableBuilder(
     column: $table.markPerQuestion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get enableExplicitSkipOption => $composableBuilder(
+    column: $table.enableExplicitSkipOption,
     builder: (column) => column,
   );
 
@@ -27131,6 +27280,7 @@ class $$OfflineExamDownloadsTableTableTableManager
                 Value<String> duration = const Value.absent(),
                 Value<int> questionCount = const Value.absent(),
                 Value<String?> markPerQuestion = const Value.absent(),
+                Value<bool?> enableExplicitSkipOption = const Value.absent(),
                 Value<String> questionsJson = const Value.absent(),
                 Value<DateTime> downloadedAt = const Value.absent(),
                 Value<DateTime?> startedAt = const Value.absent(),
@@ -27146,6 +27296,7 @@ class $$OfflineExamDownloadsTableTableTableManager
                 duration: duration,
                 questionCount: questionCount,
                 markPerQuestion: markPerQuestion,
+                enableExplicitSkipOption: enableExplicitSkipOption,
                 questionsJson: questionsJson,
                 downloadedAt: downloadedAt,
                 startedAt: startedAt,
@@ -27163,6 +27314,7 @@ class $$OfflineExamDownloadsTableTableTableManager
                 required String duration,
                 required int questionCount,
                 Value<String?> markPerQuestion = const Value.absent(),
+                Value<bool?> enableExplicitSkipOption = const Value.absent(),
                 required String questionsJson,
                 required DateTime downloadedAt,
                 Value<DateTime?> startedAt = const Value.absent(),
@@ -27178,6 +27330,7 @@ class $$OfflineExamDownloadsTableTableTableManager
                 duration: duration,
                 questionCount: questionCount,
                 markPerQuestion: markPerQuestion,
+                enableExplicitSkipOption: enableExplicitSkipOption,
                 questionsJson: questionsJson,
                 downloadedAt: downloadedAt,
                 startedAt: startedAt,
@@ -27256,6 +27409,7 @@ typedef $$OfflineExamAnswersTableTableCreateCompanionBuilder =
       Value<String?> selectedChoices,
       Value<String?> shortAnswer,
       Value<bool> review,
+      Value<bool?> explicitlySkipped,
       required DateTime savedAt,
       Value<String?> unSyncedFiles,
     });
@@ -27267,6 +27421,7 @@ typedef $$OfflineExamAnswersTableTableUpdateCompanionBuilder =
       Value<String?> selectedChoices,
       Value<String?> shortAnswer,
       Value<bool> review,
+      Value<bool?> explicitlySkipped,
       Value<DateTime> savedAt,
       Value<String?> unSyncedFiles,
     });
@@ -27341,6 +27496,11 @@ class $$OfflineExamAnswersTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<bool> get explicitlySkipped => $composableBuilder(
+    column: $table.explicitlySkipped,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get savedAt => $composableBuilder(
     column: $table.savedAt,
     builder: (column) => ColumnFilters(column),
@@ -27410,6 +27570,11 @@ class $$OfflineExamAnswersTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get explicitlySkipped => $composableBuilder(
+    column: $table.explicitlySkipped,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get savedAt => $composableBuilder(
     column: $table.savedAt,
     builder: (column) => ColumnOrderings(column),
@@ -27474,6 +27639,11 @@ class $$OfflineExamAnswersTableTableAnnotationComposer
 
   GeneratedColumn<bool> get review =>
       $composableBuilder(column: $table.review, builder: (column) => column);
+
+  GeneratedColumn<bool> get explicitlySkipped => $composableBuilder(
+    column: $table.explicitlySkipped,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get savedAt =>
       $composableBuilder(column: $table.savedAt, builder: (column) => column);
@@ -27556,6 +27726,7 @@ class $$OfflineExamAnswersTableTableTableManager
                 Value<String?> selectedChoices = const Value.absent(),
                 Value<String?> shortAnswer = const Value.absent(),
                 Value<bool> review = const Value.absent(),
+                Value<bool?> explicitlySkipped = const Value.absent(),
                 Value<DateTime> savedAt = const Value.absent(),
                 Value<String?> unSyncedFiles = const Value.absent(),
               }) => OfflineExamAnswersTableCompanion(
@@ -27565,6 +27736,7 @@ class $$OfflineExamAnswersTableTableTableManager
                 selectedChoices: selectedChoices,
                 shortAnswer: shortAnswer,
                 review: review,
+                explicitlySkipped: explicitlySkipped,
                 savedAt: savedAt,
                 unSyncedFiles: unSyncedFiles,
               ),
@@ -27576,6 +27748,7 @@ class $$OfflineExamAnswersTableTableTableManager
                 Value<String?> selectedChoices = const Value.absent(),
                 Value<String?> shortAnswer = const Value.absent(),
                 Value<bool> review = const Value.absent(),
+                Value<bool?> explicitlySkipped = const Value.absent(),
                 required DateTime savedAt,
                 Value<String?> unSyncedFiles = const Value.absent(),
               }) => OfflineExamAnswersTableCompanion.insert(
@@ -27585,6 +27758,7 @@ class $$OfflineExamAnswersTableTableTableManager
                 selectedChoices: selectedChoices,
                 shortAnswer: shortAnswer,
                 review: review,
+                explicitlySkipped: explicitlySkipped,
                 savedAt: savedAt,
                 unSyncedFiles: unSyncedFiles,
               ),

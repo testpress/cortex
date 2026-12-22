@@ -9,6 +9,7 @@ import '../repositories/exam_repository.dart';
 import '../widgets/assessment_detail/assessment_header.dart';
 import '../widgets/assessment_detail/assessment_option_card.dart';
 import '../widgets/test_detail/nav_button.dart';
+import '../widgets/test_detail/option_card.dart';
 import '../widgets/test_detail/pause_confirmation_dialog.dart';
 
 class AssessmentDetailScreen extends ConsumerStatefulWidget {
@@ -323,6 +324,15 @@ class _AssessmentDetailScreenState
               isIncorrect: isIncorrect,
             );
           }),
+          if (q.canExplicitlySkip)
+            OptionCard.skip(
+              label: l10n.testSkipQuestion,
+              isMultipleSelect: q.type == AssessmentQuestionType.multipleSelect,
+              isSelected: questionState.explicitlySkipped,
+              onTap: questionState.isChecked
+                  ? null
+                  : () => controller.toggleExplicitSkip(q),
+            ),
         ],
       ),
     );
@@ -339,6 +349,7 @@ class _AssessmentDetailScreenState
   ) {
     final l10n = L10n.of(context);
     final isCorrect = state.isAnswerCorrect(q);
+    final explicitlySkipped = state.stateFor(q.id).explicitlySkipped;
 
     final amber = design.subjectPalette.atIndex(6);
 
@@ -353,10 +364,10 @@ class _AssessmentDetailScreenState
 
     final feedbackIcon = isCorrect
         ? LucideIcons.checkCircle2
-        : LucideIcons.xCircle;
-    final feedbackLabel = isCorrect
-        ? l10n.assessmentCorrect
-        : l10n.assessmentIncorrect;
+        : (explicitlySkipped ? LucideIcons.alertCircle : LucideIcons.xCircle);
+    final feedbackLabel = explicitlySkipped
+        ? l10n.testExplicitlySkipped
+        : (isCorrect ? l10n.assessmentCorrect : l10n.assessmentIncorrect);
 
     return Container(
       margin: EdgeInsets.symmetric(horizontal: design.spacing.md),
@@ -407,7 +418,7 @@ class _AssessmentDetailScreenState
             ),
           ],
           // "Try Again" button
-          if (!isCorrect) ...[
+          if (!isCorrect && !explicitlySkipped) ...[
             SizedBox(height: design.spacing.md),
             AppSemantics.button(
               label: l10n.assessmentTryAgain,
@@ -467,12 +478,28 @@ class _AssessmentDetailScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // For multiple-select questions when selections exist but not yet checked
-          if (q.type == AssessmentQuestionType.multipleSelect &&
-              questionState.isAnswered &&
-              !questionState.isChecked)
+          if (!questionState.isChecked &&
+              (questionState.explicitlySkipped ||
+                  (q.type == AssessmentQuestionType.multipleSelect &&
+                      questionState.isAnswered)))
             AppButton.primary(
               label: l10n.assessmentCheckAnswer,
-              onPressed: () => controller.checkAnswer(q.id),
+              onPressed: () async {
+                try {
+                  await controller.checkAnswer(q.id);
+                } catch (e, st) {
+                  ref
+                      .read(sentryServiceProvider)
+                      .captureException(e, stackTrace: st);
+                  if (context.mounted) {
+                    AppToast.show(
+                      context,
+                      message: l10n.errorUnknownOccurred,
+                      isError: true,
+                    );
+                  }
+                }
+              },
               fullWidth: true,
               backgroundColor: design.colors.success,
               foregroundColor: design.colors.textInverse,

@@ -18,6 +18,7 @@ abstract final class ReviewQuestionHtmlBuilder {
     required QuestionDto question,
     required AnswerDto? attemptState,
     QuizReviewResultDto? quizReview,
+    bool enableExplicitSkipOption = false,
     required DesignConfig design,
     required AppLocalizations l10n,
   }) {
@@ -222,6 +223,34 @@ abstract final class ReviewQuestionHtmlBuilder {
               ${opt.text}
             </div>
             $iconHtml
+          </div>
+        ''');
+      }
+      final isSkipSelected = attemptState?.explicitlySkipped == true;
+      final showExplicitSkip =
+          question.supportsExplicitSkip &&
+          (enableExplicitSkipOption || isSkipSelected);
+      if (showExplicitSkip) {
+        final skipColor = _hex(design.colors.accent3);
+        final skipBg = _rgba(
+          design.colors.accent3,
+          design.isDark ? 0.18 : 0.10,
+        );
+        final skipBorder = isSkipSelected ? skipColor : borderColor;
+        final skipItemBg = isSkipSelected ? skipBg : cardColor;
+        final skipTextColor = isSkipSelected ? textPrimary : textSecondary;
+        final skipLabel = l10n.testSkipQuestion
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;');
+        sb.writeln('''
+          <div class="option-item" style="border-color: $skipBorder; background-color: $skipItemBg; border-width: ${isSkipSelected ? '1.5px' : '1px'};">
+            <div class="indicator" style="border-color: ${isSkipSelected ? skipColor : borderColor}; background-color: ${isSkipSelected ? skipColor : cardColor};">
+              ${isSkipSelected ? '<div class="inner"></div>' : ''}
+            </div>
+            <div class="option-text" style="color: $skipTextColor;">
+              $skipLabel
+            </div>
           </div>
         ''');
       }

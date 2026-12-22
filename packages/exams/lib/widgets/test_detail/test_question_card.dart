@@ -33,6 +33,8 @@ class TestQuestionCard extends StatefulWidget {
   final int totalQuestions;
   final VoidCallback onPaletteTap;
   final VoidCallback? onClearResponse;
+  final bool showExplicitSkip;
+  final VoidCallback? onExplicitSkip;
   final Widget? fileAnswer;
 
   /// Called when the user selects an option or changes a text input.
@@ -60,6 +62,8 @@ class TestQuestionCard extends StatefulWidget {
     required this.onNext,
     required this.onOptionSelect,
     this.onClearResponse,
+    this.showExplicitSkip = false,
+    this.onExplicitSkip,
     this.fileAnswer,
     this.isQuizMode = false,
     this.isQuizChecked = false,
@@ -199,6 +203,14 @@ class _TestQuestionCardState extends State<TestQuestionCard> {
                 else
                   _buildOptions(design, q, answer, correctIds),
 
+                if (widget.showExplicitSkip)
+                  OptionCard.skip(
+                    label: l10n.testSkipQuestion,
+                    isMultipleSelect: q.type == 'multipleSelect',
+                    isSelected: answer?.explicitlySkipped == true,
+                    onTap: widget.onExplicitSkip,
+                  ),
+
                 // Explanation box in quiz-review mode.
                 if (explanationContent != null) ...[
                   SizedBox(height: design.spacing.md),
@@ -228,7 +240,9 @@ class _TestQuestionCardState extends State<TestQuestionCard> {
                   isQuizMode: widget.isQuizMode,
                   isQuizChecked: widget.isQuizChecked,
                   onCheck: widget.onCheck,
-                  hasAnswer: widget.answer?.hasAnswer ?? false,
+                  hasAnswer:
+                      (answer?.hasAnswer ?? false) ||
+                      answer?.explicitlySkipped == true,
                   onClearResponse: widget.onClearResponse != null
                       ? () {
                           _textController.clear();

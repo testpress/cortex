@@ -3,24 +3,41 @@ import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 
 class OptionCard extends StatelessWidget {
-  final QuestionOptionDto option;
+  final QuestionOptionDto? option;
   final bool isSelected;
   final String type; // 'singleSelect' | 'multipleSelect'
   final VoidCallback? onTap;
+  final String? textLabel;
+  final bool isSkip;
   final bool showFeedback;
   final bool isCorrect;
   final bool isIncorrect;
 
   const OptionCard({
     super.key,
-    required this.option,
+    required QuestionOptionDto this.option,
     required this.isSelected,
     required this.type,
     this.onTap,
     this.showFeedback = false,
     this.isCorrect = false,
     this.isIncorrect = false,
-  });
+  }) : textLabel = null,
+       isSkip = false;
+
+  const OptionCard.skip({
+    super.key,
+    required String label,
+    required this.isSelected,
+    required bool isMultipleSelect,
+    this.onTap,
+  }) : option = null,
+       textLabel = label,
+       type = isMultipleSelect ? 'multipleSelect' : 'singleSelect',
+       isSkip = true,
+       showFeedback = false,
+       isCorrect = false,
+       isIncorrect = false;
 
   @override
   Widget build(BuildContext context) {
@@ -41,11 +58,12 @@ class OptionCard extends StatelessWidget {
               ? design.colors.error.withValues(alpha: 0.05)
               : design.colors.card);
 
-    return GestureDetector(
+    final card = GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Container(
         margin: EdgeInsets.only(bottom: design.spacing.md),
+        constraints: isSkip ? const BoxConstraints(minHeight: 48) : null,
         padding: EdgeInsets.symmetric(
           horizontal: design.spacing.md,
           vertical: design.spacing.sm,
@@ -60,17 +78,19 @@ class OptionCard extends StatelessWidget {
             _buildOptionIndicator(design, selectionColor),
             SizedBox(width: design.spacing.md),
             Expanded(
-              child: AbsorbPointer(
-                child: AppHtmlV2(
-                  data: option.text,
-                  fontSize: design.typography.body.fontSize ?? 18.0,
-                  textColor: isCorrect
-                      ? design.colors.success
-                      : (isIncorrect
-                            ? design.colors.error
-                            : design.colors.textPrimary),
-                ),
-              ),
+              child: isSkip
+                  ? AppText.body(textLabel!)
+                  : AbsorbPointer(
+                      child: AppHtmlV2(
+                        data: option!.text,
+                        fontSize: design.typography.body.fontSize ?? 18.0,
+                        textColor: isCorrect
+                            ? design.colors.success
+                            : (isIncorrect
+                                  ? design.colors.error
+                                  : design.colors.textPrimary),
+                      ),
+                    ),
             ),
             if (showFeedback && (isCorrect || isIncorrect))
               Icon(
@@ -82,6 +102,16 @@ class OptionCard extends StatelessWidget {
         ),
       ),
     );
+    if (isSkip) {
+      return AppSemantics.button(
+        label: textLabel!,
+        selected: isSelected,
+        enabled: onTap != null,
+        onTap: onTap,
+        child: ExcludeSemantics(child: card),
+      );
+    }
+    return card;
   }
 
   Widget _buildOptionIndicator(DesignConfig design, Color selectionColor) {

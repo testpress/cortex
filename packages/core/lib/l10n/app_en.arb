@@ -666,6 +666,8 @@
   "testSaved": "Saved",
   "testMarked": "Marked",
   "testMarkForReview": "Mark for Review",
+  "testSkipQuestion": "Skip This Question",
+  "testExplicitlySkipped": "Explicitly skipped",
   "testClearResponse": "Clear Response",
   "testPrevious": "Previous",
   "testNext": "Next",

@@ -208,6 +208,7 @@ class ReviewItemDto {
   final String id;
   final int index;
   final List<int> selectedAnswers;
+  final bool explicitlySkipped;
   final String? result;
   final String? marks;
   final String? duration;
@@ -224,6 +225,7 @@ class ReviewItemDto {
     required this.id,
     required this.index,
     required this.selectedAnswers,
+    this.explicitlySkipped = false,
     this.result,
     this.marks,
     this.duration,
@@ -246,6 +248,7 @@ class ReviewItemDto {
           .map((s) => int.parse(s.toString()))
           .toList(),
       result: json['result']?.toString(),
+      explicitlySkipped: json['explicitly_skipped'] == true,
       marks: json['marks']?.toString(),
       duration: json['duration']?.toString(),
       averageDuration: json['average_duration']?.toString(),
@@ -270,6 +273,7 @@ class ReviewItemDto {
       'id': id,
       'index': index,
       'selected_answers': selectedAnswers,
+      'explicitly_skipped': explicitlySkipped,
       'result': result,
       'marks': marks,
       'duration': duration,
@@ -320,6 +324,7 @@ class ReviewItemDto {
     return AnswerDto(
       questionId: question.id.toString(),
       selectedOptions: selectedAnswers,
+      explicitlySkipped: explicitlySkipped,
       result: result,
       shortText: shortText,
       essayText: essayText,

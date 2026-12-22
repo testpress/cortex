@@ -3,6 +3,7 @@ class AnswerDto {
   final List<String> selectedOptionIds;
   final List<int> selectedAnswers;
   final bool review;
+  final bool? explicitlySkipped;
   final String? result;
   final String? shortText;
   final String? essayText;
@@ -21,6 +22,7 @@ class AnswerDto {
     required List<dynamic> selectedOptions,
     bool? isMarked,
     bool review = false,
+    this.explicitlySkipped,
     this.result,
     this.shortText,
     this.essayText,
@@ -37,6 +39,7 @@ class AnswerDto {
       'selected_answers': selectedAnswers,
       'review': review ?? this.review,
       'result': result,
+      if (explicitlySkipped != null) 'explicitly_skipped': explicitlySkipped,
       if (shortText != null) 'short_text': shortText,
       if (essayText != null) 'essay_text': essayText,
       if (files != null) 'files': files,

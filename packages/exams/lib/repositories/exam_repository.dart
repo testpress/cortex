@@ -159,7 +159,7 @@ class OnlineExamRepository implements ExamRepository {
   final Map<String, Timer> _submitTimers = {};
   final Map<String, AnswerDto> _pendingAnswers = {};
   // Tracks active answer requests so pauseExam can await them before the final heartbeat.
-  final Set<Future<void>> _inFlightAnswers = {};
+  final Map<(String, String), Future<void>> _inFlightAnswers = {};
   final Map<String, List<QuestionDto>> _sectionQuestionsCache = {};
 
   OnlineExamRepository({
@@ -186,6 +186,28 @@ class OnlineExamRepository implements ExamRepository {
   @override
   ExamAttemptState get state => _currentState;
 
+  Future<void> _saveAnswer(
+    String attemptId,
+    String questionId,
+    AnswerDto answer,
+  ) async {
+    final key = (attemptId, questionId);
+    final previous = _inFlightAnswers[key];
+    final request = () async {
+      await previous;
+      await _dataSource.submitAnswer(attemptId, questionId, answer);
+    }();
+    final completion = request.then<void>((_) {}, onError: (Object _) {});
+    _inFlightAnswers[key] = completion;
+    try {
+      await request;
+    } finally {
+      if (identical(_inFlightAnswers[key], completion)) {
+        _inFlightAnswers.remove(key);
+      }
+    }
+  }
+
   Future<void> _flushPendingAnswers() async {
     final futures = <Future<void>>[];
 
@@ -207,10 +229,7 @@ class OnlineExamRepository implements ExamRepository {
       final questionId = entry.key;
       final answer = entry.value;
       futures.add(
-        _dataSource.submitAnswer(attemptId, questionId, answer).catchError((
-          e,
-          stackTrace,
-        ) {
+        _saveAnswer(attemptId, questionId, answer).catchError((e, stackTrace) {
           _sentryService.captureException(e, stackTrace: stackTrace);
           if (kDebugMode) {
             dev.log(
@@ -220,7 +239,6 @@ class OnlineExamRepository implements ExamRepository {
               stackTrace: stackTrace,
             );
           }
-          return null;
         }),
       );
     }
@@ -723,6 +741,7 @@ class OnlineExamRepository implements ExamRepository {
       final initialAnswers = Map<String, AnswerDto>.from(_currentState.answers);
       for (final q in questions) {
         if (q.selectedOptionIds.isNotEmpty ||
+            q.explicitlySkipped ||
             q.isMarked ||
             (q.shortText != null && q.shortText!.isNotEmpty) ||
             (q.essayText != null && q.essayText!.isNotEmpty) ||
@@ -730,6 +749,7 @@ class OnlineExamRepository implements ExamRepository {
           initialAnswers[q.id] = AnswerDto(
             questionId: q.id,
             selectedOptions: q.selectedOptionIds,
+            explicitlySkipped: q.explicitlySkipped,
             isMarked: q.isMarked,
             shortText: q.shortText,
             essayText: q.essayText,
@@ -830,6 +850,7 @@ class OnlineExamRepository implements ExamRepository {
       final initialAnswers = Map<String, AnswerDto>.from(_currentState.answers);
       for (final q in questions) {
         if (q.selectedOptionIds.isNotEmpty ||
+            q.explicitlySkipped ||
             q.isMarked ||
             (q.shortText != null && q.shortText!.isNotEmpty) ||
             (q.essayText != null && q.essayText!.isNotEmpty) ||
@@ -837,6 +858,7 @@ class OnlineExamRepository implements ExamRepository {
           initialAnswers[q.id] = AnswerDto(
             questionId: q.id,
             selectedOptions: q.selectedOptionIds,
+            explicitlySkipped: q.explicitlySkipped,
             isMarked: q.isMarked,
             shortText: q.shortText,
             essayText: q.essayText,
@@ -1049,10 +1071,11 @@ class OnlineExamRepository implements ExamRepository {
               files: q.files,
             ),
           );
-        } else if (q.selectedOptionIds.isNotEmpty) {
+        } else if (q.selectedOptionIds.isNotEmpty || q.explicitlySkipped) {
           currentAnswers[q.id] = AnswerDto(
             questionId: q.id,
             selectedOptions: q.selectedOptionIds,
+            explicitlySkipped: q.explicitlySkipped,
           );
         }
       }
@@ -1180,6 +1203,7 @@ class OnlineExamRepository implements ExamRepository {
     final updatedAnswer = AnswerDto(
       questionId: questionId,
       selectedOptions: answer.selectedOptions,
+      explicitlySkipped: answer.explicitlySkipped,
       shortText: answer.shortText,
       essayText: answer.essayText,
       review: answer.review,
@@ -1202,23 +1226,17 @@ class OnlineExamRepository implements ExamRepository {
         final pendingAns = _pendingAnswers.remove(questionId);
 
         if (pendingAns != null) {
-          final request = _dataSource.submitAnswer(
-            attemptId,
-            questionId,
-            pendingAns,
-          );
-          final completion = request.then<void>((_) {}, onError: (Object _) {});
-          _inFlightAnswers.add(completion);
           try {
-            await request;
+            await _saveAnswer(attemptId, questionId, pendingAns);
           } catch (e, stackTrace) {
             _sentryService.captureException(e, stackTrace: stackTrace);
-            // Rollback on failure
-            final currentAnswers = Map<String, AnswerDto>.from(
-              _currentState.answers,
-            );
-            currentAnswers.remove(questionId);
-            _emit(_currentState.copyWith(answers: currentAnswers));
+            if (_currentState.attempt?.activeId?.toString() == attemptId &&
+                identical(_currentState.answers[questionId], pendingAns)) {
+              final currentAnswers = Map<String, AnswerDto>.from(
+                _currentState.answers,
+              )..remove(questionId);
+              _emit(_currentState.copyWith(answers: currentAnswers));
+            }
             if (kDebugMode) {
               dev.log(
                 'Failed to submit answer',
@@ -1227,8 +1245,6 @@ class OnlineExamRepository implements ExamRepository {
                 stackTrace: stackTrace,
               );
             }
-          } finally {
-            _inFlightAnswers.remove(completion);
           }
         }
       },
@@ -1260,11 +1276,23 @@ class OnlineExamRepository implements ExamRepository {
     final question = _currentState.questions.firstWhere(
       (q) => q.id == questionId,
     );
+    // Persist explicit skips before marking checked so failed saves propagate
+    // to the caller and keep the question editable.
+    if (answer.explicitlySkipped == true) {
+      await _saveAnswer(attemptId, questionId, answer);
+      if (_currentState.attempt?.activeId?.toString() != attemptId ||
+          !identical(_currentState.answers[questionId], answer)) {
+        return;
+      }
+    }
+
     // ── Instant UI Reaction ──────────────────────────────────────────────────
-    final result = listEquals(
-      List<String>.from(answer.selectedOptions)..sort(),
-      List<String>.from(question.correctOptionIds)..sort(),
-    );
+    final result =
+        answer.explicitlySkipped != true &&
+        listEquals(
+          List<String>.from(answer.selectedOptions)..sort(),
+          List<String>.from(question.correctOptionIds)..sort(),
+        );
 
     final quizReview = QuizReviewResultDto(
       questionId: questionId,
@@ -1291,9 +1319,11 @@ class OnlineExamRepository implements ExamRepository {
     );
     // ───────────────────────────────────────────────────────────────────────
 
+    if (answer.explicitlySkipped == true) return;
+
     // Await submission to guarantee backend persistence
     try {
-      await _dataSource.submitAnswer(attemptId, questionId, answer);
+      await _saveAnswer(attemptId, questionId, answer);
     } catch (e, stackTrace) {
       _sentryService.captureException(e, stackTrace: stackTrace);
       if (kDebugMode) {
@@ -1368,6 +1398,7 @@ class OnlineExamRepository implements ExamRepository {
     stopCountdown();
     stopHeartbeat();
     await _flushPendingAnswers();
+    await Future.wait(_inFlightAnswers.values.toList());
 
     try {
       if (_currentState.sections.isNotEmpty &&
@@ -1464,7 +1495,7 @@ class OnlineExamRepository implements ExamRepository {
       try {
         await _heartbeatRequest;
         await _flushPendingAnswers();
-        await Future.wait(_inFlightAnswers.toList());
+        await Future.wait(_inFlightAnswers.values.toList());
         await _dataSource.sendHeartbeat(attemptId);
       } catch (e, st) {
         _sentryService.captureException(e, stackTrace: st);

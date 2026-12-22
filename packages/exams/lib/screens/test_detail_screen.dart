@@ -184,7 +184,8 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
       return;
     }
 
-    final fetchedLesson = widget.isCustomTest
+    final fetchedLesson =
+        widget.isCustomTest || (widget.isOfflineMode && widget.lesson != null)
         ? null
         : ref.read(_lessonProvider).valueOrNull;
     // Intentionally fail closed: a stale cached lesson can carry an outdated
@@ -256,6 +257,8 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
                     ? lesson.maxRetakes
                     : (embeddedExam?.maxRetakes ?? -1),
                 hasInstructions: embeddedExam?.hasInstructions ?? false,
+                enableExplicitSkipOption:
+                    embeddedExam?.enableExplicitSkipOption ?? false,
                 allowPreemptiveSectionEnding:
                     embeddedExam?.allowPreemptiveSectionEnding ?? false,
               ),
@@ -320,6 +323,7 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
     final state = ref.watch(examAttemptProvider);
     final needsLesson =
         !widget.isCustomTest &&
+        !(widget.isOfflineMode && widget.lesson != null) &&
         (!_requiresFreshExamSettings ||
             state.status == ExamAttemptStatus.idle ||
             state.status == ExamAttemptStatus.loading ||
@@ -716,6 +720,15 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
                             final isLast = index == allQuestions.length - 1;
                             final canGoNext = isLast ? !isSectionLocked : true;
 
+                            final canExplicitlySkip =
+                                state.exam?.enableExplicitSkipOption == true &&
+                                q.supportsExplicitSkip;
+                            final quizChecked =
+                                state.checkedQuestions.contains(q.id) ||
+                                (state.isQuizMode &&
+                                    q.explicitlySkipped &&
+                                    a?.explicitlySkipped == true);
+
                             return TestQuestionCard(
                               key: ValueKey(q.id),
                               question: q.inLanguage(selectedLanguage),
@@ -792,16 +805,18 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
                                   );
                                 }
                               },
+                              showExplicitSkip: canExplicitlySkip,
+                              onExplicitSkip: canExplicitlySkip && !quizChecked
+                                  ? () => _handleExplicitSkip(state, q)
+                                  : null,
                               onOptionSelect: (message) {
-                                if (state.checkedQuestions.contains(q.id)) {
+                                if (quizChecked) {
                                   return;
                                 }
                                 _handleHtmlMessage(state, q, message);
                               },
                               isQuizMode: state.isQuizMode,
-                              isQuizChecked: state.checkedQuestions.contains(
-                                q.id,
-                              ),
+                              isQuizChecked: quizChecked,
                               quizReview: state.quizReviews[q.id],
                               onCheck: isFileQuestion
                                   ? null
@@ -1243,6 +1258,11 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
     final newAnswer = AnswerDto(
       questionId: question.id,
       selectedOptions: newSelections,
+      explicitlySkipped:
+          state.exam?.enableExplicitSkipOption == true &&
+              question.supportsExplicitSkip
+          ? false
+          : null,
       isMarked: currentAnswer.isMarked,
     );
     if (state.isQuizMode) {
@@ -1253,6 +1273,22 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
       ref
           .read(examAttemptProvider.notifier)
           .submitAnswer(question.id, newAnswer);
+      _showSavedIndicator();
+    }
+  }
+
+  void _handleExplicitSkip(ExamAttemptState state, QuestionDto question) {
+    final answer = AnswerDto(
+      questionId: question.id,
+      selectedOptions: const [],
+      review: state.answers[question.id]?.review ?? false,
+      explicitlySkipped: true,
+    );
+    final controller = ref.read(examAttemptProvider.notifier);
+    if (state.isQuizMode) {
+      controller.updateLocalAnswer(question.id, answer);
+    } else {
+      controller.submitAnswer(question.id, answer);
       _showSavedIndicator();
     }
   }
@@ -1277,6 +1313,9 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
     final newAnswer = AnswerDto(
       questionId: question.id,
       selectedOptions: currentAnswer.selectedOptions,
+      explicitlySkipped: currentAnswer.explicitlySkipped,
+      shortText: currentAnswer.shortText,
+      essayText: currentAnswer.essayText,
       isMarked: !currentAnswer.isMarked,
     );
 
@@ -1294,7 +1333,10 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
 
   void _handleClearResponse(ExamAttemptState state, QuestionDto question) {
     final currentAnswer = state.answers[question.id];
-    if (currentAnswer == null || !currentAnswer.hasAnswer) return;
+    if (currentAnswer == null ||
+        (!currentAnswer.hasAnswer && currentAnswer.explicitlySkipped != true)) {
+      return;
+    }
     if (question.type == 'fileUpload') {
       _updateFileAnswer(state, question, () async => []);
       return;
@@ -1303,6 +1345,7 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
     final newAnswer = AnswerDto(
       questionId: question.id,
       selectedOptions: [],
+      explicitlySkipped: currentAnswer.explicitlySkipped != null ? false : null,
       shortText: null,
       essayText: null,
       isMarked: currentAnswer.isMarked,

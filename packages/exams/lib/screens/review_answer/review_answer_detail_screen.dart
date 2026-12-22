@@ -21,6 +21,7 @@ class ReviewAnswerDetailScreen extends ConsumerStatefulWidget {
   final List<QuestionDto> questions;
   final Map<String, AnswerDto> attemptStates;
   final AttemptDto? attempt;
+  final ExamDto? exam;
   final VoidCallback onBack;
   final String? initialQuestionId;
   final bool skipFetch;
@@ -31,6 +32,7 @@ class ReviewAnswerDetailScreen extends ConsumerStatefulWidget {
     required this.questions,
     required this.attemptStates,
     this.attempt,
+    this.exam,
     required this.onBack,
     this.initialQuestionId,
     this.skipFetch = false,
@@ -348,6 +350,8 @@ class _ReviewAnswerDetailScreenState
                               l10n: l10n,
                               isCorrect: isAnswerCorrect(currentQuestion),
                               isUnanswered: isUnanswered(currentQuestion),
+                              enableExplicitSkipOption:
+                                  widget.exam?.enableExplicitSkipOption == true,
                               questionNumber: (() {
                                 final idx = _questions.indexWhere(
                                   (q) => q.id == currentQuestion.id,

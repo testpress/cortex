@@ -2,6 +2,19 @@ import 'package:core/data/data.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('exam details carry the explicit skip option into cached exam data', () {
+    final lesson = LessonDto.fromJson({
+      'id': '1',
+      'content_type': 'exam',
+      'enable_explicit_skip_option': true,
+      'exam': {'id': '2'},
+    });
+    expect(lesson.exam?.enableExplicitSkipOption, isTrue);
+    final exam = ExamDto.fromJson(lesson.exam!.toJson()).copyWith();
+    expect(exam.enableExplicitSkipOption, isTrue);
+    expect(ExamDto.fromJson({'id': '2'}).enableExplicitSkipOption, isFalse);
+  });
+
   group('LessonDto.fromJson — progressStatus derivation', () {
     /// Minimal valid JSON for a lesson with no attempts.
     /// [contentType] must be a string that matches the parser's contains() checks:

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
+import '../repositories/offline_exam_repository.dart';
 
 class OfflineExamsListScreen extends ConsumerWidget {
   const OfflineExamsListScreen({super.key});
@@ -434,7 +435,10 @@ class _ExamCardActionsState extends ConsumerState<_ExamCardActions> {
               color: design.colors.onPrimary,
             ),
             onPressed: () {
-              context.push('/exams/test/${exam.contentId}?isOffline=true');
+              context.push(
+                '/exams/test/${exam.contentId}?isOffline=true',
+                extra: exam.toLessonDto(),
+              );
             },
           ),
         ],

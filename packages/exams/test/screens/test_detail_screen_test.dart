@@ -20,6 +20,8 @@ class FakeExamRepository implements ExamRepository {
   @override
   final ExamAttemptState state;
   AnswerDto? lastSubmittedAnswer;
+  AnswerDto? lastLocalAnswer;
+  AnswerDto? lastCheckedAnswer;
   String? reloadedAnswerId;
   Future<void>? pendingSave;
   final startedCourseExams = <ExamDto>[];
@@ -88,10 +90,14 @@ class FakeExamRepository implements ExamRepository {
   }
 
   @override
-  void updateLocalAnswer(String questionId, AnswerDto answer) {}
+  void updateLocalAnswer(String questionId, AnswerDto answer) {
+    lastLocalAnswer = answer;
+  }
 
   @override
-  Future<void> checkQuizAnswer(String questionId, AnswerDto answer) async {}
+  Future<void> checkQuizAnswer(String questionId, AnswerDto answer) async {
+    lastCheckedAnswer = answer;
+  }
 
   @override
   void updateShortText(String questionId, String text) {}
@@ -232,6 +238,90 @@ void main() {
       ),
     );
   }
+
+  testWidgets(
+    'skip is gated by exam settings and submits an empty choice list',
+    (tester) async {
+      final state = buildAttemptState(allowPreemptiveSectionEnding: false);
+      await tester.pumpWidget(createWidgetUnderTest(state));
+      await tester.pumpAndSettle();
+      expect(find.text('Skip This Question'), findsNothing);
+
+      final enabled = state.copyWith(
+        exam: state.exam!.copyWith(enableExplicitSkipOption: true),
+      );
+      final repository = FakeExamRepository(enabled);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(
+        createWidgetUnderTest(enabled, repository: repository),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Skip This Question'));
+      expect(
+        repository.lastSubmittedAnswer?.toJson(),
+        containsPair('explicitly_skipped', true),
+      );
+      expect(repository.lastSubmittedAnswer?.selectedAnswers, isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets('clearing a resumed skip explicitly clears the API flag', (
+    tester,
+  ) async {
+    final state = buildAttemptState(allowPreemptiveSectionEnding: false);
+    final resumed = state.copyWith(
+      exam: state.exam!.copyWith(enableExplicitSkipOption: true),
+      answers: {
+        'q1': AnswerDto(
+          questionId: 'q1',
+          selectedOptions: [],
+          explicitlySkipped: true,
+        ),
+      },
+    );
+    final repository = FakeExamRepository(resumed);
+    await tester.pumpWidget(
+      createWidgetUnderTest(resumed, repository: repository),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Clear Response'));
+    expect(
+      repository.lastSubmittedAnswer?.toJson(),
+      containsPair('explicitly_skipped', false),
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('quiz skips are sent when the learner checks the response', (
+    tester,
+  ) async {
+    final state = buildAttemptState(allowPreemptiveSectionEnding: false);
+    final quiz = state.copyWith(
+      exam: state.exam!.copyWith(enableExplicitSkipOption: true),
+      isQuizMode: true,
+    );
+    final updates = StreamController<ExamAttemptState>.broadcast();
+    addTearDown(updates.close);
+    final repository = FakeExamRepository(quiz, updates: updates.stream);
+    await tester.pumpWidget(
+      createWidgetUnderTest(quiz, repository: repository),
+    );
+    updates.add(quiz);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Skip This Question'));
+    final answer = repository.lastLocalAnswer!;
+    expect(answer.explicitlySkipped, isTrue);
+    expect(repository.lastSubmittedAnswer, isNull);
+    updates.add(quiz.copyWith(answers: {'q1': answer}));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Check'));
+    expect(repository.lastCheckedAnswer?.explicitlySkipped, isTrue);
+    expect(repository.lastCheckedAnswer?.selectedAnswers, isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets('language icon switches content while keeping the answer', (
     tester,

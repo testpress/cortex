@@ -146,6 +146,55 @@ void main() {
     );
   });
 
+  test('restores a skip and saves subsequent offline edits in order', () async {
+    await db.upsertDownload(
+      OfflineExamDownloadsTableCompanion.insert(
+        id: const drift.Value(1),
+        contentId: contentId,
+        examId: testExam.id,
+        title: testExam.title,
+        duration: testExam.duration,
+        questionCount: 1,
+        questionsJson: '[{"id":"11","type":"R","question_html":"Question"}]',
+        enableExplicitSkipOption: const drift.Value(true),
+        downloadedAt: DateTime.now(),
+      ),
+    );
+    await repository.startStandaloneExam(testExam);
+    expect(repository.state.exam?.enableExplicitSkipOption, isTrue);
+    await repository.submitAnswer(
+      '11',
+      AnswerDto(questionId: '11', selectedOptions: [], explicitlySkipped: true),
+    );
+
+    repository.reset();
+    await repository.startStandaloneExam(testExam);
+    expect(repository.state.answers['11']?.explicitlySkipped, isTrue);
+
+    final clear = repository.submitAnswer(
+      '11',
+      AnswerDto(
+        questionId: '11',
+        selectedOptions: [],
+        explicitlySkipped: false,
+      ),
+    );
+    final replace = repository.submitAnswer(
+      '11',
+      AnswerDto(
+        questionId: '11',
+        selectedOptions: ['21'],
+        explicitlySkipped: false,
+      ),
+    );
+    await repository.endExam();
+    await Future.wait([clear, replace]);
+
+    final saved = (await db.getAnswersForDownload(1)).single;
+    expect(saved.explicitlySkipped, isFalse);
+    expect(saved.selectedChoices, '["21"]');
+  });
+
   group('OfflineExamRepository endExam course progress update', () {
     test(
       'endExam marks lesson completed and updates course progress',
@@ -198,5 +247,32 @@ void main() {
         expect(courses.single.progress, 50.0);
       },
     );
+  });
+
+  test('OfflineExamDownloadMapper.toLessonDto maps skip option and URLs', () {
+    final withSkip = OfflineExamDownloadsTableData(
+      id: 1,
+      contentId: 'c1',
+      examId: 'e1',
+      title: 'Offline Exam',
+      duration: '00:30:00',
+      questionCount: 5,
+      markPerQuestion: '2',
+      enableExplicitSkipOption: true,
+      questionsJson: '[]',
+      downloadedAt: DateTime(2026),
+      status: 'DOWNLOADED',
+      elapsedSeconds: 0,
+    );
+    final lesson = withSkip.toLessonDto();
+    expect(lesson.id, 'c1');
+    expect(lesson.attemptsUrl, ApiEndpoints.lessonAttempts('c1'));
+    expect(lesson.exam?.id, 'e1');
+    expect(lesson.exam?.enableExplicitSkipOption, isTrue);
+
+    final withoutSkip = withSkip.copyWith(
+      enableExplicitSkipOption: const drift.Value(null),
+    );
+    expect(withoutSkip.toLessonDto().exam?.enableExplicitSkipOption, isFalse);
   });
 }

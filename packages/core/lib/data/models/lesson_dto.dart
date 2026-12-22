@@ -836,7 +836,13 @@ class LessonDto {
           json['slug'] as String? ??
           exam?['slug'] as String? ??
           json['exam_slug'] as String?,
-      exam: exam != null ? ExamDto.fromJson(exam) : null,
+      exam: exam == null
+          ? null
+          : ExamDto.fromJson({
+              ...exam,
+              if (json['enable_explicit_skip_option'] case final bool enabled)
+                'enable_explicit_skip_option': enabled,
+            }),
     );
   }
 
