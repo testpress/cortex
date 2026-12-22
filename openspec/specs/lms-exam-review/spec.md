@@ -23,7 +23,7 @@ Each question in the review SHALL be displayed as a comprehensive card containin
 - **THEN** the card SHALL show an orange info/circle icon and an "Unanswered" badge.
 
 ### Requirement: On-card Solution Detail
-The system SHALL display the detailed solution directly on the question card.
+The system SHALL display the detailed solution directly on the question card with full width containment for explanation media.
 
 #### Scenario: Reviewing for explanation
 - **WHEN** the user views a question card
@@ -33,6 +33,10 @@ The system SHALL display the detailed solution directly on the question card.
   * Correct Answer (highlighted in green)
   * Detailed Explanation (using the standard blue explanation block)
   * Percentage of users who answered correctly
+
+#### Scenario: Reviewing explanation containing video or iframe
+- **WHEN** the user views a question card whose explanation HTML contains a `<video>` or `<iframe>`
+- **THEN** `.review-container`, `.question-text`, `.explanation-box`, and `.explanation-text` SHALL enforce `box-sizing: border-box` and `max-width: 100%` (with `min-width: 0` on `.option-text`) without introducing nested vertical scroll regions so embedded videos align inside the explanation container cleanly
 
 ### Requirement: Result Filtering Options
 The system SHALL provide filter options (e.g. chips) at the top or in a filter bar to filter questions by their correctness status.
