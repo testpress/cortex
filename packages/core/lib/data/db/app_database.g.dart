@@ -17907,6 +17907,10 @@ class $OfflineExamAnswersTableTable extends OfflineExamAnswersTable
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {downloadId, questionId},
+  ];
+  @override
   OfflineExamAnswersTableData map(
     Map<String, dynamic> data, {
     String? tablePrefix,

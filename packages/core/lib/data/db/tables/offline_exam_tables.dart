@@ -39,4 +39,9 @@ class OfflineExamAnswersTable extends Table {
   DateTimeColumn get savedAt => dateTime()();
   TextColumn get unSyncedFiles =>
       text().nullable()(); // JSON array of local file paths pending upload
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {downloadId, questionId},
+  ];
 }

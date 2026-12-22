@@ -96,6 +96,18 @@ class AppDatabase extends _$AppDatabase {
             offlineExamAnswersTable,
             offlineExamAnswersTable.explicitlySkipped,
           );
+          await customStatement(
+            'DELETE FROM offline_exam_answers_table '
+            'WHERE id NOT IN ('
+            'SELECT MAX(id) FROM offline_exam_answers_table '
+            'GROUP BY download_id, question_id'
+            ')',
+          );
+          await customStatement(
+            'CREATE UNIQUE INDEX IF NOT EXISTS '
+            'idx_offline_exam_answers_download_question '
+            'ON offline_exam_answers_table (download_id, question_id)',
+          );
         }
       }
 
@@ -707,9 +719,18 @@ class AppDatabase extends _$AppDatabase {
     return into(offlineExamDownloadsTable).insertOnConflictUpdate(companion);
   }
 
-  /// Upsert an item (question/answer).
+  /// Upsert an item (question/answer) keyed by (downloadId, questionId).
   Future<int> upsertAnswer(OfflineExamAnswersTableCompanion companion) {
-    return into(offlineExamAnswersTable).insertOnConflictUpdate(companion);
+    return into(offlineExamAnswersTable).insert(
+      companion,
+      onConflict: DoUpdate(
+        (_) => companion,
+        target: [
+          offlineExamAnswersTable.downloadId,
+          offlineExamAnswersTable.questionId,
+        ],
+      ),
+    );
   }
 
   /// Get a download record by content ID.
@@ -739,11 +760,7 @@ class AppDatabase extends _$AppDatabase {
     return (select(offlineExamAnswersTable)
           ..where((t) => t.downloadId.equals(downloadId))
           ..orderBy([(t) => OrderingTerm.asc(t.id)]))
-        .get()
-        .then(
-          (rows) =>
-              {for (final row in rows) row.questionId: row}.values.toList(),
-        );
+        .get();
   }
 
   /// Get all pending synced downloads.

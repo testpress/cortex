@@ -118,7 +118,10 @@ void main() {
           0, NULL, NULL, 'IN_PROGRESS', 0, NULL
         );
         INSERT INTO offline_exam_answers_table VALUES (
-          1, 1, 'question', '["21"]', NULL, 0, 0, NULL
+          1, 1, 'question', '["20"]', NULL, 0, 0, NULL
+        );
+        INSERT INTO offline_exam_answers_table VALUES (
+          2, 1, 'question', '["21"]', NULL, 0, 0, NULL
         );
       ''');
         final db = AppDatabase(NativeDatabase.opened(rawDb));
