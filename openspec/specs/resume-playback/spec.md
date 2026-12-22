@@ -26,17 +26,21 @@ The system SHALL track the intervals of time the user watches during the current
 - **THEN** the system SHALL commit the current continuous time range to the delta list and prepare for a new range when playback resumes.
 
 ### Requirement: Sync Delta Video Progress
-The system SHALL synchronize the user's `last_watch_position` and newly tracked `watched_time_ranges` (delta ranges) to the server.
+The system SHALL synchronize the user's `last_watch_position` and newly tracked `watched_time_ranges` (delta ranges) to the server targeting the active video attempt session.
+
+#### Scenario: Synchronizing progress to active video attempt
+- **WHEN** an active video attempt ID is resolved for the lesson
+- **THEN** the system SHALL send `last_position` and `time_ranges` to the `user_videos/{id}/` endpoint.
 
 #### Scenario: Periodic background sync
-- **WHEN** the user has been watching the video for 5 minutes
-- **THEN** the system SHALL POST the delta ranges to the update API and clear the local delta list upon success.
+- **WHEN** the user is actively watching a video and the periodic sync interval triggers
+- **THEN** the system SHALL synchronize the delta ranges and clear the local delta list upon success.
 
-#### Scenario: Event-driven sync on pause or seek
-- **WHEN** the user pauses or seeks the video, and the debounce period (2-3 seconds) expires
-- **THEN** the system SHALL POST the delta ranges to the update API and clear the local delta list upon success.
+#### Scenario: Event-driven sync on pause, seek, or back navigation
+- **WHEN** the user pauses, seeks, or navigates away from the video player
+- **THEN** the system SHALL synchronize pending progress to the server.
 
-#### Scenario: Event-driven sync on back navigation
-- **WHEN** the user navigates back from the video player screen
-- **THEN** the system SHALL POST the delta ranges to the update API immediately before disposing the player.
+#### Scenario: Fallback synchronization when attempt ID is unavailable
+- **WHEN** the active video attempt ID cannot be resolved or playback is offline
+- **THEN** the system SHALL fall back to synchronizing progress using the chapter content video update endpoint.
 
