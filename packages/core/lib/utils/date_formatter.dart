@@ -49,6 +49,14 @@ class DateFormatter {
     return date == null ? null : formatDateTime(date);
   }
 
+  /// Formats a local date and time when the API timestamp is still in the future.
+  static String? formatFutureApiDateTime(String? value) {
+    final date = _parseLocalDate(value);
+    return date != null && date.isAfter(DateTime.now())
+        ? formatDateTime(date)
+        : null;
+  }
+
   /// Formats a start date string into "dd MMM yyyy, hh.mm a" (e.g., "10 Aug 2026, 11.38 AM").
   static String? formatStartDateTime(String? startStr) {
     final date = _parseLocalDate(startStr);

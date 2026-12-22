@@ -33,6 +33,56 @@ void main() {
     );
   }
 
+  testWidgets('shows the release date in place of the scheduled video duration',
+      (tester) async {
+    final start = DateTime.now().toUtc().add(const Duration(days: 1));
+    final lesson = LessonDto.fromJson({
+      'id': 11684,
+      'chapter_id': 3100,
+      'title': 'Scheduled video',
+      'content_type': 'Video',
+      'is_scheduled': true,
+      'start': start.toIso8601String(),
+    }).copyWith(duration: '2m 46s');
+    var taps = 0;
+
+    await tester.pumpWidget(wrap(Column(children: [
+      LessonListItem(lesson: lesson, onTap: () => taps++),
+      ChapterContentItem(lesson: lesson, onTap: () => taps++),
+    ])));
+    await tester.pumpAndSettle();
+
+    final release = DateFormatter.formatDateTime(start.toLocal());
+    expect(find.text('Available on $release'), findsNWidgets(2));
+    expect(find.textContaining(lesson.duration), findsNothing);
+    expect(find.byIcon(LucideIcons.calendarClock), findsNWidgets(2));
+
+    await tester.tap(find.byType(AppFocusable).first);
+    await tester.tap(find.byType(AppFocusable).last);
+    expect(taps, 2);
+  });
+
+  testWidgets('shows duration when the cached release date has passed',
+      (tester) async {
+    final lesson = LessonDto.fromJson({
+      'id': 11684,
+      'chapter_id': 3100,
+      'title': 'Released video',
+      'content_type': 'Video',
+      'start': '2020-01-01T00:00:00Z',
+    }).copyWith(duration: '2m 46s', isScheduled: true);
+
+    await tester.pumpWidget(wrap(Column(children: [
+      LessonListItem(lesson: lesson),
+      ChapterContentItem(lesson: lesson, onTap: () {}),
+    ])));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining(lesson.duration), findsOneWidget);
+    expect(find.textContaining('Video Lesson'), findsNothing);
+    expect(find.byIcon(LucideIcons.calendarClock), findsNothing);
+  });
+
   testWidgets('both video row layouts reflect completed and deleted downloads',
       (tester) async {
     const lesson = LessonDto(

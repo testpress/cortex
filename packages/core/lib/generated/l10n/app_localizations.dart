@@ -5897,6 +5897,12 @@ abstract class AppLocalizations {
   /// **'Access expired'**
   String get accessExpired;
 
+  /// No description provided for @contentAvailableOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Available on {date}'**
+  String contentAvailableOn(String date);
+
   /// No description provided for @accessExpiredOn.
   ///
   /// In en, this message translates to:

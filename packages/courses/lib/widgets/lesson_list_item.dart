@@ -57,6 +57,9 @@ class LessonListItem extends StatelessWidget {
 
     final formattedEnd =
         lesson.end != null ? TimeFormatter.formatDate(lesson.end!) : null;
+    final formattedRelease = isSkeleton || lesson.hasEnded
+        ? null
+        : DateFormatter.formatFutureApiDateTime(lesson.start);
 
     final showBadge = LessonStatusBadge.shouldShow(
       status: lesson.progressStatus,
@@ -181,6 +184,14 @@ class LessonListItem extends StatelessWidget {
                                       color: design.colors.textSecondary,
                                     ),
                                   ),
+                                ] else if (formattedRelease != null) ...[
+                                  Expanded(
+                                    child: AppText.cardCaption(
+                                      L10n.of(context)
+                                          .contentAvailableOn(formattedRelease),
+                                      color: design.colors.textSecondary,
+                                    ),
+                                  ),
                                 ] else ...[
                                   if (lesson.duration.isNotEmpty) ...[
                                     AppText.cardSubtitle(
@@ -210,11 +221,13 @@ class LessonListItem extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 14, right: 16),
                     child: Icon(
-                      lesson.isExpired
-                          ? LucideIcons.calendarClock
-                          : (lesson.isLocked
-                              ? LucideIcons.lock
-                              : LucideIcons.chevronRight),
+                      switch (lesson) {
+                        _ when lesson.isExpired => LucideIcons.calendarClock,
+                        _ when lesson.isLocked => LucideIcons.lock,
+                        _ when formattedRelease != null =>
+                          LucideIcons.calendarClock,
+                        _ => LucideIcons.chevronRight,
+                      },
                       color: design.colors.textSecondary.withValues(alpha: 0.5),
                       size: 20,
                     ),

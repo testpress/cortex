@@ -3317,6 +3317,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get accessExpired => 'انتهت صلاحية الوصول';
 
   @override
+  String contentAvailableOn(String date) {
+    return 'متاح في $date';
+  }
+
+  @override
   String accessExpiredOn(String date) {
     return 'انتهت صلاحية الوصول في $date';
   }

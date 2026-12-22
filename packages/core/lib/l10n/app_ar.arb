@@ -1255,6 +1255,7 @@
   "contentAccessEnded": "لقد انتهى وصولك إلى هذا المحتوى!",
   "completePreviousContentToUnlock": "أكمل المحتوى السابق لفتح هذا المحتوى",
   "accessExpired": "انتهت صلاحية الوصول",
+  "contentAvailableOn": "متاح في {date}",
   "accessExpiredOn": "انتهت صلاحية الوصول في {date}",
   "@accessExpiredOn": {
     "placeholders": {

@@ -38,6 +38,11 @@ class ChapterContentItem extends StatelessWidget {
     };
     final icon = _getIconForType(lesson.type);
     final isCompleted = lesson.progressStatus == LessonProgressStatus.completed;
+    final formattedRelease = isSkeleton || lesson.hasEnded
+        ? null
+        : DateFormatter.formatFutureApiDateTime(lesson.start);
+    final l10n = L10n.of(context);
+    final formattedEnd = lesson.hasEnded ? lesson.formattedEndDate : null;
     final activeOnTap = isSkeleton
         ? null
         : () {
@@ -187,11 +192,21 @@ class ChapterContentItem extends StatelessWidget {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            SizedBox(height: design.spacing.xs),
-                            AppText.cardSubtitle(
-                              _buildSubtitle(context),
-                              color: design.colors.textSecondary,
-                            ),
+                            if (formattedRelease != null) ...[
+                              SizedBox(height: design.spacing.xs),
+                              AppText.cardCaption(
+                                l10n.contentAvailableOn(formattedRelease),
+                                color: design.colors.textSecondary,
+                              ),
+                            ] else if (lesson.hasEnded) ...[
+                              SizedBox(height: design.spacing.xs),
+                              AppText.cardSubtitle(
+                                formattedEnd == null
+                                    ? l10n.accessExpired
+                                    : l10n.accessExpiredOn(formattedEnd),
+                                color: design.colors.textSecondary,
+                              ),
+                            ],
                             VideoDownloadIndicator(
                               lesson: lesson,
                               isSkeleton: isSkeleton,
@@ -204,11 +219,14 @@ class ChapterContentItem extends StatelessWidget {
                       padding: EdgeInsets.only(right: design.spacing.md),
                       child: Center(
                         child: Icon(
-                          lesson.isExpired
-                              ? LucideIcons.calendarClock
-                              : (lesson.isLocked
-                                  ? LucideIcons.lock
-                                  : LucideIcons.chevronRight),
+                          switch (lesson) {
+                            _ when lesson.isExpired =>
+                              LucideIcons.calendarClock,
+                            _ when lesson.isLocked => LucideIcons.lock,
+                            _ when formattedRelease != null =>
+                              LucideIcons.calendarClock,
+                            _ => LucideIcons.chevronRight,
+                          },
                           size: design.iconSize.action,
                           color: design.colors.textSecondary
                               .withValues(alpha: 0.5),
@@ -223,28 +241,6 @@ class ChapterContentItem extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _buildSubtitle(BuildContext context) {
-    final typeLabel = _getLabelForType(context, lesson.type);
-    final duration = TimeFormatter.formatDuration(lesson.duration);
-
-    if (lesson.hasEnded) {
-      final dateStr =
-          lesson.end != null ? TimeFormatter.formatDate(lesson.end!) : null;
-      if (dateStr != null && dateStr.isNotEmpty) {
-        return L10n.of(context).accessExpiredOn(dateStr);
-      }
-      return L10n.of(context).accessExpired;
-    }
-
-    if (duration == null ||
-        duration.isEmpty ||
-        lesson.type == LessonType.test) {
-      return typeLabel;
-    }
-
-    return '$typeLabel · $duration';
   }
 
   IconData _getIconForType(LessonType type) {
@@ -271,33 +267,6 @@ class ChapterContentItem extends StatelessWidget {
         return LucideIcons.fileCheck;
       case LessonType.unknown:
         return LucideIcons.helpCircle;
-    }
-  }
-
-  String _getLabelForType(BuildContext context, LessonType type) {
-    final l10n = L10n.of(context);
-    switch (type) {
-      case LessonType.video:
-        return l10n.chapterTypeVideo;
-      case LessonType.liveStream:
-      case LessonType.videoConference:
-        return l10n.chapterTypeLiveStream;
-      case LessonType.embedContent:
-        return l10n.chapterTypeEmbed;
-      case LessonType.notes:
-        return l10n.chapterTypeNotes;
-      case LessonType.attachment:
-        return l10n.chapterTypeAttachment;
-      case LessonType.pdf:
-        return l10n.chapterTypePdf;
-      case LessonType.assessment:
-        return l10n.chapterTypeAssessment;
-      case LessonType.test:
-        return l10n.chapterTypeTest;
-      case LessonType.assignment:
-        return l10n.chapterTypeAssignment;
-      case LessonType.unknown:
-        return l10n.chapterTypeUnknown;
     }
   }
 }

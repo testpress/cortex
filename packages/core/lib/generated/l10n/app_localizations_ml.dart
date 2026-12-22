@@ -3363,6 +3363,11 @@ class AppLocalizationsMl extends AppLocalizations {
   String get accessExpired => 'ആക്‌സസ് കാലഹരണപ്പെട്ടു';
 
   @override
+  String contentAvailableOn(String date) {
+    return '$date ന് ലഭ്യമാകും';
+  }
+
+  @override
   String accessExpiredOn(String date) {
     return '$date ന് ആക്‌സസ് കാലഹരണപ്പെട്ടു';
   }

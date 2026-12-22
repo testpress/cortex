@@ -3310,6 +3310,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accessExpired => 'Access expired';
 
   @override
+  String contentAvailableOn(String date) {
+    return 'Available on $date';
+  }
+
+  @override
   String accessExpiredOn(String date) {
     return 'Access expired on $date';
   }
