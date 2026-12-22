@@ -23,9 +23,17 @@ The confirmation prompt SHALL align with the application's design system, utiliz
 - **THEN** it features a centered alignment for all text and icons, with buttons stacked vertically.
 
 ### Requirement: Post-Logout Navigation
-The system SHALL navigate the user to the application's home or entry screen in a "guest" state immediately after the logout action is confirmed.
+The system SHALL redirect the user to the login screen (`/login`) immediately after logout completes.
 
-#### Scenario: Successful logout navigation
-- **WHEN** the user confirms the logout in the confirmation prompt
-- **THEN** the prompt closes and the user is redirected to the home screen (`/home`) with unauthenticated access.
+#### Scenario: Successful logout navigation from Home or guest-browsable route
+- **WHEN** an authenticated user confirms logout (for example from the Home Drawer or Profile)
+- **THEN** the confirmation prompt closes and the user is redirected to `/login` instead of remaining on `/home`
+
+#### Scenario: Session-expired or enforced-data logout navigation
+- **WHEN** the user triggers logout from `SessionExpiredDialog` ("Login Again") or `EnforceStudentDataScreen`
+- **THEN** the user is redirected to `/login`
+
+#### Scenario: Cold launch while unauthenticated remains unaffected
+- **WHEN** the app cold-launches without an active session (`loading` -> `unauthenticated` with no logout in progress)
+- **THEN** guest browsing behavior on `/home` is preserved
 
