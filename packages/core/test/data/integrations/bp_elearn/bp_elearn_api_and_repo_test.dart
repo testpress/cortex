@@ -113,11 +113,7 @@ void main() {
           await expectLater(
             () => service.fetchAnnouncements(studentNo: '698547'),
             throwsA(
-              isA<ApiException>().having(
-                (e) => e.type,
-                'type',
-                testCase.$3,
-              ),
+              isA<ApiException>().having((e) => e.type, 'type', testCase.$3),
             ),
           );
         }

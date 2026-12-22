@@ -809,10 +809,7 @@ class ClientConfig {
   }
 }
 
-bool _isBrilliantPalaTarget({
-  String? configPath,
-  required String apiBaseUrl,
-}) {
+bool _isBrilliantPalaTarget({String? configPath, required String apiBaseUrl}) {
   if ((configPath ?? '').toLowerCase().contains('brilliantpala')) {
     return true;
   }

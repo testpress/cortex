@@ -428,7 +428,10 @@ void main() {
       (tester) async {
         final cases = <(ApiException error, String expectedMessage)>[
           (
-            const ApiException('missing_api_key', type: ApiErrorType.unauthorized),
+            const ApiException(
+              'missing_api_key',
+              type: ApiErrorType.unauthorized,
+            ),
             'Your session has expired. Please sign in again.',
           ),
           (
