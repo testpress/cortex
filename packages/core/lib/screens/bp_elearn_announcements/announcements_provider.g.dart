@@ -306,5 +306,24 @@ class _AnnouncementDetailProviderElement
   String get id => (origin as AnnouncementDetailProvider).id;
 }
 
+String _$announcementReadActionHash() =>
+    r'e49cbb2ea00041fcafdd146eda4e5d1024c957db';
+
+/// Marks a student announcement read and refreshes the announcements list.
+///
+/// Copied from [AnnouncementReadAction].
+@ProviderFor(AnnouncementReadAction)
+final announcementReadActionProvider =
+    NotifierProvider<AnnouncementReadAction, void>.internal(
+      AnnouncementReadAction.new,
+      name: r'announcementReadActionProvider',
+      debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+          ? null
+          : _$announcementReadActionHash,
+      dependencies: null,
+      allTransitiveDependencies: null,
+    );
+
+typedef _$AnnouncementReadAction = Notifier<void>;
 // ignore_for_file: type=lint
 // ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member, deprecated_member_use_from_same_package

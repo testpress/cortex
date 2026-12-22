@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
+import 'package:core/screens/bp_elearn_announcements/announcements_provider.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -276,6 +277,104 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets(
+      'retries markRead on reopen via post-frame path when detail remains cached',
+      (tester) async {
+        var listCalls = 0;
+        var detailCalls = 0;
+        var markReadCalls = 0;
+        final dataSource = _FakeAnnouncementsDataSource(
+          onList: (_) async {
+            listCalls += 1;
+            return PaginatedResponseDto<AnnouncementSummary>(
+              count: 1,
+              results: const [
+                AnnouncementSummary(
+                  id: 'a1',
+                  subject: 'NIFT ENTRANCE EXAM 2027',
+                  createdAt: '2026-10-22 10:18:31',
+                  read: false,
+                ),
+              ],
+            );
+          },
+          onDetail: (id) async {
+            detailCalls += 1;
+            return AnnouncementDetail(
+              id: id,
+              subject: 'NIFT ENTRANCE EXAM 2027',
+              createdAt: '2026-10-22 10:18:31',
+              read: false,
+              message: 'Cached body',
+            );
+          },
+          onMarkRead: (_) async {
+            markReadCalls += 1;
+            if (markReadCalls == 1) {
+              throw const ApiException('network_error');
+            }
+          },
+        );
+
+        final container = ProviderContainer(
+          overrides: [dataSourceProvider.overrideWithValue(dataSource)],
+        );
+        addTearDown(container.dispose);
+
+        // Keep detail provider alive across modal close/reopen.
+        final sub = container.listen(
+          announcementDetailProvider(id: 'a1'),
+          (_, _) {},
+        );
+        addTearDown(sub.close);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: DesignProvider(
+              config: DesignConfig.defaults(),
+              child: LocalizationProvider(
+                child: Builder(
+                  builder: (context) {
+                    final locale = LocalizationProvider.of(context).locale;
+                    return WidgetsApp(
+                      color: const Color(0xFF000000),
+                      locale: locale,
+                      localizationsDelegates: LocalizationProvider.delegates,
+                      pageRouteBuilder:
+                          <T>(RouteSettings settings, WidgetBuilder builder) =>
+                              PageRouteBuilder<T>(
+                                settings: settings,
+                                pageBuilder: (_, _, _) => builder(context),
+                              ),
+                      home: const AnnouncementsScreen(),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(listCalls, 1);
+
+        await tester.tap(find.text('View'));
+        await tester.pumpAndSettle();
+        expect(detailCalls, 1);
+        expect(markReadCalls, 1);
+        expect(listCalls, 1);
+
+        await tester.tap(find.text('Close'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('View'));
+        await tester.pumpAndSettle();
+        expect(detailCalls, 1);
+        expect(markReadCalls, 2);
+        expect(listCalls, 2);
       },
     );
   });

@@ -20,3 +20,15 @@ Future<AnnouncementDetail> announcementDetail(
 }) {
   return ref.watch(dataSourceProvider).getStudentAnnouncement(id);
 }
+
+/// Marks a student announcement read and refreshes the announcements list.
+@Riverpod(keepAlive: true)
+class AnnouncementReadAction extends _$AnnouncementReadAction {
+  @override
+  void build() {}
+
+  Future<void> markAsRead(String id) async {
+    await ref.read(dataSourceProvider).markStudentAnnouncementRead(id);
+    ref.invalidate(announcementsProvider);
+  }
+}

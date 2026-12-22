@@ -11,7 +11,7 @@
 
 ## 3. Feature Providers, UI, Navigation & Tests
 
-- [x] 3.1 Create feature-local `announcementsProvider` and `announcementDetailProvider` in `packages/core/lib/screens/bp_elearn_announcements/announcements_provider.dart` (+ codegen).
+- [x] 3.1 Create feature-local `announcementsProvider`, `announcementDetailProvider`, and `announcementReadActionProvider` in `packages/core/lib/screens/bp_elearn_announcements/announcements_provider.dart` (+ codegen).
 - [x] 3.2 Implement `AnnouncementsScreen`, table/pagination widgets, and detail modal reusing existing `l10n` keys and `>= 48x48dp` touch targets.
 - [x] 3.3 Register gated `/brilliant-pala/announcements` route in `global_routes.dart` and add bell-icon drawer item (`drawerBrilliantPalaAnnouncements`) in `dashboard_drawer.dart`.
-- [x] 3.4 Update unit and widget tests for `AppConfig.isBrilliantPala`, `HtmlToPlainText`, DTOs, `HttpDataSource`, `MockDataSource`, `AnnouncementsScreen` (including list invalidation on mark-read), drawer gating (with posts enabled and disabled), and gated `/brilliant-pala/announcements` routing.
+- [x] 3.4 Update unit and widget tests for `AppConfig.isBrilliantPala`, `HtmlToPlainText`, DTOs, `HttpDataSource`, `MockDataSource`, `AnnouncementsScreen` (including list invalidation and cached-provider mark-read retry), drawer gating (with posts enabled and disabled), and gated `/brilliant-pala/announcements` routing.
