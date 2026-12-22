@@ -3,6 +3,22 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// Maps [error] to a localized body string so [AppErrorView] never displays raw
+/// exception text.
+String localizedAnnouncementErrorMessage(AppLocalizations l10n, Object error) {
+  if (error is ApiException) {
+    switch (error.type) {
+      case ApiErrorType.serverError:
+        return l10n.errorServerMessage;
+      case ApiErrorType.noInternet:
+        return l10n.errorSetupConnectionMessage;
+      default:
+        return l10n.errorGenericMessage;
+    }
+  }
+  return l10n.errorGenericMessage;
+}
+
 /// Opens a platform-neutral modal showing the announcement detail with plain-text
 /// body and marks the item read once valid detail loads.
 void showAnnouncementDetailDialog(
@@ -166,6 +182,7 @@ class _AnnouncementDetailDialogState
                 ),
                 error: (error, _) => AppErrorView(
                   error: error,
+                  message: localizedAnnouncementErrorMessage(l10n, error),
                   onRetry: () => ref.invalidate(
                     bPElearnAnnouncementDetailProvider(id: widget.item.id),
                   ),

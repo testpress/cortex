@@ -179,7 +179,8 @@ class AppConfig {
 
   static bool get showExamResults => isBrilliantPala;
 
-  static bool get showBrilliantPalaAnnouncements => isBrilliantPala;
+  static bool get showBrilliantPalaAnnouncements =>
+      isBrilliantPala && brilliantPalaApiKey.trim().isNotEmpty;
 
   static const String _instituteLogoPathFromEnv = String.fromEnvironment(
     'INSTITUTE_LOGO_PATH',

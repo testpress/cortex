@@ -16,6 +16,20 @@ class BPElearnExamApiService {
   static const _announcementDetailEndpoint = '/mobileapi/announcement';
   static const _announcementReadEndpoint = '/mobileapi/announcementread';
 
+  static const Map<String, ApiErrorType> _errorCodeMap = {
+    'unauthorized': ApiErrorType.unauthorized,
+    'forbidden': ApiErrorType.forbidden,
+    'not_found': ApiErrorType.notFound,
+    'student_not_found': ApiErrorType.notFound,
+    'announcement_not_found': ApiErrorType.notFound,
+    'rate_limited': ApiErrorType.rateLimited,
+    'invalid_request': ApiErrorType.badRequest,
+    'invalid_json': ApiErrorType.badRequest,
+    'payload_too_large': ApiErrorType.badRequest,
+    'server_error': ApiErrorType.serverError,
+    'not_configured': ApiErrorType.serverError,
+  };
+
   final Dio _dio;
   final Dio _announcementsDio;
   final String _announcementsApiKey;
@@ -87,7 +101,10 @@ class BPElearnExamApiService {
     Map<String, dynamic> body,
   ) async {
     if (_announcementsApiKey.isEmpty) {
-      throw const ApiException('Brilliant Pala API key is not configured.');
+      throw const ApiException(
+        'missing_api_key',
+        type: ApiErrorType.unauthorized,
+      );
     }
 
     try {
@@ -106,22 +123,49 @@ class BPElearnExamApiService {
       final data = response.data;
       if (data is! Map) {
         throw ApiException(
-          'Invalid announcements response.',
+          'malformed_response',
           type: ApiErrorType.malformedResponse,
           statusCode: response.statusCode,
         );
       }
       final json = Map<String, dynamic>.from(data);
       if (json['status'] == 'error') {
-        throw ApiException(
-          json['message']?.toString() ?? 'Unknown error',
-          statusCode: response.statusCode,
-          data: json,
-        );
+        throw _mapErrorPayload(json, statusCode: response.statusCode);
       }
       return json;
     } on DioException catch (e) {
+      final data = e.response?.data;
+      if (data is Map && data['status'] == 'error') {
+        throw _mapErrorPayload(
+          Map<String, dynamic>.from(data),
+          statusCode: e.response?.statusCode,
+        );
+      }
       throw ApiException.fromDioException(e);
     }
+  }
+
+  ApiException _mapErrorPayload(Map<String, dynamic> json, {int? statusCode}) {
+    final code = json['code']?.toString() ?? '';
+    final message = json['message']?.toString().trim();
+    return ApiException(
+      (message != null && message.isNotEmpty) ? message : 'unknown_error',
+      type: _mapErrorType(code, statusCode),
+      statusCode: statusCode,
+      data: json,
+    );
+  }
+
+  ApiErrorType _mapErrorType(String code, int? statusCode) {
+    final mapped = _errorCodeMap[code];
+    if (mapped != null) return mapped;
+    if (statusCode == 401) return ApiErrorType.unauthorized;
+    if (statusCode == 403) return ApiErrorType.forbidden;
+    if (statusCode == 404) return ApiErrorType.notFound;
+    if (statusCode == 429) return ApiErrorType.rateLimited;
+    if (statusCode != null && statusCode >= 500) {
+      return ApiErrorType.serverError;
+    }
+    return ApiErrorType.unknown;
   }
 }

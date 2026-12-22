@@ -63,9 +63,66 @@ void main() {
       final service = BPElearnExamApiService(dio, apiKey: '');
       await expectLater(
         () => service.fetchAnnouncements(studentNo: '698547'),
-        throwsA(isA<ApiException>()),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.type,
+            'type',
+            ApiErrorType.unauthorized,
+          ),
+        ),
       );
     });
+
+    test(
+      'maps structured ERP error payloads and HTTP statuses to ApiErrorType',
+      () async {
+        final cases = <(String code, int statusCode, ApiErrorType expected)>[
+          ('student_not_found', 404, ApiErrorType.notFound),
+          ('unauthorized', 401, ApiErrorType.unauthorized),
+          ('rate_limited', 429, ApiErrorType.rateLimited),
+          ('not_configured', 503, ApiErrorType.serverError),
+        ];
+
+        for (final testCase in cases) {
+          final dio = Dio();
+          addTearDown(() => dio.close(force: true));
+
+          dio.interceptors.add(
+            InterceptorsWrapper(
+              onRequest: (options, handler) {
+                handler.reject(
+                  DioException(
+                    requestOptions: options,
+                    type: DioExceptionType.badResponse,
+                    response: Response(
+                      requestOptions: options,
+                      statusCode: testCase.$2,
+                      data: {
+                        'status': 'error',
+                        'code': testCase.$1,
+                        'message': 'ERP error: ${testCase.$1}',
+                      },
+                    ),
+                  ),
+                );
+              },
+            ),
+          );
+
+          final service = BPElearnExamApiService(dio, apiKey: 'test-key');
+          await expectLater(
+            () => service.fetchAnnouncements(studentNo: '698547'),
+            throwsA(
+              isA<ApiException>().having(
+                (e) => e.type,
+                'type',
+                testCase.$3,
+              ),
+            ),
+          );
+        }
+      },
+    );
 
     test(
       'calls /mobileapi endpoints via admissions.brilliantpala.org',
@@ -174,6 +231,7 @@ void main() {
   group('AppConfig.isBrilliantPala', () {
     tearDown(() {
       AppConfig.isBrilliantPalaOverride = null;
+      AppConfig.brilliantPalaApiKeyOverride = null;
     });
 
     test('matches both Brilliant Pala domains and rejects other hosts', () {
@@ -194,10 +252,16 @@ void main() {
 
     test('drives showExamResults and showBrilliantPalaAnnouncements', () {
       AppConfig.isBrilliantPalaOverride = false;
+      AppConfig.brilliantPalaApiKeyOverride = 'test-key';
       expect(AppConfig.showExamResults, isFalse);
       expect(AppConfig.showBrilliantPalaAnnouncements, isFalse);
 
       AppConfig.isBrilliantPalaOverride = true;
+      AppConfig.brilliantPalaApiKeyOverride = '';
+      expect(AppConfig.showExamResults, isTrue);
+      expect(AppConfig.showBrilliantPalaAnnouncements, isFalse);
+
+      AppConfig.brilliantPalaApiKeyOverride = 'test-key';
       expect(AppConfig.showExamResults, isTrue);
       expect(AppConfig.showBrilliantPalaAnnouncements, isTrue);
     });

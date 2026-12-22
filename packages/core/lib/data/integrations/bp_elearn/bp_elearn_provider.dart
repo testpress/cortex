@@ -136,7 +136,7 @@ Future<String> _requireStudentNo(Ref ref) async {
   final username = user?.username ?? '';
   if (username.isEmpty) {
     throw const ApiException(
-      'Student account is unavailable.',
+      'unauthenticated_student',
       type: ApiErrorType.unauthorized,
     );
   }

@@ -422,5 +422,48 @@ void main() {
         expect(listCalls, 2);
       },
     );
+
+    testWidgets(
+      'renders localized error message instead of raw exception text',
+      (tester) async {
+        final unauthorizedRepo = _FakeBPElearnRepository(
+          onList: (_) async => throw const ApiException(
+            'missing_api_key',
+            type: ApiErrorType.unauthorized,
+          ),
+          onDetail: (_) async => throw UnimplementedError(),
+          onMarkRead: (_) async {},
+        );
+
+        await tester.pumpWidget(buildTestApp(repository: unauthorizedRepo));
+        await tester.pumpAndSettle();
+
+        expect(find.text('missing_api_key'), findsNothing);
+        expect(
+          find.text(
+            'Failed to load data. Please check your connection and try again.',
+          ),
+          findsOneWidget,
+        );
+
+        final serverErrorRepo = _FakeBPElearnRepository(
+          onList: (_) async => throw const ApiException(
+            'Server down',
+            type: ApiErrorType.serverError,
+          ),
+          onDetail: (_) async => throw UnimplementedError(),
+          onMarkRead: (_) async {},
+        );
+
+        await tester.pumpWidget(buildTestApp(repository: serverErrorRepo));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Server down'), findsNothing);
+        expect(
+          find.text('The server is having trouble. Please try again later.'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

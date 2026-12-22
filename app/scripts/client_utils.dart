@@ -795,10 +795,30 @@ class ClientConfig {
     final bpApiKey = readBrilliantPalaApiKey();
     if (bpApiKey.isNotEmpty) {
       defines.add('--dart-define=BRILLIANT_PALA_ERP_API_KEY=$bpApiKey');
+    } else if (_isBrilliantPalaTarget(
+      configPath: configPath,
+      apiBaseUrl: apiBaseUrl,
+    )) {
+      Logger.warn(
+        'BRILLIANT_PALA_ERP_API_KEY is not set for Brilliant Pala build; '
+        'announcements will remain disabled.',
+      );
     }
 
     return defines;
   }
+}
+
+bool _isBrilliantPalaTarget({
+  String? configPath,
+  required String apiBaseUrl,
+}) {
+  if ((configPath ?? '').toLowerCase().contains('brilliantpala')) {
+    return true;
+  }
+  final host = Uri.tryParse(apiBaseUrl)?.host.toLowerCase() ?? '';
+  return host == 'brilliantpalalms.testpress.in' ||
+      host == 'elearn.brilliantpala.org';
 }
 
 /// Reads `BRILLIANT_PALA_ERP_API_KEY` (or lowercase alias) from the environment.

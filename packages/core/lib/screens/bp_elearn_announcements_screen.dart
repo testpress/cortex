@@ -113,8 +113,11 @@ class _AnnouncementsScreenState extends ConsumerState<AnnouncementsScreen> {
                     ),
                   ),
                 ),
-                error: (error, _) =>
-                    AppErrorView(error: error, onRetry: _refresh),
+                error: (error, _) => AppErrorView(
+                  error: error,
+                  message: localizedAnnouncementErrorMessage(l10n, error),
+                  onRetry: _refresh,
+                ),
               ),
             ),
           ],
