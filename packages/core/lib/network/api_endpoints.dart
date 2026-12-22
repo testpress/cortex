@@ -79,13 +79,6 @@ class ApiEndpoints {
   static String postDetail(String slug) => '/api/v3/posts/$slug/';
   static const String postCategories = '/api/v2.3/posts/categories/';
 
-  // Student Announcements
-  static const String studentAnnouncements = '/api/v3/student-announcements/';
-  static String studentAnnouncementDetail(String id) =>
-      '/api/v3/student-announcements/${Uri.encodeComponent(id)}/';
-  static String studentAnnouncementRead(String id) =>
-      '/api/v3/student-announcements/${Uri.encodeComponent(id)}/read/';
-
   static const String leaderboard = '/api/v2.3/leaderboard/';
   static const String myRank = '/api/v2.3/me/rank/';
   static const String competitorTargets = '/api/v2.3/me/targets/';

@@ -1,13 +1,13 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-part of 'bp_elearn_exam_provider.dart';
+part of 'bp_elearn_provider.dart';
 
 // **************************************************************************
 // RiverpodGenerator
 // **************************************************************************
 
 String _$bPElearnExamApiServiceHash() =>
-    r'e27d39d9900157edf28003e9b6271b8a2846b1fd';
+    r'3a98a78c35f141d4088435998b718b6dc6aa6b47';
 
 /// See also [bPElearnExamApiService].
 @ProviderFor(bPElearnExamApiService)
@@ -361,5 +361,318 @@ class _BPElearnWeeklyExamResultsProviderElement
   int get limit => (origin as BPElearnWeeklyExamResultsProvider).limit;
 }
 
+String _$bPElearnAnnouncementsHash() =>
+    r'923f5520552b242cb39c46fc69de409b3d80c1ce';
+
+/// See also [bPElearnAnnouncements].
+@ProviderFor(bPElearnAnnouncements)
+const bPElearnAnnouncementsProvider = BPElearnAnnouncementsFamily();
+
+/// See also [bPElearnAnnouncements].
+class BPElearnAnnouncementsFamily extends Family<AsyncValue<AnnouncementPage>> {
+  /// See also [bPElearnAnnouncements].
+  const BPElearnAnnouncementsFamily();
+
+  /// See also [bPElearnAnnouncements].
+  BPElearnAnnouncementsProvider call({
+    int page = 1,
+    int length = 10,
+    int days = 90,
+  }) {
+    return BPElearnAnnouncementsProvider(
+      page: page,
+      length: length,
+      days: days,
+    );
+  }
+
+  @override
+  BPElearnAnnouncementsProvider getProviderOverride(
+    covariant BPElearnAnnouncementsProvider provider,
+  ) {
+    return call(
+      page: provider.page,
+      length: provider.length,
+      days: provider.days,
+    );
+  }
+
+  static const Iterable<ProviderOrFamily>? _dependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
+
+  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
+      _allTransitiveDependencies;
+
+  @override
+  String? get name => r'bPElearnAnnouncementsProvider';
+}
+
+/// See also [bPElearnAnnouncements].
+class BPElearnAnnouncementsProvider
+    extends AutoDisposeFutureProvider<AnnouncementPage> {
+  /// See also [bPElearnAnnouncements].
+  BPElearnAnnouncementsProvider({int page = 1, int length = 10, int days = 90})
+    : this._internal(
+        (ref) => bPElearnAnnouncements(
+          ref as BPElearnAnnouncementsRef,
+          page: page,
+          length: length,
+          days: days,
+        ),
+        from: bPElearnAnnouncementsProvider,
+        name: r'bPElearnAnnouncementsProvider',
+        debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+            ? null
+            : _$bPElearnAnnouncementsHash,
+        dependencies: BPElearnAnnouncementsFamily._dependencies,
+        allTransitiveDependencies:
+            BPElearnAnnouncementsFamily._allTransitiveDependencies,
+        page: page,
+        length: length,
+        days: days,
+      );
+
+  BPElearnAnnouncementsProvider._internal(
+    super._createNotifier, {
+    required super.name,
+    required super.dependencies,
+    required super.allTransitiveDependencies,
+    required super.debugGetCreateSourceHash,
+    required super.from,
+    required this.page,
+    required this.length,
+    required this.days,
+  }) : super.internal();
+
+  final int page;
+  final int length;
+  final int days;
+
+  @override
+  Override overrideWith(
+    FutureOr<AnnouncementPage> Function(BPElearnAnnouncementsRef provider)
+    create,
+  ) {
+    return ProviderOverride(
+      origin: this,
+      override: BPElearnAnnouncementsProvider._internal(
+        (ref) => create(ref as BPElearnAnnouncementsRef),
+        from: from,
+        name: null,
+        dependencies: null,
+        allTransitiveDependencies: null,
+        debugGetCreateSourceHash: null,
+        page: page,
+        length: length,
+        days: days,
+      ),
+    );
+  }
+
+  @override
+  AutoDisposeFutureProviderElement<AnnouncementPage> createElement() {
+    return _BPElearnAnnouncementsProviderElement(this);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is BPElearnAnnouncementsProvider &&
+        other.page == page &&
+        other.length == length &&
+        other.days == days;
+  }
+
+  @override
+  int get hashCode {
+    var hash = _SystemHash.combine(0, runtimeType.hashCode);
+    hash = _SystemHash.combine(hash, page.hashCode);
+    hash = _SystemHash.combine(hash, length.hashCode);
+    hash = _SystemHash.combine(hash, days.hashCode);
+
+    return _SystemHash.finish(hash);
+  }
+}
+
+@Deprecated('Will be removed in 3.0. Use Ref instead')
+// ignore: unused_element
+mixin BPElearnAnnouncementsRef
+    on AutoDisposeFutureProviderRef<AnnouncementPage> {
+  /// The parameter `page` of this provider.
+  int get page;
+
+  /// The parameter `length` of this provider.
+  int get length;
+
+  /// The parameter `days` of this provider.
+  int get days;
+}
+
+class _BPElearnAnnouncementsProviderElement
+    extends AutoDisposeFutureProviderElement<AnnouncementPage>
+    with BPElearnAnnouncementsRef {
+  _BPElearnAnnouncementsProviderElement(super.provider);
+
+  @override
+  int get page => (origin as BPElearnAnnouncementsProvider).page;
+  @override
+  int get length => (origin as BPElearnAnnouncementsProvider).length;
+  @override
+  int get days => (origin as BPElearnAnnouncementsProvider).days;
+}
+
+String _$bPElearnAnnouncementDetailHash() =>
+    r'7aa8cc6a0eaade8a8c3553ad2c194c949d57f469';
+
+/// See also [bPElearnAnnouncementDetail].
+@ProviderFor(bPElearnAnnouncementDetail)
+const bPElearnAnnouncementDetailProvider = BPElearnAnnouncementDetailFamily();
+
+/// See also [bPElearnAnnouncementDetail].
+class BPElearnAnnouncementDetailFamily
+    extends Family<AsyncValue<AnnouncementDetail>> {
+  /// See also [bPElearnAnnouncementDetail].
+  const BPElearnAnnouncementDetailFamily();
+
+  /// See also [bPElearnAnnouncementDetail].
+  BPElearnAnnouncementDetailProvider call({required String id}) {
+    return BPElearnAnnouncementDetailProvider(id: id);
+  }
+
+  @override
+  BPElearnAnnouncementDetailProvider getProviderOverride(
+    covariant BPElearnAnnouncementDetailProvider provider,
+  ) {
+    return call(id: provider.id);
+  }
+
+  static const Iterable<ProviderOrFamily>? _dependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
+
+  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
+      _allTransitiveDependencies;
+
+  @override
+  String? get name => r'bPElearnAnnouncementDetailProvider';
+}
+
+/// See also [bPElearnAnnouncementDetail].
+class BPElearnAnnouncementDetailProvider
+    extends AutoDisposeFutureProvider<AnnouncementDetail> {
+  /// See also [bPElearnAnnouncementDetail].
+  BPElearnAnnouncementDetailProvider({required String id})
+    : this._internal(
+        (ref) => bPElearnAnnouncementDetail(
+          ref as BPElearnAnnouncementDetailRef,
+          id: id,
+        ),
+        from: bPElearnAnnouncementDetailProvider,
+        name: r'bPElearnAnnouncementDetailProvider',
+        debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+            ? null
+            : _$bPElearnAnnouncementDetailHash,
+        dependencies: BPElearnAnnouncementDetailFamily._dependencies,
+        allTransitiveDependencies:
+            BPElearnAnnouncementDetailFamily._allTransitiveDependencies,
+        id: id,
+      );
+
+  BPElearnAnnouncementDetailProvider._internal(
+    super._createNotifier, {
+    required super.name,
+    required super.dependencies,
+    required super.allTransitiveDependencies,
+    required super.debugGetCreateSourceHash,
+    required super.from,
+    required this.id,
+  }) : super.internal();
+
+  final String id;
+
+  @override
+  Override overrideWith(
+    FutureOr<AnnouncementDetail> Function(
+      BPElearnAnnouncementDetailRef provider,
+    )
+    create,
+  ) {
+    return ProviderOverride(
+      origin: this,
+      override: BPElearnAnnouncementDetailProvider._internal(
+        (ref) => create(ref as BPElearnAnnouncementDetailRef),
+        from: from,
+        name: null,
+        dependencies: null,
+        allTransitiveDependencies: null,
+        debugGetCreateSourceHash: null,
+        id: id,
+      ),
+    );
+  }
+
+  @override
+  AutoDisposeFutureProviderElement<AnnouncementDetail> createElement() {
+    return _BPElearnAnnouncementDetailProviderElement(this);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is BPElearnAnnouncementDetailProvider && other.id == id;
+  }
+
+  @override
+  int get hashCode {
+    var hash = _SystemHash.combine(0, runtimeType.hashCode);
+    hash = _SystemHash.combine(hash, id.hashCode);
+
+    return _SystemHash.finish(hash);
+  }
+}
+
+@Deprecated('Will be removed in 3.0. Use Ref instead')
+// ignore: unused_element
+mixin BPElearnAnnouncementDetailRef
+    on AutoDisposeFutureProviderRef<AnnouncementDetail> {
+  /// The parameter `id` of this provider.
+  String get id;
+}
+
+class _BPElearnAnnouncementDetailProviderElement
+    extends AutoDisposeFutureProviderElement<AnnouncementDetail>
+    with BPElearnAnnouncementDetailRef {
+  _BPElearnAnnouncementDetailProviderElement(super.provider);
+
+  @override
+  String get id => (origin as BPElearnAnnouncementDetailProvider).id;
+}
+
+String _$bPElearnAnnouncementReadActionHash() =>
+    r'74589143e6148cb7fe153d6968cd6604779e1733';
+
+/// Marks a student announcement read and refreshes the announcements list.
+///
+/// Copied from [BPElearnAnnouncementReadAction].
+@ProviderFor(BPElearnAnnouncementReadAction)
+final bPElearnAnnouncementReadActionProvider =
+    NotifierProvider<BPElearnAnnouncementReadAction, void>.internal(
+      BPElearnAnnouncementReadAction.new,
+      name: r'bPElearnAnnouncementReadActionProvider',
+      debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+          ? null
+          : _$bPElearnAnnouncementReadActionHash,
+      dependencies: null,
+      allTransitiveDependencies: null,
+    );
+
+typedef _$BPElearnAnnouncementReadAction = Notifier<void>;
 // ignore_for_file: type=lint
 // ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member, deprecated_member_use_from_same_package

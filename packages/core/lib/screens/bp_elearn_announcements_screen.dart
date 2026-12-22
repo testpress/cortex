@@ -1,5 +1,4 @@
 import 'package:core/core.dart';
-import 'package:core/data/data.dart' hide announcementsProvider;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -7,7 +6,6 @@ import 'package:skeletonizer/skeletonizer.dart';
 import 'bp_elearn_announcements/announcement_detail_dialog.dart';
 import 'bp_elearn_announcements/announcement_pagination.dart';
 import 'bp_elearn_announcements/announcement_table.dart';
-import 'bp_elearn_announcements/announcements_provider.dart';
 
 /// Displays Brilliant Pala student announcements in a paginated table with a
 /// plain-text detail modal.
@@ -20,28 +18,30 @@ class AnnouncementsScreen extends ConsumerStatefulWidget {
 }
 
 class _AnnouncementsScreenState extends ConsumerState<AnnouncementsScreen> {
-  static const int _defaultPageSize = 10;
+  static const int _pageLength = 10;
+  static const int _defaultDays = 90;
 
   int _currentPage = 1;
-  int _pageSize = _defaultPageSize;
 
   Future<void> _refresh() async {
-    ref.invalidate(announcementsProvider(page: _currentPage));
-    await ref.read(announcementsProvider(page: _currentPage).future);
+    ref.invalidate(
+      bPElearnAnnouncementsProvider(
+        page: _currentPage,
+        length: _pageLength,
+        days: _defaultDays,
+      ),
+    );
+    await ref.read(
+      bPElearnAnnouncementsProvider(
+        page: _currentPage,
+        length: _pageLength,
+        days: _defaultDays,
+      ).future,
+    );
   }
 
   void _openAnnouncement(AnnouncementSummary item) {
     showAnnouncementDetailDialog(context, item: item);
-  }
-
-  int _totalPagesFor(PaginatedResponseDto<AnnouncementSummary> response) {
-    if (_currentPage == 1 && response.next == null) {
-      return 1;
-    }
-    if (response.count <= 0) {
-      return 1;
-    }
-    return ((response.count + _pageSize - 1) ~/ _pageSize).clamp(1, 9999);
   }
 
   @override
@@ -49,21 +49,11 @@ class _AnnouncementsScreenState extends ConsumerState<AnnouncementsScreen> {
     final design = Design.of(context);
     final l10n = L10n.of(context);
     final announcementsAsync = ref.watch(
-      announcementsProvider(page: _currentPage),
-    );
-
-    ref.listen<AsyncValue<PaginatedResponseDto<AnnouncementSummary>>>(
-      announcementsProvider(page: _currentPage),
-      (_, next) {
-        final response = next.valueOrNull;
-        if (response != null &&
-            _currentPage == 1 &&
-            response.next != null &&
-            response.results.isNotEmpty &&
-            response.results.length != _pageSize) {
-          setState(() => _pageSize = response.results.length);
-        }
-      },
+      bPElearnAnnouncementsProvider(
+        page: _currentPage,
+        length: _pageLength,
+        days: _defaultDays,
+      ),
     );
 
     return Container(
@@ -78,9 +68,10 @@ class _AnnouncementsScreenState extends ConsumerState<AnnouncementsScreen> {
             ),
             Expanded(
               child: announcementsAsync.when(
-                data: (response) {
-                  final totalPages = _totalPagesFor(response);
-                  final startSerial = ((_currentPage - 1) * _pageSize) + 1;
+                data: (pageData) {
+                  final startSerial = pageData.from > 0
+                      ? pageData.from
+                      : ((_currentPage - 1) * _pageLength) + 1;
 
                   return Column(
                     children: [
@@ -90,17 +81,17 @@ class _AnnouncementsScreenState extends ConsumerState<AnnouncementsScreen> {
                           child: SingleChildScrollView(
                             physics: const AlwaysScrollableScrollPhysics(),
                             child: AnnouncementTable(
-                              items: response.results,
+                              items: pageData.items,
                               startSerial: startSerial,
                               onViewTap: _openAnnouncement,
                             ),
                           ),
                         ),
                       ),
-                      if (totalPages > 1)
+                      if (pageData.pages > 1)
                         AnnouncementPagination(
                           currentPage: _currentPage,
-                          totalPages: totalPages,
+                          totalPages: pageData.pages,
                           onPageChanged: (page) =>
                               setState(() => _currentPage = page),
                         ),

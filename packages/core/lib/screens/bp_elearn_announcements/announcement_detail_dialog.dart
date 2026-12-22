@@ -1,10 +1,7 @@
 import 'package:core/core.dart';
-import 'package:core/data/data.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'announcements_provider.dart';
 
 /// Opens a platform-neutral modal showing the announcement detail with plain-text
 /// body and marks the item read once valid detail loads.
@@ -64,7 +61,7 @@ class _AnnouncementDetailDialogState
 
     try {
       await ref
-          .read(announcementReadActionProvider.notifier)
+          .read(bPElearnAnnouncementReadActionProvider.notifier)
           .markAsRead(detail.id);
     } catch (error, stackTrace) {
       if (kDebugMode) {
@@ -83,11 +80,11 @@ class _AnnouncementDetailDialogState
     final design = Design.of(context);
     final l10n = L10n.of(context);
     final detailAsync = ref.watch(
-      announcementDetailProvider(id: widget.item.id),
+      bPElearnAnnouncementDetailProvider(id: widget.item.id),
     );
 
     ref.listen<AsyncValue<AnnouncementDetail>>(
-      announcementDetailProvider(id: widget.item.id),
+      bPElearnAnnouncementDetailProvider(id: widget.item.id),
       (_, next) {
         final detail = next.valueOrNull;
         if (detail != null) {
@@ -170,7 +167,7 @@ class _AnnouncementDetailDialogState
                 error: (error, _) => AppErrorView(
                   error: error,
                   onRetry: () => ref.invalidate(
-                    announcementDetailProvider(id: widget.item.id),
+                    bPElearnAnnouncementDetailProvider(id: widget.item.id),
                   ),
                 ),
               ),

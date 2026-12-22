@@ -2,33 +2,43 @@ import 'dart:async';
 
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
-import 'package:core/screens/bp_elearn_announcements/announcements_provider.dart';
+import 'package:core/data/integrations/bp_elearn/bp_elearn_exam_api_service.dart';
+import 'package:core/data/integrations/bp_elearn/bp_elearn_exam_repository.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _FakeAnnouncementsDataSource extends MockDataSource {
-  _FakeAnnouncementsDataSource({
+class _FakeBPElearnRepository extends BPElearnExamRepository {
+  _FakeBPElearnRepository({
     required this.onList,
     required this.onDetail,
     required this.onMarkRead,
-  });
+  }) : super(BPElearnExamApiService(Dio(), apiKey: 'test-key'));
 
-  final Future<PaginatedResponseDto<AnnouncementSummary>> Function(int page)
-  onList;
+  final Future<AnnouncementPage> Function(int page) onList;
   final Future<AnnouncementDetail> Function(String id) onDetail;
   final Future<void> Function(String id) onMarkRead;
 
   @override
-  Future<PaginatedResponseDto<AnnouncementSummary>> getStudentAnnouncements({
+  Future<AnnouncementPage> getAnnouncements({
+    required String studentNo,
     int page = 1,
+    int length = 10,
+    int days = 90,
   }) => onList(page);
 
   @override
-  Future<AnnouncementDetail> getStudentAnnouncement(String id) => onDetail(id);
+  Future<AnnouncementDetail> getAnnouncementDetail({
+    required String studentNo,
+    required String id,
+  }) => onDetail(id);
 
   @override
-  Future<void> markStudentAnnouncementRead(String id) => onMarkRead(id);
+  Future<void> markAnnouncementRead({
+    required String studentNo,
+    required String id,
+  }) => onMarkRead(id);
 }
 
 void main() {
@@ -36,9 +46,23 @@ void main() {
     await LocalizationProvider.initializeDateFormatting();
   });
 
-  Widget buildTestApp({required DataSource dataSource}) {
+  List<Override> baseOverrides(BPElearnExamRepository repository) => [
+    userProvider.overrideWith(
+      (ref) => Stream.value(
+        const UsersTableData(
+          id: '1',
+          name: 'Student',
+          username: '698547',
+          email: 'student@example.com',
+        ),
+      ),
+    ),
+    bPElearnExamRepositoryProvider.overrideWithValue(repository),
+  ];
+
+  Widget buildTestApp({required BPElearnExamRepository repository}) {
     return ProviderScope(
-      overrides: [dataSourceProvider.overrideWithValue(dataSource)],
+      overrides: baseOverrides(repository),
       child: DesignProvider(
         config: DesignConfig.defaults(),
         child: LocalizationProvider(
@@ -68,10 +92,16 @@ void main() {
     testWidgets('renders table columns, formatted date, and View action', (
       tester,
     ) async {
-      final dataSource = _FakeAnnouncementsDataSource(
-        onList: (page) async => PaginatedResponseDto<AnnouncementSummary>(
-          count: 1,
-          results: const [
+      final repository = _FakeBPElearnRepository(
+        onList: (page) async => const AnnouncementPage(
+          total: 1,
+          unread: 1,
+          page: 1,
+          pages: 1,
+          length: 10,
+          from: 1,
+          to: 1,
+          items: [
             AnnouncementSummary(
               id: 'a1',
               subject: 'NIFT ENTRANCE EXAM 2027',
@@ -90,7 +120,7 @@ void main() {
         onMarkRead: (_) async {},
       );
 
-      await tester.pumpWidget(buildTestApp(dataSource: dataSource));
+      await tester.pumpWidget(buildTestApp(repository: repository));
       await tester.pumpAndSettle();
 
       expect(find.text('Announcements'), findsOneWidget);
@@ -110,17 +140,16 @@ void main() {
       expect(viewTarget.height, greaterThanOrEqualTo(48));
     });
 
-    testWidgets('renders No Announcement when results list is empty', (
+    testWidgets('renders No Announcement when items list is empty', (
       tester,
     ) async {
-      final dataSource = _FakeAnnouncementsDataSource(
-        onList: (_) async =>
-            PaginatedResponseDto<AnnouncementSummary>(count: 0, results: []),
+      final repository = _FakeBPElearnRepository(
+        onList: (_) async => const AnnouncementPage(items: [], pages: 0),
         onDetail: (_) async => throw UnimplementedError(),
         onMarkRead: (_) async {},
       );
 
-      await tester.pumpWidget(buildTestApp(dataSource: dataSource));
+      await tester.pumpWidget(buildTestApp(repository: repository));
       await tester.pumpAndSettle();
 
       expect(find.text('No Announcement'), findsOneWidget);
@@ -130,15 +159,17 @@ void main() {
       tester,
     ) async {
       final requestedPages = <int>[];
-      final dataSource = _FakeAnnouncementsDataSource(
+      final repository = _FakeBPElearnRepository(
         onList: (page) async {
           requestedPages.add(page);
-          return PaginatedResponseDto<AnnouncementSummary>(
-            count: 20,
-            next: page == 1
-                ? 'https://example.test/api/v3/student-announcements/?page=2'
-                : null,
-            results: List.generate(
+          return AnnouncementPage(
+            total: 20,
+            page: page,
+            pages: 2,
+            length: 10,
+            from: ((page - 1) * 10) + 1,
+            to: page * 10,
+            items: List.generate(
               10,
               (index) => AnnouncementSummary(
                 id: 'id-$page-$index',
@@ -153,7 +184,7 @@ void main() {
         onMarkRead: (_) async {},
       );
 
-      await tester.pumpWidget(buildTestApp(dataSource: dataSource));
+      await tester.pumpWidget(buildTestApp(repository: repository));
       await tester.pumpAndSettle();
 
       expect(find.text('Notice Page 1 #0'), findsOneWidget);
@@ -175,12 +206,17 @@ void main() {
       (tester) async {
         var listCalls = 0;
         var markReadCalls = 0;
-        final dataSource = _FakeAnnouncementsDataSource(
+        final repository = _FakeBPElearnRepository(
           onList: (_) async {
             listCalls += 1;
-            return PaginatedResponseDto<AnnouncementSummary>(
-              count: 1,
-              results: const [
+            return const AnnouncementPage(
+              total: 1,
+              page: 1,
+              pages: 1,
+              length: 10,
+              from: 1,
+              to: 1,
+              items: [
                 AnnouncementSummary(
                   id: 'a1',
                   subject: 'NIFT ENTRANCE EXAM 2027',
@@ -206,7 +242,7 @@ void main() {
           },
         );
 
-        await tester.pumpWidget(buildTestApp(dataSource: dataSource));
+        await tester.pumpWidget(buildTestApp(repository: repository));
         await tester.pumpAndSettle();
         expect(listCalls, 1);
 
@@ -236,10 +272,15 @@ void main() {
       'detail modal stays compact while loading before data arrives',
       (tester) async {
         final detailCompleter = Completer<AnnouncementDetail>();
-        final dataSource = _FakeAnnouncementsDataSource(
-          onList: (_) async => PaginatedResponseDto<AnnouncementSummary>(
-            count: 1,
-            results: const [
+        final repository = _FakeBPElearnRepository(
+          onList: (_) async => const AnnouncementPage(
+            total: 1,
+            page: 1,
+            pages: 1,
+            length: 10,
+            from: 1,
+            to: 1,
+            items: [
               AnnouncementSummary(
                 id: 'a1',
                 subject: 'VITEEE 2027',
@@ -252,7 +293,7 @@ void main() {
           onMarkRead: (_) async {},
         );
 
-        await tester.pumpWidget(buildTestApp(dataSource: dataSource));
+        await tester.pumpWidget(buildTestApp(repository: repository));
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('View'));
@@ -286,12 +327,17 @@ void main() {
         var listCalls = 0;
         var detailCalls = 0;
         var markReadCalls = 0;
-        final dataSource = _FakeAnnouncementsDataSource(
+        final repository = _FakeBPElearnRepository(
           onList: (_) async {
             listCalls += 1;
-            return PaginatedResponseDto<AnnouncementSummary>(
-              count: 1,
-              results: const [
+            return const AnnouncementPage(
+              total: 1,
+              page: 1,
+              pages: 1,
+              length: 10,
+              from: 1,
+              to: 1,
+              items: [
                 AnnouncementSummary(
                   id: 'a1',
                   subject: 'NIFT ENTRANCE EXAM 2027',
@@ -320,13 +366,12 @@ void main() {
         );
 
         final container = ProviderContainer(
-          overrides: [dataSourceProvider.overrideWithValue(dataSource)],
+          overrides: baseOverrides(repository),
         );
         addTearDown(container.dispose);
 
-        // Keep detail provider alive across modal close/reopen.
         final sub = container.listen(
-          announcementDetailProvider(id: 'a1'),
+          bPElearnAnnouncementDetailProvider(id: 'a1'),
           (_, _) {},
         );
         addTearDown(sub.close);

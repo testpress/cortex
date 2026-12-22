@@ -216,17 +216,6 @@ abstract class DataSource {
   /// Fetch a list of post categories.
   Future<List<PostCategoryDto>> getPostCategories();
 
-  /// Fetch paginated student announcements.
-  Future<PaginatedResponseDto<AnnouncementSummary>> getStudentAnnouncements({
-    int page = 1,
-  });
-
-  /// Fetch a single student announcement detail by [id].
-  Future<AnnouncementDetail> getStudentAnnouncement(String id);
-
-  /// Mark a student announcement as read by [id].
-  Future<void> markStudentAnnouncementRead(String id);
-
   // ── Exams ───────────────────────────────────────────────────────────────
 
   /// Fetch the custom test configuration for a specific course.

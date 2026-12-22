@@ -136,5 +136,6 @@ export 'services/apple_iap_recovery_controller.dart';
 export 'data/services/sentry_service.dart';
 
 // Integrations
-export 'data/integrations/bp_elearn/bp_elearn_exam_provider.dart';
+export 'data/integrations/bp_elearn/bp_elearn_provider.dart';
+export 'data/integrations/bp_elearn/models/bp_elearn_announcement_dto.dart';
 export 'data/integrations/bp_elearn/models/bp_elearn_paginated_response_dto.dart';

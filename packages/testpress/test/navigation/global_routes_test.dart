@@ -192,7 +192,11 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            dataSourceProvider.overrideWithValue(const MockDataSource()),
+            bPElearnAnnouncementsProvider(
+              page: 1,
+              length: 10,
+              days: 90,
+            ).overrideWith((ref) async => const AnnouncementPage()),
           ],
           child: DesignProvider(
             config: DesignConfig.defaults(),

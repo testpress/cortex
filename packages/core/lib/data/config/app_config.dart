@@ -154,6 +154,13 @@ class AppConfig {
   @visibleForTesting
   static bool? isBrilliantPalaOverride;
 
+  @visibleForTesting
+  static String? brilliantPalaApiKeyOverride;
+
+  static const String _brilliantPalaApiKey = String.fromEnvironment(
+    'BRILLIANT_PALA_ERP_API_KEY',
+  );
+
   /// Matches both the Testpress subdomain (`brilliantpalalms.testpress.in`)
   /// and the white-labeled domain (`elearn.brilliantpala.org`).
   @visibleForTesting
@@ -166,6 +173,9 @@ class AppConfig {
   /// Whether the active build targets the Brilliant Pala tenant.
   static bool get isBrilliantPala =>
       isBrilliantPalaOverride ?? isBrilliantPalaUrl(apiBaseUrl);
+
+  static String get brilliantPalaApiKey =>
+      brilliantPalaApiKeyOverride ?? _brilliantPalaApiKey;
 
   static bool get showExamResults => isBrilliantPala;
 

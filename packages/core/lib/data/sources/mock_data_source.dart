@@ -2319,66 +2319,6 @@ class MockDataSource implements DataSource {
     return mockPostCategories;
   }
 
-  static const List<AnnouncementDetail> _mockStudentAnnouncements = [
-    AnnouncementDetail(
-      id: '6aa00c1cbb055',
-      subject: 'NIFT ENTRANCE EXAM 2027',
-      createdAt: '2026-10-22 10:18:31',
-      read: false,
-      message:
-          'VIEW :\nhttps://brilliantpala.org/wp-content/uploads/2026/10/nift-2110.jpeg',
-    ),
-    AnnouncementDetail(
-      id: '6aa007cdb4610',
-      subject: 'Holiday notice',
-      createdAt: '2026-10-21 17:01:36',
-      read: true,
-      message: 'The centre will be closed on 25 December.',
-    ),
-  ];
-
-  @override
-  Future<PaginatedResponseDto<AnnouncementSummary>> getStudentAnnouncements({
-    int page = 1,
-  }) async {
-    await Future.delayed(const Duration(milliseconds: 300));
-    final items = page == 1
-        ? _mockStudentAnnouncements
-              .map(
-                (item) => AnnouncementSummary(
-                  id: item.id,
-                  subject: item.subject,
-                  createdAt: item.createdAt,
-                  read: item.read,
-                ),
-              )
-              .toList()
-        : const <AnnouncementSummary>[];
-    return PaginatedResponseDto<AnnouncementSummary>(
-      results: items,
-      count: _mockStudentAnnouncements.length,
-    );
-  }
-
-  @override
-  Future<AnnouncementDetail> getStudentAnnouncement(String id) async {
-    await Future.delayed(const Duration(milliseconds: 300));
-    final match = _mockStudentAnnouncements
-        .where((item) => item.id == id)
-        .firstOrNull;
-    if (match != null) return match;
-    throw ApiException(
-      'Announcement not found: $id',
-      type: ApiErrorType.notFound,
-      statusCode: 404,
-    );
-  }
-
-  @override
-  Future<void> markStudentAnnouncementRead(String id) async {
-    await Future.delayed(const Duration(milliseconds: 200));
-  }
-
   @override
   Future<List<QuestionDto>> getOfflineExamQuestions(String examId) async {
     return [];

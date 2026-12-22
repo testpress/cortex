@@ -1,17 +1,16 @@
-## 1. OpenSpec & Cleanup
+## 1. OpenSpec, Config & CI Secret
 
-- [x] 1.1 Rename OpenSpec change to `add-brilliant-pala-announcements`, update proposal/design/spec/tasks, and remove deprecated ADR `0011-bp-elearn-erp-announcements.md`.
-- [x] 1.2 Revert mobile ERP API key/workflow/build-script wiring, custom `AppDrawer` `iconBuilder` hook, dedicated ERP Dio/API service/repository/page DTO files, and `erp` prefixes.
+- [x] 1.1 Update OpenSpec change `add-brilliant-pala-announcements` for `BPElearnExamApiService` / `BPElearnExamRepository` reuse and `bp_elearn_provider.dart` rename.
+- [x] 1.2 Keep shared `AppConfig.isBrilliantPala` (matching `brilliantpalalms.testpress.in` and `elearn.brilliantpala.org`) and add `AppConfig.brilliantPalaApiKey` (`BRILLIANT_PALA_ERP_API_KEY`) wired through workflows and client/release scripts.
 
-## 2. Config, Utility, Endpoints & DataSource
+## 2. Existing `bp_elearn` Data Layer & Codegen
 
-- [x] 2.1 Extract shared `AppConfig.isBrilliantPala` (matching `brilliantpalalms.testpress.in` and `elearn.brilliantpala.org`) for both `showExamResults` and `showBrilliantPalaAnnouncements`, without a separate JSON build flag.
-- [x] 2.2 Add shared `HtmlToPlainText` utility (`packages/core/lib/utils/html_to_plain_text.dart`) with public `convert` and `decodeEntities`, export via `core.dart`, and reuse in `AnnouncementDetail` and forum comments.
-- [x] 2.3 Add `ApiEndpoints.studentAnnouncements`, `studentAnnouncementDetail`, `studentAnnouncementRead`, `AnnouncementSummary` / `AnnouncementDetail` DTOs, and `DataSource` / `HttpDataSource` / `MockDataSource` implementations.
+- [x] 2.1 Add `AnnouncementSummary`, `AnnouncementPage`, and `AnnouncementDetail` DTOs in `packages/core/lib/data/integrations/bp_elearn/models/bp_elearn_announcement_dto.dart` using `HtmlToPlainText`.
+- [x] 2.2 Add `fetchAnnouncements`, `fetchAnnouncementDetail`, and `markAnnouncementRead` methods to `BPElearnExamApiService` (`static const` endpoints under `https://admissions.brilliantpala.org`).
+- [x] 2.3 Add `getAnnouncements`, `getAnnouncementDetail`, and `markAnnouncementRead` methods to `BPElearnExamRepository`.
+- [x] 2.4 Rename `bp_elearn_exam_provider.dart` to `bp_elearn_provider.dart`, add `bPElearnAnnouncements`, `bPElearnAnnouncementDetail`, and `BPElearnAnnouncementReadAction` providers, update `core.dart` exports, and regenerate `bp_elearn_provider.g.dart`.
 
-## 3. Feature Providers, UI, Navigation & Tests
+## 3. UI, Navigation & Tests
 
-- [x] 3.1 Create feature-local `announcementsProvider`, `announcementDetailProvider`, and `announcementReadActionProvider` in `packages/core/lib/screens/bp_elearn_announcements/announcements_provider.dart` (+ codegen).
-- [x] 3.2 Implement `AnnouncementsScreen`, table/pagination widgets, and detail modal reusing existing `l10n` keys and `>= 48x48dp` touch targets.
-- [x] 3.3 Register gated `/brilliant-pala/announcements` route in `global_routes.dart` and add bell-icon drawer item (`drawerBrilliantPalaAnnouncements`) in `dashboard_drawer.dart`.
-- [x] 3.4 Update unit and widget tests for `AppConfig.isBrilliantPala`, `HtmlToPlainText`, DTOs, `HttpDataSource`, `MockDataSource`, `AnnouncementsScreen` (including list invalidation and cached-provider mark-read retry), drawer gating (with posts enabled and disabled), and gated `/brilliant-pala/announcements` routing.
+- [x] 3.1 Update `AnnouncementsScreen`, `AnnouncementTable`, and detail modal to consume `bPElearnAnnouncementsProvider`, `bPElearnAnnouncementDetailProvider`, and `bPElearnAnnouncementReadActionProvider`.
+- [x] 3.2 Update unit and widget tests for `BPElearnExamApiService`, `BPElearnExamRepository`, `bp_elearn_provider`, `AnnouncementsScreen`, `DashboardDrawer`, and `/brilliant-pala/announcements`, then verify with `dart format`, `flutter analyze`, and `flutter test`.

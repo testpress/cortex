@@ -1,24 +1,21 @@
 ## Context
 
-Brilliant Pala's `BPElearnMyResultsScreen` establishes the pattern for a tenant-gated, online-only screen with numbered pagination. Instead of connecting directly to external ERP servers with a client-side API key and separate Dio/Repository stack, student announcements use authenticated Testpress endpoints backed by a Testpress adapter that handles ERP credentials and student number resolution server-side.
+PR `#245` already established the Brilliant Pala integration layer in `packages/core/lib/data/integrations/bp_elearn/` (`BPElearnExamApiService`, `BPElearnExamRepository`, and `bp_elearn_exam_provider.dart`) to call Brilliant Pala's portal server directly outside the Testpress LMS `DataSource`. Adding announcement endpoints to `BPElearnExamApiService` and `BPElearnExamRepository`, and renaming `bp_elearn_exam_provider.dart` to `bp_elearn_provider.dart`, avoids needing new Testpress backend routes while reusing the existing online-only integration pattern.
 
 ## Goals / Non-Goals
 
 - **Goals**:
-  - Derive Brilliant Pala visibility from a single shared `AppConfig.isBrilliantPala` getter used by both `showExamResults` and `showBrilliantPalaAnnouncements`, supporting both `brilliantpalalms.testpress.in` and `elearn.brilliantpala.org`.
-  - Use the existing `DataSource` / `HttpDataSource` / `MockDataSource`, `ApiEndpoints`, and `PaginatedResponseDto<AnnouncementSummary>` envelope.
-  - Keep announcement providers (`announcementsProvider`, `announcementDetailProvider`) local to the announcements feature folder so existing LMS `announcementsProvider` callers remain unaffected.
-  - Reuse shared `l10n` strings (`labelDate`, `labelSubject`, `viewAction`, `commonCloseButton`, `navigationPrevious`, `navigationNext`, `drawerPosts`) instead of duplicating per-screen keys.
-  - Extract a reusable `HtmlToPlainText` utility in `packages/core/lib/utils/html_to_plain_text.dart` (with public entity decoding) usable by both announcements and discussions.
-  - Gate both the drawer item and `/brilliant-pala/announcements` route on `AppConfig.showBrilliantPalaAnnouncements`.
+  - Derive Brilliant Pala visibility from shared `AppConfig.isBrilliantPala` (matching `brilliantpalalms.testpress.in` and `elearn.brilliantpala.org`) for both `showExamResults` and `showBrilliantPalaAnnouncements`.
+  - Reuse `BPElearnExamApiService` and `BPElearnExamRepository` for `/mobileapi/announcements`, `/mobileapi/announcement`, and `/mobileapi/announcementread` without modifying Testpress LMS `DataSource`.
+  - Keep `BRILLIANT_PALA_ERP_API_KEY` out of source control by reading it from `--dart-define=BRILLIANT_PALA_ERP_API_KEY` and forwarding it from CI workflows/build scripts.
+  - Extract a reusable `HtmlToPlainText` utility in `packages/core/lib/utils/html_to_plain_text.dart` (with public entity decoding) shared by announcements and forum comments.
 - **Non-Goals**:
-  - Adding a per-feature compile-time flag to `config/elearn_brilliantpala.json`, shipping mobile ERP secrets, build-script env injection, dedicated Dio providers, forwarding repositories, custom drawer icon hooks, or custom page envelope DTOs.
-  - Caching announcements in the Drift database.
+  - Adding Testpress backend proxy routes (`/api/v3/student-announcements/...`) or modifying `DataSource`.
+  - Caching announcements in Drift DB or adding a custom drawer icon hook.
 
 ## Decisions
 
-- **Tenant Host Gate**: `AppConfig.isBrilliantPala` inspects `Uri.tryParse(apiBaseUrl)?.host` against `brilliantpalalms.testpress.in` and `elearn.brilliantpala.org` (with `@visibleForTesting` `isBrilliantPalaOverride`), shared across `showExamResults` and `showBrilliantPalaAnnouncements`.
-- **Testpress Endpoints & DataSource**: Three methods (`getStudentAnnouncements`, `getStudentAnnouncement`, `markStudentAnnouncementRead`) on `DataSource` targeting `/api/v3/student-announcements/`, `/api/v3/student-announcements/{id}/`, and `/api/v3/student-announcements/{id}/read/`.
-- **Direct `DataSource` Access (No Repository Layer)**: Feature-local `announcementsProvider`, `announcementDetailProvider`, and `announcementReadActionProvider` (`@Riverpod(keepAlive: true)` notifier) call `dataSourceProvider` directly without introducing a forwarding repository, because Brilliant Pala announcements are strictly online-only with no Drift DB cache or multi-source coordination.
-- **Drawer Label**: Always displays `l10n.drawerBrilliantPalaAnnouncements` (`"Brilliant Pala Announcements"`) independently of `postsEnabled` or `postsLabel` so unrelated LMS Posts settings never alter or collide with this entry.
-- **Plain-Text Safety & Read Sync**: Server provides plain text preserving visible URLs and line breaks, and `AnnouncementDetail` runs `HtmlToPlainText.convert` defensively so HTML fragments or links always render strictly as non-clickable text. Read sync invokes `announcementReadActionProvider.notifier.markAsRead` once per open after valid detail loads, invalidating `announcementsProvider` on confirmation inside the notifier and logging failures in debug mode while leaving content readable so reopening retries cleanly (whether `announcementDetailProvider` auto-disposes or remains cached with `read == false`).
+- **Reuse Existing `bp_elearn` Service & Repository**: Add `fetchAnnouncements`, `fetchAnnouncementDetail`, and `markAnnouncementRead` inside `BPElearnExamApiService` (`static const` endpoints under `https://admissions.brilliantpala.org`), keeping a separate TLS-verified `Dio` for `admissions.brilliantpala.org` while keeping `badCertificateCallback` scoped to `65.108.62.51` for `/studentexamapi`.
+- **Provider Consolidation**: Rename `bp_elearn_exam_provider.dart` to `bp_elearn_provider.dart` and define `bPElearnAnnouncements`, `bPElearnAnnouncementDetail`, and `@Riverpod(keepAlive: true) class BPElearnAnnouncementReadAction` alongside the existing exam providers.
+- **Drawer Label**: Always displays `l10n.drawerBrilliantPalaAnnouncements` (`"Brilliant Pala Announcements"`) independently of `postsEnabled` or `postsLabel`.
+- **Plain-Text Safety & Read Sync**: `AnnouncementDetail` formats HTML bodies via `HtmlToPlainText.convert` so links appear strictly as non-clickable text. Read sync invokes `bPElearnAnnouncementReadActionProvider.notifier.markAsRead(detail.id)` once per open after valid detail loads, invalidating `bPElearnAnnouncementsProvider` on confirmation and logging failures in debug mode while leaving content readable so reopening retries.

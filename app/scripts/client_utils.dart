@@ -792,8 +792,21 @@ class ClientConfig {
       defines.add('--dart-define=PRIMARY_COLOR=$primaryColor');
     }
 
+    final bpApiKey = readBrilliantPalaApiKey();
+    if (bpApiKey.isNotEmpty) {
+      defines.add('--dart-define=BRILLIANT_PALA_ERP_API_KEY=$bpApiKey');
+    }
+
     return defines;
   }
+}
+
+/// Reads `BRILLIANT_PALA_ERP_API_KEY` (or lowercase alias) from the environment.
+String readBrilliantPalaApiKey() {
+  return (Platform.environment['BRILLIANT_PALA_ERP_API_KEY'] ??
+          Platform.environment['brilliant_pala_erp_api_key'] ??
+          '')
+      .trim();
 }
 
 /// CLI arguments passed to the script.

@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Brilliant Pala Announcements Drawer Entry and Route
-The system SHALL display a bell-icon announcements entry in the dashboard drawer and allow navigation to `/brilliant-pala/announcements` only when `AppConfig.showBrilliantPalaAnnouncements` (backed by shared `AppConfig.isBrilliantPala` matching `brilliantpalalms.testpress.in` or `elearn.brilliantpala.org`) is true, redirecting direct unauthorized navigation back to `/home`.
+The system SHALL display `"Brilliant Pala Announcements"` with `LucideIcons.bell` in the dashboard drawer and allow navigation to `/brilliant-pala/announcements` only when `AppConfig.showBrilliantPalaAnnouncements` (backed by shared `AppConfig.isBrilliantPala` matching `brilliantpalalms.testpress.in` or `elearn.brilliantpala.org`) is true, redirecting direct unauthorized navigation back to `/home`.
 
 #### Scenario: Enabled for Brilliant Pala hosts
 - **WHEN** `API_BASE_URL` uses host `brilliantpalalms.testpress.in` or `elearn.brilliantpala.org`
@@ -11,22 +11,22 @@ The system SHALL display a bell-icon announcements entry in the dashboard drawer
 - **WHEN** `API_BASE_URL` uses another host
 - **THEN** `AppConfig.isBrilliantPala` and `AppConfig.showBrilliantPalaAnnouncements` are false, the drawer item is hidden, and navigating directly to `/brilliant-pala/announcements` redirects to `/home`
 
-### Requirement: Student Announcements DataSource Integration
-The system SHALL fetch paginated `AnnouncementSummary` lists, `AnnouncementDetail` records, and mark-read acknowledgements through Testpress `DataSource` endpoints (`GET /api/v3/student-announcements/`, `GET /api/v3/student-announcements/{id}/`, and `PUT /api/v3/student-announcements/{id}/read/`), reusing `PaginatedResponseDto<AnnouncementSummary>`.
+### Requirement: Brilliant Pala Mobile Announcements Integration
+The system SHALL fetch announcement lists, announcement details, and mark-read acknowledgements via `BPElearnExamApiService` and `BPElearnExamRepository` using `POST /mobileapi/announcements`, `POST /mobileapi/announcement`, and `POST /mobileapi/announcementread` on `https://admissions.brilliantpala.org` with `X-Api-Key` from `AppConfig.brilliantPalaApiKey` and `studentno` from the logged-in user's username.
 
 #### Scenario: Fetch paginated announcements list
-- **WHEN** `getStudentAnnouncements(page: P)` is called
-- **THEN** `HttpDataSource` sends `GET /api/v3/student-announcements/` with `page: P` and parses `PaginatedResponseDto<AnnouncementSummary>`
+- **WHEN** `bPElearnAnnouncementsProvider(page: P)` loads for a signed-in student
+- **THEN** `BPElearnExamApiService.fetchAnnouncements` sends `POST /mobileapi/announcements` with `studentno`, `page`, `length`, `days`, and `unread` and parses `AnnouncementPage`
 
 #### Scenario: Fetch detail and mark as read
-- **WHEN** `getStudentAnnouncement(id)` returns an unread announcement
-- **THEN** the detail modal calls `markStudentAnnouncementRead(id)` once via `PUT /api/v3/student-announcements/{id}/read/` and invalidates `announcementsProvider` on confirmation, logging errors in debug mode while leaving the announcement readable so reopening retries
+- **WHEN** `bPElearnAnnouncementDetailProvider(id: id)` returns an unread announcement
+- **THEN** the detail modal calls `bPElearnAnnouncementReadActionProvider.notifier.markAsRead(id)` once via `POST /mobileapi/announcementread` and invalidates `bPElearnAnnouncementsProvider` on confirmation, logging errors in debug mode while leaving content readable so reopening retries
 
 ### Requirement: Student Announcements Screen and Plain-Text Modal
-The system SHALL provide `AnnouncementsScreen` with neutral Core UI primitives displaying columns `S.No.`, `Date`, `Subject`, and `Action` (`View`), `>= 48x48dp` interactive targets, numbered pagination, pull-to-refresh, centered `"No Announcement"` empty state, and a `MotionPreferences`-aware detail modal rendering message content via shared `HtmlToPlainText`.
+The system SHALL provide `AnnouncementsScreen` with neutral Core UI primitives displaying columns `S.No.`, `Date`, `Subject`, and `Action` (`View`), `>= 48x48dp` interactive targets, numbered pagination, pull-to-refresh, centered `"No Announcement"` empty state, and a compact `MotionPreferences`-aware detail modal rendering message content via shared `HtmlToPlainText`.
 
 #### Scenario: Empty announcements list
-- **WHEN** `PaginatedResponseDto<AnnouncementSummary>.results` is empty
+- **WHEN** `AnnouncementPage.items` is empty
 - **THEN** the screen displays a centered `"No Announcement"` empty state inside the table card
 
 #### Scenario: Detail modal with URL in body

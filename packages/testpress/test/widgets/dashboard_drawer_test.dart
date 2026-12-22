@@ -906,7 +906,11 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           isHomeDrawerOpenProvider.overrideWith((ref) => true),
-          dataSourceProvider.overrideWithValue(const MockDataSource()),
+          bPElearnAnnouncementsProvider(
+            page: 1,
+            length: 10,
+            days: 90,
+          ).overrideWith((ref) async => const AnnouncementPage()),
         ],
       );
       addTearDown(container.dispose);
@@ -951,7 +955,7 @@ void main() {
 
       expect(container.read(isHomeDrawerOpenProvider), isFalse);
       expect(find.byType(AnnouncementsScreen), findsOneWidget);
-      expect(find.text('NIFT ENTRANCE EXAM 2027'), findsOneWidget);
+      expect(find.text('No Announcement'), findsOneWidget);
     });
   });
 }
