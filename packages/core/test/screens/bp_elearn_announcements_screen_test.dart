@@ -1,6 +1,7 @@
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:core/data/integrations/bp_elearn/bp_elearn_announcement_api_service.dart';
+import 'package:core/data/integrations/bp_elearn/bp_elearn_announcement_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

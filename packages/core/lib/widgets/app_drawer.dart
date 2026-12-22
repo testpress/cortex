@@ -11,6 +11,8 @@ import 'app_back_button.dart';
 
 class AppDrawerItem {
   final IconData icon;
+
+  /// Optional custom icon widget builder. When provided, takes precedence over [icon].
   final Widget Function(Color color, double size)? iconBuilder;
   final String label;
   final VoidCallback action;

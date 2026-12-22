@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../exceptions/api_exception.dart';
 import '../../providers/user_provider.dart';
 import 'bp_elearn_announcement_api_service.dart';
 import 'bp_elearn_announcement_repository.dart';
@@ -51,7 +52,10 @@ Future<BPElearnAnnouncementListResponseDto> bPElearnAnnouncements(
   final user = await ref.watch(userProvider.future);
   final username = user?.username ?? '';
   if (username.isEmpty) {
-    return BPElearnAnnouncementListResponseDto(page: page, length: length);
+    throw const ApiException(
+      'Student account is unavailable. Please sign in again.',
+      type: ApiErrorType.unauthorized,
+    );
   }
 
   return ref
@@ -71,13 +75,16 @@ Future<BPElearnAnnouncementDetailDto> bPElearnAnnouncementDetail(
 }) async {
   final user = await ref.watch(userProvider.future);
   final username = user?.username ?? '';
-  if (username.isEmpty || id.isEmpty) {
-    return BPElearnAnnouncementDetailDto(
-      id: id,
-      subject: '',
-      createdAt: '',
-      read: false,
-      message: '',
+  if (username.isEmpty) {
+    throw const ApiException(
+      'Student account is unavailable. Please sign in again.',
+      type: ApiErrorType.unauthorized,
+    );
+  }
+  if (id.isEmpty) {
+    throw const ApiException(
+      'Announcement identifier is missing.',
+      type: ApiErrorType.badRequest,
     );
   }
 

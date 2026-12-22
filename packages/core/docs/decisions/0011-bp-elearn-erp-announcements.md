@@ -18,14 +18,17 @@ Keep the Brilliant Pala ERP announcements integration in `packages/core/lib/data
 
 1. **Isolated `Dio` Provider (`bPElearnAnnouncementDioProvider`)**:
    - Constructed via `@riverpod` without `AuthInterceptor`, so Testpress JWTs never leave LMS hosts and ERP auth errors are surfaced locally via `ApiException`.
-2. **Environment-Injected Configuration (`AppConfig`)**:
+2. **Environment-Injected Configuration (`AppConfig`) & Build Wiring**:
    - `AppConfig.bpErpApiKey` (`String.fromEnvironment('BP_ERP_API_KEY')`) and `AppConfig.bpErpBaseUrl` (`String.fromEnvironment('BP_ERP_BASE_URL', defaultValue: 'https://admissions.brilliantpala.org')`) provide build-time config with zero hardcoded credentials in source.
-   - `AppConfig.showErpAnnouncements` requires both `SHOW_ERP_ANNOUNCEMENTS=true` and a non-empty `BP_ERP_API_KEY`, disabling the menu entry safely when unconfigured.
-   - `BPElearnAnnouncementApiService` validates that `_apiKey` is non-empty before issuing any HTTP request.
+   - `AppConfig.showErpAnnouncements` requires both `SHOW_ERP_ANNOUNCEMENTS=true` (in `config/elearn_brilliantpala.json`) and a non-empty `BP_ERP_API_KEY`, disabling the menu entry safely when unconfigured.
+   - Release and client build scripts (`app/scripts/prepare_release.dart`, `app/scripts/client_utils.dart`, `.github/workflows/deploy.yml`, `.github/workflows/android-release.yml`, `.github/workflows/ios-release.yml`, `.github/workflows/generate_client_app.yaml`) forward optional `BP_ERP_API_KEY` from CI secrets/env into `--dart-define` / `dart_defines.json`.
+   - `BPElearnAnnouncementApiService` validates that `_apiKey` is non-empty before issuing any HTTP request, and providers throw `ApiException` if the user is unauthenticated (`username.isEmpty`).
 3. **Online-Only Repository (`BPElearnAnnouncementRepository`)**:
-   - Exposes `getAnnouncements`, `getAnnouncementDetail`, and `markAsRead` directly without Drift persistence so read state and announcement visibility reflect live ERP server state.
+   - Kept internal to `packages/core` (not re-exported from `core.dart`), exposing `getAnnouncements`, `getAnnouncementDetail`, and `markAsRead` directly without Drift persistence so read state reflects live ERP server state.
+4. **Accepted Shared Client Secret Trade-Off**:
+   - Because Brilliant Pala's Mobile API v1.0 requires a static `X-Api-Key` header directly from the mobile app, injecting `BP_ERP_API_KEY` via `--dart-define` removes the secret from git but still embeds a shared secret in compiled client binaries. Key rotation and moving ERP calls behind a backend-issued per-student token/proxy on `testpress_python` are accepted as the durable follow-up architecture.
 
 ## Consequences
-- **Positive**: No credentials are committed in source or bundled when `BP_ERP_API_KEY` is omitted; builds without the key fail safely with the drawer item hidden and clear API configuration errors if navigated directly.
+- **Positive**: No credentials are committed in source; builds omitting `BP_ERP_API_KEY` fail safely with the drawer item hidden and clear API configuration errors if navigated directly.
 - **Positive**: Complete isolation from Testpress LMS `AuthInterceptor` and `HttpDataSource`.
-- **Negative**: Builds enabling ERP announcements must supply `--dart-define=BP_ERP_API_KEY=<secret>` at build time alongside `--config=config/elearn_brilliantpala.json`.
+- **Negative**: Builds enabling ERP announcements must configure `BP_ERP_API_KEY` in GitHub Secrets / `--dart-define`; compiled binaries still carry the shared key until migrated to a backend proxy.

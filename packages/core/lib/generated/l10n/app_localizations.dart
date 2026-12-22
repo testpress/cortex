@@ -1470,6 +1470,12 @@ abstract class AppLocalizations {
   /// **'Page {page}'**
   String erpAnnouncementsPageSemantics(int page);
 
+  /// No description provided for @erpAnnouncementsSkeletonSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading announcement subject'**
+  String get erpAnnouncementsSkeletonSubject;
+
   /// No description provided for @drawerLiveClasses.
   ///
   /// In en, this message translates to:

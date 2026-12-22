@@ -1,6 +1,7 @@
 import 'package:core/core.dart';
 import 'package:core/data/config/app_config.dart';
 import 'package:core/data/integrations/bp_elearn/bp_elearn_announcement_api_service.dart';
+import 'package:core/data/integrations/bp_elearn/bp_elearn_announcement_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -347,16 +348,35 @@ void main() {
   });
 
   group('BPElearnAnnouncement providers', () {
-    test('returns empty response when user is null', () async {
+    test('throws unauthorized ApiException when user is null', () async {
       final container = ProviderContainer(
         overrides: [userProvider.overrideWith((ref) => Stream.value(null))],
       );
       addTearDown(container.dispose);
 
-      final result = await container.read(
-        bPElearnAnnouncementsProvider().future,
+      await expectLater(
+        () => container.read(bPElearnAnnouncementsProvider().future),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.type,
+            'type',
+            ApiErrorType.unauthorized,
+          ),
+        ),
       );
-      expect(result.data, isEmpty);
+
+      await expectLater(
+        () => container.read(
+          bPElearnAnnouncementDetailProvider(id: 'ann-1').future,
+        ),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.type,
+            'type',
+            ApiErrorType.unauthorized,
+          ),
+        ),
+      );
     });
   });
 }

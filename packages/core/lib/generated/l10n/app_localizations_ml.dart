@@ -762,6 +762,10 @@ class AppLocalizationsMl extends AppLocalizations {
   }
 
   @override
+  String get erpAnnouncementsSkeletonSubject =>
+      'അറിയിപ്പ് വിഷയം ലോഡ് ചെയ്യുന്നു';
+
+  @override
   String get drawerLiveClasses => 'ലൈവ് ക്ലാസുകൾ';
 
   @override

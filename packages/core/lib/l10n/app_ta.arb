@@ -340,6 +340,7 @@
   "erpAnnouncementsNextAction": "அடுத்து",
   "erpAnnouncementsPageSelectedSemantics": "பக்கம் {page}, தேர்ந்தெடுக்கப்பட்டது",
   "erpAnnouncementsPageSemantics": "பக்கம் {page}",
+  "erpAnnouncementsSkeletonSubject": "அறிவிப்பு தலைப்பு ஏற்றப்படுகிறது",
   "drawerLiveClasses": "நேரடி வகுப்புகள்",
   "liveClassesTitle": "நேரடி வகுப்புகள்",
   "liveClassesCalendarView": "நாட்காட்டி காட்சி",

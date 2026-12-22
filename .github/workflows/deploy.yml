@@ -165,6 +165,7 @@ jobs:
       release_status: ${{ inputs.android_release_status }}
     secrets:
       API_ACCESS_KEY: ${{ secrets.TESTPRESS_API_KEY }}
+      BP_ERP_API_KEY: ${{ secrets.BP_ERP_API_KEY }}
 
   ios_release:
     name: iOS Release
@@ -178,4 +179,5 @@ jobs:
       API_ACCESS_KEY: ${{ secrets.TESTPRESS_API_KEY }}
       CERT_P12_BASE64: ${{ secrets.CERT_P12_BASE64 }}
       CERT_PASSWORD: ${{ secrets.CERT_PASSWORD }}
+      BP_ERP_API_KEY: ${{ secrets.BP_ERP_API_KEY }}
 

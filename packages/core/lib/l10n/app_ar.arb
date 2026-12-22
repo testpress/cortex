@@ -263,6 +263,7 @@
   "erpAnnouncementsNextAction": "التالي",
   "erpAnnouncementsPageSelectedSemantics": "الصفحة {page}، محددة",
   "erpAnnouncementsPageSemantics": "الصفحة {page}",
+  "erpAnnouncementsSkeletonSubject": "جاري تحميل موضوع الإعلان",
   "drawerLiveClasses": "الحصص المباشرة",
   "liveClassesTitle": "الحصص المباشرة",
   "liveClassesCalendarView": "عرض التقويم",

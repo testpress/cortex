@@ -263,6 +263,7 @@
   "erpAnnouncementsNextAction": "അടുത്തത്",
   "erpAnnouncementsPageSelectedSemantics": "പേജ് {page}, തിരഞ്ഞെടുത്തത്",
   "erpAnnouncementsPageSemantics": "പേജ് {page}",
+  "erpAnnouncementsSkeletonSubject": "അറിയിപ്പ് വിഷയം ലോഡ് ചെയ്യുന്നു",
   "drawerLiveClasses": "ലൈവ് ക്ലാസുകൾ",
   "liveClassesTitle": "ലൈവ് ക്ലാസുകൾ",
   "liveClassesCalendarView": "കലണ്ടർ കാഴ്ച",

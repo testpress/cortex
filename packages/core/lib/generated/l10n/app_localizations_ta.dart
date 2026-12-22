@@ -768,6 +768,10 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
+  String get erpAnnouncementsSkeletonSubject =>
+      'அறிவிப்பு தலைப்பு ஏற்றப்படுகிறது';
+
+  @override
   String get drawerLiveClasses => 'நேரடி வகுப்புகள்';
 
   @override

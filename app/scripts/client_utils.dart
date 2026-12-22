@@ -792,6 +792,11 @@ class ClientConfig {
       defines.add('--dart-define=PRIMARY_COLOR=$primaryColor');
     }
 
+    final bpErpApiKey = Platform.environment['BP_ERP_API_KEY']?.trim();
+    if (bpErpApiKey != null && bpErpApiKey.isNotEmpty) {
+      defines.add('--dart-define=BP_ERP_API_KEY=$bpErpApiKey');
+    }
+
     return defines;
   }
 }

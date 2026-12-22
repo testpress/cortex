@@ -753,6 +753,9 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get erpAnnouncementsSkeletonSubject => 'جاري تحميل موضوع الإعلان';
+
+  @override
   String get drawerLiveClasses => 'الحصص المباشرة';
 
   @override

@@ -116,7 +116,7 @@ class _BPElearnAnnouncementsScreenState
                   ),
                   child: SingleChildScrollView(
                     child: BPElearnAnnouncementTable(
-                      response: _mockAnnouncementResponse(),
+                      response: _mockAnnouncementResponse(l10n),
                       onViewTap: (_) {},
                     ),
                   ),
@@ -132,7 +132,9 @@ class _BPElearnAnnouncementsScreenState
   }
 }
 
-BPElearnAnnouncementListResponseDto _mockAnnouncementResponse() {
+BPElearnAnnouncementListResponseDto _mockAnnouncementResponse(
+  AppLocalizations l10n,
+) {
   return BPElearnAnnouncementListResponseDto(
     page: 1,
     pages: 1,
@@ -144,7 +146,7 @@ BPElearnAnnouncementListResponseDto _mockAnnouncementResponse() {
       6,
       (index) => BPElearnAnnouncementItemDto(
         id: 'mock-$index',
-        subject: 'Sample Announcement Subject Placeholder',
+        subject: l10n.erpAnnouncementsSkeletonSubject,
         createdAt: '2026-10-22 10:18:31',
         read: false,
       ),

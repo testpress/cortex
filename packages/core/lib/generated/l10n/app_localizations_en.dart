@@ -754,6 +754,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get erpAnnouncementsSkeletonSubject => 'Loading announcement subject';
+
+  @override
   String get drawerLiveClasses => 'Live Classes';
 
   @override
