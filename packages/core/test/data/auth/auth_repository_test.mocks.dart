@@ -1835,6 +1835,22 @@ class MockAppDatabase extends _i1.Mock implements _i4.AppDatabase {
           as _i6.Stream<List<_i4.DoubtRepliesTableData>>);
 
   @override
+  _i6.Future<List<_i4.DoubtRepliesTableData>> getRepliesForDoubt(
+    String? doubtId,
+  ) =>
+      (super.noSuchMethod(
+            Invocation.method(#getRepliesForDoubt, [doubtId]),
+            returnValue: _i6.Future<List<_i4.DoubtRepliesTableData>>.value(
+              <_i4.DoubtRepliesTableData>[],
+            ),
+            returnValueForMissingStub:
+                _i6.Future<List<_i4.DoubtRepliesTableData>>.value(
+                  <_i4.DoubtRepliesTableData>[],
+                ),
+          )
+          as _i6.Future<List<_i4.DoubtRepliesTableData>>);
+
+  @override
   _i6.Future<void> upsertDoubtReplies(
     List<_i4.DoubtRepliesTableCompanion>? rows,
   ) =>
