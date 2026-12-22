@@ -1,10 +1,8 @@
-# auto-read-otp
+# auto-read-otp Specification
 
 ## Purpose
-Define requirements for automatic SMS OTP detection on Android and OS keyboard OTP autofill hints.
-
+TBD - created by archiving change auto-read-otp. Update Purpose after archive.
 ## Requirements
-
 ### Requirement: Android SMS OTP auto-read service
 The `core` package SHALL provide `OtpAutoReadService` and `otpAutoReadServiceProvider` to listen for an incoming SMS OTP on Android via `smart_auth`'s SMS User Consent API (`getSmsWithUserConsentApi`) and extract a matching numeric OTP code.
 
@@ -30,3 +28,4 @@ The `core` package SHALL provide `OtpAutoReadService` and `otpAutoReadServicePro
 #### Scenario: Forwarding oneTimeCode autofill hint
 - **WHEN** `AppOtpInput` is constructed with `autofillHints: const [AutofillHints.oneTimeCode]`
 - **THEN** its internal `TextField` SHALL be configured with `AutofillHints.oneTimeCode`.
+
