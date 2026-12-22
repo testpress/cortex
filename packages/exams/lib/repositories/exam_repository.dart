@@ -1276,6 +1276,8 @@ class OnlineExamRepository implements ExamRepository {
     final question = _currentState.questions.firstWhere(
       (q) => q.id == questionId,
     );
+    // Persist explicit skips before marking checked so failed saves propagate
+    // to the caller and keep the question editable.
     if (answer.explicitlySkipped == true) {
       await _saveAnswer(attemptId, questionId, answer);
       if (_currentState.attempt?.activeId?.toString() != attemptId ||

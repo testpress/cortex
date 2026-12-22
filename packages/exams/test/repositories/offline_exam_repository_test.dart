@@ -248,4 +248,31 @@ void main() {
       },
     );
   });
+
+  test('OfflineExamDownloadMapper.toLessonDto maps skip option and URLs', () {
+    final withSkip = OfflineExamDownloadsTableData(
+      id: 1,
+      contentId: 'c1',
+      examId: 'e1',
+      title: 'Offline Exam',
+      duration: '00:30:00',
+      questionCount: 5,
+      markPerQuestion: '2',
+      enableExplicitSkipOption: true,
+      questionsJson: '[]',
+      downloadedAt: DateTime(2026),
+      status: 'DOWNLOADED',
+      elapsedSeconds: 0,
+    );
+    final lesson = withSkip.toLessonDto();
+    expect(lesson.id, 'c1');
+    expect(lesson.attemptsUrl, ApiEndpoints.lessonAttempts('c1'));
+    expect(lesson.exam?.id, 'e1');
+    expect(lesson.exam?.enableExplicitSkipOption, isTrue);
+
+    final withoutSkip = withSkip.copyWith(
+      enableExplicitSkipOption: const drift.Value(null),
+    );
+    expect(withoutSkip.toLessonDto().exam?.enableExplicitSkipOption, isFalse);
+  });
 }

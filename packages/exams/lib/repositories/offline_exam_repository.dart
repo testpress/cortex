@@ -587,3 +587,32 @@ class OfflineExamRepository implements ExamRepository {
     throw UnsupportedError('Offline reporting is not supported yet');
   }
 }
+
+extension OfflineExamDownloadMapper on OfflineExamDownloadsTableData {
+  /// Builds the minimal [LessonDto] and [ExamDto] needed to launch a
+  /// downloaded exam in offline mode without a network fetch.
+  LessonDto toLessonDto() {
+    final attemptsUrl = ApiEndpoints.lessonAttempts(contentId);
+    return LessonDto(
+      id: contentId,
+      chapterId: '',
+      progressStatus: LessonProgressStatus.notStarted,
+      isLocked: false,
+      orderIndex: 0,
+      title: title,
+      type: LessonType.test,
+      duration: duration,
+      attemptsUrl: attemptsUrl,
+      isDetailFetched: true,
+      exam: ExamDto(
+        id: examId,
+        title: title,
+        duration: duration,
+        questionCount: questionCount,
+        attemptsUrl: attemptsUrl,
+        markPerQuestion: markPerQuestion,
+        enableExplicitSkipOption: enableExplicitSkipOption ?? false,
+      ),
+    );
+  }
+}
