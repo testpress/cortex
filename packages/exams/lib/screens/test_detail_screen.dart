@@ -257,6 +257,7 @@ class _TestDetailContentState extends ConsumerState<_TestDetailContent> {
                     ? lesson.maxRetakes
                     : (embeddedExam?.maxRetakes ?? -1),
                 hasInstructions: embeddedExam?.hasInstructions ?? false,
+                showAnalytics: embeddedExam?.showAnalytics ?? false,
                 enableExplicitSkipOption:
                     embeddedExam?.enableExplicitSkipOption ?? false,
                 allowPreemptiveSectionEnding:
