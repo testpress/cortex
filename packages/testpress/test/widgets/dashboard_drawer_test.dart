@@ -188,7 +188,7 @@ void main() {
                                     (context, animation, secondaryAnimation) =>
                                         builder(context),
                               ),
-                      home: const DashboardDrawer(),
+                      home: DashboardDrawer(key: UniqueKey()),
                     );
                   },
                 ),
@@ -249,7 +249,7 @@ void main() {
                                     (context, animation, secondaryAnimation) =>
                                         builder(context),
                               ),
-                      home: const DashboardDrawer(),
+                      home: DashboardDrawer(key: UniqueKey()),
                     );
                   },
                 ),
@@ -356,7 +356,7 @@ void main() {
                                     (context, animation, secondaryAnimation) =>
                                         builder(context),
                               ),
-                      home: const DashboardDrawer(),
+                      home: DashboardDrawer(key: UniqueKey()),
                     );
                   },
                 ),
@@ -691,6 +691,125 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(container.read(isHomeDrawerOpenProvider), isFalse);
+    });
+  });
+
+  group('DashboardDrawer ERP Announcement item', () {
+    tearDown(() {
+      AppConfig.showErpAnnouncementsOverride = null;
+    });
+
+    testWidgets(
+      'shows Announcement item when enabled and hides when disabled',
+      (tester) async {
+        AppConfig.showErpAnnouncementsOverride = false;
+        final container = ProviderContainer(
+          overrides: [isHomeDrawerOpenProvider.overrideWith((ref) => true)],
+        );
+        addTearDown(container.dispose);
+
+        Widget buildApp() {
+          return UncontrolledProviderScope(
+            container: container,
+            child: DesignProvider(
+              config: DesignConfig.defaults(),
+              child: LocalizationProvider(
+                child: Builder(
+                  builder: (context) {
+                    final locale = LocalizationProvider.of(context).locale;
+                    return WidgetsApp(
+                      color: const Color(0xFF000000),
+                      locale: locale,
+                      localizationsDelegates: LocalizationProvider.delegates,
+                      pageRouteBuilder:
+                          <T>(RouteSettings settings, WidgetBuilder builder) =>
+                              PageRouteBuilder<T>(
+                                settings: settings,
+                                pageBuilder: (_, _, _) => builder(context),
+                              ),
+                      home: DashboardDrawer(key: UniqueKey()),
+                    );
+                  },
+                ),
+              ),
+            ),
+          );
+        }
+
+        await tester.pumpWidget(buildApp());
+        await tester.pumpAndSettle();
+        expect(find.text('Announcement'), findsNothing);
+
+        AppConfig.showErpAnnouncementsOverride = true;
+        await tester.pumpWidget(buildApp());
+        await tester.pumpAndSettle();
+        expect(find.text('Announcement'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('erp_announcement_bell_icon')),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('tapping Announcement closes drawer and navigates to screen', (
+      tester,
+    ) async {
+      AppConfig.showErpAnnouncementsOverride = true;
+      final container = ProviderContainer(
+        overrides: [
+          isHomeDrawerOpenProvider.overrideWith((ref) => true),
+          bPElearnAnnouncementsProvider(
+            page: 1,
+            length: 10,
+            days: 90,
+          ).overrideWith(
+            (ref) async => const BPElearnAnnouncementListResponseDto(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final router = GoRouter(
+        initialLocation: '/',
+        routes: [
+          GoRoute(path: '/', builder: (_, _) => const DashboardDrawer()),
+          GoRoute(
+            path: '/erp-announcements',
+            builder: (_, _) => const BPElearnAnnouncementsScreen(),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: DesignProvider(
+            config: DesignConfig.defaults(),
+            child: LocalizationProvider(
+              child: Builder(
+                builder: (context) {
+                  final locale = LocalizationProvider.of(context).locale;
+                  return WidgetsApp.router(
+                    color: const Color(0xFF000000),
+                    routerConfig: router,
+                    locale: locale,
+                    localizationsDelegates: LocalizationProvider.delegates,
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Announcement'));
+      await tester.pumpAndSettle();
+
+      expect(container.read(isHomeDrawerOpenProvider), isFalse);
+      expect(find.byType(BPElearnAnnouncementsScreen), findsOneWidget);
+      expect(find.text('No Announcement'), findsOneWidget);
     });
   });
 }

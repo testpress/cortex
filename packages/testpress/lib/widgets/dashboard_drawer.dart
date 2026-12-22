@@ -95,6 +95,20 @@ class DashboardDrawer extends ConsumerWidget {
                   context.push('/home/posts');
                 },
               ),
+            if (AppConfig.showErpAnnouncements)
+              AppDrawerItem(
+                icon: LucideIcons.bell,
+                iconBuilder: (color, size) => BPElearnAnnouncementIcon(
+                  key: const ValueKey('erp_announcement_bell_icon'),
+                  color: color,
+                  size: size,
+                ),
+                label: l10n.drawerErpAnnouncement,
+                action: () {
+                  ref.read(isHomeDrawerOpenProvider.notifier).state = false;
+                  context.push('/erp-announcements');
+                },
+              ),
 
             AppDrawerItem(
               icon: LucideIcons.radio,

@@ -155,6 +155,23 @@ class AppConfig {
     return apiBaseUrl.contains('brilliantpalalms.testpress.in');
   }
 
+  static const bool _showErpAnnouncementsFromEnv = bool.fromEnvironment(
+    'SHOW_ERP_ANNOUNCEMENTS',
+    defaultValue: false,
+  );
+
+  @visibleForTesting
+  static bool? showErpAnnouncementsOverride;
+
+  static bool get showErpAnnouncements {
+    if (showErpAnnouncementsOverride != null) {
+      return showErpAnnouncementsOverride!;
+    }
+    return _showErpAnnouncementsFromEnv ||
+        apiBaseUrl.contains('brilliantpalalms.testpress.in') ||
+        apiBaseUrl.contains('elearn.brilliantpala.org');
+  }
+
   static const String _instituteLogoPathFromEnv = String.fromEnvironment(
     'INSTITUTE_LOGO_PATH',
     defaultValue: '',

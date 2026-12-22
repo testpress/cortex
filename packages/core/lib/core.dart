@@ -72,6 +72,7 @@ export 'shell/app_shell.dart';
 export 'screens/ai_screen.dart';
 export 'screens/ai_chat_immersive_screen.dart';
 export 'screens/ai_chat_history_screen.dart';
+export 'screens/bp_elearn_announcements_screen.dart';
 export 'screens/bp_elearn_my_results_screen.dart';
 export 'screens/privacy_policy_screen.dart';
 
@@ -134,5 +135,8 @@ export 'services/apple_iap_recovery_controller.dart';
 export 'data/services/sentry_service.dart';
 
 // Integrations
+export 'data/integrations/bp_elearn/bp_elearn_announcement_provider.dart';
+export 'data/integrations/bp_elearn/bp_elearn_announcement_repository.dart';
 export 'data/integrations/bp_elearn/bp_elearn_exam_provider.dart';
+export 'data/integrations/bp_elearn/models/bp_elearn_announcement_dto.dart';
 export 'data/integrations/bp_elearn/models/bp_elearn_paginated_response_dto.dart';

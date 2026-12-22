@@ -728,6 +728,36 @@ class AppLocalizationsTa extends AppLocalizations {
   String get drawerMyResults => 'எனது முடிவுகள்';
 
   @override
+  String get drawerErpAnnouncement => 'அறிவிப்பு';
+
+  @override
+  String get erpAnnouncementsEmpty => 'அறிவிப்பு இல்லை';
+
+  @override
+  String get erpAnnouncementsColumnSerial => 'வ.எண்';
+
+  @override
+  String get erpAnnouncementsColumnDate => 'தேதி';
+
+  @override
+  String get erpAnnouncementsColumnSubject => 'பொருள்';
+
+  @override
+  String get erpAnnouncementsColumnAction => 'செயல்';
+
+  @override
+  String get erpAnnouncementsViewAction => 'பார்க்க';
+
+  @override
+  String get erpAnnouncementsCloseAction => 'மூடு';
+
+  @override
+  String get erpAnnouncementsPreviousAction => 'முந்தைய';
+
+  @override
+  String get erpAnnouncementsNextAction => 'அடுத்து';
+
+  @override
   String get drawerLiveClasses => 'நேரடி வகுப்புகள்';
 
   @override

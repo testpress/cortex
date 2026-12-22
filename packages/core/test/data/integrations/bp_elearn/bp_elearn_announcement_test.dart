@@ -1,0 +1,269 @@
+import 'package:core/core.dart';
+import 'package:core/data/integrations/bp_elearn/bp_elearn_announcement_api_service.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('BPElearnAnnouncement DTO parsing and HTML sanitization', () {
+    test('parses paginated announcement list response', () {
+      final dto = BPElearnAnnouncementListResponseDto.fromJson({
+        'status': 'success',
+        'data': {
+          'data': [
+            {
+              'id': '6aa00c1cbb055',
+              'subject': 'NIFT ENTRANCE EXAM 2027',
+              'created_at': '2026-10-22 10:18:31',
+              'read': false,
+            },
+          ],
+          'total': 2,
+          'unread': 1,
+          'days': 90,
+          'page': 1,
+          'pages': 1,
+          'length': 10,
+          'from': 1,
+          'to': 2,
+        },
+      });
+
+      expect(dto.total, 2);
+      expect(dto.unread, 1);
+      expect(dto.days, 90);
+      expect(dto.page, 1);
+      expect(dto.pages, 1);
+      expect(dto.length, 10);
+      expect(dto.from, 1);
+      expect(dto.to, 2);
+      expect(dto.data, hasLength(1));
+      expect(dto.data.first.id, '6aa00c1cbb055');
+      expect(dto.data.first.subject, 'NIFT ENTRANCE EXAM 2027');
+      expect(dto.data.first.createdAt, '2026-10-22 10:18:31');
+      expect(dto.data.first.read, isFalse);
+    });
+
+    test('converts HTML body to plain text with non-clickable URLs', () {
+      final detail = BPElearnAnnouncementDetailDto.fromJson({
+        'status': 'success',
+        'data': {
+          'id': '6aa00c1cbb055',
+          'subject': 'NIFT ENTRANCE EXAM 2027',
+          'created_at': '2026-10-22 10:18:31',
+          'read': false,
+          'message':
+              '<p>VIEW :<br><a href="https://brilliantpala.org/wp-content/uploads/2026/10/nift-2110.jpeg">https://brilliantpala.org/wp-content/uploads/2026/10/nift-2110.jpeg</a></p><p>Notes &amp; Updates &#39;2027&#39;</p>',
+        },
+      });
+
+      expect(
+        detail.plainTextMessage,
+        'VIEW :\nhttps://brilliantpala.org/wp-content/uploads/2026/10/nift-2110.jpeg\nNotes & Updates \'2027\'',
+      );
+      expect(detail.plainTextMessage.contains('<a'), isFalse);
+      expect(detail.plainTextMessage.contains('<p>'), isFalse);
+    });
+
+    test('preserves target URL when anchor label hides the URL', () {
+      final plainText = erpAnnouncementHtmlToPlainText(
+        '<p>Apply via <a href="https://brilliantpala.org/test">Portal</a></p>',
+      );
+      expect(plainText, 'Apply via Portal (https://brilliantpala.org/test)');
+    });
+  });
+
+  group('BPElearnAnnouncementApiService', () {
+    test(
+      'sends POST /mobileapi/announcements with X-Api-Key and payload',
+      () async {
+        final dio = Dio();
+        addTearDown(() => dio.close(force: true));
+
+        RequestOptions? capturedRequest;
+        dio.interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              capturedRequest = options;
+              handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'status': 'success',
+                    'data': {
+                      'data': [
+                        {
+                          'id': 'a1',
+                          'subject': 'VITEEE 2027',
+                          'created_at': '2026-10-21 17:01:36',
+                          'read': true,
+                        },
+                      ],
+                      'total': 1,
+                      'unread': 0,
+                      'days': 90,
+                      'page': 1,
+                      'pages': 1,
+                      'length': 10,
+                      'from': 1,
+                      'to': 1,
+                    },
+                  },
+                ),
+              );
+            },
+          ),
+        );
+
+        final service = BPElearnAnnouncementApiService(dio, apiKey: 'test-key');
+        final result = await service.fetchAnnouncements(
+          studentNo: '698547',
+          page: 2,
+          length: 10,
+        );
+
+        expect(capturedRequest, isNotNull);
+        expect(capturedRequest!.method, 'POST');
+        expect(
+          capturedRequest!.uri.toString(),
+          'https://admissions.brilliantpala.org/mobileapi/announcements',
+        );
+        expect(capturedRequest!.headers['X-Api-Key'], 'test-key');
+        expect(capturedRequest!.headers['Cache-Control'], 'no-store');
+        expect(capturedRequest!.data, {
+          'studentno': '698547',
+          'page': 2,
+          'length': 10,
+          'days': 90,
+          'unread': 0,
+        });
+        expect(result.data.single.subject, 'VITEEE 2027');
+      },
+    );
+
+    test(
+      'throws ApiException when API returns structured error JSON',
+      () async {
+        final dio = Dio();
+        addTearDown(() => dio.close(force: true));
+
+        dio.interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              handler.reject(
+                DioException(
+                  requestOptions: options,
+                  type: DioExceptionType.badResponse,
+                  response: Response(
+                    requestOptions: options,
+                    statusCode: 404,
+                    data: {
+                      'status': 'error',
+                      'code': 'student_not_found',
+                      'message': 'Student not found.',
+                    },
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+
+        final service = BPElearnAnnouncementApiService(
+          dio,
+          apiKey: 'secret-key',
+        );
+
+        await expectLater(
+          () => service.fetchAnnouncements(studentNo: 'missing'),
+          throwsA(
+            isA<ApiException>()
+                .having((e) => e.type, 'type', ApiErrorType.notFound)
+                .having((e) => e.errorCode, 'errorCode', 'student_not_found')
+                .having((e) => e.message, 'message', 'Student not found.')
+                .having(
+                  (e) => e.message.contains('secret-key'),
+                  'leak',
+                  isFalse,
+                ),
+          ),
+        );
+      },
+    );
+
+    test('calls announcement detail and mark-as-read endpoints', () async {
+      final dio = Dio();
+      addTearDown(() => dio.close(force: true));
+
+      final endpoints = <String>[];
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            endpoints.add(options.uri.path);
+            if (options.uri.path.endsWith('/mobileapi/announcement')) {
+              handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'status': 'success',
+                    'data': {
+                      'id': 'a1',
+                      'subject': 'Test',
+                      'created_at': '2026-10-22 10:18:31',
+                      'read': false,
+                      'message': '<p>Body text</p>',
+                    },
+                  },
+                ),
+              );
+              return;
+            }
+            handler.resolve(
+              Response(
+                requestOptions: options,
+                statusCode: 200,
+                data: {
+                  'status': 'success',
+                  'data': {'id': 'a1', 'read': true},
+                },
+              ),
+            );
+          },
+        ),
+      );
+
+      final repo = BPElearnAnnouncementRepository(
+        BPElearnAnnouncementApiService(dio, apiKey: 'key'),
+      );
+
+      final detail = await repo.getAnnouncementDetail(
+        studentNo: '698547',
+        id: 'a1',
+      );
+      final marked = await repo.markAsRead(studentNo: '698547', id: 'a1');
+
+      expect(detail.plainTextMessage, 'Body text');
+      expect(marked, isTrue);
+      expect(endpoints, [
+        '/mobileapi/announcement',
+        '/mobileapi/announcementread',
+      ]);
+    });
+  });
+
+  group('BPElearnAnnouncement providers', () {
+    test('returns empty response when user is null', () async {
+      final container = ProviderContainer(
+        overrides: [userProvider.overrideWith((ref) => Stream.value(null))],
+      );
+      addTearDown(container.dispose);
+
+      final result = await container.read(
+        bPElearnAnnouncementsProvider().future,
+      );
+      expect(result.data, isEmpty);
+    });
+  });
+}

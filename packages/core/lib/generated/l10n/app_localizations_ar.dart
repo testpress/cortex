@@ -713,6 +713,36 @@ class AppLocalizationsAr extends AppLocalizations {
   String get drawerMyResults => 'نتائجي';
 
   @override
+  String get drawerErpAnnouncement => 'إعلان';
+
+  @override
+  String get erpAnnouncementsEmpty => 'لا توجد إعلانات';
+
+  @override
+  String get erpAnnouncementsColumnSerial => 'م.';
+
+  @override
+  String get erpAnnouncementsColumnDate => 'التاريخ';
+
+  @override
+  String get erpAnnouncementsColumnSubject => 'الموضوع';
+
+  @override
+  String get erpAnnouncementsColumnAction => 'الإجراء';
+
+  @override
+  String get erpAnnouncementsViewAction => 'عرض';
+
+  @override
+  String get erpAnnouncementsCloseAction => 'إغلاق';
+
+  @override
+  String get erpAnnouncementsPreviousAction => 'السابق';
+
+  @override
+  String get erpAnnouncementsNextAction => 'التالي';
+
+  @override
   String get drawerLiveClasses => 'الحصص المباشرة';
 
   @override

@@ -11,6 +11,7 @@ import 'app_back_button.dart';
 
 class AppDrawerItem {
   final IconData icon;
+  final Widget Function(Color color, double size)? iconBuilder;
   final String label;
   final VoidCallback action;
   final bool isRed;
@@ -19,6 +20,7 @@ class AppDrawerItem {
 
   const AppDrawerItem({
     required this.icon,
+    this.iconBuilder,
     required this.label,
     required this.action,
     this.isRed = false,
@@ -324,7 +326,10 @@ class _AppDrawerState extends State<AppDrawer>
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(8)),
           child: Row(
             children: [
-              Icon(item.icon, size: 20, color: iconColor),
+              if (item.iconBuilder != null)
+                item.iconBuilder!(iconColor, 20)
+              else
+                Icon(item.icon, size: 20, color: iconColor),
               const SizedBox(width: 12),
               Expanded(child: AppText.body(item.label, color: textColor)),
             ],

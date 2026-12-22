@@ -722,6 +722,36 @@ class AppLocalizationsMl extends AppLocalizations {
   String get drawerMyResults => 'എന്റെ ഫലങ്ങൾ';
 
   @override
+  String get drawerErpAnnouncement => 'അറിയിപ്പ്';
+
+  @override
+  String get erpAnnouncementsEmpty => 'അറിയിപ്പുകളൊന്നുമില്ല';
+
+  @override
+  String get erpAnnouncementsColumnSerial => 'ക്രമ.ന.';
+
+  @override
+  String get erpAnnouncementsColumnDate => 'തീയതി';
+
+  @override
+  String get erpAnnouncementsColumnSubject => 'വിഷയം';
+
+  @override
+  String get erpAnnouncementsColumnAction => 'നടപടി';
+
+  @override
+  String get erpAnnouncementsViewAction => 'കാണുക';
+
+  @override
+  String get erpAnnouncementsCloseAction => 'അടയ്ക്കുക';
+
+  @override
+  String get erpAnnouncementsPreviousAction => 'മുൻപത്തെ';
+
+  @override
+  String get erpAnnouncementsNextAction => 'അടുത്തത്';
+
+  @override
   String get drawerLiveClasses => 'ലൈവ് ക്ലാസുകൾ';
 
   @override

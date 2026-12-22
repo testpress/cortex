@@ -203,6 +203,11 @@ class GlobalRoutes {
       builder: (context, state) => const BPElearnMyResultsScreen(),
     ),
     GoRoute(
+      path: '/erp-announcements',
+      parentNavigatorKey: rootNavigatorKey,
+      builder: (context, state) => const BPElearnAnnouncementsScreen(),
+    ),
+    GoRoute(
       path: '/live-classes',
       parentNavigatorKey: rootNavigatorKey,
       builder: (context, state) => const LiveStreamListScreen(),

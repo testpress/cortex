@@ -714,6 +714,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get drawerMyResults => 'My Results';
 
   @override
+  String get drawerErpAnnouncement => 'Announcement';
+
+  @override
+  String get erpAnnouncementsEmpty => 'No Announcement';
+
+  @override
+  String get erpAnnouncementsColumnSerial => 'S.No.';
+
+  @override
+  String get erpAnnouncementsColumnDate => 'Date';
+
+  @override
+  String get erpAnnouncementsColumnSubject => 'Subject';
+
+  @override
+  String get erpAnnouncementsColumnAction => 'Action';
+
+  @override
+  String get erpAnnouncementsViewAction => 'View';
+
+  @override
+  String get erpAnnouncementsCloseAction => 'CLOSE';
+
+  @override
+  String get erpAnnouncementsPreviousAction => 'Previous';
+
+  @override
+  String get erpAnnouncementsNextAction => 'Next';
+
+  @override
   String get drawerLiveClasses => 'Live Classes';
 
   @override

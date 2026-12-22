@@ -1398,6 +1398,66 @@ abstract class AppLocalizations {
   /// **'My Results'**
   String get drawerMyResults;
 
+  /// No description provided for @drawerErpAnnouncement.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcement'**
+  String get drawerErpAnnouncement;
+
+  /// No description provided for @erpAnnouncementsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No Announcement'**
+  String get erpAnnouncementsEmpty;
+
+  /// No description provided for @erpAnnouncementsColumnSerial.
+  ///
+  /// In en, this message translates to:
+  /// **'S.No.'**
+  String get erpAnnouncementsColumnSerial;
+
+  /// No description provided for @erpAnnouncementsColumnDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get erpAnnouncementsColumnDate;
+
+  /// No description provided for @erpAnnouncementsColumnSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject'**
+  String get erpAnnouncementsColumnSubject;
+
+  /// No description provided for @erpAnnouncementsColumnAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Action'**
+  String get erpAnnouncementsColumnAction;
+
+  /// No description provided for @erpAnnouncementsViewAction.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get erpAnnouncementsViewAction;
+
+  /// No description provided for @erpAnnouncementsCloseAction.
+  ///
+  /// In en, this message translates to:
+  /// **'CLOSE'**
+  String get erpAnnouncementsCloseAction;
+
+  /// No description provided for @erpAnnouncementsPreviousAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get erpAnnouncementsPreviousAction;
+
+  /// No description provided for @erpAnnouncementsNextAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get erpAnnouncementsNextAction;
+
   /// No description provided for @drawerLiveClasses.
   ///
   /// In en, this message translates to:
