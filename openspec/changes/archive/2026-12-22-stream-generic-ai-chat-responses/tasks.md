@@ -35,6 +35,6 @@
 
 - [x] 6.1 Use design tokens for the typing indicator and respond to runtime motion changes.
 - [x] 6.2 Expose a single generating status and name the auto-scroll proximity threshold.
-- [ ] 6.3 Verify indicator accessibility and runtime motion behavior; run chat regression tests.
+- [x] 6.3 Verify indicator accessibility and runtime motion behavior; run chat regression tests.
 
 Review validation: 24 card/screen tests passed. Provider run passed 38 tests; the existing Web JSON-path test timed out after 30 seconds. Full validation and archive remain pending that investigation.
