@@ -274,9 +274,9 @@ void main() {
         () => service.fetchAnnouncements(studentNo: '698547'),
         throwsA(
           isA<ApiException>().having(
-            (e) => e.message,
-            'message',
-            'ERP announcements API key is not configured.',
+            (e) => e.errorCode,
+            'errorCode',
+            'missing_api_key',
           ),
         ),
       );
@@ -357,11 +357,13 @@ void main() {
       await expectLater(
         () => container.read(bPElearnAnnouncementsProvider().future),
         throwsA(
-          isA<ApiException>().having(
-            (e) => e.type,
-            'type',
-            ApiErrorType.unauthorized,
-          ),
+          isA<ApiException>()
+              .having((e) => e.type, 'type', ApiErrorType.unauthorized)
+              .having(
+                (e) => e.errorCode,
+                'errorCode',
+                'unauthenticated_student',
+              ),
         ),
       );
 
@@ -370,11 +372,13 @@ void main() {
           bPElearnAnnouncementDetailProvider(id: 'ann-1').future,
         ),
         throwsA(
-          isA<ApiException>().having(
-            (e) => e.type,
-            'type',
-            ApiErrorType.unauthorized,
-          ),
+          isA<ApiException>()
+              .having((e) => e.type, 'type', ApiErrorType.unauthorized)
+              .having(
+                (e) => e.errorCode,
+                'errorCode',
+                'unauthenticated_student',
+              ),
         ),
       );
     });

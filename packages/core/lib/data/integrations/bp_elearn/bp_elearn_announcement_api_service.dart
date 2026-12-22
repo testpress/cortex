@@ -74,14 +74,16 @@ class BPElearnAnnouncementApiService {
   ) async {
     if (_apiKey.isEmpty) {
       throw const ApiException(
-        'ERP announcements API key is not configured.',
+        'missing_api_key',
         type: ApiErrorType.unknown,
+        data: {'code': 'missing_api_key'},
       );
     }
     if (_baseUrl.isEmpty) {
       throw const ApiException(
-        'ERP announcements base URL is not configured.',
+        'missing_base_url',
         type: ApiErrorType.unknown,
+        data: {'code': 'missing_base_url'},
       );
     }
 
@@ -102,9 +104,10 @@ class BPElearnAnnouncementApiService {
       final data = response.data;
       if (data is! Map) {
         throw ApiException(
-          'Unexpected announcements response format.',
+          'malformed_response',
           type: ApiErrorType.malformedResponse,
           statusCode: response.statusCode,
+          data: const {'code': 'malformed_response'},
         );
       }
 
@@ -129,9 +132,7 @@ class BPElearnAnnouncementApiService {
     final code = json['code']?.toString() ?? '';
     final message = json['message']?.toString().trim();
     return ApiException(
-      (message != null && message.isNotEmpty)
-          ? message
-          : 'Failed to load announcements.',
+      (message != null && message.isNotEmpty) ? message : 'unknown_error',
       type: _mapErrorType(code, statusCode),
       statusCode: statusCode,
       data: json,

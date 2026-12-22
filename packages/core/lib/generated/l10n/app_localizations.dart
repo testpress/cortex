@@ -1476,6 +1476,30 @@ abstract class AppLocalizations {
   /// **'Loading announcement subject'**
   String get erpAnnouncementsSkeletonSubject;
 
+  /// No description provided for @erpAnnouncementsErrorSignInRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Student account is unavailable. Please sign in again.'**
+  String get erpAnnouncementsErrorSignInRequired;
+
+  /// No description provided for @erpAnnouncementsErrorMissingId.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcement identifier is missing.'**
+  String get erpAnnouncementsErrorMissingId;
+
+  /// No description provided for @erpAnnouncementsErrorNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcements service is not configured.'**
+  String get erpAnnouncementsErrorNotConfigured;
+
+  /// No description provided for @erpAnnouncementsErrorUnexpectedResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'Unexpected announcements response format.'**
+  String get erpAnnouncementsErrorUnexpectedResponse;
+
   /// No description provided for @drawerLiveClasses.
   ///
   /// In en, this message translates to:

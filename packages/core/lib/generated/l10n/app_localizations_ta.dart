@@ -772,6 +772,21 @@ class AppLocalizationsTa extends AppLocalizations {
       'அறிவிப்பு தலைப்பு ஏற்றப்படுகிறது';
 
   @override
+  String get erpAnnouncementsErrorSignInRequired =>
+      'மாணவர் கணக்கு கிடைக்கவில்லை. தயவுசெய்து மீண்டும் உள்நுழையவும்.';
+
+  @override
+  String get erpAnnouncementsErrorMissingId => 'அறிவிப்பு அடையாள எண் இல்லை.';
+
+  @override
+  String get erpAnnouncementsErrorNotConfigured =>
+      'அறிவிப்புகள் சேவை அமைக்கப்படவில்லை.';
+
+  @override
+  String get erpAnnouncementsErrorUnexpectedResponse =>
+      'அறிவிப்புகள் பதில் வடிவம் எதிர்பாராதது.';
+
+  @override
   String get drawerLiveClasses => 'நேரடி வகுப்புகள்';
 
   @override

@@ -766,6 +766,21 @@ class AppLocalizationsMl extends AppLocalizations {
       'അറിയിപ്പ് വിഷയം ലോഡ് ചെയ്യുന്നു';
 
   @override
+  String get erpAnnouncementsErrorSignInRequired =>
+      'വിദ്യാർത്ഥി അക്കൗണ്ട് ലഭ്യമല്ല. ദയവായി വീണ്ടും സൈൻ ഇൻ ചെയ്യുക.';
+
+  @override
+  String get erpAnnouncementsErrorMissingId => 'അറിയിപ്പ് ഐഡി ലഭ്യമല്ല.';
+
+  @override
+  String get erpAnnouncementsErrorNotConfigured =>
+      'അറിയിപ്പുകൾ സേവനം ക്രമീകരിച്ചിട്ടില്ല.';
+
+  @override
+  String get erpAnnouncementsErrorUnexpectedResponse =>
+      'അറിയിപ്പുകളുടെ പ്രതികരണം അസാധുവാണ്.';
+
+  @override
   String get drawerLiveClasses => 'ലൈവ് ക്ലാസുകൾ';
 
   @override

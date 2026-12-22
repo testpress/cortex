@@ -373,6 +373,10 @@
     }
   },
   "erpAnnouncementsSkeletonSubject": "Loading announcement subject",
+  "erpAnnouncementsErrorSignInRequired": "Student account is unavailable. Please sign in again.",
+  "erpAnnouncementsErrorMissingId": "Announcement identifier is missing.",
+  "erpAnnouncementsErrorNotConfigured": "Announcements service is not configured.",
+  "erpAnnouncementsErrorUnexpectedResponse": "Unexpected announcements response format.",
   "drawerLiveClasses": "Live Classes",
   "liveClassesTitle": "Live Classes",
   "liveClassesCalendarView": "Calendar view",

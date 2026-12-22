@@ -53,8 +53,9 @@ Future<BPElearnAnnouncementListResponseDto> bPElearnAnnouncements(
   final username = user?.username ?? '';
   if (username.isEmpty) {
     throw const ApiException(
-      'Student account is unavailable. Please sign in again.',
+      'unauthenticated_student',
       type: ApiErrorType.unauthorized,
+      data: {'code': 'unauthenticated_student'},
     );
   }
 
@@ -77,14 +78,16 @@ Future<BPElearnAnnouncementDetailDto> bPElearnAnnouncementDetail(
   final username = user?.username ?? '';
   if (username.isEmpty) {
     throw const ApiException(
-      'Student account is unavailable. Please sign in again.',
+      'unauthenticated_student',
       type: ApiErrorType.unauthorized,
+      data: {'code': 'unauthenticated_student'},
     );
   }
   if (id.isEmpty) {
     throw const ApiException(
-      'Announcement identifier is missing.',
+      'missing_announcement_id',
       type: ApiErrorType.badRequest,
+      data: {'code': 'missing_announcement_id'},
     );
   }
 

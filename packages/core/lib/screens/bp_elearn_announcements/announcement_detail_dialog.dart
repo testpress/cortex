@@ -2,6 +2,8 @@ import 'package:core/core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'announcement_error_resolver.dart';
+
 /// Opens a platform-neutral modal showing the announcement detail with URLs
 /// rendered strictly as plain text and syncs the read state on load.
 void showBPElearnAnnouncementDetailDialog(
@@ -168,6 +170,7 @@ class _BPElearnAnnouncementDetailDialogState
                 ),
                 error: (error, _) => AppErrorView(
                   error: error,
+                  message: resolveErpAnnouncementErrorMessage(l10n, error),
                   onRetry: () => ref.invalidate(
                     bPElearnAnnouncementDetailProvider(id: widget.item.id),
                   ),

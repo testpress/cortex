@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 import 'bp_elearn_announcements/announcement_detail_dialog.dart';
+import 'bp_elearn_announcements/announcement_error_resolver.dart';
 import 'bp_elearn_announcements/announcement_pagination.dart';
 import 'bp_elearn_announcements/announcement_table.dart';
 
@@ -121,8 +122,11 @@ class _BPElearnAnnouncementsScreenState
                     ),
                   ),
                 ),
-                error: (error, _) =>
-                    AppErrorView(error: error, onRetry: _refresh),
+                error: (error, _) => AppErrorView(
+                  error: error,
+                  message: resolveErpAnnouncementErrorMessage(l10n, error),
+                  onRetry: _refresh,
+                ),
               ),
             ),
           ],

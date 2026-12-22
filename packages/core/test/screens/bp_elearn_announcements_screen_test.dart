@@ -312,5 +312,54 @@ void main() {
       expect(size.width, greaterThanOrEqualTo(48));
       expect(size.height, greaterThanOrEqualTo(48));
     });
+
+    testWidgets('shows localized error message when user is unauthenticated', (
+      tester,
+    ) async {
+      final apiService = _FakeAnnouncementApiService(
+        onList: (page) async => const BPElearnAnnouncementListResponseDto(),
+        onDetail: (id) async => throw UnimplementedError(),
+        onMarkRead: (id) async => true,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            userProvider.overrideWith((ref) => Stream.value(null)),
+            bPElearnAnnouncementRepositoryProvider.overrideWithValue(
+              BPElearnAnnouncementRepository(apiService),
+            ),
+          ],
+          child: DesignProvider(
+            config: DesignConfig.defaults(),
+            child: LocalizationProvider(
+              child: Builder(
+                builder: (context) {
+                  final locale = LocalizationProvider.of(context).locale;
+                  return WidgetsApp(
+                    color: const Color(0xFF000000),
+                    locale: locale,
+                    localizationsDelegates: LocalizationProvider.delegates,
+                    pageRouteBuilder:
+                        <T>(RouteSettings settings, WidgetBuilder builder) =>
+                            PageRouteBuilder<T>(
+                              settings: settings,
+                              pageBuilder: (_, _, _) => builder(context),
+                            ),
+                    home: const BPElearnAnnouncementsScreen(),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Student account is unavailable. Please sign in again.'),
+        findsOneWidget,
+      );
+    });
   });
 }

@@ -756,6 +756,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String get erpAnnouncementsSkeletonSubject => 'جاري تحميل موضوع الإعلان';
 
   @override
+  String get erpAnnouncementsErrorSignInRequired =>
+      'حساب الطالب غير متاح. يرجى تسجيل الدخول مرة أخرى.';
+
+  @override
+  String get erpAnnouncementsErrorMissingId => 'معرف الإعلان مفقود.';
+
+  @override
+  String get erpAnnouncementsErrorNotConfigured => 'خدمة الإعلانات غير مهيأة.';
+
+  @override
+  String get erpAnnouncementsErrorUnexpectedResponse =>
+      'تنسيق استجابة الإعلانات غير متوقع.';
+
+  @override
   String get drawerLiveClasses => 'الحصص المباشرة';
 
   @override

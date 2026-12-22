@@ -757,6 +757,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get erpAnnouncementsSkeletonSubject => 'Loading announcement subject';
 
   @override
+  String get erpAnnouncementsErrorSignInRequired =>
+      'Student account is unavailable. Please sign in again.';
+
+  @override
+  String get erpAnnouncementsErrorMissingId =>
+      'Announcement identifier is missing.';
+
+  @override
+  String get erpAnnouncementsErrorNotConfigured =>
+      'Announcements service is not configured.';
+
+  @override
+  String get erpAnnouncementsErrorUnexpectedResponse =>
+      'Unexpected announcements response format.';
+
+  @override
   String get drawerLiveClasses => 'Live Classes';
 
   @override
