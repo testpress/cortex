@@ -170,21 +170,25 @@ void main() {
     });
 
     testWidgets(
-      'opens detail modal with plain-text URL and retries markRead on reopen',
+      'opens detail modal with plain-text URL, retries markRead on reopen, and refreshes list',
       (tester) async {
+        var listCalls = 0;
         var markReadCalls = 0;
         final dataSource = _FakeAnnouncementsDataSource(
-          onList: (_) async => PaginatedResponseDto<AnnouncementSummary>(
-            count: 1,
-            results: const [
-              AnnouncementSummary(
-                id: 'a1',
-                subject: 'NIFT ENTRANCE EXAM 2027',
-                createdAt: '2026-10-22 10:18:31',
-                read: false,
-              ),
-            ],
-          ),
+          onList: (_) async {
+            listCalls += 1;
+            return PaginatedResponseDto<AnnouncementSummary>(
+              count: 1,
+              results: const [
+                AnnouncementSummary(
+                  id: 'a1',
+                  subject: 'NIFT ENTRANCE EXAM 2027',
+                  createdAt: '2026-10-22 10:18:31',
+                  read: false,
+                ),
+              ],
+            );
+          },
           onDetail: (id) async => AnnouncementDetail(
             id: id,
             subject: 'NIFT ENTRANCE EXAM 2027',
@@ -203,6 +207,7 @@ void main() {
 
         await tester.pumpWidget(buildTestApp(dataSource: dataSource));
         await tester.pumpAndSettle();
+        expect(listCalls, 1);
 
         await tester.tap(find.text('View'));
         await tester.pumpAndSettle();
@@ -214,6 +219,7 @@ void main() {
           findsOneWidget,
         );
         expect(markReadCalls, 1);
+        expect(listCalls, 1);
 
         await tester.tap(find.text('Close'));
         await tester.pumpAndSettle();
@@ -221,6 +227,7 @@ void main() {
         await tester.tap(find.text('View'));
         await tester.pumpAndSettle();
         expect(markReadCalls, 2);
+        expect(listCalls, 2);
       },
     );
 

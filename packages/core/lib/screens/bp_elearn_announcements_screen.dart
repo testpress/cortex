@@ -31,7 +31,15 @@ class _AnnouncementsScreenState extends ConsumerState<AnnouncementsScreen> {
   }
 
   void _openAnnouncement(AnnouncementSummary item) {
-    showAnnouncementDetailDialog(context, item: item);
+    showAnnouncementDetailDialog(
+      context,
+      item: item,
+      onMarkedRead: () {
+        if (mounted) {
+          ref.invalidate(announcementsProvider);
+        }
+      },
+    );
   }
 
   int _totalPagesFor(PaginatedResponseDto<AnnouncementSummary> response) {

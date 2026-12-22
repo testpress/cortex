@@ -1,5 +1,6 @@
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,6 +11,7 @@ import 'announcements_provider.dart';
 void showAnnouncementDetailDialog(
   BuildContext context, {
   required AnnouncementSummary item,
+  VoidCallback? onMarkedRead,
 }) {
   final design = Design.of(context);
   showGeneralDialog<void>(
@@ -35,6 +37,7 @@ void showAnnouncementDetailDialog(
     },
     pageBuilder: (dialogContext, _, _) => _AnnouncementDetailDialog(
       item: item,
+      onMarkedRead: onMarkedRead,
       // showGeneralDialog pushes a raw modal overlay route rather than a
       // GoRouter page, so dismissing via dialogContext Navigator is required.
       onClose: () => Navigator.of(dialogContext).pop(),
@@ -43,9 +46,14 @@ void showAnnouncementDetailDialog(
 }
 
 class _AnnouncementDetailDialog extends ConsumerStatefulWidget {
-  const _AnnouncementDetailDialog({required this.item, required this.onClose});
+  const _AnnouncementDetailDialog({
+    required this.item,
+    this.onMarkedRead,
+    required this.onClose,
+  });
 
   final AnnouncementSummary item;
+  final VoidCallback? onMarkedRead;
   final VoidCallback onClose;
 
   @override
@@ -63,7 +71,14 @@ class _AnnouncementDetailDialogState
 
     try {
       await ref.read(dataSourceProvider).markStudentAnnouncementRead(detail.id);
-    } catch (_) {
+      widget.onMarkedRead?.call();
+    } catch (error, stackTrace) {
+      if (kDebugMode) {
+        debugPrint(
+          'Failed to mark announcement ${detail.id} as read: '
+          '$error\n$stackTrace',
+        );
+      }
       // Leave the announcement readable; reopening the modal retries read sync.
     }
   }

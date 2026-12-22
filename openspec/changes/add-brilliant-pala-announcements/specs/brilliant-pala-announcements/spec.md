@@ -5,7 +5,7 @@ The system SHALL display a bell-icon announcements entry in the dashboard drawer
 
 #### Scenario: Enabled for Brilliant Pala hosts
 - **WHEN** `API_BASE_URL` uses host `brilliantpalalms.testpress.in` or `elearn.brilliantpala.org`
-- **THEN** `AppConfig.isBrilliantPala` and `AppConfig.showBrilliantPalaAnnouncements` are true, the dashboard drawer displays the item with `LucideIcons.bell` (`Announcements`, or `Brilliant Pala Announcements` if LMS posts also displays `Announcements`), and tapping it closes the drawer and navigates to `/brilliant-pala/announcements`
+- **THEN** `AppConfig.isBrilliantPala` and `AppConfig.showBrilliantPalaAnnouncements` are true, the dashboard drawer displays `"Brilliant Pala Announcements"` with `LucideIcons.bell` regardless of `postsEnabled`, and tapping it closes the drawer and navigates to `/brilliant-pala/announcements`
 
 #### Scenario: Disabled for non-Brilliant-Pala hosts
 - **WHEN** `API_BASE_URL` uses another host
@@ -20,7 +20,7 @@ The system SHALL fetch paginated `AnnouncementSummary` lists, `AnnouncementDetai
 
 #### Scenario: Fetch detail and mark as read
 - **WHEN** `getStudentAnnouncement(id)` returns an unread announcement
-- **THEN** the detail modal calls `markStudentAnnouncementRead(id)` once via `PUT /api/v3/student-announcements/{id}/read/`, leaving the announcement readable on failure so reopening retries
+- **THEN** the detail modal calls `markStudentAnnouncementRead(id)` once via `PUT /api/v3/student-announcements/{id}/read/` and invalidates `announcementsProvider` on confirmation, logging errors in debug mode while leaving the announcement readable so reopening retries
 
 ### Requirement: Student Announcements Screen and Plain-Text Modal
 The system SHALL provide `AnnouncementsScreen` with neutral Core UI primitives displaying columns `S.No.`, `Date`, `Subject`, and `Action` (`View`), `>= 48x48dp` interactive targets, numbered pagination, pull-to-refresh, centered `"No Announcement"` empty state, and a `MotionPreferences`-aware detail modal rendering message content via shared `HtmlToPlainText`.

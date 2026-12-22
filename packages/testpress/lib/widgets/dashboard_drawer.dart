@@ -98,9 +98,7 @@ class DashboardDrawer extends ConsumerWidget {
             if (AppConfig.showBrilliantPalaAnnouncements)
               AppDrawerItem(
                 icon: LucideIcons.bell,
-                label: (postsEnabled && displayPostsLabel == l10n.drawerPosts)
-                    ? l10n.drawerBrilliantPalaAnnouncements
-                    : l10n.drawerPosts,
+                label: l10n.drawerBrilliantPalaAnnouncements,
                 action: () {
                   ref.read(isHomeDrawerOpenProvider.notifier).state = false;
                   context.push('/brilliant-pala/announcements');
