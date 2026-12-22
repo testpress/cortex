@@ -696,13 +696,13 @@ void main() {
 
   group('DashboardDrawer Brilliant Pala Announcement item', () {
     tearDown(() {
-      AppConfig.showBrilliantPalaAnnouncementsOverride = null;
+      AppConfig.isBrilliantPalaOverride = null;
     });
 
     testWidgets('shows item when enabled and hides when disabled', (
       tester,
     ) async {
-      AppConfig.showBrilliantPalaAnnouncementsOverride = false;
+      AppConfig.isBrilliantPalaOverride = false;
       final container = ProviderContainer(
         overrides: [isHomeDrawerOpenProvider.overrideWith((ref) => true)],
       );
@@ -741,7 +741,7 @@ void main() {
       expect(find.text('Announcements'), findsNothing);
       expect(find.byIcon(LucideIcons.bell), findsNothing);
 
-      AppConfig.showBrilliantPalaAnnouncementsOverride = true;
+      AppConfig.isBrilliantPalaOverride = true;
       await tester.pumpWidget(buildApp());
       await tester.pumpAndSettle();
       expect(find.text('Announcements'), findsOneWidget);
@@ -751,7 +751,7 @@ void main() {
     testWidgets(
       'uses Brilliant Pala Announcements label when LMS posts are also enabled',
       (tester) async {
-        AppConfig.showBrilliantPalaAnnouncementsOverride = true;
+        AppConfig.isBrilliantPalaOverride = true;
         final container = ProviderContainer(
           overrides: [
             isHomeDrawerOpenProvider.overrideWith((ref) => true),
@@ -801,7 +801,7 @@ void main() {
     testWidgets(
       'keeps Announcements label when LMS posts uses a custom label like News',
       (tester) async {
-        AppConfig.showBrilliantPalaAnnouncementsOverride = true;
+        AppConfig.isBrilliantPalaOverride = true;
         final renamedPostsContainer = ProviderContainer(
           overrides: [
             isHomeDrawerOpenProvider.overrideWith((ref) => true),
@@ -851,7 +851,7 @@ void main() {
     testWidgets('tapping drawer item closes drawer and navigates to screen', (
       tester,
     ) async {
-      AppConfig.showBrilliantPalaAnnouncementsOverride = true;
+      AppConfig.isBrilliantPalaOverride = true;
       final container = ProviderContainer(
         overrides: [
           isHomeDrawerOpenProvider.overrideWith((ref) => true),

@@ -134,11 +134,11 @@ void main() {
 
   group('GlobalRoutes /brilliant-pala/announcements gate', () {
     tearDown(() {
-      AppConfig.showBrilliantPalaAnnouncementsOverride = null;
+      AppConfig.isBrilliantPalaOverride = null;
     });
 
     testWidgets('redirects to /home when disabled', (tester) async {
-      AppConfig.showBrilliantPalaAnnouncementsOverride = false;
+      AppConfig.isBrilliantPalaOverride = false;
       final rootNavigatorKey = GlobalKey<NavigatorState>();
       final router = GoRouter(
         navigatorKey: rootNavigatorKey,
@@ -177,7 +177,7 @@ void main() {
     });
 
     testWidgets('renders AnnouncementsScreen when enabled', (tester) async {
-      AppConfig.showBrilliantPalaAnnouncementsOverride = true;
+      AppConfig.isBrilliantPalaOverride = true;
       final rootNavigatorKey = GlobalKey<NavigatorState>();
       final router = GoRouter(
         navigatorKey: rootNavigatorKey,

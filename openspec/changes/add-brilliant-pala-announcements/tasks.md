@@ -5,7 +5,7 @@
 
 ## 2. Config, Utility, Endpoints & DataSource
 
-- [x] 2.1 Simplify `AppConfig` to expose `showBrilliantPalaAnnouncements` backed by `SHOW_BRILLIANT_PALA_ANNOUNCEMENTS` and update `config/elearn_brilliantpala.json`.
+- [x] 2.1 Extract shared `AppConfig.isBrilliantPala` (matching `brilliantpalalms.testpress.in` and `elearn.brilliantpala.org`) for both `showExamResults` and `showBrilliantPalaAnnouncements`, without a separate JSON build flag.
 - [x] 2.2 Add shared `HtmlToPlainText` utility (`packages/core/lib/utils/html_to_plain_text.dart`) with public `convert` and `decodeEntities`, export via `core.dart`, and reuse in `AnnouncementDetail` and forum comments.
 - [x] 2.3 Add `ApiEndpoints.studentAnnouncements`, `studentAnnouncementDetail`, `studentAnnouncementRead`, `AnnouncementSummary` / `AnnouncementDetail` DTOs, and `DataSource` / `HttpDataSource` / `MockDataSource` implementations.
 
@@ -14,4 +14,4 @@
 - [x] 3.1 Create feature-local `announcementsProvider` and `announcementDetailProvider` in `packages/core/lib/screens/bp_elearn_announcements/announcements_provider.dart` (+ codegen).
 - [x] 3.2 Implement `AnnouncementsScreen`, table/pagination widgets, and detail modal reusing existing `l10n` keys and `>= 48x48dp` touch targets.
 - [x] 3.3 Register gated `/brilliant-pala/announcements` route in `global_routes.dart` and add bell-icon drawer item in `dashboard_drawer.dart`.
-- [x] 3.4 Update unit and widget tests for `HtmlToPlainText`, DTOs, `HttpDataSource`, `MockDataSource`, `AnnouncementsScreen`, drawer gating, and gated `/brilliant-pala/announcements` routing, then run `dart format`, `flutter analyze`, and `flutter test`.
+- [x] 3.4 Update unit and widget tests for `AppConfig.isBrilliantPala`, `HtmlToPlainText`, DTOs, `HttpDataSource`, `MockDataSource`, `AnnouncementsScreen`, drawer gating, and gated `/brilliant-pala/announcements` routing, then run `dart format`, `flutter analyze`, and `flutter test`.

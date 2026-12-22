@@ -145,15 +145,40 @@ void main() {
     );
   });
 
-  group('AppConfig.showBrilliantPalaAnnouncements', () {
+  group('AppConfig.isBrilliantPala', () {
     tearDown(() {
-      AppConfig.showBrilliantPalaAnnouncementsOverride = null;
+      AppConfig.isBrilliantPalaOverride = null;
     });
 
-    test('defaults to false and respects override', () {
-      expect(AppConfig.showBrilliantPalaAnnouncements, isFalse);
-      AppConfig.showBrilliantPalaAnnouncementsOverride = true;
-      expect(AppConfig.showBrilliantPalaAnnouncements, isTrue);
+    test('matches both Brilliant Pala domains and rejects other hosts', () {
+      expect(
+        AppConfig.isBrilliantPalaUrl('https://brilliantpalalms.testpress.in'),
+        isTrue,
+      );
+      expect(
+        AppConfig.isBrilliantPalaUrl('https://elearn.brilliantpala.org'),
+        isTrue,
+      );
+      expect(
+        AppConfig.isBrilliantPalaUrl('https://lmsdemo.testpress.in'),
+        isFalse,
+      );
+      expect(AppConfig.isBrilliantPalaUrl(''), isFalse);
     });
+
+    test(
+      'drives showExamResults and showBrilliantPalaAnnouncements together',
+      () {
+        AppConfig.isBrilliantPalaOverride = false;
+        expect(AppConfig.isBrilliantPala, isFalse);
+        expect(AppConfig.showExamResults, isFalse);
+        expect(AppConfig.showBrilliantPalaAnnouncements, isFalse);
+
+        AppConfig.isBrilliantPalaOverride = true;
+        expect(AppConfig.isBrilliantPala, isTrue);
+        expect(AppConfig.showExamResults, isTrue);
+        expect(AppConfig.showBrilliantPalaAnnouncements, isTrue);
+      },
+    );
   });
 }

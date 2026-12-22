@@ -4,7 +4,7 @@ Students using the Brilliant Pala app need to view official student announcement
 
 ## What Changes
 
-- Add `SHOW_BRILLIANT_PALA_ANNOUNCEMENTS` to `config/elearn_brilliantpala.json` and expose `AppConfig.showBrilliantPalaAnnouncements` (false by default).
+- Extract shared `AppConfig.isBrilliantPala` (matching `brilliantpalalms.testpress.in` and `elearn.brilliantpala.org`) and use it for both `AppConfig.showExamResults` and `AppConfig.showBrilliantPalaAnnouncements` with no separate build flag in `config/elearn_brilliantpala.json`.
 - Add Testpress student announcement endpoints to `ApiEndpoints`:
   - `GET /api/v3/student-announcements/?page=1`
   - `GET /api/v3/student-announcements/{id}/`
@@ -22,7 +22,7 @@ Students using the Brilliant Pala app need to view official student announcement
 
 ## Impact
 
-- **Config**: `packages/core/lib/data/config/app_config.dart` and `config/elearn_brilliantpala.json` (`showBrilliantPalaAnnouncements` / `SHOW_BRILLIANT_PALA_ANNOUNCEMENTS`).
+- **Config**: `packages/core/lib/data/config/app_config.dart` adds shared `isBrilliantPala` and `showBrilliantPalaAnnouncements` (reused by `showExamResults`).
 - **API & Data Layer**: `ApiEndpoints`, `DataSource`, `HttpDataSource`, `MockDataSource`, and `student_announcement_dto.dart`.
 - **Utils**: `packages/core/lib/utils/html_to_plain_text.dart` (`HtmlToPlainText`).
 - **UI & Providers**: `packages/core/lib/screens/bp_elearn_announcements_screen.dart` (`AnnouncementsScreen`) and modular subfiles under `packages/core/lib/screens/bp_elearn_announcements/` (including feature-local `announcements_provider.dart`).
