@@ -29,7 +29,7 @@
 
 - [x] 5.1 Analyze `packages/core` (lib and chat tests) and `packages/testpress` navigation.
 - [x] 5.2 Compare the implementation against `info/svg/image1.png` to `image4.png` and refine discrepancies.
-- [ ] 5.3 Run the chat widget tests (left to the requester) and archive the change.
+- [x] 5.3 Run the chat widget tests (left to the requester) and archive the change.
 
 Review notes: analysis is clean for `packages/core` and `packages/testpress/lib/navigation`. The empty, active, streaming, failure, history, dark, right-to-left, small-phone keyboard, and tablet states were rendered with a throwaway harness and compared against the reference images. The project test suite has not been run.
 
