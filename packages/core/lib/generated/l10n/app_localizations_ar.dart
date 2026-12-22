@@ -1278,6 +1278,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get testMarkForReview => 'وضع علامة للمراجعة';
 
   @override
+  String get testSkipQuestion => 'تخطَّ هذا السؤال';
+
+  @override
+  String get testExplicitlySkipped => 'تم التخطي صراحةً';
+
+  @override
   String get testClearResponse => 'مسح الإجابة';
 
   @override

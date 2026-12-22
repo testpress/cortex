@@ -16,6 +16,7 @@ class OfflineExamRepository implements ExamRepository {
   final _stateController = StreamController<ExamAttemptState>.broadcast();
   ExamAttemptState _currentState = const ExamAttemptState();
   Timer? _countdownTimer;
+  Future<void> _answerWrites = Future.value();
 
   OfflineExamRepository({
     required AppDatabase db,
@@ -266,6 +267,7 @@ class OfflineExamRepository implements ExamRepository {
             shortText: saved.shortAnswer,
             essayText: saved.shortAnswer,
             review: saved.review,
+            explicitlySkipped: saved.explicitlySkipped,
           );
           answers[q.id] = ans;
           return q.copyWith(
@@ -273,6 +275,7 @@ class OfflineExamRepository implements ExamRepository {
             shortText: saved.shortAnswer,
             essayText: saved.shortAnswer,
             isMarked: saved.review,
+            explicitlySkipped: saved.explicitlySkipped == true,
           );
         }
         return q;
@@ -288,7 +291,9 @@ class OfflineExamRepository implements ExamRepository {
       _emit(
         ExamAttemptState(
           status: ExamAttemptStatus.inProgress,
-          exam: exam,
+          exam: exam.copyWith(
+            enableExplicitSkipOption: row.enableExplicitSkipOption,
+          ),
           attempt: null, // No attempt dummy!
           questions: populatedQuestions,
           questionLanguages: QuestionDto.availableLanguages(populatedQuestions),
@@ -339,6 +344,12 @@ class OfflineExamRepository implements ExamRepository {
     updatedAnswers[questionId] = answer;
     _emit(_currentState.copyWith(answers: updatedAnswers));
 
+    final write = _answerWrites.then((_) => _persistAnswer(questionId, answer));
+    _answerWrites = write.then<void>((_) {}, onError: (Object _) {});
+    await write;
+  }
+
+  Future<void> _persistAnswer(String questionId, AnswerDto answer) async {
     final row = await _db.getDownloadByContentId(_contentId);
     if (row == null) return;
 
@@ -355,6 +366,7 @@ class OfflineExamRepository implements ExamRepository {
               : answer.shortText,
         ),
         review: drift.Value(answer.review),
+        explicitlySkipped: drift.Value(answer.explicitlySkipped),
         savedAt: DateTime.now(),
       ),
     );
@@ -433,6 +445,7 @@ class OfflineExamRepository implements ExamRepository {
     _countdownTimer?.cancel();
 
     _emit(_currentState.copyWith(status: ExamAttemptStatus.submitting));
+    await _answerWrites;
 
     final row = await _db.getDownloadByContentId(_contentId);
     if (row == null) {
@@ -554,6 +567,9 @@ class OfflineExamRepository implements ExamRepository {
         duration: examData.duration,
         questionCount: examData.questionCount,
         markPerQuestion: drift.Value(examData.markPerQuestion),
+        enableExplicitSkipOption: drift.Value(
+          examData.enableExplicitSkipOption,
+        ),
         downloadedAt: DateTime.now(),
         status: const drift.Value('DOWNLOADED'),
         questionsJson: questionsJsonStr,

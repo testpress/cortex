@@ -11,6 +11,7 @@ class OfflineExamDownloadsTable extends Table {
   TextColumn get duration => text()();
   IntColumn get questionCount => integer()();
   TextColumn get markPerQuestion => text().nullable()();
+  BoolColumn get enableExplicitSkipOption => boolean().nullable()();
 
   TextColumn get questionsJson =>
       text()(); // blob — questions only, no fake attempt
@@ -34,6 +35,7 @@ class OfflineExamAnswersTable extends Table {
   TextColumn get shortAnswer =>
       text().nullable()(); // For essay or short answer questions
   BoolColumn get review => boolean().withDefault(const Constant(false))();
+  BoolColumn get explicitlySkipped => boolean().nullable()();
   DateTimeColumn get savedAt => dateTime()();
   TextColumn get unSyncedFiles =>
       text().nullable()(); // JSON array of local file paths pending upload

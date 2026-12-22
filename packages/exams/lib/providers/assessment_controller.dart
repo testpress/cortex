@@ -49,7 +49,7 @@ class AssessmentState {
     final state = stateFor(q.id);
     final selected = List<String>.from(state.selectedOptions)..sort();
     final correct = List<String>.from(q.correctOptionIds)..sort();
-    return listEquals(selected, correct);
+    return !state.explicitlySkipped && listEquals(selected, correct);
   }
 
   int get answeredCount =>
@@ -278,6 +278,10 @@ class AssessmentController extends _$AssessmentController {
     }
 
     if (attemptState.questions.isNotEmpty) {
+      final restoredResponses = {
+        for (final q in attemptState.questions)
+          if (q.explicitlySkipped || q.selectedOptionIds.isNotEmpty) q.id,
+      };
       final questions = attemptState.questions.map((q) {
         return AssessmentQuestion(
           id: q.id,
@@ -290,6 +294,9 @@ class AssessmentController extends _$AssessmentController {
               .toList(),
           correctOptionIds: q.correctOptionIds,
           explanation: q.explanation,
+          canExplicitlySkip:
+              attemptState.exam?.enableExplicitSkipOption == true &&
+              q.supportsExplicitSkip,
         );
       }).toList();
 
@@ -300,7 +307,9 @@ class AssessmentController extends _$AssessmentController {
         final answer = attemptState.answers[q.id];
         final isChecked =
             attemptState.checkedQuestions.contains(q.id) ||
-            (answer != null && answer.selectedOptions.isNotEmpty);
+            (q.canExplicitlySkip
+                ? restoredResponses.contains(q.id)
+                : (answer?.selectedOptions.isNotEmpty ?? false));
         if (answer != null || isChecked) {
           final existing = hydratedStates[q.id];
           hydratedStates[q.id] = AssessmentAttemptState(
@@ -309,6 +318,10 @@ class AssessmentController extends _$AssessmentController {
                 ? existing!.selectedOptions
                 : (answer?.selectedOptions ?? []),
             isChecked: isChecked || (existing?.isChecked ?? false),
+            explicitlySkipped:
+                answer?.explicitlySkipped ??
+                existing?.explicitlySkipped ??
+                false,
           );
         }
       }
@@ -369,6 +382,7 @@ class AssessmentController extends _$AssessmentController {
       );
       newAttemptStates[q.id] = currentState.copyWith(
         selectedOptions: newSelections,
+        explicitlySkipped: false,
       );
 
       state = state.copyWith(attemptStates: newAttemptStates);
@@ -377,7 +391,11 @@ class AssessmentController extends _$AssessmentController {
           .read(examAttemptProvider.notifier)
           .updateLocalAnswer(
             q.id,
-            AnswerDto(questionId: q.id, selectedOptions: newSelections),
+            AnswerDto(
+              questionId: q.id,
+              selectedOptions: newSelections,
+              explicitlySkipped: q.canExplicitlySkip ? false : null,
+            ),
           );
     } else {
       newSelections = [optionId];
@@ -387,6 +405,7 @@ class AssessmentController extends _$AssessmentController {
       );
       newAttemptStates[q.id] = currentState.copyWith(
         selectedOptions: newSelections,
+        explicitlySkipped: false,
         isChecked: true,
       );
 
@@ -396,14 +415,55 @@ class AssessmentController extends _$AssessmentController {
           .read(examAttemptProvider.notifier)
           .checkQuizAnswer(
             q.id,
-            AnswerDto(questionId: q.id, selectedOptions: newSelections),
+            AnswerDto(
+              questionId: q.id,
+              selectedOptions: newSelections,
+              explicitlySkipped: q.canExplicitlySkip ? false : null,
+            ),
           );
       ref.read(examAttemptProvider.notifier).markQuestionAsChecked(q.id);
     }
   }
 
+  void toggleExplicitSkip(AssessmentQuestion question) {
+    final current = state.stateFor(question.id);
+    if (!question.canExplicitlySkip || current.isChecked) return;
+
+    final answer = current.copyWith(
+      selectedOptions: const [],
+      explicitlySkipped: !current.explicitlySkipped,
+    );
+    state = state.copyWith(
+      attemptStates: {...state.attemptStates, question.id: answer},
+    );
+    ref
+        .read(examAttemptProvider.notifier)
+        .updateLocalAnswer(
+          question.id,
+          AnswerDto(
+            questionId: question.id,
+            selectedOptions: const [],
+            explicitlySkipped: answer.explicitlySkipped,
+          ),
+        );
+  }
+
   Future<void> checkAnswer(String questionId) async {
     final currentState = state.stateFor(questionId);
+    if (currentState.explicitlySkipped) {
+      await ref
+          .read(examAttemptProvider.notifier)
+          .checkQuizAnswer(
+            questionId,
+            AnswerDto(
+              questionId: questionId,
+              selectedOptions: const [],
+              explicitlySkipped: true,
+            ),
+          );
+      return;
+    }
+    final question = state.questions.firstWhere((q) => q.id == questionId);
     final newAttemptStates = Map<String, AssessmentAttemptState>.from(
       state.attemptStates,
     );
@@ -418,6 +478,7 @@ class AssessmentController extends _$AssessmentController {
           AnswerDto(
             questionId: questionId,
             selectedOptions: currentState.selectedOptions,
+            explicitlySkipped: question.canExplicitlySkip ? false : null,
           ),
         );
     ref.read(examAttemptProvider.notifier).markQuestionAsChecked(questionId);

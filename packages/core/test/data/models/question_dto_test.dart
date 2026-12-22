@@ -3,6 +3,35 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('QuestionDto', () {
+    test('reads explicit skip from the current v3 answer', () {
+      final questions = QuestionDto.parseV3List({
+        'results': {
+          'exam_questions': [
+            {'id': 1, 'type': 'R', 'explicitly_skipped': true},
+            {'id': 2, 'type': 'C'},
+          ],
+          'user_answers': [
+            {'id': 11, 'exam_question_id': 1, 'selected_answers': []},
+            {'id': 12, 'exam_question_id': 2, 'explicitly_skipped': true},
+          ],
+        },
+      });
+      final byId = {for (final q in questions) q.id: q};
+      expect(byId['11']!.explicitlySkipped, isFalse);
+      expect(byId['12']!.explicitlySkipped, isTrue);
+      expect(byId['12']!.selectedOptionIds, isEmpty);
+    });
+
+    test('review answers retain an explicit skip with no selected options', () {
+      final item = ReviewItemDto.fromJson({
+        'explicitly_skipped': true,
+        'selected_answers': [],
+        'question': {'id': 1},
+      });
+      expect(item.toAnswerDto().explicitlySkipped, isTrue);
+      expect(item.toAnswerDto().hasAnswer, isFalse);
+    });
+
     test('offline language variants preserve grading IDs and option order', () {
       final question = QuestionDto.fromJson({
         'id': 'question-id',

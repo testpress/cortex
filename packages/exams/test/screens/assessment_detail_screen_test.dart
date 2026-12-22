@@ -106,6 +106,45 @@ void main() {
   }
 
   group('AssessmentDetailScreen', () {
+    testWidgets('shows a saved skip as checked feedback', (tester) async {
+      const state = AssessmentState(
+        status: ExamAttemptStatus.inProgress,
+        title: 'Quiz',
+        questions: [
+          AssessmentQuestion(
+            id: 'q1',
+            text: 'Question',
+            type: AssessmentQuestionType.mcq,
+            options: [AssessmentOption(id: '1', text: 'Choice')],
+            correctOptionIds: ['1'],
+            canExplicitlySkip: true,
+          ),
+        ],
+        attemptStates: {
+          'q1': AssessmentAttemptState(
+            questionId: 'q1',
+            selectedOptions: [],
+            explicitlySkipped: true,
+            isChecked: true,
+          ),
+        },
+      );
+      await tester.pumpWidget(
+        wrap(
+          overrides: [
+            assessmentControllerProvider(
+              const AssessmentParam(assessmentId: '101'),
+            ).overrideWith(() => _FakeAssessmentController(state)),
+          ],
+          child: AssessmentDetailScreen(assessmentId: '101', onClose: () {}),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Skip This Question'), findsOneWidget);
+      expect(find.text('Explicitly skipped'), findsOneWidget);
+      expect(find.text('Incorrect'), findsNothing);
+    });
+
     testWidgets('renders fallback questions when opened without lesson', (
       WidgetTester tester,
     ) async {

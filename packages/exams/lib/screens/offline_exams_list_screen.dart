@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
+import 'package:core/network/api_endpoints.dart';
 
 class OfflineExamsListScreen extends ConsumerWidget {
   const OfflineExamsListScreen({super.key});
@@ -434,7 +435,32 @@ class _ExamCardActionsState extends ConsumerState<_ExamCardActions> {
               color: design.colors.onPrimary,
             ),
             onPressed: () {
-              context.push('/exams/test/${exam.contentId}?isOffline=true');
+              final attemptsUrl = ApiEndpoints.lessonAttempts(exam.contentId);
+              context.push(
+                '/exams/test/${exam.contentId}?isOffline=true',
+                extra: LessonDto(
+                  id: exam.contentId,
+                  chapterId: '',
+                  progressStatus: LessonProgressStatus.notStarted,
+                  isLocked: false,
+                  orderIndex: 0,
+                  title: exam.title,
+                  type: LessonType.test,
+                  duration: exam.duration,
+                  attemptsUrl: attemptsUrl,
+                  isDetailFetched: true,
+                  exam: ExamDto(
+                    id: exam.examId,
+                    title: exam.title,
+                    duration: exam.duration,
+                    questionCount: exam.questionCount,
+                    attemptsUrl: attemptsUrl,
+                    markPerQuestion: exam.markPerQuestion,
+                    enableExplicitSkipOption:
+                        exam.enableExplicitSkipOption ?? false,
+                  ),
+                ),
+              );
             },
           ),
         ],

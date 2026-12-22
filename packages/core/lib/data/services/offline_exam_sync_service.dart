@@ -74,6 +74,7 @@ class OfflineExamSyncService {
           questionId: item.questionId,
           selectedOptions: selectedOptions,
           review: item.review,
+          explicitlySkipped: item.explicitlySkipped,
           shortText: item.shortAnswer,
         );
 

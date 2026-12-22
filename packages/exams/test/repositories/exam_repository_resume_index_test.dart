@@ -12,6 +12,8 @@ class _FakeDataSource extends Fake implements DataSource {
   final List<String> timingCalls = [];
   final List<String> languageLookups = [];
   bool throwOnHeartbeat = false;
+  bool throwOnSave = false;
+  final submittedAnswers = <AnswerDto>[];
 
   _FakeDataSource({
     required this.attempts,
@@ -49,6 +51,17 @@ class _FakeDataSource extends Fake implements DataSource {
   }
 
   @override
+  Future<QuizReviewResultDto?> submitAnswer(
+    String attemptId,
+    String questionId,
+    AnswerDto answer,
+  ) async {
+    if (throwOnSave) throw StateError('Answer save failed');
+    submittedAnswers.add(answer);
+    return null;
+  }
+
+  @override
   Future<AttemptDto> startAttempt(String attemptId) async {
     timingCalls.add('start:$attemptId');
     return resumedAttempt ?? attempts.first;
@@ -78,6 +91,67 @@ void main() {
 
   tearDown(() async {
     await db.close();
+  });
+
+  test('a failed quiz skip remains editable and can be retried', () async {
+    const exam = ExamDto(
+      id: 'exam',
+      title: 'Quiz',
+      duration: '00:10:00',
+      questionCount: 1,
+      attemptsUrl: '/attempts/',
+      enableExplicitSkipOption: true,
+    );
+    const attempt = AttemptDto(
+      id: 123,
+      contentAttemptId: 456,
+      state: 'Running',
+    );
+    final source = _FakeDataSource(
+      attempts: [],
+      createdAttempt: attempt,
+      heartbeatAttempt: attempt,
+      questions: const [
+        QuestionDto(
+          id: '11',
+          text: 'Question',
+          type: 'singleSelect',
+          options: [],
+          answerUrl: '',
+        ),
+      ],
+    )..throwOnSave = true;
+    final repository = OnlineExamRepository(
+      dataSource: source,
+      dbFuture: Future.value(db),
+      sentryService: fakeSentry,
+    );
+    addTearDown(repository.dispose);
+    await repository.startCourseLinkedExam(
+      exam,
+      '/attempts/',
+      isQuizMode: true,
+    );
+    final answer = AnswerDto(
+      questionId: '11',
+      selectedOptions: [],
+      explicitlySkipped: true,
+    );
+
+    await expectLater(
+      repository.checkQuizAnswer('11', answer),
+      throwsStateError,
+    );
+    expect(repository.state.checkedQuestions, isEmpty);
+    expect(repository.state.answers['11']?.explicitlySkipped, isTrue);
+
+    source.throwOnSave = false;
+    await repository.checkQuizAnswer('11', answer);
+    expect(repository.state.checkedQuestions, {'11'});
+    expect(
+      source.submittedAnswers.single.toJson()['explicitly_skipped'],
+      isTrue,
+    );
   });
 
   test('reuses known languages when starting and resuming an exam', () async {

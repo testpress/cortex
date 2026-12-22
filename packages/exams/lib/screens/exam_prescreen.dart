@@ -206,7 +206,9 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
     final l10n = L10n.of(context);
 
     ref.watch(examQuestionLanguageProvider(widget.testId));
-    final lessonDetailAsync = ref.watch(lessonDetailProvider(widget.testId));
+    final lessonDetailAsync = widget.isOfflineOnly && widget.lesson != null
+        ? AsyncValue<LessonDto?>.data(widget.lesson)
+        : ref.watch(lessonDetailProvider(widget.testId));
     final fetchedLesson = lessonDetailAsync.valueOrNull;
     final lesson = fetchedLesson?.mergeWith(widget.lesson) ?? widget.lesson;
     final exam = lesson?.exam;
@@ -274,7 +276,9 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
     }
 
     final attemptsUrl = ApiEndpoints.lessonAttempts(widget.testId);
-    final attemptsAsync = ref.watch(examAttemptsProvider(attemptsUrl));
+    final attemptsAsync = widget.isOfflineOnly
+        ? const AsyncValue<List<AttemptDto>>.data([])
+        : ref.watch(examAttemptsProvider(attemptsUrl));
 
     final bool isAttemptsLoading = attemptsAsync.isLoading;
     final bool hasRunningAttempt =

@@ -1296,6 +1296,12 @@ class AppLocalizationsTa extends AppLocalizations {
   String get testMarkForReview => 'மதிப்பாய்வுக்கு குறிக்கவும்';
 
   @override
+  String get testSkipQuestion => 'இந்தக் கேள்வியைத் தவிர்க்கவும்';
+
+  @override
+  String get testExplicitlySkipped => 'தேர்வு செய்து தவிர்த்தது';
+
+  @override
   String get testClearResponse => 'பதிலை அழி';
 
   @override

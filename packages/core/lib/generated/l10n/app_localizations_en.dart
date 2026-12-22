@@ -1279,6 +1279,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get testMarkForReview => 'Mark for Review';
 
   @override
+  String get testSkipQuestion => 'Skip This Question';
+
+  @override
+  String get testExplicitlySkipped => 'Explicitly skipped';
+
+  @override
   String get testClearResponse => 'Clear Response';
 
   @override

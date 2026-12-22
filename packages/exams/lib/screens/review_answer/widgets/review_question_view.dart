@@ -69,6 +69,7 @@ class ReviewQuestionCard extends StatelessWidget {
               questionNumber: questionNumber,
               isCorrect: isCorrect,
               isUnanswered: isUnanswered,
+              explicitlySkipped: attemptState?.explicitlySkipped == true,
               l10n: l10n,
               bookmarkId: question.bookmarkId,
               onBookmarkToggle: onBookmarkToggle,
@@ -184,6 +185,7 @@ class ReviewQuestionCard extends StatelessWidget {
 // ── Private sub-widget ────────────────────────────────────────────────────────
 
 class _QuestionHeader extends StatelessWidget {
+  final bool explicitlySkipped;
   final String questionNumber;
   final bool isCorrect;
   final bool isUnanswered;
@@ -193,6 +195,7 @@ class _QuestionHeader extends StatelessWidget {
 
   const _QuestionHeader({
     required this.questionNumber,
+    required this.explicitlySkipped,
     required this.isCorrect,
     required this.isUnanswered,
     required this.l10n,
@@ -211,7 +214,9 @@ class _QuestionHeader extends StatelessWidget {
     if (isUnanswered) {
       bg = design.colors.accent3.withValues(alpha: design.isDark ? 0.2 : 0.1);
       text = design.colors.accent3;
-      label = l10n.examReviewFilterUnanswered;
+      label = explicitlySkipped
+          ? l10n.testExplicitlySkipped
+          : l10n.examReviewFilterUnanswered;
       icon = LucideIcons.alertCircle;
     } else if (isCorrect) {
       bg = design.colors.accent4.withValues(alpha: design.isDark ? 0.2 : 0.1);

@@ -413,6 +413,8 @@
   "testSaved": "تم الحفظ",
   "testMarked": "تم وضع علامة",
   "testMarkForReview": "وضع علامة للمراجعة",
+  "testSkipQuestion": "تخطَّ هذا السؤال",
+  "testExplicitlySkipped": "تم التخطي صراحةً",
   "testClearResponse": "مسح الإجابة",
   "testPrevious": "السابق",
   "testNext": "التالي",

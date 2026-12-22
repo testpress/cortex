@@ -7,6 +7,7 @@ class OptionCard extends StatelessWidget {
   final bool isSelected;
   final String type; // 'singleSelect' | 'multipleSelect'
   final VoidCallback? onTap;
+  final String? textLabel;
   final bool showFeedback;
   final bool isCorrect;
   final bool isIncorrect;
@@ -17,6 +18,7 @@ class OptionCard extends StatelessWidget {
     required this.isSelected,
     required this.type,
     this.onTap,
+    this.textLabel,
     this.showFeedback = false,
     this.isCorrect = false,
     this.isIncorrect = false,
@@ -41,11 +43,14 @@ class OptionCard extends StatelessWidget {
               ? design.colors.error.withValues(alpha: 0.05)
               : design.colors.card);
 
-    return GestureDetector(
+    final card = GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Container(
         margin: EdgeInsets.only(bottom: design.spacing.md),
+        constraints: textLabel == null
+            ? null
+            : const BoxConstraints(minHeight: 48),
         padding: EdgeInsets.symmetric(
           horizontal: design.spacing.md,
           vertical: design.spacing.sm,
@@ -60,17 +65,19 @@ class OptionCard extends StatelessWidget {
             _buildOptionIndicator(design, selectionColor),
             SizedBox(width: design.spacing.md),
             Expanded(
-              child: AbsorbPointer(
-                child: AppHtmlV2(
-                  data: option.text,
-                  fontSize: design.typography.body.fontSize ?? 18.0,
-                  textColor: isCorrect
-                      ? design.colors.success
-                      : (isIncorrect
-                            ? design.colors.error
-                            : design.colors.textPrimary),
-                ),
-              ),
+              child: textLabel != null
+                  ? AppText.body(textLabel!)
+                  : AbsorbPointer(
+                      child: AppHtmlV2(
+                        data: option.text,
+                        fontSize: design.typography.body.fontSize ?? 18.0,
+                        textColor: isCorrect
+                            ? design.colors.success
+                            : (isIncorrect
+                                  ? design.colors.error
+                                  : design.colors.textPrimary),
+                      ),
+                    ),
             ),
             if (showFeedback && (isCorrect || isIncorrect))
               Icon(
@@ -82,6 +89,16 @@ class OptionCard extends StatelessWidget {
         ),
       ),
     );
+    if (textLabel case final String label) {
+      return AppSemantics.button(
+        label: label,
+        selected: isSelected,
+        enabled: onTap != null,
+        onTap: onTap,
+        child: ExcludeSemantics(child: card),
+      );
+    }
+    return card;
   }
 
   Widget _buildOptionIndicator(DesignConfig design, Color selectionColor) {

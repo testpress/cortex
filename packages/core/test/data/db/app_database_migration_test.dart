@@ -95,6 +95,43 @@ void main() {
       },
     );
 
+    test(
+      'upgrades v4 offline downloads and answers without losing responses',
+      () async {
+        final rawDb = sqlite3.openInMemory();
+        rawDb.execute('''
+        PRAGMA user_version = 4;
+        CREATE TABLE offline_exam_downloads_table (
+          id INTEGER PRIMARY KEY, content_id TEXT NOT NULL, exam_id TEXT NOT NULL,
+          title TEXT NOT NULL, duration TEXT NOT NULL, question_count INTEGER NOT NULL,
+          mark_per_question TEXT, questions_json TEXT NOT NULL,
+          downloaded_at INTEGER NOT NULL, started_at INTEGER, completed_at INTEGER,
+          status TEXT NOT NULL, elapsed_seconds INTEGER NOT NULL, synced_at INTEGER
+        );
+        CREATE TABLE offline_exam_answers_table (
+          id INTEGER PRIMARY KEY, download_id INTEGER NOT NULL, question_id TEXT NOT NULL,
+          selected_choices TEXT, short_answer TEXT, review INTEGER NOT NULL,
+          saved_at INTEGER NOT NULL, un_synced_files TEXT
+        );
+        INSERT INTO offline_exam_downloads_table VALUES (
+          1, 'lesson', 'exam', 'Downloaded exam', '01:00:00', 1, NULL, '[]',
+          0, NULL, NULL, 'IN_PROGRESS', 0, NULL
+        );
+        INSERT INTO offline_exam_answers_table VALUES (
+          1, 1, 'question', '["21"]', NULL, 0, 0, NULL
+        );
+      ''');
+        final db = AppDatabase(NativeDatabase.opened(rawDb));
+        addTearDown(db.close);
+
+        final download = await db.getDownloadByContentId('lesson');
+        final answers = await db.getAnswersForDownload(1);
+        expect(download?.enableExplicitSkipOption, isNull);
+        expect(answers.single.explicitlySkipped, isNull);
+        expect(answers.single.selectedChoices, '["21"]');
+      },
+    );
+
     test('upgrades from v2 to v3 creating dashboard_products_table', () async {
       final rawDb = sqlite3.openInMemory();
       rawDb.execute('PRAGMA user_version = 2;');

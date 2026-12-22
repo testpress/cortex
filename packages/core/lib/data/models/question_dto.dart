@@ -13,6 +13,7 @@ class QuestionDto {
   final int order;
   final List<String> selectedOptionIds;
   final bool isMarked;
+  final bool explicitlySkipped;
   final String? shortText;
   final String? essayText;
   final String? sectionName;
@@ -37,6 +38,7 @@ class QuestionDto {
     this.order = 0,
     this.selectedOptionIds = const [],
     this.isMarked = false,
+    this.explicitlySkipped = false,
     this.shortText,
     this.essayText,
     this.sectionName,
@@ -62,6 +64,7 @@ class QuestionDto {
     int? order,
     List<String>? selectedOptionIds,
     bool? isMarked,
+    bool? explicitlySkipped,
     String? shortText,
     String? essayText,
     String? sectionName,
@@ -86,6 +89,7 @@ class QuestionDto {
       order: order ?? this.order,
       selectedOptionIds: selectedOptionIds ?? this.selectedOptionIds,
       isMarked: isMarked ?? this.isMarked,
+      explicitlySkipped: explicitlySkipped ?? this.explicitlySkipped,
       shortText: shortText ?? this.shortText,
       essayText: essayText ?? this.essayText,
       sectionName: sectionName ?? this.sectionName,
@@ -97,6 +101,9 @@ class QuestionDto {
       translations: translations ?? this.translations,
     );
   }
+
+  bool get supportsExplicitSkip =>
+      type == 'singleSelect' || type == 'multipleSelect';
 
   static Set<String> availableLanguages(Iterable<QuestionDto> questions) => {
     for (final question in questions) ...{
@@ -229,6 +236,7 @@ class QuestionDto {
               ?.map((e) => e.toString())
               .toList() ??
           const [],
+      explicitlySkipped: json['explicitly_skipped'] == true,
       isMarked:
           (json['is_marked'] as bool?) ?? (data['is_marked'] as bool?) ?? false,
       shortText: (data['short_text'] ?? json['short_text']) as String?,
@@ -303,6 +311,7 @@ class QuestionDto {
           //   review: true  → marked for review
           mergedJson['selected_answers'] = ua['selected_answers'] ?? [];
           mergedJson['is_marked'] = ua['review'] ?? false;
+          mergedJson['explicitly_skipped'] = ua['explicitly_skipped'];
           mergedJson['short_text'] = ua['short_text'];
           mergedJson['essay_text'] = ua['essay_text'];
 
@@ -399,6 +408,7 @@ class QuestionDto {
       'order': order,
       'selected_options': selectedOptionIds,
       'is_marked': isMarked,
+      'explicitly_skipped': explicitlySkipped,
       'short_text': shortText,
       'essay_text': essayText,
       'sectionName': sectionName,

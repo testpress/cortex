@@ -17,6 +17,7 @@ class ExamDto {
   final bool allowRetake;
   final int maxRetakes;
   final bool enableQuizMode;
+  final bool enableExplicitSkipOption;
   final bool showAnalytics;
   final String? startDate;
   final String? endDate;
@@ -44,6 +45,7 @@ class ExamDto {
     this.allowRetake = true,
     this.maxRetakes = -1,
     this.enableQuizMode = false,
+    this.enableExplicitSkipOption = false,
     this.showAnalytics = false,
     this.startDate,
     this.endDate,
@@ -69,6 +71,7 @@ class ExamDto {
     bool? allowRetake,
     int? maxRetakes,
     bool? enableQuizMode,
+    bool? enableExplicitSkipOption,
     bool? showAnalytics,
     String? startDate,
     String? endDate,
@@ -94,6 +97,8 @@ class ExamDto {
       allowRetake: allowRetake ?? this.allowRetake,
       maxRetakes: maxRetakes ?? this.maxRetakes,
       enableQuizMode: enableQuizMode ?? this.enableQuizMode,
+      enableExplicitSkipOption:
+          enableExplicitSkipOption ?? this.enableExplicitSkipOption,
       showAnalytics: showAnalytics ?? this.showAnalytics,
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
@@ -124,6 +129,7 @@ class ExamDto {
       allowRetake: json['allow_retake'] as bool? ?? true,
       maxRetakes: json['max_retakes'] as int? ?? -1,
       enableQuizMode: json['enable_quiz_mode'] as bool? ?? false,
+      enableExplicitSkipOption: json['enable_explicit_skip_option'] == true,
       showAnalytics: json['show_analytics'] == true,
       startDate: json['start_date'] as String?,
       endDate: json['end_date'] as String?,
@@ -169,6 +175,7 @@ class ExamDto {
       'allow_retake': allowRetake,
       'max_retakes': maxRetakes,
       'enable_quiz_mode': enableQuizMode,
+      'enable_explicit_skip_option': enableExplicitSkipOption,
       'show_analytics': showAnalytics,
       'start_date': startDate,
       'end_date': endDate,

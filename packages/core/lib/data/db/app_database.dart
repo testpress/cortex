@@ -57,7 +57,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -80,6 +80,23 @@ class AppDatabase extends _$AppDatabase {
       if (from < 2) {
         await m.addColumn(coursesTable, coursesTable.externalContentLink);
         await m.addColumn(coursesTable, coursesTable.externalLinkLabel);
+      }
+
+      if (from < 5) {
+        if (existingTables.contains(
+          offlineExamDownloadsTable.actualTableName,
+        )) {
+          await m.addColumn(
+            offlineExamDownloadsTable,
+            offlineExamDownloadsTable.enableExplicitSkipOption,
+          );
+        }
+        if (existingTables.contains(offlineExamAnswersTable.actualTableName)) {
+          await m.addColumn(
+            offlineExamAnswersTable,
+            offlineExamAnswersTable.explicitlySkipped,
+          );
+        }
       }
 
       if (from < 4 &&
@@ -719,9 +736,14 @@ class AppDatabase extends _$AppDatabase {
   Future<List<OfflineExamAnswersTableData>> getAnswersForDownload(
     int downloadId,
   ) {
-    return (select(
-      offlineExamAnswersTable,
-    )..where((t) => t.downloadId.equals(downloadId))).get();
+    return (select(offlineExamAnswersTable)
+          ..where((t) => t.downloadId.equals(downloadId))
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get()
+        .then(
+          (rows) =>
+              {for (final row in rows) row.questionId: row}.values.toList(),
+        );
   }
 
   /// Get all pending synced downloads.

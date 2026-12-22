@@ -2381,6 +2381,18 @@ abstract class AppLocalizations {
   /// **'Mark for Review'**
   String get testMarkForReview;
 
+  /// No description provided for @testSkipQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip This Question'**
+  String get testSkipQuestion;
+
+  /// No description provided for @testExplicitlySkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Explicitly skipped'**
+  String get testExplicitlySkipped;
+
   /// No description provided for @testClearResponse.
   ///
   /// In en, this message translates to:
