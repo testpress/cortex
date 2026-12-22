@@ -346,6 +346,27 @@
   "drawerCustomExam": "Custom Exam",
   "drawerOfflineExams": "Offline Exams",
   "drawerMyResults": "My Results",
+  "drawerBrilliantPalaAnnouncements": "Brilliant Pala Announcements",
+  "announcementsEmpty": "No Announcement",
+  "announcementsColumnSerial": "S.No.",
+  "announcementsColumnAction": "Action",
+  "announcementsPageSelectedSemantics": "Page {page}, selected",
+  "@announcementsPageSelectedSemantics": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "announcementsPageSemantics": "Page {page}",
+  "@announcementsPageSemantics": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "announcementsSkeletonSubject": "Loading announcement subject",
   "drawerLiveClasses": "Live Classes",
   "liveClassesTitle": "Live Classes",
   "liveClassesCalendarView": "Calendar view",

@@ -713,6 +713,31 @@ class AppLocalizationsAr extends AppLocalizations {
   String get drawerMyResults => 'نتائجي';
 
   @override
+  String get drawerBrilliantPalaAnnouncements => 'إعلانات Brilliant Pala';
+
+  @override
+  String get announcementsEmpty => 'لا توجد إعلانات';
+
+  @override
+  String get announcementsColumnSerial => 'م.';
+
+  @override
+  String get announcementsColumnAction => 'الإجراء';
+
+  @override
+  String announcementsPageSelectedSemantics(int page) {
+    return 'الصفحة $page، محددة';
+  }
+
+  @override
+  String announcementsPageSemantics(int page) {
+    return 'الصفحة $page';
+  }
+
+  @override
+  String get announcementsSkeletonSubject => 'جاري تحميل موضوع الإعلان';
+
+  @override
   String get drawerLiveClasses => 'الحصص المباشرة';
 
   @override

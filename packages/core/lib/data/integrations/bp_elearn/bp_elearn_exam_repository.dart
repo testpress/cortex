@@ -1,13 +1,11 @@
-import 'models/bp_elearn_paginated_response_dto.dart';
 import 'bp_elearn_exam_api_service.dart';
+import 'models/bp_elearn_announcement_dto.dart';
+import 'models/bp_elearn_paginated_response_dto.dart';
 
-/// Exam results repository for Brilliant Pala Elearn specific integration.
+/// Repository for Brilliant Pala online-only exam results and announcements.
 ///
-/// **Offline caching: intentionally omitted.**
-/// Exam results are real-time academic data that must always reflect the
-/// latest server state. Caching them locally via Drift would risk showing
-/// stale scores to students. This feature is therefore online-only by design
-/// and does not integrate with the Drift layer.
+/// Offline caching is intentionally omitted so scores, announcement visibility,
+/// and read status always reflect the latest server state.
 class BPElearnExamRepository {
   final BPElearnExamApiService _apiService;
 
@@ -37,5 +35,33 @@ class BPElearnExamRepository {
       limit: limit,
       examType: 'Weekly',
     );
+  }
+
+  Future<AnnouncementPage> getAnnouncements({
+    required String studentNo,
+    int page = 1,
+    int length = 10,
+    int days = 90,
+  }) {
+    return _apiService.fetchAnnouncements(
+      studentNo: studentNo,
+      page: page,
+      length: length,
+      days: days,
+    );
+  }
+
+  Future<AnnouncementDetail> getAnnouncementDetail({
+    required String studentNo,
+    required String id,
+  }) {
+    return _apiService.fetchAnnouncementDetail(studentNo: studentNo, id: id);
+  }
+
+  Future<void> markAnnouncementRead({
+    required String studentNo,
+    required String id,
+  }) {
+    return _apiService.markAnnouncementRead(studentNo: studentNo, id: id);
   }
 }

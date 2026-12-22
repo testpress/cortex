@@ -95,6 +95,15 @@ class DashboardDrawer extends ConsumerWidget {
                   context.push('/home/posts');
                 },
               ),
+            if (AppConfig.showBrilliantPalaAnnouncements)
+              AppDrawerItem(
+                icon: LucideIcons.bell,
+                label: l10n.drawerBrilliantPalaAnnouncements,
+                action: () {
+                  ref.read(isHomeDrawerOpenProvider.notifier).state = false;
+                  context.push('/brilliant-pala/announcements');
+                },
+              ),
 
             AppDrawerItem(
               icon: LucideIcons.radio,

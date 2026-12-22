@@ -131,4 +131,139 @@ void main() {
       },
     );
   });
+
+  group('GlobalRoutes /brilliant-pala/announcements gate', () {
+    tearDown(() {
+      AppConfig.isBrilliantPalaOverride = null;
+      AppConfig.brilliantPalaApiKeyOverride = null;
+    });
+
+    testWidgets('redirects to /home when disabled', (tester) async {
+      AppConfig.isBrilliantPalaOverride = false;
+      AppConfig.brilliantPalaApiKeyOverride = 'test-key';
+      final rootNavigatorKey = GlobalKey<NavigatorState>();
+      final router = GoRouter(
+        navigatorKey: rootNavigatorKey,
+        initialLocation: '/brilliant-pala/announcements',
+        routes: [
+          GoRoute(path: '/home', builder: (_, _) => const SizedBox()),
+          ...GlobalRoutes.immersiveRoutes(rootNavigatorKey),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: DesignProvider(
+            config: DesignConfig.defaults(),
+            child: LocalizationProvider(
+              child: Builder(
+                builder: (context) {
+                  final locale = LocalizationProvider.of(context).locale;
+                  return WidgetsApp.router(
+                    color: const Color(0xFF000000),
+                    routerConfig: router,
+                    locale: locale,
+                    localizationsDelegates: LocalizationProvider.delegates,
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AnnouncementsScreen), findsNothing);
+      expect(router.routeInformationProvider.value.uri.path, '/home');
+    });
+
+    testWidgets('redirects to /home when Brilliant Pala API key is missing', (
+      tester,
+    ) async {
+      AppConfig.isBrilliantPalaOverride = true;
+      AppConfig.brilliantPalaApiKeyOverride = '';
+      final rootNavigatorKey = GlobalKey<NavigatorState>();
+      final router = GoRouter(
+        navigatorKey: rootNavigatorKey,
+        initialLocation: '/brilliant-pala/announcements',
+        routes: [
+          GoRoute(path: '/home', builder: (_, _) => const SizedBox()),
+          ...GlobalRoutes.immersiveRoutes(rootNavigatorKey),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: DesignProvider(
+            config: DesignConfig.defaults(),
+            child: LocalizationProvider(
+              child: Builder(
+                builder: (context) {
+                  final locale = LocalizationProvider.of(context).locale;
+                  return WidgetsApp.router(
+                    color: const Color(0xFF000000),
+                    routerConfig: router,
+                    locale: locale,
+                    localizationsDelegates: LocalizationProvider.delegates,
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AnnouncementsScreen), findsNothing);
+      expect(router.routeInformationProvider.value.uri.path, '/home');
+    });
+
+    testWidgets('renders AnnouncementsScreen when enabled', (tester) async {
+      AppConfig.isBrilliantPalaOverride = true;
+      AppConfig.brilliantPalaApiKeyOverride = 'test-key';
+      final rootNavigatorKey = GlobalKey<NavigatorState>();
+      final router = GoRouter(
+        navigatorKey: rootNavigatorKey,
+        initialLocation: '/brilliant-pala/announcements',
+        routes: [
+          GoRoute(path: '/home', builder: (_, _) => const SizedBox()),
+          ...GlobalRoutes.immersiveRoutes(rootNavigatorKey),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            bPElearnAnnouncementsProvider(
+              page: 1,
+              length: 10,
+              days: 90,
+            ).overrideWith((ref) async => const AnnouncementPage()),
+          ],
+          child: DesignProvider(
+            config: DesignConfig.defaults(),
+            child: LocalizationProvider(
+              child: Builder(
+                builder: (context) {
+                  final locale = LocalizationProvider.of(context).locale;
+                  return WidgetsApp.router(
+                    color: const Color(0xFF000000),
+                    routerConfig: router,
+                    locale: locale,
+                    localizationsDelegates: LocalizationProvider.delegates,
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AnnouncementsScreen), findsOneWidget);
+    });
+  });
 }

@@ -722,6 +722,31 @@ class AppLocalizationsMl extends AppLocalizations {
   String get drawerMyResults => 'എന്റെ ഫലങ്ങൾ';
 
   @override
+  String get drawerBrilliantPalaAnnouncements => 'ബ്രില്യന്റ് പാല അറിയിപ്പുകൾ';
+
+  @override
+  String get announcementsEmpty => 'അറിയിപ്പുകളൊന്നുമില്ല';
+
+  @override
+  String get announcementsColumnSerial => 'ക്രമ.ന.';
+
+  @override
+  String get announcementsColumnAction => 'നടപടി';
+
+  @override
+  String announcementsPageSelectedSemantics(int page) {
+    return 'പേജ് $page, തിരഞ്ഞെടുത്തത്';
+  }
+
+  @override
+  String announcementsPageSemantics(int page) {
+    return 'പേജ് $page';
+  }
+
+  @override
+  String get announcementsSkeletonSubject => 'അറിയിപ്പ് വിഷയം ലോഡ് ചെയ്യുന്നു';
+
+  @override
   String get drawerLiveClasses => 'ലൈവ് ക്ലാസുകൾ';
 
   @override

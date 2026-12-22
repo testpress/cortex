@@ -188,7 +188,7 @@ void main() {
                                     (context, animation, secondaryAnimation) =>
                                         builder(context),
                               ),
-                      home: const DashboardDrawer(),
+                      home: DashboardDrawer(key: UniqueKey()),
                     );
                   },
                 ),
@@ -249,7 +249,7 @@ void main() {
                                     (context, animation, secondaryAnimation) =>
                                         builder(context),
                               ),
-                      home: const DashboardDrawer(),
+                      home: DashboardDrawer(key: UniqueKey()),
                     );
                   },
                 ),
@@ -356,7 +356,7 @@ void main() {
                                     (context, animation, secondaryAnimation) =>
                                         builder(context),
                               ),
-                      home: const DashboardDrawer(),
+                      home: DashboardDrawer(key: UniqueKey()),
                     );
                   },
                 ),
@@ -691,6 +691,320 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(container.read(isHomeDrawerOpenProvider), isFalse);
+    });
+  });
+
+  group('DashboardDrawer Brilliant Pala Announcement item', () {
+    tearDown(() {
+      AppConfig.isBrilliantPalaOverride = null;
+      AppConfig.brilliantPalaApiKeyOverride = null;
+    });
+
+    testWidgets('shows item when enabled and hides when disabled', (
+      tester,
+    ) async {
+      AppConfig.isBrilliantPalaOverride = false;
+      AppConfig.brilliantPalaApiKeyOverride = 'test-key';
+      final container = ProviderContainer(
+        overrides: [isHomeDrawerOpenProvider.overrideWith((ref) => true)],
+      );
+      addTearDown(container.dispose);
+
+      Widget buildApp() {
+        return UncontrolledProviderScope(
+          container: container,
+          child: DesignProvider(
+            config: DesignConfig.defaults(),
+            child: LocalizationProvider(
+              child: Builder(
+                builder: (context) {
+                  final locale = LocalizationProvider.of(context).locale;
+                  return WidgetsApp(
+                    color: const Color(0xFF000000),
+                    locale: locale,
+                    localizationsDelegates: LocalizationProvider.delegates,
+                    pageRouteBuilder:
+                        <T>(RouteSettings settings, WidgetBuilder builder) =>
+                            PageRouteBuilder<T>(
+                              settings: settings,
+                              pageBuilder: (_, _, _) => builder(context),
+                            ),
+                    home: DashboardDrawer(key: UniqueKey()),
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+      }
+
+      await tester.pumpWidget(buildApp());
+      await tester.pumpAndSettle();
+      expect(find.text('Brilliant Pala Announcements'), findsNothing);
+      expect(find.byIcon(LucideIcons.bell), findsNothing);
+
+      AppConfig.isBrilliantPalaOverride = true;
+      await tester.pumpWidget(buildApp());
+      await tester.pumpAndSettle();
+      expect(find.text('Brilliant Pala Announcements'), findsOneWidget);
+      expect(find.byIcon(LucideIcons.bell), findsOneWidget);
+    });
+
+    testWidgets('hides item when Brilliant Pala API key is missing', (
+      tester,
+    ) async {
+      AppConfig.isBrilliantPalaOverride = true;
+      AppConfig.brilliantPalaApiKeyOverride = '';
+      final container = ProviderContainer(
+        overrides: [isHomeDrawerOpenProvider.overrideWith((ref) => true)],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: DesignProvider(
+            config: DesignConfig.defaults(),
+            child: LocalizationProvider(
+              child: Builder(
+                builder: (context) {
+                  final locale = LocalizationProvider.of(context).locale;
+                  return WidgetsApp(
+                    color: const Color(0xFF000000),
+                    locale: locale,
+                    localizationsDelegates: LocalizationProvider.delegates,
+                    pageRouteBuilder:
+                        <T>(RouteSettings settings, WidgetBuilder builder) =>
+                            PageRouteBuilder<T>(
+                              settings: settings,
+                              pageBuilder: (_, _, _) => builder(context),
+                            ),
+                    home: const DashboardDrawer(),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Brilliant Pala Announcements'), findsNothing);
+      expect(find.byIcon(LucideIcons.bell), findsNothing);
+    });
+
+    testWidgets(
+      'keeps Brilliant Pala Announcements label when posts are disabled',
+      (tester) async {
+        AppConfig.isBrilliantPalaOverride = true;
+        AppConfig.brilliantPalaApiKeyOverride = 'test-key';
+        final container = ProviderContainer(
+          overrides: [
+            isHomeDrawerOpenProvider.overrideWith((ref) => true),
+            instituteSettingsProvider.overrideWith(
+              (ref) => InstituteSettings.fromJson({
+                'domain_url': 'https://academy.testpress.in',
+                'posts_enabled': false,
+              }),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: DesignProvider(
+              config: DesignConfig.defaults(),
+              child: LocalizationProvider(
+                child: Builder(
+                  builder: (context) {
+                    final locale = LocalizationProvider.of(context).locale;
+                    return WidgetsApp(
+                      color: const Color(0xFF000000),
+                      locale: locale,
+                      localizationsDelegates: LocalizationProvider.delegates,
+                      pageRouteBuilder:
+                          <T>(RouteSettings settings, WidgetBuilder builder) =>
+                              PageRouteBuilder<T>(
+                                settings: settings,
+                                pageBuilder: (_, _, _) => builder(context),
+                              ),
+                      home: const DashboardDrawer(),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Announcements'), findsNothing);
+        expect(find.text('Brilliant Pala Announcements'), findsOneWidget);
+        expect(find.byIcon(LucideIcons.bell), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'uses Brilliant Pala Announcements label when LMS posts are also enabled',
+      (tester) async {
+        AppConfig.isBrilliantPalaOverride = true;
+        AppConfig.brilliantPalaApiKeyOverride = 'test-key';
+        final container = ProviderContainer(
+          overrides: [
+            isHomeDrawerOpenProvider.overrideWith((ref) => true),
+            instituteSettingsProvider.overrideWith(
+              (ref) => InstituteSettings.fromJson({
+                'domain_url': 'https://academy.testpress.in',
+                'posts_enabled': true,
+              }),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: DesignProvider(
+              config: DesignConfig.defaults(),
+              child: LocalizationProvider(
+                child: Builder(
+                  builder: (context) {
+                    final locale = LocalizationProvider.of(context).locale;
+                    return WidgetsApp(
+                      color: const Color(0xFF000000),
+                      locale: locale,
+                      localizationsDelegates: LocalizationProvider.delegates,
+                      pageRouteBuilder:
+                          <T>(RouteSettings settings, WidgetBuilder builder) =>
+                              PageRouteBuilder<T>(
+                                settings: settings,
+                                pageBuilder: (_, _, _) => builder(context),
+                              ),
+                      home: const DashboardDrawer(),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Announcements'), findsOneWidget);
+        expect(find.text('Brilliant Pala Announcements'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'keeps Brilliant Pala Announcements label when LMS posts uses a custom label like News',
+      (tester) async {
+        AppConfig.isBrilliantPalaOverride = true;
+        AppConfig.brilliantPalaApiKeyOverride = 'test-key';
+        final renamedPostsContainer = ProviderContainer(
+          overrides: [
+            isHomeDrawerOpenProvider.overrideWith((ref) => true),
+            instituteSettingsProvider.overrideWith(
+              (ref) => InstituteSettings.fromJson({
+                'domain_url': 'https://academy.testpress.in',
+                'posts_enabled': true,
+                'posts_label': 'News',
+              }),
+            ),
+          ],
+        );
+        addTearDown(renamedPostsContainer.dispose);
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: renamedPostsContainer,
+            child: DesignProvider(
+              config: DesignConfig.defaults(),
+              child: LocalizationProvider(
+                child: Builder(
+                  builder: (context) {
+                    final locale = LocalizationProvider.of(context).locale;
+                    return WidgetsApp(
+                      color: const Color(0xFF000000),
+                      locale: locale,
+                      localizationsDelegates: LocalizationProvider.delegates,
+                      pageRouteBuilder:
+                          <T>(RouteSettings settings, WidgetBuilder builder) =>
+                              PageRouteBuilder<T>(
+                                settings: settings,
+                                pageBuilder: (_, _, _) => builder(context),
+                              ),
+                      home: const DashboardDrawer(),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('News'), findsOneWidget);
+        expect(find.text('Brilliant Pala Announcements'), findsOneWidget);
+      },
+    );
+
+    testWidgets('tapping drawer item closes drawer and navigates to screen', (
+      tester,
+    ) async {
+      AppConfig.isBrilliantPalaOverride = true;
+      AppConfig.brilliantPalaApiKeyOverride = 'test-key';
+      final container = ProviderContainer(
+        overrides: [
+          isHomeDrawerOpenProvider.overrideWith((ref) => true),
+          bPElearnAnnouncementsProvider(
+            page: 1,
+            length: 10,
+            days: 90,
+          ).overrideWith((ref) async => const AnnouncementPage()),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final router = GoRouter(
+        initialLocation: '/',
+        routes: [
+          GoRoute(path: '/', builder: (_, _) => const DashboardDrawer()),
+          GoRoute(
+            path: '/brilliant-pala/announcements',
+            builder: (_, _) => const AnnouncementsScreen(),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: DesignProvider(
+            config: DesignConfig.defaults(),
+            child: LocalizationProvider(
+              child: Builder(
+                builder: (context) {
+                  final locale = LocalizationProvider.of(context).locale;
+                  return WidgetsApp.router(
+                    color: const Color(0xFF000000),
+                    routerConfig: router,
+                    locale: locale,
+                    localizationsDelegates: LocalizationProvider.delegates,
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Brilliant Pala Announcements'));
+      await tester.pumpAndSettle();
+
+      expect(container.read(isHomeDrawerOpenProvider), isFalse);
+      expect(find.byType(AnnouncementsScreen), findsOneWidget);
+      expect(find.text('No Announcement'), findsOneWidget);
     });
   });
 }

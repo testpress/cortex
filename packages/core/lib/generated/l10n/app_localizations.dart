@@ -1398,6 +1398,48 @@ abstract class AppLocalizations {
   /// **'My Results'**
   String get drawerMyResults;
 
+  /// No description provided for @drawerBrilliantPalaAnnouncements.
+  ///
+  /// In en, this message translates to:
+  /// **'Brilliant Pala Announcements'**
+  String get drawerBrilliantPalaAnnouncements;
+
+  /// No description provided for @announcementsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No Announcement'**
+  String get announcementsEmpty;
+
+  /// No description provided for @announcementsColumnSerial.
+  ///
+  /// In en, this message translates to:
+  /// **'S.No.'**
+  String get announcementsColumnSerial;
+
+  /// No description provided for @announcementsColumnAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Action'**
+  String get announcementsColumnAction;
+
+  /// No description provided for @announcementsPageSelectedSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page}, selected'**
+  String announcementsPageSelectedSemantics(int page);
+
+  /// No description provided for @announcementsPageSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page}'**
+  String announcementsPageSemantics(int page);
+
+  /// No description provided for @announcementsSkeletonSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading announcement subject'**
+  String get announcementsSkeletonSubject;
+
   /// No description provided for @drawerLiveClasses.
   ///
   /// In en, this message translates to:

@@ -714,6 +714,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get drawerMyResults => 'My Results';
 
   @override
+  String get drawerBrilliantPalaAnnouncements => 'Brilliant Pala Announcements';
+
+  @override
+  String get announcementsEmpty => 'No Announcement';
+
+  @override
+  String get announcementsColumnSerial => 'S.No.';
+
+  @override
+  String get announcementsColumnAction => 'Action';
+
+  @override
+  String announcementsPageSelectedSemantics(int page) {
+    return 'Page $page, selected';
+  }
+
+  @override
+  String announcementsPageSemantics(int page) {
+    return 'Page $page';
+  }
+
+  @override
+  String get announcementsSkeletonSubject => 'Loading announcement subject';
+
+  @override
   String get drawerLiveClasses => 'Live Classes';
 
   @override

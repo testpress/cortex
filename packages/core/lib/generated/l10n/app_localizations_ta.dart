@@ -728,6 +728,32 @@ class AppLocalizationsTa extends AppLocalizations {
   String get drawerMyResults => 'எனது முடிவுகள்';
 
   @override
+  String get drawerBrilliantPalaAnnouncements =>
+      'பிரில்லியன்ட் பாலா அறிவிப்புகள்';
+
+  @override
+  String get announcementsEmpty => 'அறிவிப்பு இல்லை';
+
+  @override
+  String get announcementsColumnSerial => 'வ.எண்';
+
+  @override
+  String get announcementsColumnAction => 'செயல்';
+
+  @override
+  String announcementsPageSelectedSemantics(int page) {
+    return 'பக்கம் $page, தேர்ந்தெடுக்கப்பட்டது';
+  }
+
+  @override
+  String announcementsPageSemantics(int page) {
+    return 'பக்கம் $page';
+  }
+
+  @override
+  String get announcementsSkeletonSubject => 'அறிவிப்பு தலைப்பு ஏற்றப்படுகிறது';
+
+  @override
   String get drawerLiveClasses => 'நேரடி வகுப்புகள்';
 
   @override

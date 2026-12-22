@@ -151,9 +151,36 @@ class AppConfig {
   static bool get enableAiDoubt =>
       enableAiDoubtOverride ?? _enableAiDoubtFromEnv;
 
-  static bool get showExamResults {
-    return apiBaseUrl.contains('brilliantpalalms.testpress.in');
+  @visibleForTesting
+  static bool? isBrilliantPalaOverride;
+
+  @visibleForTesting
+  static String? brilliantPalaApiKeyOverride;
+
+  static const String _brilliantPalaApiKey = String.fromEnvironment(
+    'BRILLIANT_PALA_ERP_API_KEY',
+  );
+
+  /// Matches both the Testpress subdomain (`brilliantpalalms.testpress.in`)
+  /// and the white-labeled domain (`elearn.brilliantpala.org`).
+  @visibleForTesting
+  static bool isBrilliantPalaUrl(String url) {
+    final host = Uri.tryParse(url)?.host.toLowerCase() ?? '';
+    return host == 'brilliantpalalms.testpress.in' ||
+        host == 'elearn.brilliantpala.org';
   }
+
+  /// Whether the active build targets the Brilliant Pala tenant.
+  static bool get isBrilliantPala =>
+      isBrilliantPalaOverride ?? isBrilliantPalaUrl(apiBaseUrl);
+
+  static String get brilliantPalaApiKey =>
+      brilliantPalaApiKeyOverride ?? _brilliantPalaApiKey;
+
+  static bool get showExamResults => isBrilliantPala;
+
+  static bool get showBrilliantPalaAnnouncements =>
+      isBrilliantPala && brilliantPalaApiKey.trim().isNotEmpty;
 
   static const String _instituteLogoPathFromEnv = String.fromEnvironment(
     'INSTITUTE_LOGO_PATH',

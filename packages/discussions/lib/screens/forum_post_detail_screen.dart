@@ -576,42 +576,12 @@ class _CommentItem extends StatelessWidget {
           _CommentHeader(comment: comment),
           SizedBox(height: design.spacing.md),
           AppText.bodySmall(
-            _stripHtmlTags(comment.content),
+            HtmlToPlainText.convert(comment.content),
             color: design.colors.textPrimary,
           ),
         ],
       ),
     );
-  }
-
-  String _stripHtmlTags(String htmlString) {
-    // 1. Convert block tags to actual newlines
-    String s = htmlString.replaceAll(
-      RegExp(r'<br\s*/?>', caseSensitive: false),
-      '\n',
-    );
-    s = s.replaceAll(RegExp(r'</p>', caseSensitive: false), '\n\n');
-    s = s.replaceAll(RegExp(r'</div>', caseSensitive: false), '\n');
-
-    // 2. Remove all remaining HTML tags
-    s = s.replaceAll(RegExp(r'<[^>]*>', multiLine: true), '');
-
-    // 3. Unescape basic entities
-    s = s
-        .replaceAll('&nbsp;', ' ')
-        .replaceAll('&amp;', '&')
-        .replaceAll('&lt;', '<')
-        .replaceAll('&gt;', '>')
-        .replaceAll('&quot;', '"')
-        .replaceAll('&#39;', "'");
-
-    // 4. Clean up multiple spaces (but preserve newlines)
-    s = s.replaceAll(RegExp(r'[ \t]+'), ' ');
-
-    // 5. Clean up excessive newlines
-    s = s.replaceAll(RegExp(r'\n{3,}'), '\n\n');
-
-    return s.trim();
   }
 }
 
