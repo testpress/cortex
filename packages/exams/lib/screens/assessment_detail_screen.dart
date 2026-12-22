@@ -487,7 +487,10 @@ class _AssessmentDetailScreenState
               onPressed: () async {
                 try {
                   await controller.checkAnswer(q.id);
-                } catch (_) {
+                } catch (e, st) {
+                  ref
+                      .read(sentryServiceProvider)
+                      .captureException(e, stackTrace: st);
                   if (context.mounted) {
                     AppToast.show(
                       context,
