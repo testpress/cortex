@@ -44,9 +44,12 @@ The system SHALL map legacy web endpoints and notification destination patterns 
   - `/products` or `/store` SHALL map to `/store`.
 - **Exams**:
   - `/exams`, `/exams/available`, `/exams/upcoming`, `/exams/history` SHALL map to `/exams`.
+- **Posts & Announcements**:
+  - `/posts/:slug` or `/p/:slug` SHALL map to `/home/posts/:slug`.
+  - `/posts` or `/p` SHALL map to `/home/posts`.
 - **Discussions / Forum**:
-  - `/p/:slug` or `/posts/:slug` or `/discussions/forum/posts/:slug` SHALL map to `/home/discussions/forum/posts/:slug`.
-  - `/discussions/forum` or `/posts` or `/p` SHALL map to `/home/discussions/forum`.
+  - `/discussions/forum/posts/:slug` SHALL map to `/home/discussions/forum/posts/:slug`.
+  - `/discussions/forum` or `/discussions` SHALL map to `/home/discussions/forum`.
   - `/discussions/doubts/:id` SHALL map to `/home/discussions/doubts/:id`.
   - `/discussions/doubts` SHALL map to `/home/discussions/doubts`.
 - **Profile**:
@@ -69,10 +72,15 @@ The system SHALL map legacy web endpoints and notification destination patterns 
 - **WHEN** resolved by `DeepLinkHandler`
 - **THEN** the returned route SHALL be `/store/product/upsc-test-series-2026`
 
-#### Scenario: Deep linking to forum post
+#### Scenario: Deep linking to post / announcement
 - **GIVEN** incoming URL `/p/important-exam-guidelines`
 - **WHEN** resolved by `DeepLinkHandler`
-- **THEN** the returned route SHALL be `/home/discussions/forum/posts/important-exam-guidelines`
+- **THEN** the returned route SHALL be `/home/posts/important-exam-guidelines`
+
+#### Scenario: Deep linking to discussions forum post
+- **GIVEN** incoming URL `/discussions/forum/posts/study-group-doubt`
+- **WHEN** resolved by `DeepLinkHandler`
+- **THEN** the returned route SHALL be `/home/discussions/forum/posts/study-group-doubt`
 
 ---
 
