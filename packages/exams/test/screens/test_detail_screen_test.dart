@@ -393,20 +393,24 @@ void main() {
     expect(timer, findsOneWidget);
   });
 
-  testWidgets('waits for fresh timer settings before opening an online exam', (
+  testWidgets('starts an online exam with fresh timer and analytics settings', (
     tester,
   ) async {
     const state = ExamAttemptState();
     final repository = FakeExamRepository(state);
     final freshLesson = Completer<LessonDto?>();
 
-    LessonDto lesson(bool continuousTimer) => LessonDto.fromJson({
+    LessonDto lesson({
+      required bool continuousTimer,
+      required bool showAnalytics,
+    }) => LessonDto.fromJson({
       'id': testId,
       'attempts_url': '/attempts/',
       'exam': {
         'id': 1,
         'title': 'Timer settings exam',
         'enforce_continuous_timer': continuousTimer,
+        'show_analytics': showAnalytics,
       },
     });
 
@@ -414,19 +418,18 @@ void main() {
       createWidgetUnderTest(
         state,
         repository: repository,
-        cachedLesson: lesson(true),
+        cachedLesson: lesson(continuousTimer: true, showAnalytics: false),
         freshLesson: freshLesson.future,
       ),
     );
     expect(repository.startedCourseExams, isEmpty);
 
-    freshLesson.complete(lesson(false));
+    freshLesson.complete(lesson(continuousTimer: false, showAnalytics: true));
     await tester.pump();
 
-    expect(
-      repository.startedCourseExams.single.enforceContinuousTimer,
-      isFalse,
-    );
+    final exam = repository.startedCourseExams.single;
+    expect(exam.enforceContinuousTimer, isFalse);
+    expect(exam.showAnalytics, isTrue);
   });
 
   testWidgets('file questions allow an attachment when the answer is empty', (
