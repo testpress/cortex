@@ -40,7 +40,7 @@ class _ChristmasSnowTrim extends StatelessWidget {
         height: 27,
         child: CustomPaint(
           painter: _SnowTrimPainter(
-            tint: design.colors.accent2,
+            shadow: design.colors.shadow,
             cornerRadius: design.radius.card.topLeft.x,
           ),
         ),
@@ -50,9 +50,9 @@ class _ChristmasSnowTrim extends StatelessWidget {
 }
 
 class _SnowTrimPainter extends CustomPainter {
-  const _SnowTrimPainter({required this.tint, required this.cornerRadius});
+  const _SnowTrimPainter({required this.shadow, required this.cornerRadius});
 
-  final Color tint;
+  final Color shadow;
   final double cornerRadius;
   static const _white = Color(0xFFFFFFFF);
 
@@ -87,22 +87,22 @@ class _SnowTrimPainter extends CustomPainter {
     canvas.drawPath(
       snow.shift(const Offset(0, 2)),
       Paint()
-        ..color = const Color(0x330D1830)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.7),
+        ..color = shadow.withValues(alpha: shadow.a * 0.85)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
     );
     canvas.drawPath(
       snow,
       Paint()
-        ..shader = LinearGradient(
+        ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            _white,
-            _white,
-            Color.lerp(_white, tint, 0.14)!,
-            Color.lerp(_white, tint, 0.40)!,
+            Color(0xFFFEFEFD),
+            Color(0xFFF6F8FB),
+            Color(0xFFE4EBF2),
+            Color(0xFFB5C4D4),
           ],
-          stops: const [0, 0.28, 0.58, 1],
+          stops: [0, 0.30, 0.62, 1],
         ).createShader(Offset.zero & size),
     );
 
@@ -134,5 +134,5 @@ class _SnowTrimPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SnowTrimPainter oldDelegate) =>
-      tint != oldDelegate.tint || cornerRadius != oldDelegate.cornerRadius;
+      shadow != oldDelegate.shadow || cornerRadius != oldDelegate.cornerRadius;
 }
