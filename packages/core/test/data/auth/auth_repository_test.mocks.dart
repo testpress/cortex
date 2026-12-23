@@ -7,7 +7,6 @@ import 'dart:async' as _i6;
 import 'dart:typed_data' as _i8;
 
 import 'package:core/data/auth/auth_api_service.dart' as _i2;
-import 'package:core/data/auth/types/otp_delivery_channel.dart' as _i9;
 import 'package:core/data/auth/types/registration_field.dart' as _i7;
 import 'package:core/data/data.dart' as _i4;
 import 'package:drift/drift.dart' as _i3;
