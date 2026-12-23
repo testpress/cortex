@@ -250,6 +250,37 @@ void main() {
       expect(find.text('Tab 1'), findsOneWidget);
       expect(find.byType(BackdropFilter), findsOneWidget);
     });
+
+    testWidgets(
+      'pillOverlayBuilder passes activeIndex/itemCount and does not block taps',
+      (tester) async {
+        int? observedIndex;
+        int? observedCount;
+        String? tappedId;
+
+        await tester.pumpWidget(
+          wrap(
+            AppTabBar(
+              items: testItems,
+              activeItemId: '2',
+              onTabChange: (id) => tappedId = id,
+              pillOverlayBuilder: (_, activeIndex, itemCount) {
+                observedIndex = activeIndex;
+                observedCount = itemCount;
+                return const SizedBox.expand(key: Key('pill-overlay-sentinel'));
+              },
+            ),
+          ),
+        );
+
+        expect(observedIndex, 1);
+        expect(observedCount, 2);
+        expect(find.byKey(const Key('pill-overlay-sentinel')), findsOneWidget);
+
+        await tester.tap(find.text('Tab 1'));
+        expect(tappedId, '1');
+      },
+    );
   });
 
   group('AppBottomSurface', () {
@@ -377,6 +408,45 @@ void main() {
         tester.getBottomLeft(find.byKey(content)).dy,
         edge - keyboardHeight - gap,
       );
+    });
+  });
+
+  group('AppNavigationRail itemOverlayBuilder', () {
+    testWidgets('mounts non-interactive overlay for each rail item', (
+      tester,
+    ) async {
+      final items = const [
+        AppTabItem(id: 'home', label: 'Home', icon: LucideIcons.house),
+        AppTabItem(id: 'study', label: 'Study', icon: LucideIcons.bookOpen),
+      ];
+      String activeId = 'home';
+
+      await tester.pumpWidget(
+        wrap(
+          StatefulBuilder(
+            builder: (context, setState) => AppNavigationRail(
+              items: items,
+              activeItemId: activeId,
+              onTabChange: (id) => setState(() => activeId = id),
+              itemOverlayBuilder: (_, index, isActive) => SizedBox.expand(
+                key: ValueKey('rail-overlay-$index-$isActive'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byKey(const ValueKey('rail-overlay-0-true')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('rail-overlay-1-false')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Study'));
+      await tester.pumpAndSettle();
+
+      expect(activeId, 'study');
+      expect(find.byKey(const ValueKey('rail-overlay-1-true')), findsOneWidget);
     });
   });
 }

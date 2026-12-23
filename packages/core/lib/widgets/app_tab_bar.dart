@@ -33,6 +33,7 @@ class AppTabBar extends StatelessWidget {
     required this.items,
     required this.activeItemId,
     required this.onTabChange,
+    this.pillOverlayBuilder,
   });
 
   static const double _tabletMarginDivisor = 8.0;
@@ -43,6 +44,10 @@ class AppTabBar extends StatelessWidget {
   final String activeItemId;
   final ValueChanged<String> onTabChange;
 
+  /// Optional non-interactive overlay aligned to the floating pill bounds.
+  final Widget Function(BuildContext context, int activeIndex, int itemCount)?
+  pillOverlayBuilder;
+
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
@@ -50,6 +55,125 @@ class AppTabBar extends StatelessWidget {
     final horizontalMargin = screenWidth >= design.layout.tabletBreakpoint
         ? screenWidth / _tabletMarginDivisor
         : screenWidth / _phoneMarginDivisor;
+    final activeIndex = items.indexWhere((item) => item.id == activeItemId);
+    final pillOverlayBuilder = this.pillOverlayBuilder;
+
+    final pill = Container(
+      decoration: BoxDecoration(
+        borderRadius: design.radius.pill,
+        boxShadow: [
+          BoxShadow(
+            color: const Color(
+              0xFF000000,
+            ).withValues(alpha: design.isDark ? 0.32 : 0.08),
+            blurRadius: 32,
+            offset: const Offset(0, 10),
+          ),
+          BoxShadow(
+            color: const Color(
+              0xFF000000,
+            ).withValues(alpha: design.isDark ? 0.16 : 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: design.radius.pill,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+          child: Container(
+            height: height,
+            decoration: BoxDecoration(
+              color: design.isDark
+                  ? design.colors.card.withValues(alpha: 0.75)
+                  : design.colors.surface.withValues(alpha: 0.72),
+              borderRadius: design.radius.pill,
+              border: Border.all(
+                color: design.isDark
+                    ? const Color(0xFFFFFFFF).withValues(alpha: 0.14)
+                    : const Color(0xFFFFFFFF).withValues(alpha: 0.75),
+                width: 1.0,
+              ),
+            ),
+            padding: EdgeInsets.zero,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final tabWidth = items.isNotEmpty
+                    ? constraints.maxWidth / items.length
+                    : 0.0;
+
+                return Stack(
+                  children: [
+                    AnimatedPositioned(
+                      duration: MotionPreferences.duration(
+                        context,
+                        design.motion.normal,
+                      ),
+                      curve: MotionPreferences.curve(
+                        context,
+                        design.motion.easeOut,
+                      ),
+                      left: activeIndex >= 0 ? activeIndex * tabWidth : 0,
+                      width: tabWidth,
+                      top: 0,
+                      bottom: 0,
+                      child: AnimatedOpacity(
+                        duration: MotionPreferences.duration(
+                          context,
+                          design.motion.normal,
+                        ),
+                        opacity: activeIndex >= 0 ? 1.0 : 0.0,
+                        child: Center(
+                          child: Container(
+                            margin: EdgeInsets.all(design.spacing.xs),
+                            decoration: BoxDecoration(
+                              color: design.isDark
+                                  ? design.colors.primary.withValues(
+                                      alpha: 0.18,
+                                    )
+                                  : design.colors.primary.withValues(
+                                      alpha: 0.10,
+                                    ),
+                              borderRadius: design.radius.pill,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFF000000).withValues(
+                                    alpha: design.isDark ? 0.20 : 0.04,
+                                  ),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.max,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: items.map((item) {
+                        final isActive = item.id == activeItemId;
+                        return Expanded(
+                          key: ValueKey(item.id),
+                          child: _TabItemWidget(
+                            key: ValueKey('${item.id}_tab'),
+                            item: item,
+                            isActive: isActive,
+                            onTap: () => onTabChange(item.id),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
 
     return AppBottomSurface.floating(
       horizontalMargin: horizontalMargin,
@@ -58,128 +182,25 @@ class AppTabBar extends StatelessWidget {
         heightFactor: 1.0,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: design.layout.tabletBreakpoint),
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: design.radius.pill,
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(
-                    0xFF000000,
-                  ).withValues(alpha: design.isDark ? 0.32 : 0.08),
-                  blurRadius: 32,
-                  offset: const Offset(0, 10),
-                ),
-                BoxShadow(
-                  color: const Color(
-                    0xFF000000,
-                  ).withValues(alpha: design.isDark ? 0.16 : 0.04),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: ClipRRect(
-              borderRadius: design.radius.pill,
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                child: Container(
-                  height: height,
-                  decoration: BoxDecoration(
-                    color: design.isDark
-                        ? design.colors.card.withValues(alpha: 0.75)
-                        : design.colors.surface.withValues(alpha: 0.72),
-                    borderRadius: design.radius.pill,
-                    border: Border.all(
-                      color: design.isDark
-                          ? const Color(0xFFFFFFFF).withValues(alpha: 0.14)
-                          : const Color(0xFFFFFFFF).withValues(alpha: 0.75),
-                      width: 1.0,
+          child: pillOverlayBuilder == null
+              ? pill
+              : Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    pill,
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: ExcludeSemantics(
+                          child: pillOverlayBuilder(
+                            context,
+                            activeIndex,
+                            items.length,
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                  padding: EdgeInsets.zero,
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final tabWidth = items.isNotEmpty
-                          ? constraints.maxWidth / items.length
-                          : 0.0;
-                      final activeIndex = items.indexWhere(
-                        (item) => item.id == activeItemId,
-                      );
-
-                      return Stack(
-                        children: [
-                          AnimatedPositioned(
-                            duration: MotionPreferences.duration(
-                              context,
-                              design.motion.normal,
-                            ),
-                            curve: MotionPreferences.curve(
-                              context,
-                              design.motion.easeOut,
-                            ),
-                            left: activeIndex >= 0 ? activeIndex * tabWidth : 0,
-                            width: tabWidth,
-                            top: 0,
-                            bottom: 0,
-                            child: AnimatedOpacity(
-                              duration: MotionPreferences.duration(
-                                context,
-                                design.motion.normal,
-                              ),
-                              opacity: activeIndex >= 0 ? 1.0 : 0.0,
-                              child: Center(
-                                child: Container(
-                                  margin: EdgeInsets.all(design.spacing.xs),
-                                  decoration: BoxDecoration(
-                                    color: design.isDark
-                                        ? design.colors.primary.withValues(
-                                            alpha: 0.18,
-                                          )
-                                        : design.colors.primary.withValues(
-                                            alpha: 0.10,
-                                          ),
-                                    borderRadius: design.radius.pill,
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: const Color(0xFF000000)
-                                            .withValues(
-                                              alpha: design.isDark
-                                                  ? 0.20
-                                                  : 0.04,
-                                            ),
-                                        blurRadius: 8,
-                                        offset: const Offset(0, 2),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          Row(
-                            mainAxisSize: MainAxisSize.max,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: items.map((item) {
-                              final isActive = item.id == activeItemId;
-                              return Expanded(
-                                key: ValueKey(item.id),
-                                child: _TabItemWidget(
-                                  key: ValueKey('${item.id}_tab'),
-                                  item: item,
-                                  isActive: isActive,
-                                  onTap: () => onTabChange(item.id),
-                                ),
-                              );
-                            }).toList(),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
+                  ],
                 ),
-              ),
-            ),
-          ),
         ),
       ),
     );

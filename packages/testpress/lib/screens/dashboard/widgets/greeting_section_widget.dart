@@ -5,17 +5,31 @@ import 'package:core/core.dart';
 
 import 'package:courses/courses.dart';
 
+import '../../../widgets/christmas_decorations.dart';
+
 class GreetingSectionWidget extends ConsumerWidget {
-  const GreetingSectionWidget({super.key});
+  const GreetingSectionWidget({super.key, this.christmasAppearance});
+
+  final Object? christmasAppearance;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final userAsync = ref.watch(userProvider);
     final user = userAsync.valueOrNull;
 
-    return HomeGreetingSection(
+    final greeting = HomeGreetingSection(
       userName: user?.name ?? L10n.of(context).defaultStudentName,
       showName: dto.AppConfig.showProfileTab,
+    );
+
+    if (christmasAppearance == null) return greeting;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(child: greeting),
+        DashboardSnowman(key: ValueKey(christmasAppearance)),
+      ],
     );
   }
 }

@@ -5,6 +5,8 @@ import 'package:profile/profile.dart';
 import 'package:courses/courses.dart';
 import 'package:core/data/data.dart';
 
+import 'christmas_decorations.dart';
+
 class DashboardDrawer extends ConsumerWidget {
   const DashboardDrawer({super.key, this.isLandscape = false});
 
@@ -62,6 +64,9 @@ class DashboardDrawer extends ConsumerWidget {
       fullPage: false,
       slideFromRight: false,
       title: l10n.drawerMenuTitle,
+      edgeOverlayBuilder: christmasDecorationsEnabled
+          ? (_) => DashboardDrawerSanta(isOpen: isOpen)
+          : null,
       onClose: () {
         ref.read(isHomeDrawerOpenProvider.notifier).state = false;
       },

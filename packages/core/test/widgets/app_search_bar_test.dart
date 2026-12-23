@@ -205,5 +205,26 @@ void main() {
       final filledSize = tester.getSize(find.byType(AppSearchBar));
       expect(filledSize.height, emptySize.height);
     });
+
+    testWidgets(
+      'renders AppSearchBarDecoration rightOverlayBuilder without changing 48dp height',
+      (tester) async {
+        await tester.pumpWidget(
+          wrap(
+            AppSearchBarDecoration(
+              rightOverlayBuilder: (_) => const SizedBox(
+                key: Key('search-right-overlay'),
+                width: 36,
+                height: 44,
+              ),
+              child: const Center(child: AppSearchBar(hintText: 'Search...')),
+            ),
+          ),
+        );
+
+        expect(find.byKey(const Key('search-right-overlay')), findsOneWidget);
+        expect(tester.getSize(find.byType(AppSearchBar)).height, 48.0);
+      },
+    );
   });
 }

@@ -10,6 +10,7 @@ class AppNavigationRail extends StatelessWidget {
     required this.onTabChange,
     this.header,
     this.footer,
+    this.itemOverlayBuilder,
   });
 
   final List<AppTabItem> items;
@@ -18,11 +19,16 @@ class AppNavigationRail extends StatelessWidget {
   final Widget? header;
   final Widget? footer;
 
+  /// Optional non-interactive overlay aligned to each rail item slot.
+  final Widget Function(BuildContext context, int index, bool isActive)?
+  itemOverlayBuilder;
+
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
     final header = this.header;
     final footer = this.footer;
+    final itemOverlayBuilder = this.itemOverlayBuilder;
 
     final padding = MediaQuery.of(context).padding;
     final railWidth = design.layout.railWidth + padding.left;
@@ -50,49 +56,74 @@ class AppNavigationRail extends StatelessWidget {
                       ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
-                        children: items.map((item) {
+                        children: items.indexed.map((entry) {
+                          final (index, item) = entry;
                           final isActive = item.id == activeItemId;
                           final fgColor = isActive
                               ? design.colors.textPrimary
                               : design.colors.textSecondary;
 
+                          final tile = Padding(
+                            padding: EdgeInsets.symmetric(
+                              vertical: design.spacing.md,
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                item.iconBuilder != null
+                                    ? item.iconBuilder!(
+                                        context,
+                                        isActive,
+                                        fgColor,
+                                        24,
+                                      )
+                                    : Icon(
+                                        isActive
+                                            ? (item.activeIcon ?? item.icon)
+                                            : item.icon,
+                                        size: 24,
+                                        color: fgColor,
+                                      ),
+                                SizedBox(height: design.spacing.xs),
+                                Text(
+                                  item.label,
+                                  style: design.typography.caption.copyWith(
+                                    color: fgColor,
+                                    fontWeight: isActive
+                                        ? FontWeight.w500
+                                        : FontWeight.w400,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+
                           return GestureDetector(
                             behavior: HitTestBehavior.opaque,
                             onTap: () => onTabChange(item.id),
-                            child: Padding(
-                              padding: EdgeInsets.symmetric(
-                                vertical: design.spacing.md,
-                              ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  item.iconBuilder != null
-                                      ? item.iconBuilder!(
-                                          context,
-                                          isActive,
-                                          fgColor,
-                                          24,
-                                        )
-                                      : Icon(
-                                          isActive
-                                              ? (item.activeIcon ?? item.icon)
-                                              : item.icon,
-                                          size: 24,
-                                          color: fgColor,
+                            child: itemOverlayBuilder == null
+                                ? tile
+                                : SizedBox(
+                                    width: double.infinity,
+                                    child: Stack(
+                                      clipBehavior: Clip.none,
+                                      alignment: Alignment.center,
+                                      children: [
+                                        Positioned.fill(
+                                          child: IgnorePointer(
+                                            child: ExcludeSemantics(
+                                              child: itemOverlayBuilder(
+                                                context,
+                                                index,
+                                                isActive,
+                                              ),
+                                            ),
+                                          ),
                                         ),
-                                  SizedBox(height: design.spacing.xs),
-                                  Text(
-                                    item.label,
-                                    style: design.typography.caption.copyWith(
-                                      color: fgColor,
-                                      fontWeight: isActive
-                                          ? FontWeight.w500
-                                          : FontWeight.w400,
+                                        tile,
+                                      ],
                                     ),
                                   ),
-                                ],
-                              ),
-                            ),
                           );
                         }).toList(),
                       ),

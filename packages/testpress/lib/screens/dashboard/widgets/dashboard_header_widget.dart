@@ -4,34 +4,16 @@ import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:courses/courses.dart';
 
-import 'dashboard_santa_greeting.dart';
-
-final _santaGreetingVisitProvider = StateProvider<Object?>((ref) => null);
-
 class DashboardHeaderWidget extends ConsumerWidget {
   final bool isLandscape;
-  final Object? christmasAppearance;
 
-  const DashboardHeaderWidget({
-    super.key,
-    required this.isLandscape,
-    this.christmasAppearance,
-  });
+  const DashboardHeaderWidget({super.key, required this.isLandscape});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final design = Design.of(context);
     final instituteName = AppConfig.instituteName;
 
-    final santaVisit = AppConfig.showProfileTab && christmasAppearance != null
-        ? ref.watch(_santaGreetingVisitProvider)
-        : null;
-    final showSanta =
-        AppConfig.showProfileTab &&
-        christmasAppearance != null &&
-        (santaVisit == null || santaVisit == christmasAppearance) &&
-        MotionPreferences.shouldAnimate(context) &&
-        !MediaQuery.disableAnimationsOf(context);
     final userDetails = AppConfig.showProfileTab
         ? null
         : Consumer(
@@ -59,7 +41,7 @@ class DashboardHeaderWidget extends ConsumerWidget {
             },
           );
 
-    Widget buildHeader(Widget? trailing) => DashboardHeader(
+    return DashboardHeader(
       title: instituteName.isNotEmpty
           ? instituteName
           : L10n.of(context).homeHeaderTitle,
@@ -68,34 +50,10 @@ class DashboardHeaderWidget extends ConsumerWidget {
           : null,
       isLandscape: isLandscape,
       backgroundColor: design.colors.card,
-      trailing: trailing,
+      trailing: userDetails,
       onMenuPressed: () {
         ref.read(isHomeDrawerOpenProvider.notifier).state = true;
       },
-    );
-
-    return LayoutBuilder(
-      builder: (context, constraints) => buildHeader(
-        showSanta && constraints.maxWidth >= 360
-            ? Transform.translate(
-                offset: Offset(
-                  0,
-                  design.spacing.md + DashboardSantaGreeting.footInset,
-                ),
-                child: DashboardSantaGreeting(
-                  key: ValueKey(christmasAppearance),
-                  onStarted: santaVisit == null
-                      ? () {
-                          final visit = ref.read(
-                            _santaGreetingVisitProvider.notifier,
-                          );
-                          visit.state ??= christmasAppearance;
-                        }
-                      : null,
-                ),
-              )
-            : userDetails,
-      ),
     );
   }
 }

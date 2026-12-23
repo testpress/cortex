@@ -125,10 +125,7 @@ class _HomeLayoutState extends ConsumerState<_HomeLayout> {
 
         return Column(
           children: [
-            DashboardHeaderWidget(
-              isLandscape: isLandscape,
-              christmasAppearance: widget.christmasAppearance,
-            ),
+            DashboardHeaderWidget(isLandscape: isLandscape),
             Expanded(
               child: AppRefreshIndicator(
                 semanticsLabel: L10n.of(context).pullToRefresh,
@@ -144,7 +141,9 @@ class _HomeLayoutState extends ConsumerState<_HomeLayout> {
                         MediaQuery.paddingOf(context).bottom,
                   ),
                   children: [
-                    const GreetingSectionWidget(),
+                    GreetingSectionWidget(
+                      christmasAppearance: widget.christmasAppearance,
+                    ),
                     const TopCarouselSectionWidget(),
                     const DashboardLiveSectionCard(),
                     if (dto.AppConfig.showTodaySchedule)

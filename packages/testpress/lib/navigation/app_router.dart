@@ -4,6 +4,7 @@ import 'routes.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:profile/profile.dart';
+import '../widgets/christmas_decorations.dart';
 import '../widgets/dashboard_drawer.dart';
 import 'bootstrap_provider.dart';
 import 'deep_link_handler.dart';
@@ -98,7 +99,19 @@ enum NavTab {
         settings.storeLabel.isNotEmpty) {
       currentLabel = settings.storeLabel;
     }
-    return AppTabItem(id: id, label: currentLabel, icon: icon);
+    return AppTabItem(
+      id: id,
+      label: currentLabel,
+      icon: icon,
+      iconBuilder: christmasDecorationsEnabled
+          ? (context, isActive, color, size) => ChristmasTabIcon(
+              icon: icon,
+              isActive: isActive,
+              color: color,
+              size: size,
+            )
+          : null,
+    );
   }
 
   static List<NavTab> active([InstituteSettings? settings]) {
@@ -151,6 +164,13 @@ class _AppShellBuilder extends ConsumerWidget {
               bottomNavigationBar: AppTabBar(
                 items: items,
                 activeItemId: activeTabId,
+                pillOverlayBuilder: christmasDecorationsEnabled
+                    ? (context, activeIndex, itemCount) =>
+                          ChristmasTabBarOverlay(
+                            activeIndex: activeIndex,
+                            itemCount: itemCount,
+                          )
+                    : null,
                 onTabChange: (id) => _onTabItemTapped(
                   navigationShell,
                   id,
@@ -162,6 +182,12 @@ class _AppShellBuilder extends ConsumerWidget {
               navigationRail: AppNavigationRail(
                 items: items,
                 activeItemId: activeTabId,
+                itemOverlayBuilder: christmasDecorationsEnabled
+                    ? (context, index, isActive) => ChristmasRailItemOverlay(
+                        index: index,
+                        isActive: isActive,
+                      )
+                    : null,
                 onTabChange: (id) => _onTabItemTapped(
                   navigationShell,
                   id,

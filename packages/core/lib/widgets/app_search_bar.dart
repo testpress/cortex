@@ -13,6 +13,26 @@ import '../design/design_provider.dart';
 import '../accessibility/app_semantics.dart';
 import '../localization/l10n_helper.dart';
 
+class AppSearchBarDecoration extends InheritedWidget {
+  const AppSearchBarDecoration({
+    super.key,
+    this.rightOverlayBuilder,
+    required super.child,
+  });
+
+  final WidgetBuilder? rightOverlayBuilder;
+
+  static WidgetBuilder? maybeOf(BuildContext context) {
+    return context
+        .dependOnInheritedWidgetOfExactType<AppSearchBarDecoration>()
+        ?.rightOverlayBuilder;
+  }
+
+  @override
+  bool updateShouldNotify(AppSearchBarDecoration oldWidget) =>
+      rightOverlayBuilder != oldWidget.rightOverlayBuilder;
+}
+
 class AppSearchBar extends StatefulWidget {
   const AppSearchBar({
     super.key,
@@ -89,7 +109,8 @@ class _AppSearchBarState extends State<AppSearchBar> {
     final l10n = L10n.of(context);
     final hasText = _effectiveController.text.isNotEmpty;
 
-    return Container(
+    final rightOverlayBuilder = AppSearchBarDecoration.maybeOf(context);
+    final bar = Container(
       height: 48,
       decoration: BoxDecoration(
         color: widget.backgroundColor ?? design.colors.surface,
@@ -159,6 +180,22 @@ class _AppSearchBarState extends State<AppSearchBar> {
             ),
         ],
       ),
+    );
+
+    if (rightOverlayBuilder == null) return bar;
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        bar,
+        Positioned(
+          top: 1,
+          right: hasText ? 44 : 8,
+          child: IgnorePointer(
+            child: ExcludeSemantics(child: rightOverlayBuilder(context)),
+          ),
+        ),
+      ],
     );
   }
 }

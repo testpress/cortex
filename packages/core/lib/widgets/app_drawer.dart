@@ -41,6 +41,7 @@ class AppDrawer extends StatefulWidget {
     this.title = 'Menu',
     this.fullPage = false,
     this.slideFromRight = false,
+    this.edgeOverlayBuilder,
   });
 
   final bool isOpen;
@@ -49,6 +50,9 @@ class AppDrawer extends StatefulWidget {
   final String title;
   final bool fullPage;
   final bool slideFromRight;
+
+  /// Optional non-interactive seasonal overlay rendered over the drawer panel.
+  final WidgetBuilder? edgeOverlayBuilder;
 
   @override
   State<AppDrawer> createState() => _AppDrawerState();
@@ -191,36 +195,56 @@ class _AppDrawerState extends State<AppDrawer>
                                       : BorderSide.none,
                                 ),
                         ),
-                        child: SafeArea(
-                          child: Column(
-                            children: [
-                              // Header
-                              _buildHeader(context),
-                              // Scrollable content
-                              Expanded(
-                                child: ListView.separated(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 8,
-                                  ),
-                                  itemCount: widget.sections.length,
-                                  separatorBuilder: (context, index) =>
-                                      Container(
-                                        height: 1,
-                                        margin: const EdgeInsets.symmetric(
-                                          vertical: 8,
-                                        ),
-                                        color: design.colors.border,
+                        child: Builder(
+                          builder: (context) {
+                            final content = SafeArea(
+                              child: Column(
+                                children: [
+                                  // Header
+                                  _buildHeader(context),
+                                  // Scrollable content
+                                  Expanded(
+                                    child: ListView.separated(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 8,
                                       ),
-                                  itemBuilder: (context, index) {
-                                    return _buildSection(
-                                      context,
-                                      widget.sections[index],
-                                    );
-                                  },
-                                ),
+                                      itemCount: widget.sections.length,
+                                      separatorBuilder: (context, index) =>
+                                          Container(
+                                            height: 1,
+                                            margin: const EdgeInsets.symmetric(
+                                              vertical: 8,
+                                            ),
+                                            color: design.colors.border,
+                                          ),
+                                      itemBuilder: (context, index) {
+                                        return _buildSection(
+                                          context,
+                                          widget.sections[index],
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
+                            );
+                            final overlayBuilder = widget.edgeOverlayBuilder;
+                            if (overlayBuilder == null) return content;
+
+                            return Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                content,
+                                Positioned.fill(
+                                  child: IgnorePointer(
+                                    child: ExcludeSemantics(
+                                      child: overlayBuilder(context),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
                         ),
                       ),
                     ),
