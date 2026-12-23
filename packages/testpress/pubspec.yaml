@@ -53,7 +53,6 @@ flutter:
   assets:
     - assets/christmas_drawer_santa.json
     - assets/christmas_snowman.json
-    - assets/santa_greeting.png
     - assets/santa_sleigh.png
   #
   # For details regarding assets in packages, see

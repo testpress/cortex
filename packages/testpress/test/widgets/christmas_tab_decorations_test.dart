@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lottie/lottie.dart';
 import 'package:testpress/navigation/app_router.dart';
 import 'package:testpress/screens/dashboard/widgets/dashboard_header_widget.dart';
-import 'package:testpress/screens/dashboard/widgets/dashboard_santa_greeting.dart';
 import 'package:testpress/screens/dashboard/widgets/greeting_section_widget.dart';
 import 'package:testpress/widgets/christmas_decorations.dart';
 
@@ -280,7 +279,7 @@ void main() {
     );
 
     testWidgets(
-      'DashboardHeaderWidget does not render DashboardSantaGreeting',
+      'DashboardHeaderWidget does not render a Santa greeting image',
       (tester) async {
         await tester.pumpWidget(
           ProviderScope(
@@ -303,7 +302,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.byType(DashboardSantaGreeting), findsNothing);
+        expect(find.byType(Image), findsNothing);
       },
     );
 

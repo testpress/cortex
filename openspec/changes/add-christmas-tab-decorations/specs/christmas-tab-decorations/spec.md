@@ -23,7 +23,7 @@ When `christmasDecorationsEnabled` is true, `AppTabBar` SHALL render `ChristmasT
 - **THEN** `NavTab.toTabItem` leaves `iconBuilder` null and `_AppShellBuilder` passes no `pillOverlayBuilder` to `AppTabBar` or `itemOverlayBuilder` to `AppNavigationRail`, rendering the exact standard navigation bar and rail
 
 ### Requirement: Homepage Top-Right Lottie Snowman
-When `christmasDecorationsEnabled` is true and Home renders with an active `christmasAppearance`, `GreetingSectionWidget` SHALL display compact `DashboardSnowman` (`104×92`) at the top-right corner beside `HomeGreetingSection` using `assets/christmas_snowman.json` without increasing the vertical gap of the greeting area, without overlapping greeting text, and without `DashboardHeaderWidget` rendering `DashboardSantaGreeting` above it.
+When `christmasDecorationsEnabled` is true and Home renders with an active `christmasAppearance`, `GreetingSectionWidget` SHALL display compact `DashboardSnowman` (`104×92`) at the top-right corner beside `HomeGreetingSection` using `assets/christmas_snowman.json` without increasing the vertical gap of the greeting area, without overlapping greeting text, and without `DashboardHeaderWidget` rendering a Santa greeting image above it.
 
 #### Scenario: Snowman renders beside Home greeting with motion preference support
 - **WHEN** `GreetingSectionWidget` receives a non-null `christmasAppearance`

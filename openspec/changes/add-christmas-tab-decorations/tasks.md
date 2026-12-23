@@ -7,7 +7,7 @@
 ## 2. Testpress Tab Pops, Assets, Homepage Snowman, Sidebar Santa & Search Overlay
 
 - [x] 2.1 Simplify `ChristmasTabBarOverlay` in `packages/testpress/lib/widgets/christmas_decorations.dart` to keep the active-tab holiday halo (`_ActiveTabGlowPainter`) and multi-color tap pops (`_TabSparklesPainter`) while removing the top wire and fairy bulbs.
-- [x] 2.2 Bundle `assets/christmas_snowman.json` and `assets/christmas_drawer_santa.json` with `lottie` in `packages/testpress/pubspec.yaml`, keep `DashboardSnowman` compact (`104×92`) without expanding the greeting gap, remove `DashboardSantaGreeting` from `DashboardHeaderWidget`, and update `DashboardDrawerSanta` for a one-way top-to-bottom slide on open.
+- [x] 2.2 Bundle `assets/christmas_snowman.json` and `assets/christmas_drawer_santa.json` with `lottie` in `packages/testpress/pubspec.yaml`, keep `DashboardSnowman` compact (`104×92`) without expanding the greeting gap, remove unused `DashboardSantaGreeting` and `assets/santa_greeting.png`, and update `DashboardDrawerSanta` for a one-way top-to-bottom slide on open.
 - [x] 2.3 Implement bold vector `SearchBarChristmasOverlay` (scalloped holly leaves, berries, snow caps, ribbon, snowflakes, red bow, and swaying baubles), shorten `studySearchHint` / `storeSearchHint`, and provide `AppSearchBarDecoration` from `ChristmasSplash`.
 - [x] 2.4 Wire `iconBuilder` in `NavTab.toTabItem`, `pillOverlayBuilder`, and `AppNavigationRail.itemOverlayBuilder` inside `packages/testpress/lib/navigation/app_router.dart` gated on `christmasDecorationsEnabled`.
 

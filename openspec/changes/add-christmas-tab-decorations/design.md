@@ -2,7 +2,7 @@
 
 PR `#497` (`codex/christmas-decorations`) established `isChristmasSeason` (annual Dec 20–27 window with `CHRISTMAS_DECORATIONS` define override), `christmasDecorationsEnabled`, `_allowsMotion(context)`, and festive visuals in `packages/testpress/lib/widgets/christmas_decorations.dart`.
 
-`AppTabBar` (`packages/core/lib/widgets/app_tab_bar.dart`) already exposes `AppTabItem.iconBuilder`, which both `AppTabBar` and `AppNavigationRail` invoke, and provides `pillOverlayBuilder` matched to the floating pill bounds. `PaidActiveHomeScreen` renders `DashboardHeaderWidget` (with `userDetails` when `showProfileTab` is `false` or one-shot `DashboardSantaGreeting` when `showProfileTab` is `true`) above `GreetingSectionWidget`.
+`AppTabBar` (`packages/core/lib/widgets/app_tab_bar.dart`) already exposes `AppTabItem.iconBuilder`, which both `AppTabBar` and `AppNavigationRail` invoke, and provides `pillOverlayBuilder` matched to the floating pill bounds. `PaidActiveHomeScreen` renders `DashboardHeaderWidget` above `GreetingSectionWidget`.
 
 ## Decisions
 
@@ -16,7 +16,7 @@ PR `#497` (`codex/christmas-decorations`) established `isChristmasSeason` (annua
   - Under reduced motion (`!_allowsMotion(context)`), the static holly ornament and active-tab halo render with no active tickers, and tap bursts are skipped.
 - **Homepage top-right Lottie snowman (`DashboardSnowman`)**:
   - Add `lottie: ^3.3.1` to `packages/testpress/pubspec.yaml` and register `assets/christmas_snowman.json`.
-  - Render `DashboardSnowman` at the trailing side of `GreetingSectionWidget` (top-right corner of the Home dashboard body) inside a `Stack(clipBehavior: Clip.none)` (`PositionedDirectional(end: 4, top: -8)` with `EdgeInsetsDirectional.only(end: 96)` on `HomeGreetingSection`) so long student names wrap cleanly and `GreetingSectionWidget` keeps the exact standard greeting gap without stretching row height. Omit `DashboardSantaGreeting` from `DashboardHeaderWidget` so Santa no longer drops above `DashboardSnowman` on initial visits.
+  - Render `DashboardSnowman` at the trailing side of `GreetingSectionWidget` (top-right corner of the Home dashboard body) inside a `Stack(clipBehavior: Clip.none)` (`PositionedDirectional(end: 4, top: -8)` with `EdgeInsetsDirectional.only(end: 96)` on `HomeGreetingSection`) so long student names wrap cleanly and `GreetingSectionWidget` keeps the exact standard greeting gap without stretching row height. Remove unused `DashboardSantaGreeting` (`dashboard_santa_greeting.dart` and `assets/santa_greeting.png`) so Santa no longer drops above `DashboardSnowman` and no dead assets remain.
   - Wrap `Lottie.asset` with `IgnorePointer`, `ExcludeSemantics`, `RepaintBoundary`, `ClipRect`, and a centered `OverflowBox` (`200×112.5` inside `104×92`) to crop the empty horizontal canvas margins of the `1920×1080` Lottie so the compact snowman fits the top-right greeting slot cleanly, with `animate: motion`, `repeat: motion` (`repeat: false` under reduced motion), `ValueKey(christmasAppearance)`, and an `errorBuilder` fallback.
   - Bake the snowman face turn animation directly onto `Group 1` in `assets/christmas_snowman.json` without `TrackMatte` or `Repeater` so eyes, nose, and mouth render reliably across Flutter Android renderers (including Impeller).
 - **Sidebar right-edge brief surprise Santa (`AppDrawer.edgeOverlayBuilder` + `DashboardDrawerSanta`)**:
