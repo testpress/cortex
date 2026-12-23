@@ -4,8 +4,9 @@ import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:profile/profile.dart';
 
+import '../../screens/dashboard/widgets/dashboard_card_snow.dart';
+import '../../screens/dashboard/widgets/festive_decorate_card.dart';
 import '../../widgets/christmas_decorations.dart';
-import '../../widgets/study_course_snow.dart';
 
 class ProfileRoutes {
   static List<RouteBase> routes(GlobalKey<NavigatorState> rootNavigatorKey) => [
@@ -15,8 +16,15 @@ class ProfileRoutes {
         builder: (_, ref, child) {
           final showSnow = ref.watch(christmasDecorationsActiveProvider);
           return ProfilePage(
-            profileCardBuilder: (context, card) =>
-                ChristmasSnowTrimCard(showSnow: showSnow, child: card),
+            profileCardBuilder: (context, card) => FestiveDecorateCard(
+              decoration: showSnow ? const ChristmasCardSnow.profile() : null,
+              child: Padding(
+                padding: EdgeInsets.only(
+                  top: showSnow ? ChristmasCardSnow.topOverhang : 0,
+                ),
+                child: card,
+              ),
+            ),
             onBack: AppConfig.showProfileTab
                 ? null
                 : () {

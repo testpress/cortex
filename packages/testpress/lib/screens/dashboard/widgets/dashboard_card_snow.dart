@@ -4,9 +4,12 @@ import 'package:core/core.dart';
 import 'package:flutter/widgets.dart';
 
 class ChristmasCardSnow extends StatelessWidget {
-  const ChristmasCardSnow({super.key});
+  const ChristmasCardSnow({super.key}) : _profile = false;
+  const ChristmasCardSnow.profile({super.key}) : _profile = true;
 
   static const double topOverhang = 7;
+
+  final bool _profile;
 
   @override
   Widget build(BuildContext context) {
@@ -17,7 +20,7 @@ class ChristmasCardSnow extends StatelessWidget {
         width: double.infinity,
         height: 24,
         child: CustomPaint(
-          painter: _SnowCapPainter(colors.accent2, colors.shadow),
+          painter: _SnowCapPainter(colors.accent2, colors.shadow, _profile),
         ),
       ),
     );
@@ -25,14 +28,15 @@ class ChristmasCardSnow extends StatelessWidget {
 }
 
 class _SnowCapPainter extends CustomPainter {
-  const _SnowCapPainter(this.tint, this.shadow);
+  const _SnowCapPainter(this.tint, this.shadow, this.profile);
 
   final Color tint;
   final Color shadow;
+  final bool profile;
 
   static const _white = Color(0xFFFFFFFF);
 
-  // Each path starts at the outer corner and tapers towards the banner center.
+  // Each path starts at the outer corner and tapers inward.
   static final _leftDrift = Path()
     ..moveTo(0.00, 0.83)
     ..cubicTo(0.01, 0.56, 0.10, 0.31, 0.22, 0.23)
@@ -61,13 +65,40 @@ class _SnowCapPainter extends CustomPainter {
     ..cubicTo(0.04, 0.81, 0.00, 0.88, 0.00, 0.76)
     ..close();
 
+  static final _profileLeftDrift = Path()
+    ..moveTo(0.01, 0.79)
+    ..cubicTo(0.01, 0.50, 0.12, 0.22, 0.26, 0.20)
+    ..cubicTo(0.38, 0.18, 0.42, 0.01, 0.55, 0.05)
+    ..cubicTo(0.66, 0.08, 0.69, 0.20, 0.79, 0.22)
+    ..cubicTo(0.88, 0.23, 0.98, 0.28, 1.00, 0.36)
+    ..cubicTo(1.01, 0.47, 0.88, 0.49, 0.80, 0.47)
+    ..cubicTo(0.68, 0.44, 0.63, 0.61, 0.53, 0.60)
+    ..cubicTo(0.45, 0.59, 0.40, 0.52, 0.34, 0.60)
+    ..cubicTo(0.27, 0.68, 0.26, 0.94, 0.16, 0.94)
+    ..cubicTo(0.10, 0.94, 0.10, 0.83, 0.07, 0.83)
+    ..cubicTo(0.02, 0.86, 0.00, 0.91, 0.01, 0.79)
+    ..close();
+
+  static final _profileRightDrift = Path()
+    ..moveTo(0.00, 0.94)
+    ..cubicTo(0.00, 0.54, 0.17, 0.30, 0.38, 0.23)
+    ..cubicTo(0.54, 0.18, 0.57, 0.11, 0.72, 0.16)
+    ..cubicTo(0.82, 0.21, 0.98, 0.18, 1.00, 0.31)
+    ..cubicTo(1.02, 0.43, 0.82, 0.41, 0.71, 0.44)
+    ..cubicTo(0.54, 0.48, 0.53, 0.69, 0.41, 0.67)
+    ..cubicTo(0.30, 0.65, 0.24, 0.58, 0.16, 0.70)
+    ..quadraticBezierTo(0.01, 1.06, 0.00, 0.94)
+    ..close();
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [_white, _white, Color.lerp(_white, tint, 0.22)!],
+        colors: profile
+            ? const [Color(0xFFFEFEFD), Color(0xFFF6F8FB), Color(0xFFB5C4D4)]
+            : [_white, _white, Color.lerp(_white, tint, 0.22)!],
         stops: const [0, 0.44, 1],
       ).createShader(Offset.zero & size);
     final shadowPaint = Paint()
@@ -83,20 +114,26 @@ class _SnowCapPainter extends CustomPainter {
     }
 
     drawDrift(
-      _leftDrift,
+      profile ? _profileLeftDrift : _leftDrift,
       0,
-      math.min(size.width * 0.27, 80.0),
-      size.height * 0.94,
+      profile
+          ? math.min(size.width * 0.34, 120.0)
+          : math.min(size.width * 0.27, 80.0),
+      size.height * (profile ? 1 : 0.94),
     );
     drawDrift(
-      _rightDrift,
+      profile ? _profileRightDrift : _rightDrift,
       size.width,
-      -math.min(size.width * 0.32, 102.0),
-      size.height,
+      profile
+          ? -math.min(size.width * 0.20, 68.0)
+          : -math.min(size.width * 0.32, 102.0),
+      size.height * (profile ? 0.76 : 1),
     );
   }
 
   @override
   bool shouldRepaint(_SnowCapPainter oldDelegate) =>
-      oldDelegate.tint != tint || oldDelegate.shadow != shadow;
+      oldDelegate.tint != tint ||
+      oldDelegate.shadow != shadow ||
+      oldDelegate.profile != profile;
 }
