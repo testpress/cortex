@@ -102,13 +102,10 @@ void main(List<String> args) async {
     }
   }
 
-  // 4. Update Zoom dependency if configured
-  await updateZoomDependency(appDir.path, client.zoomEnabled);
-
-  // 5. Generate native launcher icons
+  // 4. Generate native launcher icons
   await generateNativeIcons(appDir.path, platform: platform);
 
-  // 6. Generate dart_defines.json for Flutter to consume safely without shell quoting issues
+  // 5. Generate dart_defines.json for Flutter to consume safely without shell quoting issues
   final definesMap = <String, String>{
     'API_BASE_URL': client.apiBaseUrl,
     if (File('${appDir.path}/assets/images/institute_logo.png').existsSync())
@@ -143,7 +140,7 @@ void main(List<String> args) async {
   await File('dart_defines.json').writeAsString(jsonContent);
   Logger.success('Generated dart_defines.json for Flutter build');
 
-  // 7. Write GitHub Actions environment outputs (if GITHUB_OUTPUT is set)
+  // 6. Write GitHub Actions environment outputs (if GITHUB_OUTPUT is set)
   final githubOutput = Platform.environment['GITHUB_OUTPUT'];
   final defines = client.toDartDefines(
     configPath: configPath,
