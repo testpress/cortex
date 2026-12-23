@@ -207,23 +207,38 @@ void main() {
     });
 
     testWidgets(
-      'renders AppSearchBarDecoration rightOverlayBuilder without changing 48dp height',
+      'renders AppSearchBarDecoration overlayBuilder without changing 48dp height',
       (tester) async {
+        final controller = TextEditingController();
         await tester.pumpWidget(
           wrap(
             AppSearchBarDecoration(
-              rightOverlayBuilder: (_) => const SizedBox(
-                key: Key('search-right-overlay'),
-                width: 36,
-                height: 44,
+              overlayBuilder: (_, hasText) =>
+                  SizedBox.expand(key: ValueKey('search-overlay-$hasText')),
+              child: Center(
+                child: AppSearchBar(
+                  hintText: 'Search...',
+                  controller: controller,
+                ),
               ),
-              child: const Center(child: AppSearchBar(hintText: 'Search...')),
             ),
           ),
         );
 
-        expect(find.byKey(const Key('search-right-overlay')), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('search-overlay-false')),
+          findsOneWidget,
+        );
         expect(tester.getSize(find.byType(AppSearchBar)).height, 48.0);
+
+        controller.text = 'physics';
+        await tester.pump();
+        expect(
+          find.byKey(const ValueKey('search-overlay-true')),
+          findsOneWidget,
+        );
+        expect(tester.getSize(find.byType(AppSearchBar)).height, 48.0);
+        controller.dispose();
       },
     );
   });

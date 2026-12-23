@@ -24,11 +24,18 @@ class GreetingSectionWidget extends ConsumerWidget {
 
     if (christmasAppearance == null) return greeting;
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+    return Stack(
+      clipBehavior: Clip.none,
       children: [
-        Expanded(child: greeting),
-        DashboardSnowman(key: ValueKey(christmasAppearance)),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: 96),
+          child: greeting,
+        ),
+        PositionedDirectional(
+          end: 4,
+          top: -8,
+          child: DashboardSnowman(key: ValueKey(christmasAppearance)),
+        ),
       ],
     );
   }

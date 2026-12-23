@@ -373,7 +373,7 @@
     }
   },
   "studyTabTitle": "படிப்பு",
-  "studySearchHint": "பாடங்கள், அத்தியாயங்களைத் தேடுங்கள்",
+  "studySearchHint": "பாடங்களைத் தேடுங்கள்",
   "studyYourCoursesTitle": "உங்கள் பாடங்கள்",
   "studyLessonsTitle": "பாடங்கள்",
   "noCoursesAvailable": "பாடநெறிகள் கிடைக்கவில்லை",
@@ -807,7 +807,7 @@
   "editProfileGallery": "கேலரி",
   "editProfileRemovePhoto": "புகைப்படத்தை அகற்று",
   "storeTabTitle": "ஸ்டோர்",
-  "storeSearchHint": "பாடங்கள், தலைப்புகளைத் தேடுங்கள்...",
+  "storeSearchHint": "தயாரிப்புகளைத் தேடுங்கள்",
   "storeSearchResultsTitle": "தேடல் முடிவுகள்",
   "storeTrendingTitle": "தற்போது பிரபலமாக இருப்பவை",
   "storeRecommendedTitle": "உங்களுக்காக பரிந்துரைக்கப்படுகிறது",

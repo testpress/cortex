@@ -52,7 +52,8 @@ class ChristmasSplash extends ConsumerWidget {
             ref.watch(cachedAuthFlagProvider));
     final path = appRoutePath(ref, router);
     return AppSearchBarDecoration(
-      rightOverlayBuilder: (_) => const SearchBarChristmasOverlay(),
+      overlayBuilder: (_, hasText) =>
+          SearchBarChristmasOverlay(hasText: hasText),
       child: _SleighSplash(
         enabled: signedIn && (path == '/home' || path == '/'),
         child: child,
@@ -290,32 +291,48 @@ class DashboardSnow extends StatelessWidget {
   }
 }
 
+final Path _unitSnowflakePath = _createUnitSnowflakePath();
+
+Path _createUnitSnowflakePath() {
+  final path = Path();
+  for (var arm = 0; arm < 6; arm++) {
+    final angle = arm * math.pi / 3;
+    final direction = Offset(math.cos(angle), math.sin(angle));
+    final perpendicular = Offset(-direction.dy, direction.dx);
+    final fork = direction * 0.58;
+    final left = direction * 0.78 + perpendicular * 0.24;
+    final right = direction * 0.78 - perpendicular * 0.24;
+    path
+      ..moveTo(0, 0)
+      ..lineTo(direction.dx, direction.dy)
+      ..moveTo(left.dx, left.dy)
+      ..lineTo(fork.dx, fork.dy)
+      ..lineTo(right.dx, right.dy);
+  }
+  return path;
+}
+
+void _drawSnowflake(
+  Canvas canvas,
+  Offset center,
+  double radius,
+  Paint paint, {
+  double rotation = 0.0,
+}) {
+  canvas
+    ..save()
+    ..translate(center.dx, center.dy)
+    ..rotate(rotation)
+    ..scale(radius)
+    ..drawPath(_unitSnowflakePath, paint)
+    ..restore();
+}
+
 class _SnowPainter extends CustomPainter {
   const _SnowPainter(this.progress, this.color);
 
-  static final _flake = _createFlake();
-
   final double progress;
   final Color color;
-
-  static Path _createFlake() {
-    final path = Path();
-    for (var arm = 0; arm < 6; arm++) {
-      final angle = arm * math.pi / 3;
-      final direction = Offset(math.cos(angle), math.sin(angle));
-      final perpendicular = Offset(-direction.dy, direction.dx);
-      final fork = direction * 0.58;
-      final left = direction * 0.78 + perpendicular * 0.24;
-      final right = direction * 0.78 - perpendicular * 0.24;
-      path
-        ..moveTo(0, 0)
-        ..lineTo(direction.dx, direction.dy)
-        ..moveTo(left.dx, left.dy)
-        ..lineTo(fork.dx, fork.dy)
-        ..lineTo(right.dx, right.dy);
-    }
-    return path;
-  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -333,13 +350,13 @@ class _SnowPainter extends CustomPainter {
       final y = (random.nextDouble() + progress * speed) % 1;
       final drift = math.sin(progress * 7 + index) * 12;
       final radius = 4 + random.nextDouble() * 4;
-      canvas
-        ..save()
-        ..translate(x + drift, y * size.height)
-        ..rotate(index + progress * (index.isEven ? 1.5 : -1.5))
-        ..scale(radius)
-        ..drawPath(_flake, paint)
-        ..restore();
+      _drawSnowflake(
+        canvas,
+        Offset(x + drift, y * size.height),
+        radius,
+        paint,
+        rotation: index + progress * (index.isEven ? 1.5 : -1.5),
+      );
     }
   }
 
@@ -846,10 +863,10 @@ class _RailItemChristmasPainter extends CustomPainter {
 class DashboardSnowman extends StatelessWidget {
   const DashboardSnowman({super.key});
 
-  static const _width = 144.0;
-  static const _height = 132.0;
-  static const _canvasWidth = 276.0;
-  static const _canvasHeight = 155.25;
+  static const _width = 104.0;
+  static const _height = 92.0;
+  static const _canvasWidth = 200.0;
+  static const _canvasHeight = 112.5;
 
   @override
   Widget build(BuildContext context) {
@@ -894,45 +911,38 @@ class DashboardDrawerSanta extends StatefulWidget {
 
 class _DashboardDrawerSantaState extends State<DashboardDrawerSanta>
     with SingleTickerProviderStateMixin {
-  static const _slotWidth = 104.0;
-  static const _santaHeight = 94.0;
-  static const _edgeOverlap = 52.0;
+  static const _slotWidth = 112.0;
+  static const _santaHeight = 100.0;
+  static const _edgeOverlap = 44.0;
 
   late final AnimationController _slide;
   late final Animation<double> _alignment;
   bool _startedInitialOpen = false;
+  bool? _lastMotion;
 
   @override
   void initState() {
     super.initState();
     _slide = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 5000),
+      duration: const Duration(milliseconds: 2200),
     );
-    _alignment = TweenSequence<double>([
-      TweenSequenceItem(
-        tween: Tween(
-          begin: -1.0,
-          end: 1.0,
-        ).chain(CurveTween(curve: Curves.easeInOutSine)),
-        weight: 50,
-      ),
-      TweenSequenceItem(
-        tween: Tween(
-          begin: 1.0,
-          end: -1.0,
-        ).chain(CurveTween(curve: Curves.easeInOutSine)),
-        weight: 50,
-      ),
-    ]).animate(_slide);
+    _alignment = Tween<double>(
+      begin: -0.94,
+      end: 0.94,
+    ).animate(CurvedAnimation(parent: _slide, curve: Curves.easeInOutCubic));
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_startedInitialOpen && widget.isOpen) {
+    final motion = _allowsMotion(context);
+    if ((!_startedInitialOpen || _lastMotion != motion) && widget.isOpen) {
       _startedInitialOpen = true;
+      _lastMotion = motion;
       _syncMotion();
+    } else {
+      _lastMotion = motion;
     }
   }
 
@@ -962,6 +972,7 @@ class _DashboardDrawerSantaState extends State<DashboardDrawerSanta>
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.isOpen) return const SizedBox.shrink();
     final motion = _allowsMotion(context);
     final padding = MediaQuery.paddingOf(context);
 
@@ -977,11 +988,9 @@ class _DashboardDrawerSantaState extends State<DashboardDrawerSanta>
             child: AnimatedBuilder(
               animation: _slide,
               builder: (context, child) {
-                final tilt = _slide.isAnimating
-                    ? (_slide.value < 0.5 ? 0.10 : -0.10)
-                    : 0.0;
+                final tilt = motion && _slide.isAnimating ? 0.08 : 0.0;
                 return Align(
-                  alignment: Alignment(0, motion ? _alignment.value : -1.0),
+                  alignment: Alignment(0, motion ? _alignment.value : 0.94),
                   child: Transform.rotate(angle: tilt, child: child),
                 );
               },
@@ -1007,27 +1016,427 @@ class _DashboardDrawerSantaState extends State<DashboardDrawerSanta>
   }
 }
 
-class SearchBarChristmasOverlay extends StatelessWidget {
-  const SearchBarChristmasOverlay({super.key});
+/// Paints pine sprigs, holly berries, ribbon, snow caps, snowflakes, red bow,
+/// and softly swaying baubles over [AppSearchBar].
+class SearchBarChristmasOverlay extends StatefulWidget {
+  const SearchBarChristmasOverlay({super.key, this.hasText = false});
 
-  static const _width = 108.0;
-  static const _height = 134.0;
+  final bool hasText;
+
+  @override
+  State<SearchBarChristmasOverlay> createState() =>
+      _SearchBarChristmasOverlayState();
+}
+
+class _SearchBarChristmasOverlayState extends State<SearchBarChristmasOverlay>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _sway;
+
+  @override
+  void initState() {
+    super.initState();
+    _sway = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3600),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_allowsMotion(context)) {
+      if (!_sway.isAnimating) {
+        _sway.repeat(reverse: true);
+      }
+    } else {
+      _sway.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _sway.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final design = Design.of(context);
     final motion = _allowsMotion(context);
     return RepaintBoundary(
-      child: Lottie.asset(
-        'assets/christmas_search_hanger.json',
-        package: 'testpress',
-        width: _width,
-        height: _height,
-        fit: BoxFit.contain,
-        alignment: Alignment.topCenter,
-        animate: motion,
-        repeat: motion,
-        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+      child: CustomPaint(
+        painter: _SearchBarChristmasPainter(
+          sway: _sway,
+          motion: motion,
+          hasText: widget.hasText,
+          isDark: design.isDark,
+        ),
       ),
     );
   }
+}
+
+class _SearchBarChristmasPainter extends CustomPainter {
+  _SearchBarChristmasPainter({
+    required this.sway,
+    required this.motion,
+    required this.hasText,
+    required this.isDark,
+  }) : super(repaint: sway);
+
+  static const _leafOutline = Color(0xFF0B3B1E);
+  static const _leafDark = Color(0xFF14592F);
+  static const _leafMid = Color(0xFF288547);
+  static const _leafVein = Color(0xFF60C47C);
+  static const _crimson = Color(0xFFD9232E);
+  static const _crimsonDeep = Color(0xFF9E111B);
+  static const _crimsonLight = Color(0xFFFF6666);
+  static const _goldLight = Color(0xFFFFEC9E);
+  static const _goldMid = Color(0xFFE5A620);
+  static const _goldDark = Color(0xFFA06B08);
+  static const _snowWhite = Color(0xFFFFFFFF);
+  static const _snowRimLight = Color(0xFF9EC2E6);
+  static const _snowRimDark = Color(0xFF7CA8D6);
+  static const _iceBlue = Color(0xFF68A9E3);
+
+  final Animation<double> sway;
+  final bool motion;
+  final bool hasText;
+  final bool isDark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+
+    final swing = motion ? math.sin(sway.value * math.pi - math.pi / 2) : 0.0;
+    _paintLeftCorner(canvas);
+    _paintRightCorner(canvas, size, swing);
+  }
+
+  void _paintHollyLeaf(
+    Canvas canvas,
+    Offset base,
+    double angle,
+    double length, {
+    double width = 13.0,
+  }) {
+    final w = width * 0.5;
+    final leftSide = Path()
+      ..moveTo(0, 0)
+      ..quadraticBezierTo(length * 0.24, -w * 0.95, length * 0.36, -w * 0.55)
+      ..quadraticBezierTo(length * 0.56, -w * 1.05, length * 0.68, -w * 0.52)
+      ..quadraticBezierTo(length * 0.86, -w * 0.80, length, 0)
+      ..close();
+    final fullLeaf = Path()
+      ..addPath(leftSide, Offset.zero)
+      ..moveTo(0, 0)
+      ..quadraticBezierTo(length * 0.24, w * 0.95, length * 0.36, w * 0.55)
+      ..quadraticBezierTo(length * 0.56, w * 1.05, length * 0.68, w * 0.52)
+      ..quadraticBezierTo(length * 0.86, w * 0.80, length, 0)
+      ..close();
+
+    canvas
+      ..save()
+      ..translate(base.dx, base.dy)
+      ..rotate(angle);
+    canvas.drawPath(fullLeaf, Paint()..color = _leafDark);
+    canvas.drawPath(leftSide, Paint()..color = _leafMid);
+    canvas.drawPath(
+      fullLeaf,
+      Paint()
+        ..color = _leafOutline
+        ..strokeWidth = 1.0
+        ..strokeJoin = StrokeJoin.round
+        ..style = PaintingStyle.stroke,
+    );
+    canvas.drawLine(
+      Offset(length * 0.08, 0),
+      Offset(length * 0.86, 0),
+      Paint()
+        ..color = _leafVein
+        ..strokeWidth = 1.3
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.restore();
+  }
+
+  void _paintSnowDrift(Canvas canvas, Path path) {
+    canvas.drawPath(path, Paint()..color = _snowWhite);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = isDark ? _snowRimDark : _snowRimLight
+        ..strokeWidth = 1.1
+        ..strokeJoin = StrokeJoin.round
+        ..style = PaintingStyle.stroke,
+    );
+  }
+
+  void _paintLeftCorner(Canvas canvas) {
+    // Bold scalloped holly leaves fanning around the top-left corner.
+    _paintHollyLeaf(canvas, const Offset(15, 6), -2.42, 26, width: 14);
+    _paintHollyLeaf(canvas, const Offset(17, 5), -1.78, 29, width: 15);
+    _paintHollyLeaf(canvas, const Offset(20, 6), -1.08, 25, width: 13);
+
+    // Bold curling red ribbon extending along the top border.
+    final ribbon = Path()
+      ..moveTo(26, 3)
+      ..cubicTo(40, -7, 50, 7, 65, 1)
+      ..cubicTo(74, -2, 82, 3, 88, 1);
+    canvas.drawPath(
+      ribbon,
+      Paint()
+        ..color = _crimsonDeep
+        ..strokeWidth = 4.6
+        ..strokeCap = StrokeCap.round
+        ..style = PaintingStyle.stroke,
+    );
+    canvas.drawPath(
+      ribbon,
+      Paint()
+        ..color = _crimson
+        ..strokeWidth = 3.0
+        ..strokeCap = StrokeCap.round
+        ..style = PaintingStyle.stroke,
+    );
+
+    // Creamy snow caps following the top-left pill border.
+    final leftSnow = Path()
+      ..moveTo(2, 16)
+      ..quadraticBezierTo(4, 2, 18, 0)
+      ..quadraticBezierTo(30, -2, 38, 4)
+      ..quadraticBezierTo(22, 8, 9, 17)
+      ..close();
+    _paintSnowDrift(canvas, leftSnow);
+
+    final midSnow = Path()
+      ..moveTo(52, 2)
+      ..quadraticBezierTo(68, -3, 86, 2)
+      ..quadraticBezierTo(69, 5, 52, 2)
+      ..close();
+    _paintSnowDrift(canvas, midSnow);
+
+    // Three bright holly berries with crisp edge and highlight.
+    const berries = [Offset(17, 1.5), Offset(23.5, 4), Offset(22.5, -2)];
+    for (final center in berries) {
+      canvas.drawCircle(center, 3.5, Paint()..color = _crimson);
+      canvas.drawCircle(
+        center,
+        3.5,
+        Paint()
+          ..color = _crimsonDeep
+          ..strokeWidth = 0.8
+          ..style = PaintingStyle.stroke,
+      );
+      canvas.drawCircle(
+        center + const Offset(-1.0, -1.0),
+        1.0,
+        Paint()..color = _snowWhite.withValues(alpha: 0.92),
+      );
+    }
+
+    // Bottom-left ice-blue snowflake.
+    _drawSnowflake(
+      canvas,
+      const Offset(14, 43),
+      8.0,
+      Paint()
+        ..color = _iceBlue
+        ..strokeWidth = 1.5 / 8.0
+        ..strokeCap = StrokeCap.round
+        ..style = PaintingStyle.stroke,
+    );
+  }
+
+  void _paintRightCorner(Canvas canvas, Size size, double swing) {
+    final w = size.width;
+    _drawSnowflake(
+      canvas,
+      Offset(w - (hasText ? 104 : 68), 14),
+      7.0,
+      Paint()
+        ..color = _iceBlue
+        ..strokeWidth = 1.4 / 7.0
+        ..strokeCap = StrokeCap.round
+        ..style = PaintingStyle.stroke,
+    );
+
+    // Bold bottom-right snow drift hugging the pill bottom edge.
+    final rightSnow = Path()
+      ..moveTo(w - 64, 47)
+      ..quadraticBezierTo(w - 44, 40, w - 22, 46)
+      ..quadraticBezierTo(w - 11, 47, w - 5, 43)
+      ..quadraticBezierTo(w - 17, 50, w - 64, 47)
+      ..close();
+    _paintSnowDrift(canvas, rightSnow);
+
+    // Scalloped holly leaves tucked under the top-right bow.
+    _paintHollyLeaf(canvas, Offset(w - 18, 4), -2.68, 25, width: 13);
+    _paintHollyLeaf(canvas, Offset(w - 16, 4), -0.32, 23, width: 12);
+    _paintHollyLeaf(canvas, Offset(w - 13, 6), 0.42, 24, width: 12);
+
+    // Larger gently swaying gold & snowflake-red baubles clear of X button.
+    final baubleAnchor = Offset(w - (hasText ? 70 : 28), 3);
+    _paintBaubles(canvas, baubleAnchor, swing);
+
+    // Bold glossy red bow perched on the top-right corner.
+    _paintRedBow(canvas, Offset(w - 16, 1));
+  }
+
+  void _paintBaubles(Canvas canvas, Offset anchor, double swing) {
+    final cordPaint = Paint()
+      ..color = _goldDark
+      ..strokeWidth = 1.3;
+
+    void drawBauble({
+      required Offset pivotOffset,
+      required double stringLength,
+      required double radius,
+      required double angle,
+      required List<Color> gradientColors,
+      required Color rimColor,
+      bool drawSnowflake = false,
+    }) {
+      final pivot = anchor + pivotOffset;
+      canvas
+        ..save()
+        ..translate(pivot.dx, pivot.dy)
+        ..rotate(angle);
+
+      final center = Offset(0, stringLength + radius);
+      canvas.drawLine(Offset.zero, Offset(0, stringLength), cordPaint);
+      canvas.drawRect(
+        Rect.fromCenter(
+          center: Offset(0, stringLength + 0.5),
+          width: 5.0,
+          height: 3.0,
+        ),
+        Paint()..color = _goldDark,
+      );
+
+      final rect = Rect.fromCircle(center: center, radius: radius);
+      canvas.drawCircle(
+        center,
+        radius,
+        Paint()
+          ..shader = RadialGradient(
+            center: const Alignment(-0.35, -0.35),
+            colors: gradientColors,
+          ).createShader(rect),
+      );
+      canvas.drawCircle(
+        center,
+        radius,
+        Paint()
+          ..color = rimColor
+          ..strokeWidth = 1.0
+          ..style = PaintingStyle.stroke,
+      );
+      if (drawSnowflake) {
+        final flakeRadius = radius * 0.58;
+        _drawSnowflake(
+          canvas,
+          center,
+          flakeRadius,
+          Paint()
+            ..color = _snowWhite
+            ..strokeWidth = 1.4 / flakeRadius
+            ..strokeCap = StrokeCap.round
+            ..style = PaintingStyle.stroke,
+        );
+      } else {
+        canvas.drawCircle(
+          center + Offset(-radius * 0.32, -radius * 0.32),
+          radius * 0.24,
+          Paint()..color = _snowWhite.withValues(alpha: 0.78),
+        );
+      }
+      canvas.restore();
+    }
+
+    drawBauble(
+      pivotOffset: const Offset(-10, 1),
+      stringLength: 9,
+      radius: 8.2,
+      angle: swing * 0.055,
+      gradientColors: const [_goldLight, _goldMid, _goldDark],
+      rimColor: _goldDark,
+    );
+    drawBauble(
+      pivotOffset: const Offset(7, 1),
+      stringLength: 14,
+      radius: 10.0,
+      angle: -swing * 0.045,
+      gradientColors: const [_crimsonLight, _crimson, _crimsonDeep],
+      rimColor: _crimsonDeep,
+      drawSnowflake: true,
+    );
+  }
+
+  void _paintRedBow(Canvas canvas, Offset center) {
+    final fill = Paint()..color = _crimson;
+    final shade = Paint()..color = _crimsonDeep;
+    final outline = Paint()
+      ..color = _crimsonDeep
+      ..strokeWidth = 1.0
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke;
+
+    final tails = Path()
+      ..moveTo(center.dx - 1, center.dy + 3)
+      ..quadraticBezierTo(
+        center.dx - 8,
+        center.dy + 14,
+        center.dx - 11,
+        center.dy + 20,
+      )
+      ..lineTo(center.dx - 4.5, center.dy + 16)
+      ..close()
+      ..moveTo(center.dx + 2, center.dy + 3)
+      ..quadraticBezierTo(
+        center.dx + 9,
+        center.dy + 13,
+        center.dx + 14,
+        center.dy + 20,
+      )
+      ..lineTo(center.dx + 6, center.dy + 16)
+      ..close();
+    canvas.drawPath(tails, shade);
+
+    final leftLoop = Path()
+      ..moveTo(center.dx, center.dy + 1)
+      ..cubicTo(
+        center.dx - 16,
+        center.dy - 12,
+        center.dx - 19,
+        center.dy + 8,
+        center.dx,
+        center.dy + 4,
+      )
+      ..close();
+    final rightLoop = Path()
+      ..moveTo(center.dx, center.dy + 1)
+      ..cubicTo(
+        center.dx + 16,
+        center.dy - 12,
+        center.dx + 19,
+        center.dy + 8,
+        center.dx,
+        center.dy + 4,
+      )
+      ..close();
+    canvas.drawPath(leftLoop, fill);
+    canvas.drawPath(leftLoop, outline);
+    canvas.drawPath(rightLoop, fill);
+    canvas.drawPath(rightLoop, outline);
+    canvas.drawCircle(center + const Offset(0, 2.5), 3.8, shade);
+    canvas.drawCircle(center + const Offset(-0.8, 1.6), 1.8, fill);
+  }
+
+  @override
+  bool shouldRepaint(_SearchBarChristmasPainter oldDelegate) =>
+      oldDelegate.sway != sway ||
+      oldDelegate.motion != motion ||
+      oldDelegate.hasText != hasText ||
+      oldDelegate.isDark != isDark;
 }

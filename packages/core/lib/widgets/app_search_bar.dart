@@ -13,24 +13,27 @@ import '../design/design_provider.dart';
 import '../accessibility/app_semantics.dart';
 import '../localization/l10n_helper.dart';
 
+typedef AppSearchBarOverlayBuilder =
+    Widget Function(BuildContext context, bool hasText);
+
 class AppSearchBarDecoration extends InheritedWidget {
   const AppSearchBarDecoration({
     super.key,
-    this.rightOverlayBuilder,
+    this.overlayBuilder,
     required super.child,
   });
 
-  final WidgetBuilder? rightOverlayBuilder;
+  final AppSearchBarOverlayBuilder? overlayBuilder;
 
-  static WidgetBuilder? maybeOf(BuildContext context) {
+  static AppSearchBarOverlayBuilder? maybeOf(BuildContext context) {
     return context
         .dependOnInheritedWidgetOfExactType<AppSearchBarDecoration>()
-        ?.rightOverlayBuilder;
+        ?.overlayBuilder;
   }
 
   @override
   bool updateShouldNotify(AppSearchBarDecoration oldWidget) =>
-      rightOverlayBuilder != oldWidget.rightOverlayBuilder;
+      overlayBuilder != oldWidget.overlayBuilder;
 }
 
 class AppSearchBar extends StatefulWidget {
@@ -109,7 +112,7 @@ class _AppSearchBarState extends State<AppSearchBar> {
     final l10n = L10n.of(context);
     final hasText = _effectiveController.text.isNotEmpty;
 
-    final rightOverlayBuilder = AppSearchBarDecoration.maybeOf(context);
+    final overlayBuilder = AppSearchBarDecoration.maybeOf(context);
     final bar = Container(
       height: 48,
       decoration: BoxDecoration(
@@ -182,17 +185,15 @@ class _AppSearchBarState extends State<AppSearchBar> {
       ),
     );
 
-    if (rightOverlayBuilder == null) return bar;
+    if (overlayBuilder == null) return bar;
 
     return Stack(
       clipBehavior: Clip.none,
       children: [
         bar,
-        Positioned(
-          top: 1,
-          right: hasText ? 44 : 8,
+        Positioned.fill(
           child: IgnorePointer(
-            child: ExcludeSemantics(child: rightOverlayBuilder(context)),
+            child: ExcludeSemantics(child: overlayBuilder(context, hasText)),
           ),
         ),
       ],

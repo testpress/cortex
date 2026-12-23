@@ -855,7 +855,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get studyTabTitle => 'படிப்பு';
 
   @override
-  String get studySearchHint => 'பாடங்கள், அத்தியாயங்களைத் தேடுங்கள்';
+  String get studySearchHint => 'பாடங்களைத் தேடுங்கள்';
 
   @override
   String get studyYourCoursesTitle => 'உங்கள் பாடங்கள்';
@@ -1836,7 +1836,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get storeTabTitle => 'ஸ்டோர்';
 
   @override
-  String get storeSearchHint => 'பாடங்கள், தலைப்புகளைத் தேடுங்கள்...';
+  String get storeSearchHint => 'தயாரிப்புகளைத் தேடுங்கள்';
 
   @override
   String get storeSearchResultsTitle => 'தேடல் முடிவுகள்';

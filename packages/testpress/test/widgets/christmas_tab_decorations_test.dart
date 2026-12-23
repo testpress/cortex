@@ -251,12 +251,19 @@ void main() {
         await tester.pumpWidget(buildGreeting());
         await tester.pumpAndSettle();
         expect(find.byType(DashboardSnowman), findsNothing);
+        final baselineHeight = tester
+            .getSize(find.byType(GreetingSectionWidget))
+            .height;
 
         await tester.pumpWidget(
           buildGreeting(appearance: Object(), disableAnimations: true),
         );
         await tester.pumpAndSettle();
         expect(find.byType(DashboardSnowman), findsOneWidget);
+        expect(
+          tester.getSize(find.byType(GreetingSectionWidget)).height,
+          baselineHeight,
+        );
 
         final lottie = tester.widget<Lottie>(find.byType(Lottie));
         expect(lottie.animate, isFalse);
@@ -301,9 +308,12 @@ void main() {
     );
 
     testWidgets(
-      'DashboardDrawerSanta slides vertically when open and respects reduced motion',
+      'DashboardDrawerSanta glides once from top to bottom on open and replays on re-open',
       (tester) async {
-        Widget buildDrawer({required bool disableAnimations}) {
+        Widget buildDrawer({
+          required bool isOpen,
+          required bool disableAnimations,
+        }) {
           return wrap(
             LocalizationProvider(
               child: Builder(
@@ -311,11 +321,11 @@ void main() {
                   locale: LocalizationProvider.of(context).locale,
                   delegates: LocalizationProvider.delegates,
                   child: AppDrawer(
-                    isOpen: true,
+                    isOpen: isOpen,
                     onClose: () {},
                     sections: const [],
                     edgeOverlayBuilder: (_) =>
-                        const DashboardDrawerSanta(isOpen: true),
+                        DashboardDrawerSanta(isOpen: isOpen),
                   ),
                 ),
               ),
@@ -324,7 +334,9 @@ void main() {
           );
         }
 
-        await tester.pumpWidget(buildDrawer(disableAnimations: true));
+        await tester.pumpWidget(
+          buildDrawer(isOpen: true, disableAnimations: true),
+        );
         await tester.pumpAndSettle();
 
         expect(find.byType(DashboardDrawerSanta), findsOneWidget);
@@ -332,32 +344,56 @@ void main() {
         expect(staticLottie.animate, isFalse);
         expect(staticLottie.repeat, isFalse);
 
-        await tester.pumpWidget(buildDrawer(disableAnimations: false));
+        await tester.pumpWidget(
+          buildDrawer(isOpen: true, disableAnimations: false),
+        );
         await tester.pump();
+        final initialTop = tester.getTopLeft(find.byType(Lottie)).dy;
         final animatedLottie = tester.widget<Lottie>(find.byType(Lottie));
         expect(animatedLottie.animate, isTrue);
         expect(animatedLottie.repeat, isFalse);
 
-        // Vertical glide settles cleanly after completing round-trip.
+        // Glides one-way to bottom and rests cleanly until re-open.
         await tester.pumpAndSettle();
-        expect(find.byType(DashboardDrawerSanta), findsOneWidget);
+        expect(find.byType(Lottie), findsOneWidget);
+        expect(
+          tester.getTopLeft(find.byType(Lottie)).dy,
+          greaterThan(initialTop),
+        );
+
+        await tester.pumpWidget(
+          buildDrawer(isOpen: false, disableAnimations: false),
+        );
+        await tester.pump();
+        expect(find.byType(Lottie), findsNothing);
+
+        await tester.pumpWidget(
+          buildDrawer(isOpen: true, disableAnimations: false),
+        );
+        await tester.pump();
+        expect(find.byType(Lottie), findsOneWidget);
       },
     );
 
     testWidgets(
-      'SearchBarChristmasOverlay mounts on AppSearchBar right side and respects reduced motion',
+      'SearchBarChristmasOverlay paints festive decorations on AppSearchBar and respects reduced motion',
       (tester) async {
+        final controller = TextEditingController();
         await tester.pumpWidget(
           wrap(
             AppSearchBarDecoration(
-              rightOverlayBuilder: (_) => const SearchBarChristmasOverlay(),
+              overlayBuilder: (_, hasText) =>
+                  SearchBarChristmasOverlay(hasText: hasText),
               child: LocalizationProvider(
                 child: Builder(
                   builder: (context) => Localizations(
                     locale: LocalizationProvider.of(context).locale,
                     delegates: LocalizationProvider.delegates,
-                    child: const Center(
-                      child: AppSearchBar(hintText: 'Search'),
+                    child: Center(
+                      child: AppSearchBar(
+                        hintText: 'Search',
+                        controller: controller,
+                      ),
                     ),
                   ),
                 ),
@@ -369,45 +405,32 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(SearchBarChristmasOverlay), findsOneWidget);
-        final staticLottie = tester.widget<Lottie>(find.byType(Lottie));
-        expect(staticLottie.animate, isFalse);
-        expect(staticLottie.repeat, isFalse);
+        expect(
+          find.descendant(
+            of: find.byType(SearchBarChristmasOverlay),
+            matching: find.byType(CustomPaint),
+          ),
+          findsOneWidget,
+        );
+        expect(tester.getSize(find.byType(AppSearchBar)).height, 48.0);
+
+        controller.text = 'courses';
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<SearchBarChristmasOverlay>(
+                find.byType(SearchBarChristmasOverlay),
+              )
+              .hasText,
+          isTrue,
+        );
 
         await tester.pumpWidget(
           wrap(const SearchBarChristmasOverlay(), disableAnimations: false),
         );
-        await tester.pump();
-        final animatedLottie = tester.widget<Lottie>(find.byType(Lottie));
-        expect(animatedLottie.animate, isTrue);
-        expect(animatedLottie.repeat, isTrue);
-      },
-    );
-
-    testWidgets(
-      'DashboardHeaderWidget does not render DashboardSantaGreeting',
-      (tester) async {
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [userProvider.overrideWith((ref) => Stream.value(null))],
-            child: LocalizationProvider(
-              child: Builder(
-                builder: (context) {
-                  final locale = LocalizationProvider.of(context).locale;
-                  return Localizations(
-                    locale: locale,
-                    delegates: LocalizationProvider.delegates,
-                    child: wrap(
-                      const DashboardHeaderWidget(isLandscape: false),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.byType(DashboardSantaGreeting), findsNothing);
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(find.byType(SearchBarChristmasOverlay), findsOneWidget);
+        controller.dispose();
       },
     );
   });

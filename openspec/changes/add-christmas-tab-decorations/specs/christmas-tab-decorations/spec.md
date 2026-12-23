@@ -23,22 +23,22 @@ When `christmasDecorationsEnabled` is true, `AppTabBar` SHALL render `ChristmasT
 - **THEN** `NavTab.toTabItem` leaves `iconBuilder` null and `_AppShellBuilder` passes no `pillOverlayBuilder` to `AppTabBar` or `itemOverlayBuilder` to `AppNavigationRail`, rendering the exact standard navigation bar and rail
 
 ### Requirement: Homepage Top-Right Lottie Snowman
-When `christmasDecorationsEnabled` is true and Home renders with an active `christmasAppearance`, `GreetingSectionWidget` SHALL display `DashboardSnowman` at the top-right corner beside `HomeGreetingSection` using `assets/christmas_snowman.json`, without overlapping greeting text and without `DashboardHeaderWidget` rendering `DashboardSantaGreeting` above it.
+When `christmasDecorationsEnabled` is true and Home renders with an active `christmasAppearance`, `GreetingSectionWidget` SHALL display compact `DashboardSnowman` (`104×92`) at the top-right corner beside `HomeGreetingSection` using `assets/christmas_snowman.json` without increasing the vertical gap of the greeting area, without overlapping greeting text, and without `DashboardHeaderWidget` rendering `DashboardSantaGreeting` above it.
 
 #### Scenario: Snowman renders beside Home greeting with motion preference support
 - **WHEN** `GreetingSectionWidget` receives a non-null `christmasAppearance`
 - **THEN** `DashboardSnowman` renders in a non-interactive, semantics-excluded container at the trailing edge of the greeting row with `animate` and `repeat` matching motion permission
 
-### Requirement: Sidebar Right-Edge Vertical Santa Slide
-When `christmasDecorationsEnabled` is true, `DashboardDrawer` SHALL pass an `edgeOverlayBuilder` to `AppDrawer` that renders `DashboardDrawerSanta` along the sidebar's right vertical edge (`IgnorePointer` + `ExcludeSemantics`), sliding vertically from top to bottom and back from bottom to top whenever the drawer opens with motion enabled, and rendering statically without running tickers under reduced motion.
+### Requirement: Sidebar Right-Edge One-Way Santa Slide
+When `christmasDecorationsEnabled` is true, `DashboardDrawer` SHALL pass an `edgeOverlayBuilder` to `AppDrawer` that renders `DashboardDrawerSanta` visibly along the sidebar's right vertical edge (`IgnorePointer` + `ExcludeSemantics`), gliding once from top to bottom whenever the drawer opens with motion enabled and resting at the bottom without returning to top until closed and re-opened, while rendering statically without running tickers under reduced motion.
 
-#### Scenario: Opening sidebar slides Santa vertically along the right edge
+#### Scenario: Opening sidebar glides Santa once from top to bottom and rests
 - **WHEN** `christmasDecorationsEnabled` is true and `DashboardDrawer` transitions to `isOpen: true` with motion enabled
-- **THEN** `AppDrawer` mounts `DashboardDrawerSanta` along the right vertical border, sliding from top to bottom and back to top cleanly before settling at rest
+- **THEN** `AppDrawer` mounts `DashboardDrawerSanta` visibly along the right vertical border, glides smoothly once from top to bottom over 2.2 seconds, and rests cleanly at the bottom until the drawer is closed and re-opened
 
-### Requirement: Search Bar Right-Side Christmas Hanger
-When `christmasDecorationsEnabled` is true, `ChristmasSplash` SHALL provide `AppSearchBarDecoration` so every `AppSearchBar` renders `SearchBarChristmasOverlay` on its right side (`IgnorePointer` + `ExcludeSemantics`, shifting clear of the `X` button when text is non-empty and keeping the `48px` bar height unchanged).
+### Requirement: Festive Christmas Search Bar Decoration
+When `christmasDecorationsEnabled` is true, `ChristmasSplash` SHALL provide `AppSearchBarDecoration` so every `AppSearchBar` renders `SearchBarChristmasOverlay` (`IgnorePointer` + `ExcludeSemantics`) featuring bold scalloped holly leaves, berries, snow caps, ribbon, snowflakes, bottom-right snow drift, top-right red bow, and large hanging gold and red baubles shifted clear of the `X` button when text is non-empty, with concise `studySearchHint` ("Search courses") and `storeSearchHint` ("Search products") labels and `48px` bar height unchanged.
 
-#### Scenario: Hanger displays on search bar right side when decorated
-- **WHEN** `AppSearchBarDecoration` provides a `rightOverlayBuilder`
-- **THEN** `AppSearchBar` renders the hanger overlay on its right side without altering its `48px` height or blocking input or clear button taps
+#### Scenario: Festive search decoration frames AppSearchBar without blocking input
+- **WHEN** `AppSearchBarDecoration` provides an `overlayBuilder`
+- **THEN** `AppSearchBar` renders the seasonal vector overlay over the bar without altering its `48px` height or blocking text input or clear button taps

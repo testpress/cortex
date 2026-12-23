@@ -837,7 +837,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get studyTabTitle => 'دراسة';
 
   @override
-  String get studySearchHint => 'البحث في الكورسات، الفصول، الدروس';
+  String get studySearchHint => 'البحث في الكورسات';
 
   @override
   String get studyYourCoursesTitle => 'كورساتك';
@@ -1804,7 +1804,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get storeTabTitle => 'المتجر';
 
   @override
-  String get storeSearchHint => 'ابحث عن الدورات، الدروس، المواضيع...';
+  String get storeSearchHint => 'ابحث عن المنتجات';
 
   @override
   String get storeSearchResultsTitle => 'نتائج البحث';

@@ -838,7 +838,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studyTabTitle => 'Study';
 
   @override
-  String get studySearchHint => 'Search courses, chapters, lessons';
+  String get studySearchHint => 'Search courses';
 
   @override
   String get studyYourCoursesTitle => 'Your Courses';
@@ -1808,7 +1808,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get storeTabTitle => 'Store';
 
   @override
-  String get storeSearchHint => 'Search courses, lessons, topics...';
+  String get storeSearchHint => 'Search products';
 
   @override
   String get storeSearchResultsTitle => 'Search Results';

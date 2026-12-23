@@ -1629,7 +1629,7 @@ abstract class AppLocalizations {
   /// No description provided for @studySearchHint.
   ///
   /// In en, this message translates to:
-  /// **'Search courses, chapters, lessons'**
+  /// **'Search courses'**
   String get studySearchHint;
 
   /// No description provided for @studyYourCoursesTitle.
@@ -3344,7 +3344,7 @@ abstract class AppLocalizations {
   /// No description provided for @storeSearchHint.
   ///
   /// In en, this message translates to:
-  /// **'Search courses, lessons, topics...'**
+  /// **'Search products'**
   String get storeSearchHint;
 
   /// No description provided for @storeSearchResultsTitle.

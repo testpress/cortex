@@ -405,7 +405,7 @@
     }
   },
   "studyTabTitle": "Study",
-  "studySearchHint": "Search courses, chapters, lessons",
+  "studySearchHint": "Search courses",
   "studyYourCoursesTitle": "Your Courses",
   "studyLessonsTitle": "Lessons",
   "noCoursesAvailable": "No courses available",
@@ -926,7 +926,7 @@
   "editProfileGallery": "Gallery",
   "editProfileRemovePhoto": "Remove photo",
   "storeTabTitle": "Store",
-  "storeSearchHint": "Search courses, lessons, topics...",
+  "storeSearchHint": "Search products",
   "storeSearchResultsTitle": "Search Results",
   "storeTrendingTitle": "Trending Now",
   "storeRecommendedTitle": "Recommended For You",
