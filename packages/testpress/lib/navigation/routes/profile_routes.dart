@@ -1,22 +1,33 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:profile/profile.dart';
+
+import '../../widgets/christmas_decorations.dart';
+import '../../widgets/study_course_snow.dart';
 
 class ProfileRoutes {
   static List<RouteBase> routes(GlobalKey<NavigatorState> rootNavigatorKey) => [
     GoRoute(
       path: '/profile',
-      builder: (context, state) => ProfilePage(
-        onBack: AppConfig.showProfileTab
-            ? null
-            : () {
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.go('/home');
-                }
-              },
+      builder: (context, state) => Consumer(
+        builder: (_, ref, child) {
+          final showSnow = ref.watch(christmasDecorationsActiveProvider);
+          return ProfilePage(
+            profileCardBuilder: (context, card) =>
+                ChristmasSnowTrimCard(showSnow: showSnow, child: card),
+            onBack: AppConfig.showProfileTab
+                ? null
+                : () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go('/home');
+                    }
+                  },
+          );
+        },
       ),
       routes: [
         GoRoute(

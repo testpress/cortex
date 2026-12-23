@@ -162,6 +162,58 @@ void main() {
       expect(find.text('Chapter 1: Getting Started'), findsOneWidget);
     });
 
+    testWidgets('Study decoration stays with the first course while scrolling',
+        (tester) async {
+      final courses = List.generate(
+        12,
+        (index) => CourseDto(
+          id: 'course-$index',
+          title: 'Course $index',
+          colorIndex: 0,
+          chapterCount: 1,
+          totalContents: 1,
+        ),
+      );
+      final scrollController = ScrollController();
+      addTearDown(scrollController.dispose);
+      await tester.pumpWidget(
+        wrap(
+          CustomScrollView(
+            controller: scrollController,
+            slivers: [
+              StudyContentList(
+                enrolledCoursesState: AsyncValue.data(courses),
+                isSyncingInitial: false,
+                isSyncingMore: false,
+                allLessons: const [],
+                activeTypeFilters: const {},
+                searchQuery: '',
+                firstCourseCardBuilder: (context, card) => KeyedSubtree(
+                  key: const ValueKey('first-course-decoration'),
+                  child: card,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      final decoration = find.byKey(const ValueKey('first-course-decoration'));
+      expect(decoration, findsOneWidget);
+      expect(
+        find.descendant(of: decoration, matching: find.text('Course 0')),
+        findsOneWidget,
+      );
+
+      scrollController.jumpTo(scrollController.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(find.text('Course 11'), findsOneWidget);
+      expect(decoration, findsNothing);
+
+      scrollController.jumpTo(0);
+      await tester.pumpAndSettle();
+      expect(decoration, findsOneWidget);
+    });
+
     testWidgets(
         'StudyContentList tapping approval course pushes CourseEnrollmentScreen to root navigator',
         (tester) async {
@@ -188,6 +240,10 @@ void main() {
                 allLessons: const [],
                 activeTypeFilters: const {},
                 searchQuery: '',
+                firstCourseCardBuilder: (context, card) => KeyedSubtree(
+                  key: const ValueKey('decorated-course'),
+                  child: card,
+                ),
               ),
             ],
           ),
@@ -198,6 +254,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(navObserver.pushCount, 1); // Initial home route pushed
       expect(find.byType(CourseEnrollmentScreen), findsNothing);
+      expect(find.byKey(const ValueKey('decorated-course')), findsOneWidget);
 
       // Tap the course card
       await tester.tap(find.text('Approval Required Course'));

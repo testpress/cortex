@@ -17,12 +17,14 @@ class ProfilePage extends ConsumerStatefulWidget {
     this.onEditProfile,
     this.onOpenNotifications,
     this.onOpenCertificates,
+    this.profileCardBuilder,
   });
 
   final VoidCallback? onBack;
   final VoidCallback? onEditProfile;
   final VoidCallback? onOpenNotifications;
   final VoidCallback? onOpenCertificates;
+  final ProfileCardBuilder? profileCardBuilder;
 
   @override
   ConsumerState<ProfilePage> createState() => _ProfilePageState();
@@ -95,6 +97,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                         avatarUrl: user?.avatar ?? '',
                         joinedDate: user?.joinedDate,
                         onEditProfileTap: _handleEditProfile,
+                        cardBuilder: widget.profileCardBuilder,
                       ),
                       loading: () => const SizedBox(height: 100),
                       error: (err, _) => const SizedBox(height: 100),

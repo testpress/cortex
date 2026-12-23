@@ -7,6 +7,8 @@ import '../screens/course_enrollment_screen.dart';
 import '../widgets/course_card.dart';
 import '../widgets/lesson_list_item.dart';
 
+typedef CourseCardBuilder = Widget Function(BuildContext context, Widget card);
+
 class StudyContentList extends ConsumerWidget {
   final AsyncValue<List<CourseDto>> enrolledCoursesState;
   final bool isSyncingInitial;
@@ -14,6 +16,7 @@ class StudyContentList extends ConsumerWidget {
   final List<LessonDto> allLessons;
   final Set<LessonType> activeTypeFilters;
   final String searchQuery;
+  final CourseCardBuilder? firstCourseCardBuilder;
 
   const StudyContentList({
     super.key,
@@ -23,6 +26,7 @@ class StudyContentList extends ConsumerWidget {
     required this.allLessons,
     required this.activeTypeFilters,
     required this.searchQuery,
+    this.firstCourseCardBuilder,
   });
 
   @override
@@ -64,33 +68,37 @@ class StudyContentList extends ConsumerWidget {
                   delegate: SliverChildBuilderDelegate(
                     (context, index) {
                       final course = displayCourses[index];
+                      final card = CourseCard(
+                        course: course,
+                        isSkeleton: isSkeleton,
+                        onTap: isSkeleton
+                            ? null
+                            : () {
+                                if (course.requiresExternalRegistration) {
+                                  Navigator.of(
+                                    context,
+                                    rootNavigator: true,
+                                  ).push(
+                                    AppRoute(
+                                      page: CourseEnrollmentScreen(
+                                        url: course.externalContentLink!,
+                                        title: course.enrollmentTitle,
+                                      ),
+                                    ),
+                                  );
+                                } else {
+                                  context.push(
+                                    '/study/course/${course.id}/chapters',
+                                  );
+                                }
+                              },
+                      );
                       return Padding(
                         padding: EdgeInsets.only(bottom: design.spacing.md),
-                        child: CourseCard(
-                          course: course,
-                          isSkeleton: isSkeleton,
-                          onTap: isSkeleton
-                              ? null
-                              : () {
-                                  if (course.requiresExternalRegistration) {
-                                    Navigator.of(
-                                      context,
-                                      rootNavigator: true,
-                                    ).push(
-                                      AppRoute(
-                                        page: CourseEnrollmentScreen(
-                                          url: course.externalContentLink!,
-                                          title: course.enrollmentTitle,
-                                        ),
-                                      ),
-                                    );
-                                  } else {
-                                    context.push(
-                                      '/study/course/${course.id}/chapters',
-                                    );
-                                  }
-                                },
-                        ),
+                        child: index == 0 && !isSkeleton
+                            ? firstCourseCardBuilder?.call(context, card) ??
+                                card
+                            : card,
                       );
                     },
                     childCount: displayCourses.length,

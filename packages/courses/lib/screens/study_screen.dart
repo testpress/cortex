@@ -14,7 +14,9 @@ import '../widgets/study_content_list.dart';
 ///
 /// Provides course listing, content type filtering, and search.
 class StudyScreen extends ConsumerStatefulWidget {
-  const StudyScreen({super.key});
+  const StudyScreen({super.key, this.firstCourseCardBuilder});
+
+  final CourseCardBuilder? firstCourseCardBuilder;
 
   @override
   ConsumerState<StudyScreen> createState() => _StudyScreenState();
@@ -177,6 +179,7 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
 
                         // 2. Dynamic Content Section
                         StudyContentList(
+                          firstCourseCardBuilder: widget.firstCourseCardBuilder,
                           enrolledCoursesState: enrolledCoursesState,
                           isSyncingInitial: isSyncingInitial,
                           isSyncingMore: isSyncingMore,

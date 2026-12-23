@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 // ignore: depend_on_referenced_packages
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:testpress/navigation/app_router.dart';
+import 'package:testpress/screens/dashboard/widgets/dashboard_card_snow.dart';
 import 'package:testpress/screens/dashboard/widgets/top_carousel_section_widget.dart';
 // ignore: depend_on_referenced_packages
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
@@ -74,6 +75,7 @@ void main() {
     List<DashboardBannerDto> banners, {
     bool isIos = false,
     bool appleIapEnabled = false,
+    bool showChristmasSnow = false,
     StoreRepository? storeRepository,
   }) {
     fakeRouter = GoRouter(
@@ -81,7 +83,11 @@ void main() {
       routes: [
         GoRoute(
           path: '/home',
-          builder: (_, _) => const Scaffold(body: TopCarouselSectionWidget()),
+          builder: (_, _) => Scaffold(
+            body: TopCarouselSectionWidget(
+              showChristmasSnow: showChristmasSnow,
+            ),
+          ),
         ),
         GoRoute(
           path: '/study',
@@ -148,11 +154,20 @@ void main() {
             title: 'Course Banner',
             link: 'https://staging.testpress.in/courses/15',
           ),
-        ]),
+        ], showChristmasSnow: true),
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.bySemanticsLabel('Course Banner'));
+      final cap = find.descendant(
+        of: find.byType(ChristmasCardSnow),
+        matching: find.byType(CustomPaint),
+      );
+      final snowBounds = tester.getRect(cap);
+      final bannerBounds = tester.getRect(find.byType(PageView));
+      expect(snowBounds.left, bannerBounds.left);
+      expect(snowBounds.top + ChristmasCardSnow.topOverhang, bannerBounds.top);
+      expect(snowBounds.width, bannerBounds.width);
+      await tester.tapAt(snowBounds.center);
       await tester.pumpAndSettle();
 
       expect(find.text('Course 15'), findsOneWidget);

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
 import 'package:courses/courses.dart';
 import 'package:exams/exams.dart';
+import '../../widgets/christmas_decorations.dart';
+import '../../widgets/study_course_snow.dart';
 import 'exams_routes.dart';
 
 class StudyRoutes {
@@ -10,7 +12,15 @@ class StudyRoutes {
     GoRoute(
       name: AppRouteNames.study,
       path: '/study',
-      builder: (context, state) => const StudyScreen(),
+      builder: (context, state) => Consumer(
+        builder: (context, ref, child) {
+          final showSnow = ref.watch(christmasDecorationsActiveProvider);
+          return StudyScreen(
+            firstCourseCardBuilder: (context, card) =>
+                ChristmasSnowTrimCard(showSnow: showSnow, child: card),
+          );
+        },
+      ),
       routes: [
         GoRoute(
           path: 'course/:courseId/chapters',

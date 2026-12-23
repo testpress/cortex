@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:core/core.dart';
@@ -23,6 +24,16 @@ bool get christmasDecorationsEnabled =>
     isChristmasSeason(
       override: const String.fromEnvironment('CHRISTMAS_DECORATIONS'),
     );
+
+final christmasDecorationsActiveProvider = Provider.autoDispose<bool>((ref) {
+  final now = DateTime.now();
+  final midnight = DateTime(now.year, now.month, now.day + 1);
+  final timer = Timer(midnight.difference(now), ref.invalidateSelf);
+  final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(timer.cancel);
+  ref.onDispose(lifecycle.dispose);
+  return christmasDecorationsEnabled;
+});
 
 class ChristmasSplash extends ConsumerWidget {
   const ChristmasSplash({super.key, required this.router, required this.child});

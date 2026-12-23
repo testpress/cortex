@@ -8,9 +8,13 @@ import 'package:courses/courses.dart';
 import '../../../navigation/app_router.dart';
 import '../../../navigation/deep_link_handler.dart';
 import '../../../navigation/url_dispatcher.dart';
+import 'dashboard_card_snow.dart';
+import 'festive_decorate_card.dart';
 
 class TopCarouselSectionWidget extends ConsumerWidget {
-  const TopCarouselSectionWidget({super.key});
+  const TopCarouselSectionWidget({super.key, this.showChristmasSnow = false});
+
+  final bool showChristmasSnow;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -23,25 +27,39 @@ class TopCarouselSectionWidget extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
+    final snowOnBanner = showChristmasSnow && !showHeroSkeleton;
     return Padding(
       padding: EdgeInsets.only(bottom: design.spacing.md),
-      child: HeroBannerCarousel(
-        banners: showHeroSkeleton
-            ? []
-            : banners
-                  .map(
-                    (d) => HeroBanner(
-                      id: d.id,
-                      imageUrl: d.imageUrl,
-                      title: d.title ?? '',
-                      link: d.link ?? '#',
-                    ),
-                  )
-                  .toList(),
-        isLoading: showHeroSkeleton,
-        onBannerTap: (banner) {
-          unawaited(_handleBannerTap(ref, banner.link));
-        },
+      child: FestiveDecorateCard(
+        decoration: snowOnBanner
+            ? Padding(
+                padding: EdgeInsets.symmetric(horizontal: design.spacing.md),
+                child: const ChristmasCardSnow(),
+              )
+            : null,
+        child: Padding(
+          padding: EdgeInsets.only(
+            top: snowOnBanner ? ChristmasCardSnow.topOverhang : 0,
+          ),
+          child: HeroBannerCarousel(
+            banners: showHeroSkeleton
+                ? []
+                : banners
+                      .map(
+                        (d) => HeroBanner(
+                          id: d.id,
+                          imageUrl: d.imageUrl,
+                          title: d.title ?? '',
+                          link: d.link ?? '#',
+                        ),
+                      )
+                      .toList(),
+            isLoading: showHeroSkeleton,
+            onBannerTap: (banner) {
+              unawaited(_handleBannerTap(ref, banner.link));
+            },
+          ),
+        ),
       ),
     );
   }

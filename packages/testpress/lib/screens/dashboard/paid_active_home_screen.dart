@@ -34,7 +34,7 @@ class PaidActiveHomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final design = Design.of(context);
-    final appearance = christmasDecorationsEnabled
+    final appearance = ref.watch(christmasDecorationsActiveProvider)
         ? appRouteAppearance(context, ref)
         : null;
     final showSnow =
@@ -144,7 +144,9 @@ class _HomeLayoutState extends ConsumerState<_HomeLayout> {
                     GreetingSectionWidget(
                       christmasAppearance: widget.christmasAppearance,
                     ),
-                    const TopCarouselSectionWidget(),
+                    TopCarouselSectionWidget(
+                      showChristmasSnow: widget.christmasAppearance != null,
+                    ),
                     const DashboardLiveSectionCard(),
                     if (dto.AppConfig.showTodaySchedule)
                       const TodayScheduleSectionWidget(),
