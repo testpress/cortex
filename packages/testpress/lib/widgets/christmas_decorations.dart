@@ -26,37 +26,64 @@ bool get christmasDecorationsEnabled =>
     );
 
 final christmasDecorationsActiveProvider = Provider.autoDispose<bool>((ref) {
-  final now = DateTime.now();
-  final midnight = DateTime(now.year, now.month, now.day + 1);
-  final timer = Timer(midnight.difference(now), ref.invalidateSelf);
   final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
-  ref.onDispose(timer.cancel);
   ref.onDispose(lifecycle.dispose);
   return christmasDecorationsEnabled;
 });
 
-class ChristmasSplash extends ConsumerWidget {
+class ChristmasSplash extends ConsumerStatefulWidget {
   const ChristmasSplash({super.key, required this.router, required this.child});
 
   final GoRouter router;
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (!christmasDecorationsEnabled) return child;
+  ConsumerState<ChristmasSplash> createState() => _ChristmasSplashState();
+}
+
+class _ChristmasSplashState extends ConsumerState<ChristmasSplash> {
+  Timer? _midnightTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleMidnightRefresh();
+  }
+
+  void _scheduleMidnightRefresh() {
+    _midnightTimer?.cancel();
+    final now = DateTime.now();
+    final midnight = DateTime(now.year, now.month, now.day + 1);
+    _midnightTimer = Timer(midnight.difference(now), () {
+      if (!mounted) return;
+      ref.invalidate(christmasDecorationsActiveProvider);
+      setState(() {});
+      _scheduleMidnightRefresh();
+    });
+  }
+
+  @override
+  void dispose() {
+    _midnightTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!ref.watch(christmasDecorationsActiveProvider)) return widget.child;
 
     final bootstrap = ref.watch(bootstrapProvider);
     final signedIn =
         bootstrap == BootstrapState.authenticated ||
         (bootstrap == BootstrapState.loading &&
             ref.watch(cachedAuthFlagProvider));
-    final path = appRoutePath(ref, router);
+    final path = appRoutePath(ref, widget.router);
     return AppSearchBarDecoration(
       overlayBuilder: (_, hasText) =>
           SearchBarChristmasOverlay(hasText: hasText),
       child: _SleighSplash(
         enabled: signedIn && (path == '/home' || path == '/'),
-        child: child,
+        child: widget.child,
       ),
     );
   }
