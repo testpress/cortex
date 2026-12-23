@@ -1,4 +1,7 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
+import 'package:core/data/data.dart';
 import '../deep_link_handler.dart';
 
 /// Top-level routes that intercept external web URLs / Android App Links and
@@ -13,9 +16,12 @@ class DeepLinkRoutes {
     // 2. Course modules (Chapters) & Course hierarchy
     '/courses/:courseId/chapters/:chapterId',
     '/courses/:courseId/chapters',
+    '/courses/:courseId/:chapterId/:id',
     '/courses/:courseId',
     '/courses',
+    '/chapters',
     '/chapters/:chapterId',
+    '/study/course/:courseId',
 
     // 3. Learn aliases for courses & hierarchy
     '/learn/:courseId/chapters/:chapterId',
@@ -48,14 +54,33 @@ class DeepLinkRoutes {
     // 8. Authentication web aliases
     '/otp_login',
     '/password/reset',
+    '/password/reset/:pathMatch(.*)',
+
+    // 9. Exams web aliases
+    '/exams/available',
+    '/exams/upcoming',
+    '/exams/history',
+
+    // 10. Profile web aliases
+    '/user',
+    '/user/:sub',
   ];
+
+  static String? _resolveAppHost(BuildContext context) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    return DeepLinkHandler.extractAppHost(
+      container.read(instituteSettingsProvider),
+    );
+  }
 
   static List<RouteBase> get routes => paths
       .map(
         (path) => GoRoute(
           path: path,
-          redirect: (context, state) =>
-              DeepLinkHandler.resolve(state.uri.toString()),
+          redirect: (context, state) => DeepLinkHandler.resolve(
+            state.uri.toString(),
+            appHost: _resolveAppHost(context),
+          ),
         ),
       )
       .toList();

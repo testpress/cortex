@@ -208,6 +208,105 @@ void main() {
       );
     });
 
+    test('resolves white-labeled tenant URLs when appHost is configured', () {
+      const tenantA = 'portal.alpha.example';
+      const tenantB = 'learn.beta.example';
+
+      expect(
+        DeepLinkHandler.resolve('https://$tenantA/', appHost: tenantA),
+        '/home',
+      );
+      expect(
+        DeepLinkHandler.resolve('https://$tenantA', appHost: tenantA),
+        '/home',
+      );
+      expect(
+        DeepLinkHandler.resolve('https://$tenantA/login', appHost: tenantA),
+        '/login',
+      );
+      expect(
+        DeepLinkHandler.resolve(
+          'https://$tenantA/courses/8/contents/3899?preview=true',
+          appHost: tenantA,
+        ),
+        '/study/lesson/3899',
+      );
+      expect(
+        DeepLinkHandler.resolve(
+          'https://$tenantA/courses/python/chapter-1/2063',
+          appHost: tenantA,
+        ),
+        '/study/lesson/2063',
+      );
+      expect(
+        DeepLinkHandler.resolve(
+          'https://$tenantB/p/welcome-post',
+          appHost: tenantB,
+        ),
+        '/home/posts/welcome-post?is_short_link=true',
+      );
+      expect(
+        DeepLinkHandler.resolve(
+          'https://$tenantB/products/neet-2026',
+          appHost: tenantB,
+        ),
+        '/store/product/neet-2026',
+      );
+      expect(
+        DeepLinkHandler.isExternalUrl('https://$tenantA/', appHost: tenantA),
+        isFalse,
+      );
+      expect(
+        DeepLinkHandler.isExternalUrl(
+          'https://$tenantA/courses/8/contents/3899',
+          appHost: tenantA,
+        ),
+        isFalse,
+      );
+    });
+
+    test('extracts the configured tenant host from institute settings', () {
+      final settings = InstituteSettings.fromJson({
+        'domain_url': 'https://portal.alpha.example/some/path',
+      });
+
+      expect(DeepLinkHandler.extractAppHost(settings), 'portal.alpha.example');
+      expect(DeepLinkHandler.extractAppHost(null), isNull);
+    });
+
+    test('rejects spoofed host suffixes for configured tenant hosts', () {
+      const tenant = 'portal.alpha.example';
+
+      expect(
+        DeepLinkHandler.tryResolve(
+          'https://$tenant.evil.test/courses/8/contents/3899',
+          appHost: tenant,
+        ),
+        isNull,
+      );
+      expect(
+        DeepLinkHandler.tryResolve(
+          'https://evil$tenant/courses/8/contents/3899',
+          appHost: tenant,
+        ),
+        isNull,
+      );
+      expect(
+        DeepLinkHandler.isExternalUrl(
+          'https://$tenant.evil.test/courses/8/contents/3899',
+          appHost: tenant,
+        ),
+        isTrue,
+      );
+      expect(
+        DeepLinkHandler.tryResolve(
+          'https://sub.$tenant/courses/8',
+          appHost: tenant,
+        ),
+        '/study/course/8/chapters',
+      );
+    });
+
     test(
       'falls back safely to /home for unknown, malformed, or arbitrary URLs',
       () {
@@ -574,7 +673,7 @@ void main() {
     test('resolves standalone chapter URLs', () {
       expect(DeepLinkHandler.resolve('/chapters/45'), '/study');
       expect(
-        DeepLinkHandler.resolve('https://rays.testpress.in/chapters/45'),
+        DeepLinkHandler.resolve('https://tenant.testpress.in/chapters/45'),
         '/study',
       );
     });

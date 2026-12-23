@@ -77,17 +77,43 @@ class DeepLinkHandler {
   /// Default fallback destination when a route cannot be resolved or is invalid.
   static const String defaultRoute = '/home';
 
-  /// Returns `true` if [host] belongs to Testpress or matches [appHost].
+  static const String _testpressDomain = 'testpress.in';
+
+  static bool _matchesDomain(String host, String domain) =>
+      host == domain || host.endsWith('.$domain');
+
+  static String? _hostFromUrl(String? value) {
+    final trimmed = value?.trim();
+    if (trimmed == null || trimmed.isEmpty) return null;
+    final withScheme = trimmed.contains('://') ? trimmed : 'https://$trimmed';
+    final host = Uri.tryParse(withScheme)?.host.trim().toLowerCase() ?? '';
+    return host.isEmpty ? null : host;
+  }
+
+  /// Extracts the configured app host from institute [settings], or `null`.
+  static String? extractAppHost(InstituteSettings? settings) =>
+      _hostFromUrl(settings?.domainUrl);
+
+  /// Returns `true` if [host] belongs to the platform domain, the configured
+  /// tenant [appHost], or a domain injected for the active build.
   static bool isInternalHost(String host, {String? appHost}) {
     if (host.isEmpty) return false;
     final target = host.toLowerCase();
-    final tenant = appHost?.trim().toLowerCase();
+    if (_matchesDomain(target, _testpressDomain)) return true;
 
-    return target == 'testpress.in' ||
-        target.endsWith('.testpress.in') ||
-        (tenant != null &&
-            tenant.isNotEmpty &&
-            (target == tenant || target.endsWith('.$tenant')));
+    final configuredHosts = <String?>[
+      appHost?.trim().toLowerCase(),
+      _hostFromUrl(AppConfig.apiBaseUrl),
+      _hostFromUrl(AppConfig.deepLinkHost),
+      _hostFromUrl(AppConfig.whiteLabeledHost),
+    ];
+    for (final candidate in configuredHosts) {
+      if (candidate == null || candidate.isEmpty) continue;
+      if (target == candidate || target.endsWith('.$candidate')) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /// Declarative table of URL pattern to internal target route rules.

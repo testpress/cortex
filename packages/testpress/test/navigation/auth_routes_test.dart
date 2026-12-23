@@ -675,5 +675,80 @@ void main() {
         expect(find.text('StoreScreen'), findsOneWidget);
       },
     );
+    testWidgets('absolute protected link stores a relative redirect target', (
+      tester,
+    ) async {
+      final container = ProviderContainer(
+        overrides: [
+          bootstrapProvider.overrideWith(
+            (ref) => BootstrapState.unauthenticated,
+          ),
+          cachedAuthFlagProvider.overrideWithValue(false),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final router = GoRouter(
+        initialLocation:
+            'https://portal.alpha.example/courses/8/contents/3899?preview=true',
+        redirect: (context, state) => AuthRoutes.redirect(context, state),
+        routes: [
+          GoRoute(
+            path: '/courses/:courseId/contents/:id',
+            builder: (_, _) => const Text('LessonScreen'),
+          ),
+          GoRoute(path: '/login', builder: (_, _) => const Text('LoginScreen')),
+          GoRoute(path: '/home', builder: (_, _) => const Text('HomeScreen')),
+        ],
+      );
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(router.state.uri.path, '/login');
+      expect(
+        router.state.uri.queryParameters['redirect'],
+        '/courses/8/contents/3899?preview=true',
+      );
+      expect(find.text('LoginScreen'), findsOneWidget);
+    });
+
+    testWidgets('absolute root link opens home without web fallback', (
+      tester,
+    ) async {
+      final container = ProviderContainer(
+        overrides: [
+          bootstrapProvider.overrideWith(
+            (ref) => BootstrapState.unauthenticated,
+          ),
+          cachedAuthFlagProvider.overrideWithValue(false),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final router = GoRouter(
+        initialLocation: 'https://portal.alpha.example/',
+        redirect: (context, state) => AuthRoutes.redirect(context, state),
+        routes: [
+          GoRoute(path: '/home', builder: (_, _) => const Text('HomeScreen')),
+        ],
+      );
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(router.state.uri.path, '/home');
+      expect(find.text('HomeScreen'), findsOneWidget);
+    });
   });
 }
