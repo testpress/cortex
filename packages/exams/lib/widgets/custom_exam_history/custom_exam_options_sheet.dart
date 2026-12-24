@@ -5,6 +5,8 @@ import '../../utils/custom_exam_history_formatter.dart';
 
 /// Bottom sheet content displaying actions for a custom exam attempt.
 class CustomExamOptionsSheet extends StatelessWidget {
+  static const cardKey = ValueKey('custom_exam_options_sheet_card');
+
   const CustomExamOptionsSheet({
     super.key,
     required this.item,
@@ -29,6 +31,7 @@ class CustomExamOptionsSheet extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: design.spacing.sm),
       child: AppBottomSurface.floating(
         child: Container(
+          key: cardKey,
           decoration: BoxDecoration(
             color: design.colors.card,
             borderRadius: BorderRadius.all(Radius.circular(design.radius.xxl)),

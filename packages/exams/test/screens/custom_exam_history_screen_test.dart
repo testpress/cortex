@@ -400,20 +400,56 @@ void main() {
         );
         expect(surfaceFinder, findsOneWidget);
 
-        final cardContainerFinder = find.descendant(
-          of: surfaceFinder,
-          matching: find.byWidgetPredicate((widget) {
-            if (widget is! Container) return false;
-            final decoration = widget.decoration;
-            return decoration is BoxDecoration &&
-                decoration.borderRadius != null &&
-                decoration.boxShadow != null;
-          }),
-        );
-        expect(cardContainerFinder, findsOneWidget);
+        final cardFinder = find.byKey(CustomExamOptionsSheet.cardKey);
+        expect(cardFinder, findsOneWidget);
 
-        final cardRect = tester.getRect(cardContainerFinder);
-        expect(cardRect.bottom, lessThanOrEqualTo(1000 - 24));
+        final design = Design.of(tester.element(cardFinder));
+        final cardWidget = tester.widget<Container>(cardFinder);
+        expect(
+          cardWidget.decoration,
+          BoxDecoration(
+            color: design.colors.card,
+            borderRadius: BorderRadius.all(Radius.circular(design.radius.xxl)),
+            boxShadow: design.shadows.floating,
+          ),
+        );
+
+        final cardRect = tester.getRect(cardFinder);
+        final expectedGap = AppBottomSurface.floatingBottomGap(
+          tester.element(cardFinder),
+        );
+        expect(expectedGap, 24.0);
+        expect(cardRect.bottom, 1000 - expectedGap);
+      },
+    );
+
+    testWidgets(
+      'options sheet applies minimum floating bottom gap without system inset',
+      (tester) async {
+        tester.view.physicalSize = const Size(360 * 3, 1000 * 3);
+        tester.view.devicePixelRatio = 3.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        await tester.pumpWidget(createWidgetUnderTest());
+        await tester.pumpAndSettle();
+
+        final moreButtons = find.byWidgetPredicate(
+          (widget) =>
+              widget is AppIconButton &&
+              widget.accessibilityLabel == 'More options',
+        );
+        await tester.tap(moreButtons.first);
+        await tester.pumpAndSettle();
+
+        final cardFinder = find.byKey(CustomExamOptionsSheet.cardKey);
+        expect(cardFinder, findsOneWidget);
+
+        final design = Design.of(tester.element(cardFinder));
+        final cardRect = tester.getRect(cardFinder);
+        expect(cardRect.bottom, 1000 - design.spacing.md);
       },
     );
 
