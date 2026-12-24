@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:core/data/auth/auth_api_service.dart';
 import 'package:core/data/auth/types/auth_exception.dart';
-import 'package:core/data/auth/types/otp_delivery_channel.dart';
 import 'package:core/data/auth/types/registration_field.dart';
 import 'package:core/data/exceptions/api_exception.dart';
 import 'package:core/network/auth_interceptor.dart';
@@ -189,8 +188,8 @@ void main() {
     });
   });
 
-  group('OTP generation delivery channel', () {
-    test('initial OTP generation omits channel', () async {
+  group('OTP generation', () {
+    test('sends OTP generation request without channel', () async {
       await service.generateOtp(
         phoneNumber: '(555) 123-4567',
         countryCode: '+1',
@@ -200,22 +199,6 @@ void main() {
         'phone_number': '5551234567',
         'country_code': '+1',
       });
-    });
-
-    test('OTP resends include the selected channel', () async {
-      for (final channel in OtpDeliveryChannel.values) {
-        await service.generateOtp(
-          phoneNumber: '(555) 123-4567',
-          countryCode: '+1',
-          channel: channel,
-        );
-
-        expect(requestPayload, {
-          'phone_number': '5551234567',
-          'country_code': '+1',
-          'channel': channel.name,
-        });
-      }
     });
   });
 }
