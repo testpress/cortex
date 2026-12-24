@@ -7,6 +7,7 @@ import 'package:exams/providers/exam_providers.dart';
 import 'package:exams/repositories/custom_exam_repository.dart';
 import 'package:exams/repositories/exam_repository.dart';
 import 'package:exams/screens/custom_exam_history_screen.dart';
+import 'package:exams/widgets/custom_exam_history/custom_exam_options_sheet.dart';
 import 'package:exams/screens/review_analytics/review_analytics_screen.dart';
 import 'package:exams/screens/review_analytics/widgets/metrics_grid.dart';
 
@@ -365,6 +366,90 @@ void main() {
         expect(find.text('Review'), findsOneWidget);
         expect(find.text('Retake'), findsOneWidget);
         expect(find.text('Rename'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'options sheet uses floating rounded surface clear of bottom safe area',
+      (tester) async {
+        tester.view.physicalSize = const Size(360 * 3, 1000 * 3);
+        tester.view.devicePixelRatio = 3.0;
+        tester.view.viewPadding = const FakeViewPadding(bottom: 24 * 3);
+        tester.view.padding = const FakeViewPadding(bottom: 24 * 3);
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+          tester.view.resetViewPadding();
+          tester.view.resetPadding();
+        });
+
+        await tester.pumpWidget(createWidgetUnderTest());
+        await tester.pumpAndSettle();
+
+        final moreButtons = find.byWidgetPredicate(
+          (widget) =>
+              widget is AppIconButton &&
+              widget.accessibilityLabel == 'More options',
+        );
+        await tester.tap(moreButtons.first);
+        await tester.pumpAndSettle();
+
+        final surfaceFinder = find.descendant(
+          of: find.byType(CustomExamOptionsSheet),
+          matching: find.byType(AppBottomSurface),
+        );
+        expect(surfaceFinder, findsOneWidget);
+
+        final cardFinder = find.byKey(CustomExamOptionsSheet.cardKey);
+        expect(cardFinder, findsOneWidget);
+
+        final design = Design.of(tester.element(cardFinder));
+        final cardWidget = tester.widget<Container>(cardFinder);
+        expect(
+          cardWidget.decoration,
+          BoxDecoration(
+            color: design.colors.card,
+            borderRadius: BorderRadius.all(Radius.circular(design.radius.xxl)),
+            boxShadow: design.shadows.floating,
+          ),
+        );
+
+        final cardRect = tester.getRect(cardFinder);
+        final expectedGap = AppBottomSurface.floatingBottomGap(
+          tester.element(surfaceFinder),
+        );
+        expect(expectedGap, 24.0);
+        expect(cardRect.bottom, 1000 - expectedGap);
+      },
+    );
+
+    testWidgets(
+      'options sheet applies minimum floating bottom gap without system inset',
+      (tester) async {
+        tester.view.physicalSize = const Size(360 * 3, 1000 * 3);
+        tester.view.devicePixelRatio = 3.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        await tester.pumpWidget(createWidgetUnderTest());
+        await tester.pumpAndSettle();
+
+        final moreButtons = find.byWidgetPredicate(
+          (widget) =>
+              widget is AppIconButton &&
+              widget.accessibilityLabel == 'More options',
+        );
+        await tester.tap(moreButtons.first);
+        await tester.pumpAndSettle();
+
+        final cardFinder = find.byKey(CustomExamOptionsSheet.cardKey);
+        expect(cardFinder, findsOneWidget);
+
+        final design = Design.of(tester.element(cardFinder));
+        final cardRect = tester.getRect(cardFinder);
+        expect(cardRect.bottom, 1000 - design.spacing.md);
       },
     );
 
