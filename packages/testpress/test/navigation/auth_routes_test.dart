@@ -503,5 +503,177 @@ void main() {
         expect(find.text('LoginScreen'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'redirects / and /home to /login when allowGuestBrowsing is false',
+      (tester) async {
+        AppConfig.allowGuestBrowsingOverride = false;
+        addTearDown(() => AppConfig.allowGuestBrowsingOverride = null);
+
+        final container = ProviderContainer(
+          overrides: [
+            bootstrapProvider.overrideWith(
+              (ref) => BootstrapState.unauthenticated,
+            ),
+            cachedAuthFlagProvider.overrideWithValue(false),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final router = GoRouter(
+          initialLocation: '/',
+          redirect: (context, state) => AuthRoutes.redirect(context, state),
+          routes: [
+            GoRoute(path: '/', builder: (_, _) => const Text('RootScreen')),
+            GoRoute(path: '/home', builder: (_, _) => const Text('HomeScreen')),
+            GoRoute(
+              path: '/login',
+              builder: (_, _) => const Text('LoginScreen'),
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp.router(routerConfig: router),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(router.state.uri.toString(), '/login');
+        expect(find.text('LoginScreen'), findsOneWidget);
+        expect(find.text('HomeScreen'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'redirects /home/posts to /login?redirect=%2Fhome%2Fposts when allowGuestBrowsing is false',
+      (tester) async {
+        AppConfig.allowGuestBrowsingOverride = false;
+        addTearDown(() => AppConfig.allowGuestBrowsingOverride = null);
+
+        final container = ProviderContainer(
+          overrides: [
+            bootstrapProvider.overrideWith(
+              (ref) => BootstrapState.unauthenticated,
+            ),
+            cachedAuthFlagProvider.overrideWithValue(false),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final router = GoRouter(
+          initialLocation: '/home/posts',
+          redirect: (context, state) => AuthRoutes.redirect(context, state),
+          routes: [
+            GoRoute(
+              path: '/home/posts',
+              builder: (_, _) => const Text('PostsScreen'),
+            ),
+            GoRoute(
+              path: '/login',
+              builder: (_, _) => const Text('LoginScreen'),
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp.router(routerConfig: router),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(router.state.uri.toString(), '/login?redirect=%2Fhome%2Fposts');
+        expect(find.text('LoginScreen'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'allows authenticated access to /home when allowGuestBrowsing is false',
+      (tester) async {
+        AppConfig.allowGuestBrowsingOverride = false;
+        addTearDown(() => AppConfig.allowGuestBrowsingOverride = null);
+
+        final container = ProviderContainer(
+          overrides: [
+            bootstrapProvider.overrideWith(
+              (ref) => BootstrapState.authenticated,
+            ),
+            cachedAuthFlagProvider.overrideWithValue(true),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final router = GoRouter(
+          initialLocation: '/home',
+          redirect: (context, state) => AuthRoutes.redirect(context, state),
+          routes: [
+            GoRoute(path: '/home', builder: (_, _) => const Text('HomeScreen')),
+            GoRoute(
+              path: '/login',
+              builder: (_, _) => const Text('LoginScreen'),
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp.router(routerConfig: router),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(router.state.uri.toString(), '/home');
+        expect(find.text('HomeScreen'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'redirects authenticated user from /login?redirect=%2Fstore to /store without looping when allowGuestBrowsing is false',
+      (tester) async {
+        AppConfig.allowGuestBrowsingOverride = false;
+        addTearDown(() => AppConfig.allowGuestBrowsingOverride = null);
+
+        final container = ProviderContainer(
+          overrides: [
+            bootstrapProvider.overrideWith(
+              (ref) => BootstrapState.authenticated,
+            ),
+            cachedAuthFlagProvider.overrideWithValue(false),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final router = GoRouter(
+          initialLocation: '/login?redirect=%2Fstore',
+          redirect: (context, state) => AuthRoutes.redirect(context, state),
+          routes: [
+            GoRoute(
+              path: '/login',
+              builder: (_, _) => const Text('LoginScreen'),
+            ),
+            GoRoute(
+              path: '/store',
+              builder: (_, _) => const Text('StoreScreen'),
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp.router(routerConfig: router),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(router.state.uri.toString(), '/store');
+        expect(find.text('StoreScreen'), findsOneWidget);
+      },
+    );
   });
 }

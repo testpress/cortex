@@ -27,12 +27,21 @@ class AuthRoutes {
   static final _productDetailPathPattern = RegExp(r'^/store/product/[^/]+$');
 
   static bool isGuestBrowsablePath(String path) {
+    if (!AppConfig.allowGuestBrowsing) return false;
     return path == '/home' ||
         path == '/home/posts' ||
         _postDetailPathPattern.hasMatch(path) ||
         path == '/store' ||
         _productDetailPathPattern.hasMatch(path) ||
         path == '/info';
+  }
+
+  // Omit ?redirect= for /home (and /, which normalizes to /home) because /home
+  // is already the default post-login target; deep links preserve ?redirect=.
+  static String _loginRedirectTarget(GoRouterState state) {
+    if (state.uri.path == '/home') return '/login';
+    final redirectUrl = Uri.encodeComponent(state.uri.toString());
+    return '/login?redirect=$redirectUrl';
   }
 
   static String? redirect(BuildContext context, GoRouterState state) {
@@ -68,8 +77,7 @@ class AuthRoutes {
       // Allow unauthenticated users navigating to an auth or guest-browsable route to proceed immediately
       if (isAuthRoute || isGuestBrowsablePath(path)) return null;
 
-      final redirectUrl = Uri.encodeComponent(state.uri.toString());
-      return '/login?redirect=$redirectUrl';
+      return _loginRedirectTarget(state);
     }
 
     if (bootstrapState == BootstrapState.enforceStudentData) {
@@ -105,8 +113,7 @@ class AuthRoutes {
     if (isGuestBrowsablePath(path)) return null;
     if (!isAuthRoute) {
       if (path != '/enforce-student-data') {
-        final redirectUrl = Uri.encodeComponent(state.uri.toString());
-        return '/login?redirect=$redirectUrl';
+        return _loginRedirectTarget(state);
       }
       return '/login';
     }

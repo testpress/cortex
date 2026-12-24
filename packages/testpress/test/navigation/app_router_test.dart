@@ -211,6 +211,52 @@ void main() {
       final router = container.read(goRouterProvider);
       expect(router.routeInformationProvider.value.uri.path, '/home');
     });
+
+    test(
+      'is /login when cachedAuthFlagProvider is false and allowGuestBrowsing is false',
+      () {
+        AppConfig.allowGuestBrowsingOverride = false;
+        addTearDown(() => AppConfig.allowGuestBrowsingOverride = null);
+
+        final container = ProviderContainer(
+          overrides: [
+            cachedAuthFlagProvider.overrideWithValue(false),
+            authProvider.overrideWith(_AuthLoading.new),
+            instituteSettingsProvider.overrideWith((ref) => null),
+            settingsInitializationProvider.overrideWith(
+              (ref) => Completer<void>().future,
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final router = container.read(goRouterProvider);
+        expect(router.routeInformationProvider.value.uri.path, '/login');
+      },
+    );
+
+    test(
+      'is /home when cachedAuthFlagProvider is true and allowGuestBrowsing is false',
+      () {
+        AppConfig.allowGuestBrowsingOverride = false;
+        addTearDown(() => AppConfig.allowGuestBrowsingOverride = null);
+
+        final container = ProviderContainer(
+          overrides: [
+            cachedAuthFlagProvider.overrideWithValue(true),
+            authProvider.overrideWith(_AuthLoading.new),
+            instituteSettingsProvider.overrideWith((ref) => null),
+            settingsInitializationProvider.overrideWith(
+              (ref) => Completer<void>().future,
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final router = container.read(goRouterProvider);
+        expect(router.routeInformationProvider.value.uri.path, '/home');
+      },
+    );
   });
 
   // -------------------------------------------------------------------------
@@ -596,6 +642,24 @@ void main() {
       expect(AuthRoutes.isGuestBrowsablePath('/profile'), isFalse);
       expect(AuthRoutes.isGuestBrowsablePath('/bookmarks'), isFalse);
     });
+
+    test('returns false for all paths when allowGuestBrowsing is false', () {
+      AppConfig.allowGuestBrowsingOverride = false;
+      addTearDown(() => AppConfig.allowGuestBrowsingOverride = null);
+
+      expect(AuthRoutes.isGuestBrowsablePath('/home'), isFalse);
+      expect(AuthRoutes.isGuestBrowsablePath('/home/posts'), isFalse);
+      expect(
+        AuthRoutes.isGuestBrowsablePath('/home/posts/sample-announcement'),
+        isFalse,
+      );
+      expect(AuthRoutes.isGuestBrowsablePath('/store'), isFalse);
+      expect(
+        AuthRoutes.isGuestBrowsablePath('/store/product/sample-bundle'),
+        isFalse,
+      );
+      expect(AuthRoutes.isGuestBrowsablePath('/info'), isFalse);
+    });
   });
 
   group('Post-logout navigation', () {
@@ -879,6 +943,30 @@ void main() {
         await pumpRouteTransition(tester);
 
         expect(app.router.routeInformationProvider.value.uri.path, '/home');
+      },
+    );
+
+    testWidgets(
+      'launches and stays on /login when unauthenticated and allowGuestBrowsing is false',
+      (tester) async {
+        AppConfig.allowGuestBrowsingOverride = false;
+        addTearDown(() => AppConfig.allowGuestBrowsingOverride = null);
+
+        final app = await pumpAuthNavigationRouter(
+          tester,
+          initialBootstrapState: BootstrapState.loading,
+          cachedAuthFlag: false,
+        );
+
+        expect(app.router.routeInformationProvider.value.uri.path, '/login');
+        expect(find.byType(LoginScreen), findsOneWidget);
+
+        app.container.read(app.bootstrapStateProvider.notifier).state =
+            BootstrapState.unauthenticated;
+        await pumpRouteTransition(tester);
+
+        expect(app.router.routeInformationProvider.value.uri.path, '/login');
+        expect(find.byType(LoginScreen), findsOneWidget);
       },
     );
   });
