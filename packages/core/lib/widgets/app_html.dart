@@ -305,6 +305,15 @@ class AppHtml extends StatefulWidget {
               return (contentEl && contentEl.clientWidth) || window.innerWidth || 0;
             }
 
+            function hashString(str) {
+              let hash = 2166136261;
+              for (let i = 0; i < str.length; i++) {
+                hash ^= str.charCodeAt(i);
+                hash = Math.imul(hash, 16777619);
+              }
+              return (hash >>> 0).toString(36);
+            }
+
             function fitEquationsToWidth(force) {
               const baseFontSize =
                 window.getComputedStyle(document.body).fontSize || '';
@@ -317,7 +326,7 @@ class AppHtml extends StatefulWidget {
                   ':' +
                   baseFontSize +
                   ':' +
-                  mjx.innerHTML.length;
+                  hashString(mjx.innerHTML);
                 if (!force && mjx.dataset.fittedKey === fitKey) return;
                 mjx.dataset.fittedKey = fitKey;
 
@@ -421,6 +430,7 @@ class _AppHtmlState extends State<AppHtml> {
   double _height = 0.0;
   bool _isReady = false;
   bool _hasMessageChannel = false;
+  String? _lastLoadedHtml;
   NavigatorState? _fullscreenNavigator;
   PageRouteBuilder<void>? _fullscreenRoute;
   VoidCallback? _hideFullscreenCallback;
@@ -449,7 +459,7 @@ class _AppHtmlState extends State<AppHtml> {
         oldWidget.textColor != widget.textColor ||
         oldWidget.backgroundColor != widget.backgroundColor ||
         didToggleMessageChannel) {
-      _loadHtml();
+      _loadHtml(force: didToggleMessageChannel);
     }
   }
 
@@ -639,7 +649,7 @@ class _AppHtmlState extends State<AppHtml> {
     _loadHtml();
   }
 
-  void _loadHtml() async {
+  void _loadHtml({bool force = false}) {
     final design = Design.of(context);
     final bgColor = widget.backgroundColor;
     final txtColor = widget.textColor ?? design.colors.textPrimary;
@@ -665,6 +675,8 @@ class _AppHtmlState extends State<AppHtml> {
       mediaBgCss: mediaBgCss,
     );
 
+    if (!force && _lastLoadedHtml == html) return;
+    _lastLoadedHtml = html;
     _controller.loadHtmlString(html, baseUrl: 'https://testpress.in/');
   }
 

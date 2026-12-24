@@ -121,11 +121,12 @@ void main() {
         expect(html, contains('mjx-container {'));
         expect(html, contains('overflow-x: auto;'));
         expect(html, contains('overflow-y: hidden;'));
+        expect(html, contains('function hashString(str)'));
         expect(html, contains('function fitEquationsToWidth(force)'));
         expect(html, contains('function findEquationContainerWidth(el)'));
         expect(html, contains('fitEquationsToWidth();'));
         expect(html, contains('fitEquationsToWidth(true);'));
-        expect(html, contains('mjx.innerHTML.length'));
+        expect(html, contains('hashString(mjx.innerHTML)'));
         expect(html, contains('renderedWidth > availableWidth'));
         expect(html, contains('if (window._isSignaled) {'));
       },
