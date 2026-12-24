@@ -50,6 +50,18 @@ class AppConfig {
     }
   }
 
+  /// Deep link host for the active institute build, injected from client config.
+  static const String deepLinkHost = String.fromEnvironment(
+    'DEEP_LINK_HOST',
+    defaultValue: '',
+  );
+
+  /// White-labeled web host for the active institute build, injected from client config.
+  static const String whiteLabeledHost = String.fromEnvironment(
+    'WHITE_LABELED_HOST',
+    defaultValue: '',
+  );
+
   /// Web Client ID used for Google Sign-In backend verification.
   /// Dynamically injected via --dart-define during build scripts.
   static const String googleServerClientId = String.fromEnvironment(

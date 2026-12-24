@@ -143,6 +143,7 @@ Future<void> runClientWorkflow(
 
     if (cliArgs.platform == 'ios') {
       await updateIosGoogleConfig(appDir.path, client.iosClientId);
+      await updateIosDeepLinkConfig(appDir.path, client);
     } else {
       await updateAndroidGoogleConfig(appDir.path, client.googleServicesJson);
       await updateAndroidDeepLinkConfig(appDir.path, client);
@@ -454,6 +455,58 @@ GOOGLE_IOS_CLIENT_ID = $effectiveClientId
 GOOGLE_REVERSED_CLIENT_ID = $reversedClientId
 ''');
 }
+
+/// Writes the per-institute Associated Domains entitlement for iOS Universal
+/// Links using hosts resolved from the active client configuration.
+Future<void> updateIosDeepLinkConfig(
+  String appDirPath,
+  ClientConfig client,
+) async {
+  final entitlementsFile = File('$appDirPath/ios/Runner/Runner.entitlements');
+  if (!entitlementsFile.parent.existsSync()) return;
+
+  final hosts = <String>{
+    client.whiteLabeledHost.trim().toLowerCase(),
+    client.deepLinkHost.trim().toLowerCase(),
+  }.where((host) => host.isNotEmpty).toList();
+  if (hosts.isEmpty) {
+    Logger.info(
+      'No iOS Associated Domains configured; resetting entitlements.',
+    );
+    await entitlementsFile.writeAsString(
+      '''<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict/>
+</plist>
+''',
+    );
+    return;
+  }
+
+  Logger.info('Configuring iOS Associated Domains: ${hosts.join(', ')}...');
+  final entries = hosts
+      .map((host) => '\t\t<string>applinks:${_escapeXml(host)}</string>')
+      .join('\n');
+  await entitlementsFile.writeAsString('''<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+\t<key>com.apple.developer.associated-domains</key>
+\t<array>
+$entries
+\t</array>
+</dict>
+</plist>
+''');
+}
+
+String _escapeXml(String value) => value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&apos;');
 
 /// Updates Android Google Services configuration.
 Future<void> updateAndroidDeepLinkConfig(
@@ -852,7 +905,11 @@ class ClientConfig {
 
   /// Builds the common `--dart-define` list for Flutter commands.
   List<String> toDartDefines({String? configPath, String appDirPath = 'app'}) {
-    final defines = <String>['--dart-define=API_BASE_URL=$apiBaseUrl'];
+    final defines = <String>[
+      '--dart-define=API_BASE_URL=$apiBaseUrl',
+      '--dart-define=DEEP_LINK_HOST=$deepLinkHost',
+      '--dart-define=WHITE_LABELED_HOST=$whiteLabeledHost',
+    ];
 
     if (configPath != null && configPath.isNotEmpty) {
       defines.add('--dart-define-from-file=../$configPath');

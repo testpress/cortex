@@ -87,6 +87,7 @@ void main(List<String> args) async {
   } else {
     // iOS
     await updateIosGoogleConfig(appDir.path, client.iosClientId);
+    await updateIosDeepLinkConfig(appDir.path, client);
 
     if (client.appleApiKeyUrl != null && client.appleApiKeyUrl!.isNotEmpty) {
       Logger.info('Downloading Apple App Store Connect API Key (.p8)...');
@@ -109,6 +110,8 @@ void main(List<String> args) async {
   // 5. Resolve Flutter build settings and generate the matching launcher icon.
   final definesMap = <String, String>{
     'API_BASE_URL': client.apiBaseUrl,
+    'DEEP_LINK_HOST': client.deepLinkHost,
+    'WHITE_LABELED_HOST': client.whiteLabeledHost,
     if (File('${appDir.path}/assets/images/institute_logo.png').existsSync())
       'INSTITUTE_LOGO_PATH': 'assets/images/institute_logo.png',
     if (client.appName.isNotEmpty) 'INSTITUTE_NAME': client.appName,

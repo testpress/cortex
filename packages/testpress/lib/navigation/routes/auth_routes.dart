@@ -40,8 +40,16 @@ class AuthRoutes {
   // is already the default post-login target; deep links preserve ?redirect=.
   static String _loginRedirectTarget(GoRouterState state) {
     if (state.uri.path == '/home') return '/login';
-    final redirectUrl = Uri.encodeComponent(state.uri.toString());
+    final redirectUrl = Uri.encodeComponent(_relativeLocation(state.uri));
     return '/login?redirect=$redirectUrl';
+  }
+
+  /// Converts an absolute platform link URI into a relative in-app location,
+  /// preserving path and query so auth redirects stay safe and targetable.
+  static String _relativeLocation(Uri uri) {
+    if (!uri.hasScheme && !uri.hasAuthority) return uri.toString();
+    final path = uri.path.isEmpty ? '/' : uri.path;
+    return uri.hasQuery ? '$path?${uri.query}' : path;
   }
 
   static String? redirect(BuildContext context, GoRouterState state) {

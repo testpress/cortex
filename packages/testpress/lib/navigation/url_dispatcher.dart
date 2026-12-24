@@ -7,13 +7,8 @@ import 'app_router.dart';
 import 'deep_link_handler.dart';
 
 /// Extracts the configured app host from [settings], or `null` if unavailable.
-String? extractAppHost(InstituteSettings? settings) {
-  final domainUrl = settings?.domainUrl;
-  if (domainUrl != null && domainUrl.trim().isNotEmpty) {
-    return Uri.tryParse(domainUrl.trim())?.host;
-  }
-  return null;
-}
+String? extractAppHost(InstituteSettings? settings) =>
+    DeepLinkHandler.extractAppHost(settings);
 
 /// Dispatches [rawUrl] to an external browser or an internal GoRouter route.
 ///
