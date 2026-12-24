@@ -112,8 +112,10 @@ class AppHtml extends StatefulWidget {
             }
             #content {
               padding: 0;
-              display: inline-block;
+              display: block;
               width: 100%;
+              max-width: 100%;
+              box-sizing: border-box;
             }
             #content > *:first-child {
               margin-top: 0 !important;
@@ -124,6 +126,17 @@ class AppHtml extends StatefulWidget {
             img, table {
               max-width: 100% !important;
               height: auto !important;
+            }
+            mjx-container {
+              max-width: 100% !important;
+              overflow-x: auto;
+              overflow-y: hidden;
+              box-sizing: border-box;
+              vertical-align: middle;
+            }
+            mjx-container[jax="CHTML"][display="true"] {
+              display: block !important;
+              margin: 8px 0;
             }
             video {
               display: block;
@@ -276,6 +289,71 @@ class AppHtml extends StatefulWidget {
               });
             }
 
+            function findEquationContainerWidth(el) {
+              let parent = el.parentElement;
+              while (parent && parent !== document.body && parent.tagName.toLowerCase().startsWith('mjx-')) {
+                parent = parent.parentElement;
+              }
+              while (parent && parent !== document.body) {
+                const display = window.getComputedStyle(parent).display;
+                if (display !== 'inline' && parent.clientWidth > 0) {
+                  return parent.clientWidth;
+                }
+                parent = parent.parentElement;
+              }
+              const contentEl = document.getElementById('content');
+              return (contentEl && contentEl.clientWidth) || window.innerWidth || 0;
+            }
+
+            function hashString(str) {
+              let hash = 2166136261;
+              for (let i = 0; i < str.length; i++) {
+                hash ^= str.charCodeAt(i);
+                hash = Math.imul(hash, 16777619);
+              }
+              return (hash >>> 0).toString(36);
+            }
+
+            function fitEquationsToWidth(force) {
+              const baseFontSize =
+                window.getComputedStyle(document.body).fontSize || '';
+              document.querySelectorAll('mjx-container').forEach(mjx => {
+                const availableWidth = findEquationContainerWidth(mjx);
+                if (availableWidth <= 0) return;
+
+                const fitKey =
+                  Math.round(availableWidth) +
+                  ':' +
+                  baseFontSize +
+                  ':' +
+                  hashString(mjx.innerHTML);
+                if (!force && mjx.dataset.fittedKey === fitKey) return;
+                mjx.dataset.fittedKey = fitKey;
+
+                mjx.style.fontSize = '';
+                const mathEl = mjx.querySelector('mjx-math') || mjx;
+                const naturalWidth = Math.max(
+                  mathEl.getBoundingClientRect().width,
+                  mjx.scrollWidth
+                );
+                if (naturalWidth > availableWidth) {
+                  let scale = Math.max(0.5, (availableWidth - 6) / naturalWidth);
+                  mjx.style.fontSize = (scale * 100).toFixed(1) + '%';
+                  const renderedWidth = Math.max(
+                    mathEl.getBoundingClientRect().width,
+                    mjx.scrollWidth
+                  );
+                  if (renderedWidth > availableWidth && scale > 0.5) {
+                    scale = Math.max(
+                      0.5,
+                      scale * ((availableWidth - 6) / renderedWidth)
+                    );
+                    mjx.style.fontSize = (scale * 100).toFixed(1) + '%';
+                  }
+                }
+              });
+            }
+
             function cleanAll() {
               removeEmptyNodes(document.getElementById('content'));
               cleanTrailingEmptyNodes(document.getElementById('content'));
@@ -285,6 +363,7 @@ class AppHtml extends StatefulWidget {
               });
               setupImageClickHandlers();
               setupMediaSizing();
+              fitEquationsToWidth();
               ${isDark ? 'invertEquationImages();' : ''}
             }
 
@@ -306,7 +385,14 @@ class AppHtml extends StatefulWidget {
             window.MathJax = {
               startup: {
                 pageReady: () => {
-                  return MathJax.startup.defaultPageReady().then(signalReady);
+                  return MathJax.startup.defaultPageReady().then(() => {
+                    fitEquationsToWidth(true);
+                    if (window._isSignaled) {
+                      sendHeight();
+                    } else {
+                      signalReady();
+                    }
+                  });
                 }
               }
             };
@@ -314,6 +400,7 @@ class AppHtml extends StatefulWidget {
             function sendHeight() {
               setupImageClickHandlers();
               setupMediaSizing();
+              fitEquationsToWidth();
               const height = document.getElementById('content').offsetHeight;
               if (window.HeightChannel) {
                 window.HeightChannel.postMessage(JSON.stringify({
@@ -343,6 +430,7 @@ class _AppHtmlState extends State<AppHtml> {
   double _height = 0.0;
   bool _isReady = false;
   bool _hasMessageChannel = false;
+  String? _lastLoadedHtml;
   NavigatorState? _fullscreenNavigator;
   PageRouteBuilder<void>? _fullscreenRoute;
   VoidCallback? _hideFullscreenCallback;
@@ -367,10 +455,11 @@ class _AppHtmlState extends State<AppHtml> {
       _syncMessageChannel();
     }
     if (oldWidget.data != widget.data ||
+        oldWidget.fontSize != widget.fontSize ||
         oldWidget.textColor != widget.textColor ||
         oldWidget.backgroundColor != widget.backgroundColor ||
         didToggleMessageChannel) {
-      _loadHtml();
+      _loadHtml(force: didToggleMessageChannel);
     }
   }
 
@@ -560,7 +649,7 @@ class _AppHtmlState extends State<AppHtml> {
     _loadHtml();
   }
 
-  void _loadHtml() async {
+  void _loadHtml({bool force = false}) {
     final design = Design.of(context);
     final bgColor = widget.backgroundColor;
     final txtColor = widget.textColor ?? design.colors.textPrimary;
@@ -586,6 +675,8 @@ class _AppHtmlState extends State<AppHtml> {
       mediaBgCss: mediaBgCss,
     );
 
+    if (!force && _lastLoadedHtml == html) return;
+    _lastLoadedHtml = html;
     _controller.loadHtmlString(html, baseUrl: 'https://testpress.in/');
   }
 
