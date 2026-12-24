@@ -416,7 +416,7 @@ void main() {
 
         final cardRect = tester.getRect(cardFinder);
         final expectedGap = AppBottomSurface.floatingBottomGap(
-          tester.element(cardFinder),
+          tester.element(surfaceFinder),
         );
         expect(expectedGap, 24.0);
         expect(cardRect.bottom, 1000 - expectedGap);
