@@ -36,6 +36,8 @@ class AuthRoutes {
         path == '/info';
   }
 
+  // Omit ?redirect= for /home (and /, which normalizes to /home) because /home
+  // is already the default post-login target; deep links preserve ?redirect=.
   static String _loginRedirectTarget(GoRouterState state) {
     if (state.uri.path == '/home') return '/login';
     final redirectUrl = Uri.encodeComponent(state.uri.toString());

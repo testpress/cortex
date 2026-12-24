@@ -234,6 +234,29 @@ void main() {
         expect(router.routeInformationProvider.value.uri.path, '/login');
       },
     );
+
+    test(
+      'is /home when cachedAuthFlagProvider is true and allowGuestBrowsing is false',
+      () {
+        AppConfig.allowGuestBrowsingOverride = false;
+        addTearDown(() => AppConfig.allowGuestBrowsingOverride = null);
+
+        final container = ProviderContainer(
+          overrides: [
+            cachedAuthFlagProvider.overrideWithValue(true),
+            authProvider.overrideWith(_AuthLoading.new),
+            instituteSettingsProvider.overrideWith((ref) => null),
+            settingsInitializationProvider.overrideWith(
+              (ref) => Completer<void>().future,
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final router = container.read(goRouterProvider);
+        expect(router.routeInformationProvider.value.uri.path, '/home');
+      },
+    );
   });
 
   // -------------------------------------------------------------------------

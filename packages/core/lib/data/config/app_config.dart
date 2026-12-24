@@ -159,7 +159,8 @@ class AppConfig {
   @visibleForTesting
   static bool? allowGuestBrowsingOverride;
 
-  /// Whether unauthenticated users may browse public Home/Store routes before login.
+  /// Whether unauthenticated users may browse public routes
+  /// (`/home`, `/home/posts`, `/store`, `/info`) before login.
   static bool get allowGuestBrowsing =>
       allowGuestBrowsingOverride ?? _allowGuestBrowsingFromEnv;
 
