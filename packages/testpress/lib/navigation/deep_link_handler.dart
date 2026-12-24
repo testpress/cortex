@@ -101,15 +101,17 @@ class DeepLinkHandler {
     final target = host.toLowerCase();
     if (_matchesDomain(target, _testpressDomain)) return true;
 
+    final apiHost = _hostFromUrl(AppConfig.apiBaseUrl);
+    if (apiHost != null && target == apiHost) return true;
+
     final configuredHosts = <String?>[
       appHost?.trim().toLowerCase(),
-      _hostFromUrl(AppConfig.apiBaseUrl),
       _hostFromUrl(AppConfig.deepLinkHost),
       _hostFromUrl(AppConfig.whiteLabeledHost),
     ];
     for (final candidate in configuredHosts) {
       if (candidate == null || candidate.isEmpty) continue;
-      if (target == candidate || target.endsWith('.$candidate')) {
+      if (_matchesDomain(target, candidate)) {
         return true;
       }
     }

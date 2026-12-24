@@ -469,7 +469,20 @@ Future<void> updateIosDeepLinkConfig(
     client.whiteLabeledHost.trim().toLowerCase(),
     client.deepLinkHost.trim().toLowerCase(),
   }.where((host) => host.isNotEmpty).toList();
-  if (hosts.isEmpty) return;
+  if (hosts.isEmpty) {
+    Logger.info(
+      'No iOS Associated Domains configured; resetting entitlements.',
+    );
+    await entitlementsFile.writeAsString(
+      '''<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict/>
+</plist>
+''',
+    );
+    return;
+  }
 
   Logger.info('Configuring iOS Associated Domains: ${hosts.join(', ')}...');
   final entries = hosts

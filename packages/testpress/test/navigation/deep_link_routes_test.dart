@@ -229,5 +229,21 @@ void main() {
         expect(find.text('LessonScreen:3899'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'resolves platform link safely when router is outside ProviderScope',
+      (tester) async {
+        final router = _buildDeepLinkRouter(
+          initialLocation: 'https://testpress.in/courses/8/contents/3899',
+        );
+        addTearDown(router.dispose);
+
+        await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+        await tester.pumpAndSettle();
+
+        expect(router.state.uri.path, '/study/lesson/3899');
+        expect(find.text('LessonScreen:3899'), findsOneWidget);
+      },
+    );
   });
 }

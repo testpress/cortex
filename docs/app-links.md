@@ -68,6 +68,11 @@ Steps:
 3. Ensure the institute's App ID and provisioning profile have the Associated Domains capability enabled for its domain.
 4. Verify with a Universal Link on a device after the association is picked up (or after reinstalling the app).
 
+Post-build verification checks:
+
+- **Entitlements in the built `.app`:** Run `codesign -d --entitlements :- app/build/ios/iphoneos/Runner.app` and confirm `com.apple.developer.associated-domains` lists `applinks:<institute-domain>`.
+- **Hosted AASA endpoint:** Run `curl -i https://<institute-domain>/.well-known/apple-app-site-association` and confirm it returns `HTTP/2 200` (or `HTTP/1.1 200 OK`) with `Content-Type: application/json` and no `301`/`302` redirects.
+
 ## Flutter Navigation Flow
 
 Incoming links are delivered to `GoRouter` by Flutter's built-in deep linking (`flutter_deeplinking_enabled` on Android, `FlutterDeepLinkingEnabled` on iOS):

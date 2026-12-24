@@ -1,3 +1,5 @@
+import 'dart:developer' as dev;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
@@ -67,10 +69,23 @@ class DeepLinkRoutes {
   ];
 
   static String? _resolveAppHost(BuildContext context) {
-    final container = ProviderScope.containerOf(context, listen: false);
-    return DeepLinkHandler.extractAppHost(
-      container.read(instituteSettingsProvider),
-    );
+    try {
+      final container = ProviderScope.containerOf(context, listen: false);
+      return DeepLinkHandler.extractAppHost(
+        container.read(instituteSettingsProvider),
+      );
+    } on StateError {
+      // Fall back to build-time/platform hosts when router is outside ProviderScope.
+      return null;
+    } catch (error, stackTrace) {
+      dev.log(
+        'Failed to resolve app host',
+        name: 'deep_link_routes',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return null;
+    }
   }
 
   static List<RouteBase> get routes => paths
