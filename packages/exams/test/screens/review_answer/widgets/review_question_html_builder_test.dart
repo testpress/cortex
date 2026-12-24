@@ -222,6 +222,8 @@ void main() {
       expect(html, contains('box-sizing: border-box;'));
       expect(html, contains('max-width: 100%;'));
       expect(html, contains('min-width: 0;'));
+      expect(html, contains('overflow: hidden;'));
+      expect(html, contains('overflow-x: auto; overflow-y: hidden;'));
       expect(
         html,
         contains(

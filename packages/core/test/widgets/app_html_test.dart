@@ -104,6 +104,30 @@ void main() {
         expect(html, contains('iframe.style.aspectRatio'));
       },
     );
+
+    test(
+      'includes MathJax container overflow rules and fitEquationsToWidth JS',
+      () {
+        final html = AppHtml.buildHtmlDocument(
+          content: r'<p>\[[a] = [Etb] = ML^2 T^{-2} \times T \times L^2\]</p>',
+          bgCss: '#ffffff',
+          txCss: '#000000',
+          fontSize: 15.0,
+          isDark: false,
+        );
+
+        expect(html, contains('display: block;'));
+        expect(html, contains('max-width: 100%;'));
+        expect(html, contains('mjx-container {'));
+        expect(html, contains('overflow-x: auto;'));
+        expect(html, contains('overflow-y: hidden;'));
+        expect(html, contains('function fitEquationsToWidth()'));
+        expect(html, contains('function findEquationContainerWidth(el)'));
+        expect(html, contains('fitEquationsToWidth();'));
+        expect(html, contains('renderedWidth > availableWidth'));
+        expect(html, contains('if (window._isSignaled) {'));
+      },
+    );
   });
 
   group('AppHtml WebView Controller Integration', () {

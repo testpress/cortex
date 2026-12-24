@@ -332,7 +332,7 @@ abstract final class ReviewQuestionHtmlBuilder {
           box-sizing: border-box;
           max-width: 100%;
         }
-        .question-text     { font-size: 16px; margin-bottom: 24px; }
+        .question-text     { font-size: 16px; margin-bottom: 24px; overflow-x: auto; overflow-y: hidden; }
         .question-text:last-child,
         .question-text:last-child > :last-child { margin-bottom: 0; }
         .options-container { margin-bottom: 16px; }
@@ -362,7 +362,7 @@ abstract final class ReviewQuestionHtmlBuilder {
           border-radius: 50%;
           background-color: #ffffff;
         }
-        .option-text     { flex: 1; min-width: 0; font-size: 15px; }
+        .option-text     { flex: 1; min-width: 0; font-size: 15px; overflow-x: auto; overflow-y: hidden; }
         .option-text p   { margin: 0; }
         .explanation-box {
           margin-top: 16px;
@@ -370,9 +370,10 @@ abstract final class ReviewQuestionHtmlBuilder {
           border-radius: 8px;
           border-style: solid;
           border-width: 1px;
+          overflow: hidden;
         }
         .explanation-title { font-weight: 600; margin-bottom: 8px; }
-        .explanation-text  { font-size: 14px; }
+        .explanation-text  { font-size: 14px; overflow-x: auto; overflow-y: hidden; }
         .feedback-banner {
           display: flex;
           align-items: center;

@@ -112,8 +112,10 @@ class AppHtml extends StatefulWidget {
             }
             #content {
               padding: 0;
-              display: inline-block;
+              display: block;
               width: 100%;
+              max-width: 100%;
+              box-sizing: border-box;
             }
             #content > *:first-child {
               margin-top: 0 !important;
@@ -124,6 +126,17 @@ class AppHtml extends StatefulWidget {
             img, table {
               max-width: 100% !important;
               height: auto !important;
+            }
+            mjx-container {
+              max-width: 100% !important;
+              overflow-x: auto;
+              overflow-y: hidden;
+              box-sizing: border-box;
+              vertical-align: middle;
+            }
+            mjx-container[jax="CHTML"][display="true"] {
+              display: block !important;
+              margin: 8px 0;
             }
             video {
               display: block;
@@ -276,6 +289,55 @@ class AppHtml extends StatefulWidget {
               });
             }
 
+            function findEquationContainerWidth(el) {
+              let parent = el.parentElement;
+              while (parent && parent !== document.body && parent.tagName.toLowerCase().startsWith('mjx-')) {
+                parent = parent.parentElement;
+              }
+              while (parent && parent !== document.body) {
+                const display = window.getComputedStyle(parent).display;
+                if (display !== 'inline' && parent.clientWidth > 0) {
+                  return parent.clientWidth;
+                }
+                parent = parent.parentElement;
+              }
+              const contentEl = document.getElementById('content');
+              return (contentEl && contentEl.clientWidth) || window.innerWidth || 0;
+            }
+
+            function fitEquationsToWidth() {
+              document.querySelectorAll('mjx-container').forEach(mjx => {
+                const availableWidth = findEquationContainerWidth(mjx);
+                if (availableWidth <= 0) return;
+
+                const widthKey = String(Math.round(availableWidth));
+                if (mjx.dataset.fittedWidth === widthKey) return;
+                mjx.dataset.fittedWidth = widthKey;
+
+                mjx.style.fontSize = '';
+                const mathEl = mjx.querySelector('mjx-math') || mjx;
+                const naturalWidth = Math.max(
+                  mathEl.getBoundingClientRect().width,
+                  mjx.scrollWidth
+                );
+                if (naturalWidth > availableWidth) {
+                  let scale = Math.max(0.5, (availableWidth - 6) / naturalWidth);
+                  mjx.style.fontSize = (scale * 100).toFixed(1) + '%';
+                  const renderedWidth = Math.max(
+                    mathEl.getBoundingClientRect().width,
+                    mjx.scrollWidth
+                  );
+                  if (renderedWidth > availableWidth && scale > 0.5) {
+                    scale = Math.max(
+                      0.5,
+                      scale * ((availableWidth - 6) / renderedWidth)
+                    );
+                    mjx.style.fontSize = (scale * 100).toFixed(1) + '%';
+                  }
+                }
+              });
+            }
+
             function cleanAll() {
               removeEmptyNodes(document.getElementById('content'));
               cleanTrailingEmptyNodes(document.getElementById('content'));
@@ -285,6 +347,7 @@ class AppHtml extends StatefulWidget {
               });
               setupImageClickHandlers();
               setupMediaSizing();
+              fitEquationsToWidth();
               ${isDark ? 'invertEquationImages();' : ''}
             }
 
@@ -306,7 +369,14 @@ class AppHtml extends StatefulWidget {
             window.MathJax = {
               startup: {
                 pageReady: () => {
-                  return MathJax.startup.defaultPageReady().then(signalReady);
+                  return MathJax.startup.defaultPageReady().then(() => {
+                    fitEquationsToWidth();
+                    if (window._isSignaled) {
+                      sendHeight();
+                    } else {
+                      signalReady();
+                    }
+                  });
                 }
               }
             };
@@ -314,6 +384,7 @@ class AppHtml extends StatefulWidget {
             function sendHeight() {
               setupImageClickHandlers();
               setupMediaSizing();
+              fitEquationsToWidth();
               const height = document.getElementById('content').offsetHeight;
               if (window.HeightChannel) {
                 window.HeightChannel.postMessage(JSON.stringify({
