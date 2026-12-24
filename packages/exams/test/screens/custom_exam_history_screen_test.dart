@@ -7,6 +7,7 @@ import 'package:exams/providers/exam_providers.dart';
 import 'package:exams/repositories/custom_exam_repository.dart';
 import 'package:exams/repositories/exam_repository.dart';
 import 'package:exams/screens/custom_exam_history_screen.dart';
+import 'package:exams/widgets/custom_exam_history/custom_exam_options_sheet.dart';
 import 'package:exams/screens/review_analytics/review_analytics_screen.dart';
 import 'package:exams/screens/review_analytics/widgets/metrics_grid.dart';
 
@@ -365,6 +366,54 @@ void main() {
         expect(find.text('Review'), findsOneWidget);
         expect(find.text('Retake'), findsOneWidget);
         expect(find.text('Rename'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'options sheet uses floating rounded surface clear of bottom safe area',
+      (tester) async {
+        tester.view.physicalSize = const Size(360 * 3, 1000 * 3);
+        tester.view.devicePixelRatio = 3.0;
+        tester.view.viewPadding = const FakeViewPadding(bottom: 24 * 3);
+        tester.view.padding = const FakeViewPadding(bottom: 24 * 3);
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+          tester.view.resetViewPadding();
+          tester.view.resetPadding();
+        });
+
+        await tester.pumpWidget(createWidgetUnderTest());
+        await tester.pumpAndSettle();
+
+        final moreButtons = find.byWidgetPredicate(
+          (widget) =>
+              widget is AppIconButton &&
+              widget.accessibilityLabel == 'More options',
+        );
+        await tester.tap(moreButtons.first);
+        await tester.pumpAndSettle();
+
+        final surfaceFinder = find.descendant(
+          of: find.byType(CustomExamOptionsSheet),
+          matching: find.byType(AppBottomSurface),
+        );
+        expect(surfaceFinder, findsOneWidget);
+
+        final cardContainerFinder = find.descendant(
+          of: surfaceFinder,
+          matching: find.byWidgetPredicate((widget) {
+            if (widget is! Container) return false;
+            final decoration = widget.decoration;
+            return decoration is BoxDecoration &&
+                decoration.borderRadius != null &&
+                decoration.boxShadow != null;
+          }),
+        );
+        expect(cardContainerFinder, findsOneWidget);
+
+        final cardRect = tester.getRect(cardContainerFinder);
+        expect(cardRect.bottom, lessThanOrEqualTo(1000 - 24));
       },
     );
 
