@@ -599,7 +599,9 @@ void main() {
 
         final container = ProviderContainer(
           overrides: [
-            bootstrapProvider.overrideWith((ref) => BootstrapState.authenticated),
+            bootstrapProvider.overrideWith(
+              (ref) => BootstrapState.authenticated,
+            ),
             cachedAuthFlagProvider.overrideWithValue(true),
           ],
         );
@@ -638,7 +640,9 @@ void main() {
 
         final container = ProviderContainer(
           overrides: [
-            bootstrapProvider.overrideWith((ref) => BootstrapState.authenticated),
+            bootstrapProvider.overrideWith(
+              (ref) => BootstrapState.authenticated,
+            ),
             cachedAuthFlagProvider.overrideWithValue(false),
           ],
         );
