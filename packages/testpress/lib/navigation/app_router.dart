@@ -22,10 +22,12 @@ final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 final goRouterProvider = Provider<GoRouter>((ref) {
   const allTabs = NavTab.values;
 
-  // Start on /home for both authenticated and guest users.
-  // authProvider performs async verification after launch; protected routes
-  // redirect unauthenticated users to /login?redirect=... via AuthRoutes.
-  const initialLocation = '/home';
+  // Start on /home when already logged in or guest browsing is enabled;
+  // otherwise launch unauthenticated users directly on /login.
+  final isLoggedIn = ref.read(cachedAuthFlagProvider);
+  final initialLocation = (isLoggedIn || AppConfig.allowGuestBrowsing)
+      ? '/home'
+      : '/login';
 
   final router = GoRouter(
     navigatorKey: _rootNavigatorKey,

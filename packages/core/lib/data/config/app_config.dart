@@ -151,6 +151,18 @@ class AppConfig {
   static bool get enableAiDoubt =>
       enableAiDoubtOverride ?? _enableAiDoubtFromEnv;
 
+  static const bool _allowGuestBrowsingFromEnv = bool.fromEnvironment(
+    'ALLOW_GUEST_BROWSING',
+    defaultValue: true,
+  );
+
+  @visibleForTesting
+  static bool? allowGuestBrowsingOverride;
+
+  /// Whether unauthenticated users may browse public Home/Store routes before login.
+  static bool get allowGuestBrowsing =>
+      allowGuestBrowsingOverride ?? _allowGuestBrowsingFromEnv;
+
   @visibleForTesting
   static bool? isBrilliantPalaOverride;
 

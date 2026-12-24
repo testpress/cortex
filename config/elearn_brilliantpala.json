@@ -10,6 +10,7 @@
   "SHOW_PROFILE_TAB": false,
   "SHOW_CERTIFICATE": false,
   "ENABLE_AI_DOUBT": false,
+  "ALLOW_GUEST_BROWSING": false,
   "HIDE_LOGIN_BRANDING_ON_BACKGROUND": true,
   "LOGIN_BACKGROUND_MOBILE_PATH": "assets/images/brilliant_pala_login_bg_mobile.jpg",
   "LOGIN_BACKGROUND_TABLET_PORTRAIT_PATH": "assets/images/brilliant_pala_login_bg_tablet_portrait.jpg",
