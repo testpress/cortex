@@ -385,6 +385,10 @@ abstract final class ReviewQuestionHtmlBuilder {
         .feedback-icon { font-weight: bold; font-size: 18px; margin-right: 8px; }
         .feedback-text { font-weight: bold; font-size: 15px; }
         .mjx-chtml         { color: inherit !important; }
+        .review-container mjx-container {
+          max-width: none !important;
+          overflow-x: visible;
+        }
         
         /* Input questions */
         .edit_box, .essay_box {

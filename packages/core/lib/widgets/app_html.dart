@@ -305,14 +305,21 @@ class AppHtml extends StatefulWidget {
               return (contentEl && contentEl.clientWidth) || window.innerWidth || 0;
             }
 
-            function fitEquationsToWidth() {
+            function fitEquationsToWidth(force) {
+              const baseFontSize =
+                window.getComputedStyle(document.body).fontSize || '';
               document.querySelectorAll('mjx-container').forEach(mjx => {
                 const availableWidth = findEquationContainerWidth(mjx);
                 if (availableWidth <= 0) return;
 
-                const widthKey = String(Math.round(availableWidth));
-                if (mjx.dataset.fittedWidth === widthKey) return;
-                mjx.dataset.fittedWidth = widthKey;
+                const fitKey =
+                  Math.round(availableWidth) +
+                  ':' +
+                  baseFontSize +
+                  ':' +
+                  mjx.innerHTML.length;
+                if (!force && mjx.dataset.fittedKey === fitKey) return;
+                mjx.dataset.fittedKey = fitKey;
 
                 mjx.style.fontSize = '';
                 const mathEl = mjx.querySelector('mjx-math') || mjx;
@@ -370,7 +377,7 @@ class AppHtml extends StatefulWidget {
               startup: {
                 pageReady: () => {
                   return MathJax.startup.defaultPageReady().then(() => {
-                    fitEquationsToWidth();
+                    fitEquationsToWidth(true);
                     if (window._isSignaled) {
                       sendHeight();
                     } else {
@@ -438,6 +445,7 @@ class _AppHtmlState extends State<AppHtml> {
       _syncMessageChannel();
     }
     if (oldWidget.data != widget.data ||
+        oldWidget.fontSize != widget.fontSize ||
         oldWidget.textColor != widget.textColor ||
         oldWidget.backgroundColor != widget.backgroundColor ||
         didToggleMessageChannel) {

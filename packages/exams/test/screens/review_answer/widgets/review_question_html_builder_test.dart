@@ -224,6 +224,9 @@ void main() {
       expect(html, contains('min-width: 0;'));
       expect(html, contains('overflow: hidden;'));
       expect(html, contains('overflow-x: auto; overflow-y: hidden;'));
+      expect(html, contains('.review-container mjx-container'));
+      expect(html, contains('max-width: none !important;'));
+      expect(html, contains('overflow-x: visible;'));
       expect(
         html,
         contains(

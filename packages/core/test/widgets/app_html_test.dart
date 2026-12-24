@@ -121,9 +121,11 @@ void main() {
         expect(html, contains('mjx-container {'));
         expect(html, contains('overflow-x: auto;'));
         expect(html, contains('overflow-y: hidden;'));
-        expect(html, contains('function fitEquationsToWidth()'));
+        expect(html, contains('function fitEquationsToWidth(force)'));
         expect(html, contains('function findEquationContainerWidth(el)'));
         expect(html, contains('fitEquationsToWidth();'));
+        expect(html, contains('fitEquationsToWidth(true);'));
+        expect(html, contains('mjx.innerHTML.length'));
         expect(html, contains('renderedWidth > availableWidth'));
         expect(html, contains('if (window._isSignaled) {'));
       },
@@ -155,6 +157,34 @@ void main() {
       final loadedHtml = _FakePlatformWebViewController.lastLoadedHtml;
       expect(loadedHtml, isNotNull);
       expect(loadedHtml, isNot(contains('invertEquationImages();')));
+    });
+
+    testWidgets('reloads HTML when fontSize or theme changes', (tester) async {
+      await tester.pumpWidget(
+        wrap(
+          const AppHtml(data: '<p>Equation</p>', fontSize: 15),
+          isDark: false,
+        ),
+      );
+      await tester.pump();
+
+      expect(_FakePlatformWebViewController.loadCount, 1);
+      expect(_FakePlatformWebViewController.lastLoadedHtml, contains('15.0px'));
+
+      await tester.pumpWidget(
+        wrap(
+          const AppHtml(data: '<p>Equation</p>', fontSize: 18),
+          isDark: true,
+        ),
+      );
+      await tester.pump();
+
+      expect(_FakePlatformWebViewController.loadCount, 2);
+      expect(_FakePlatformWebViewController.lastLoadedHtml, contains('18.0px'));
+      expect(
+        _FakePlatformWebViewController.lastLoadedHtml,
+        contains('invertEquationImages();'),
+      );
     });
 
     testWidgets(

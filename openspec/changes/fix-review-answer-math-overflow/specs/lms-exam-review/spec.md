@@ -18,4 +18,4 @@ The system SHALL display the detailed solution directly on the question card wit
 
 #### Scenario: Reviewing explanation containing wide mathematical equations on narrow screens
 - **WHEN** the user views a question card whose question, options, or explanation contain wide MathJax equations on a narrow phone screen
-- **THEN** `.explanation-box` SHALL prevent content from bleeding past its borders (`overflow: hidden`) and `.question-text`, `.option-text`, and `.explanation-text` SHALL allow horizontal containment/scrolling (`overflow-x: auto; overflow-y: hidden`) without clipping content off-screen
+- **THEN** `.explanation-box` SHALL prevent content from bleeding past its borders (`overflow: hidden`), `.question-text`, `.option-text`, and `.explanation-text` SHALL provide a single horizontal scroll container (`overflow-x: auto; overflow-y: hidden`), and `.review-container mjx-container` SHALL reset `overflow-x: visible; max-width: none !important` so nested horizontal scrollbars are avoided
