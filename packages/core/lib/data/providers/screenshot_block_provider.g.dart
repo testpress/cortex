@@ -6,12 +6,12 @@ part of 'screenshot_block_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$screenshotBlockHash() => r'b9b2fce4054131c7ddba2257518bd653dfa6a117';
+String _$screenshotBlockHash() => r'30e62e1612d40e6be21e97cd9ffe7962bc9c5532';
 
 /// Controls whether app-wide screenshot and screen-sharing blocking is active.
 ///
-/// Defaults to `true` (blocked). Can be toggled via the drawer easter egg
-/// and persisted in [SharedPreferences].
+/// Defaults to `true` (blocked) on every app launch. Can be temporarily toggled
+/// via the drawer easter egg for the current session.
 ///
 /// Copied from [ScreenshotBlock].
 @ProviderFor(ScreenshotBlock)

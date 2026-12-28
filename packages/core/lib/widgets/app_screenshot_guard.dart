@@ -7,15 +7,26 @@ import '../data/providers/screenshot_block_provider.dart';
 
 /// Wraps [child] with [SecureWidget] when [screenshotBlockProvider] is enabled,
 /// preventing screenshots and screen sharing across the entire app.
-class AppScreenshotGuard extends ConsumerWidget {
+///
+/// Uses a [GlobalKey] on [KeyedSubtree] so toggling protection reparents
+/// [child] instead of disposing and recreating the app's widget subtree.
+class AppScreenshotGuard extends ConsumerStatefulWidget {
   final Widget child;
 
   const AppScreenshotGuard({super.key, required this.child});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AppScreenshotGuard> createState() => _AppScreenshotGuardState();
+}
+
+class _AppScreenshotGuardState extends ConsumerState<AppScreenshotGuard> {
+  final GlobalKey _childKey = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) {
     final isBlocked = ref.watch(screenshotBlockProvider);
-    if (!isBlocked) return child;
-    return SecureWidget(mode: OverlayMode.secure, child: child);
+    final keyedChild = KeyedSubtree(key: _childKey, child: widget.child);
+    if (!isBlocked) return keyedChild;
+    return SecureWidget(mode: OverlayMode.secure, child: keyedChild);
   }
 }
