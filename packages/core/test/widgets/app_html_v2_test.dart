@@ -178,6 +178,9 @@ void main() {
     });
   });
 
+  // Note: OptionCard, AssessmentOptionCard, and TestQuestionCard (question, direction,
+  // and explanation) all delegate directly to AppHtmlV2 without custom image builders
+  // or overrides, so dark-mode image handling here covers all exam surfaces.
   group('AppHtmlV2 Dark Mode Equation Color Inversion', () {
     Widget wrapWithConfig(Widget child, DesignConfig config) {
       return LocalizationProvider(
@@ -228,7 +231,9 @@ void main() {
           <p><img height="18" src="file:///cache/option.gif" width="42"/></p>
           <p><img class="Wirisformula" height="18" src="https://example.com/questions/formula.gif" width="35"/></p>
         ''';
-        const content = SizedBox(width: 320, child: AppHtmlV2(data: html));
+        const content = Center(
+          child: SizedBox(width: 320, child: AppHtmlV2(data: html)),
+        );
         final lightBacking = find.byWidgetPredicate(
           (widget) =>
               widget is ColoredBox && widget.color == const Color(0xFFFFFFFF),
@@ -271,6 +276,32 @@ void main() {
         await tester.pump();
         expect(find.byType(ColorFiltered), findsOneWidget);
         expect(lightBacking, findsNWidgets(2));
+      },
+    );
+
+    testWidgets(
+      'shrinks wide image backing to fit container width and keeps inline image dimensions in dark mode',
+      (tester) async {
+        const html = '''
+          <p><img src="https://example.com/diagrams/wide.png" width="600" height="200"/></p>
+          <p>Before <img src="https://example.com/diagrams/inline.png" width="35" height="18"/> after</p>
+        ''';
+        const content = Center(
+          child: SizedBox(width: 320, child: AppHtmlV2(data: html)),
+        );
+        final lightBacking = find.byWidgetPredicate(
+          (widget) =>
+              widget is ColoredBox && widget.color == const Color(0xFFFFFFFF),
+        );
+
+        await tester.pumpWidget(wrapWithConfig(content, DesignConfig.dark()));
+        await tester.pump();
+        expect(lightBacking, findsNWidgets(2));
+
+        final wideSize = tester.getSize(lightBacking.at(0));
+        expect(wideSize.width, lessThanOrEqualTo(320));
+        expect(wideSize.height, greaterThan(0));
+        expect(tester.getSize(lightBacking.at(1)), const Size(35, 18));
       },
     );
 
