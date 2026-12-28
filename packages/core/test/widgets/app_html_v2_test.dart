@@ -2,6 +2,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:core/core.dart';
 // ignore: depend_on_referenced_packages
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+// ignore: depend_on_referenced_packages
+import 'package:url_launcher_platform_interface/link.dart';
+// ignore: depend_on_referenced_packages
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
+// ignore: depend_on_referenced_packages
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
 void main() {
@@ -14,18 +20,21 @@ void main() {
       child: Builder(
         builder: (context) {
           final locale = LocalizationProvider.of(context).locale;
-          return WidgetsApp(
-            color: const Color(0xFF000000),
-            locale: locale,
-            localizationsDelegates: LocalizationProvider.delegates,
-            pageRouteBuilder:
-                <T>(RouteSettings settings, WidgetBuilder builder) =>
-                    PageRouteBuilder<T>(
-                      settings: settings,
-                      pageBuilder: (context, animation, secondaryAnimation) =>
-                          builder(context),
-                    ),
-            home: DesignProvider(config: DesignConfig.defaults(), child: child),
+          return DesignProvider(
+            config: DesignConfig.defaults(),
+            child: WidgetsApp(
+              color: const Color(0xFF000000),
+              locale: locale,
+              localizationsDelegates: LocalizationProvider.delegates,
+              pageRouteBuilder:
+                  <T>(RouteSettings settings, WidgetBuilder builder) =>
+                      PageRouteBuilder<T>(
+                        settings: settings,
+                        pageBuilder: (context, animation, secondaryAnimation) =>
+                            builder(context),
+                      ),
+              home: child,
+            ),
           );
         },
       ),
@@ -357,6 +366,99 @@ void main() {
       },
     );
   });
+
+  group('AppHtmlV2 Link Tap Handling', () {
+    late UrlLauncherPlatform originalUrlLauncher;
+    late _MockUrlLauncherPlatform mockUrlLauncher;
+
+    setUp(() {
+      originalUrlLauncher = UrlLauncherPlatform.instance;
+      mockUrlLauncher = _MockUrlLauncherPlatform();
+      UrlLauncherPlatform.instance = mockUrlLauncher;
+    });
+
+    tearDown(() {
+      UrlLauncherPlatform.instance = originalUrlLauncher;
+    });
+
+    testWidgets(
+      'launches http/https links externally via LaunchMode.externalApplication',
+      (tester) async {
+        const html =
+            '<p><a href="https://instagram.com/example">Follow Now</a></p>';
+        await tester.pumpWidget(wrap(const AppHtmlV2(data: html)));
+        await tester.pumpAndSettle();
+
+        final linkFinder = find.byWidgetPredicate(
+          (w) => w is RichText && w.text.toPlainText().contains('Follow Now'),
+        );
+        await tester.tapAt(
+          tester.getTopLeft(linkFinder) + const Offset(10, 10),
+        );
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(seconds: 3));
+
+        expect(mockUrlLauncher.launchedUrls, ['https://instagram.com/example']);
+        expect(mockUrlLauncher.launchedModes, [
+          PreferredLaunchMode.externalApplication,
+        ]);
+      },
+    );
+
+    testWidgets(
+      'handles launchUrl returning false gracefully without throwing',
+      (tester) async {
+        mockUrlLauncher.launchUrlResult = false;
+        const html =
+            '<p><a href="https://instagram.com/example">Follow Now</a></p>';
+        await tester.pumpWidget(wrap(const AppHtmlV2(data: html)));
+        await tester.pumpAndSettle();
+
+        final linkFinder = find.byWidgetPredicate(
+          (w) => w is RichText && w.text.toPlainText().contains('Follow Now'),
+        );
+        await tester.tapAt(
+          tester.getTopLeft(linkFinder) + const Offset(10, 10),
+        );
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(seconds: 3));
+
+        expect(mockUrlLauncher.launchedUrls, ['https://instagram.com/example']);
+      },
+    );
+
+    testWidgets('ignores non-http/https schemes', (tester) async {
+      const html = '<p><a href="intent://instagram.com">Open App</a></p>';
+      await tester.pumpWidget(wrap(const AppHtmlV2(data: html)));
+      await tester.pumpAndSettle();
+
+      final linkFinder = find.byWidgetPredicate(
+        (w) => w is RichText && w.text.toPlainText().contains('Open App'),
+      );
+      await tester.tapAt(tester.getTopLeft(linkFinder) + const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      expect(mockUrlLauncher.launchedUrls, isEmpty);
+    });
+  });
+}
+
+class _MockUrlLauncherPlatform extends Fake
+    with MockPlatformInterfaceMixin
+    implements UrlLauncherPlatform {
+  final List<String> launchedUrls = [];
+  final List<PreferredLaunchMode> launchedModes = [];
+  bool launchUrlResult = true;
+
+  @override
+  LinkDelegate? get linkDelegate => null;
+
+  @override
+  Future<bool> launchUrl(String url, LaunchOptions options) async {
+    launchedUrls.add(url);
+    launchedModes.add(options.mode);
+    return launchUrlResult;
+  }
 }
 
 class _FakePlatformWebViewController extends PlatformWebViewController {

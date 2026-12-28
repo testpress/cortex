@@ -6,11 +6,15 @@ import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../design/design_provider.dart';
 import '../design/design_config.dart';
 import '../data/config/app_config.dart';
+import '../data/services/sentry_service.dart';
+import '../generated/l10n/app_localizations.dart';
 import 'app_loading_indicator.dart';
 import 'app_iframe_view.dart';
+import 'app_toast.dart';
 
 /// Native HTML + LaTeX renderer.
 ///
@@ -199,6 +203,38 @@ class AppHtmlV2 extends StatelessWidget {
     return res;
   }
 
+  Future<bool> _handleTapUrl(BuildContext context, String url) async {
+    final trimmed = url.trim();
+    if (trimmed.isEmpty || trimmed == '#') return false;
+
+    final uri = Uri.tryParse(trimmed);
+    final scheme = uri?.scheme.toLowerCase();
+    if (uri == null || (scheme != 'http' && scheme != 'https')) {
+      return false;
+    }
+
+    var launched = false;
+    try {
+      launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (e, st) {
+      SentryService().captureException(
+        e,
+        stackTrace: st,
+        tags: const {'feature': 'app_html_v2_external_launch'},
+      );
+      launched = false;
+    }
+
+    if (!launched && context.mounted) {
+      final message =
+          AppLocalizations.of(context)?.couldNotOpenLink ??
+          'Could not open the link';
+      AppToast.show(context, message: message, isError: true);
+    }
+
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
@@ -212,6 +248,8 @@ class AppHtmlV2 extends StatelessWidget {
       child: HtmlWidget(
         processedData,
         baseUrl: baseUrl,
+
+        onTapUrl: (url) => _handleTapUrl(context, url),
 
         onTapImage: disableImageZoom
             ? null
