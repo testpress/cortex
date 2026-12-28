@@ -11,7 +11,7 @@ import '../design/design_provider.dart';
 import '../design/design_config.dart';
 import '../data/config/app_config.dart';
 import '../data/services/sentry_service.dart';
-import '../generated/l10n/app_localizations.dart';
+import '../localization/l10n_helper.dart';
 import 'app_loading_indicator.dart';
 import 'app_iframe_view.dart';
 import 'app_toast.dart';
@@ -226,12 +226,15 @@ class AppHtmlV2 extends StatelessWidget {
     }
 
     if (!launched && context.mounted) {
-      final message =
-          AppLocalizations.of(context)?.couldNotOpenLink ??
-          'Could not open the link';
-      AppToast.show(context, message: message, isError: true);
+      AppToast.show(
+        context,
+        message: L10n.of(context).couldNotOpenLink,
+        isError: true,
+      );
     }
 
+    // Mark the tap as handled even if launching fails, since we already
+    // surfaced an error toast to the user.
     return true;
   }
 
