@@ -53,6 +53,10 @@ class LiveStreamList extends _$LiveStreamList {
 
   @override
   Stream<List<LiveStreamItem>> build() async* {
+    if (!AppConfig.enableLiveClasses) {
+      yield const [];
+      return;
+    }
     final repository = await ref.watch(liveClassesRepositoryProvider.future);
 
     // Auto-trigger sync on load and store the Future
@@ -133,6 +137,7 @@ class LiveStreamList extends _$LiveStreamList {
 
   /// Refreshes lists by clearing database cache and re-fetching page 1.
   Future<void> refresh() async {
+    if (!AppConfig.enableLiveClasses) return;
     _initialFetch = _syncLiveStreams(clearCache: true);
     await _initialFetch;
   }

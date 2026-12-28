@@ -31,6 +31,8 @@ class ExamsRoutes {
         GoRoute(
           path: 'offline',
           parentNavigatorKey: rootNavigatorKey,
+          redirect: (context, state) =>
+              AppConfig.enableOfflineExams ? null : '/exams',
           builder: (context, state) => const OfflineExamsListScreen(),
         ),
         GoRoute(

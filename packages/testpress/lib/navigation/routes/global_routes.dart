@@ -212,11 +212,15 @@ class GlobalRoutes {
     GoRoute(
       path: '/live-classes',
       parentNavigatorKey: rootNavigatorKey,
+      redirect: (context, state) =>
+          AppConfig.enableLiveClasses ? null : '/home',
       builder: (context, state) => const LiveStreamListScreen(),
     ),
     GoRoute(
       path: '/live-classes/:id',
       parentNavigatorKey: rootNavigatorKey,
+      redirect: (context, state) =>
+          AppConfig.enableLiveClasses ? null : '/home',
       builder: (context, state) {
         final id = state.pathParameters['id']!;
         return Consumer(

@@ -178,14 +178,15 @@ class _DashboardDrawerState extends ConsumerState<DashboardDrawer> {
                 },
               ),
 
-            AppDrawerItem(
-              icon: LucideIcons.radio,
-              label: l10n.drawerLiveClasses,
-              action: () {
-                ref.read(isHomeDrawerOpenProvider.notifier).state = false;
-                context.push('/live-classes');
-              },
-            ),
+            if (AppConfig.enableLiveClasses)
+              AppDrawerItem(
+                icon: LucideIcons.radio,
+                label: l10n.drawerLiveClasses,
+                action: () {
+                  ref.read(isHomeDrawerOpenProvider.notifier).state = false;
+                  context.push('/live-classes');
+                },
+              ),
 
             if (analyticsEnabled)
               AppDrawerItem(
@@ -251,14 +252,15 @@ class _DashboardDrawerState extends ConsumerState<DashboardDrawer> {
                 },
               ),
 
-            AppDrawerItem(
-              icon: LucideIcons.clipboardCheck,
-              label: l10n.drawerOfflineExams,
-              action: () {
-                ref.read(isHomeDrawerOpenProvider.notifier).state = false;
-                context.push('/exams/offline');
-              },
-            ),
+            if (AppConfig.enableOfflineExams)
+              AppDrawerItem(
+                icon: LucideIcons.clipboardCheck,
+                label: l10n.drawerOfflineExams,
+                action: () {
+                  ref.read(isHomeDrawerOpenProvider.notifier).state = false;
+                  context.push('/exams/offline');
+                },
+              ),
 
             AppDrawerItem(
               icon: LucideIcons.download,
