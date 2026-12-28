@@ -45,7 +45,7 @@ class _DashboardDrawerState extends ConsumerState<DashboardDrawer> {
     ref.read(appearanceSettingsNotifierProvider.notifier).updateMode(newMode);
   }
 
-  Future<void> _handleVersionTap() async {
+  void _handleVersionTap() {
     final now = DateTime.now();
     if (_themeToggleCount < _themeToggleTarget ||
         _lastThemeToggleAt == null ||
@@ -68,8 +68,7 @@ class _DashboardDrawerState extends ConsumerState<DashboardDrawer> {
     _lastThemeToggleAt = null;
     _versionTapCount = 0;
     _lastVersionTapAt = null;
-    final isBlocked = await ref.read(screenshotBlockProvider.notifier).toggle();
-    if (!mounted) return;
+    final isBlocked = ref.read(screenshotBlockProvider.notifier).toggle();
     final design = Design.of(context);
     AppToast.show(
       context,

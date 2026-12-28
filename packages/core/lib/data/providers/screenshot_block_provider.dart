@@ -1,29 +1,19 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import 'package:core/data/providers/shared_preferences_provider.dart';
-
 part 'screenshot_block_provider.g.dart';
 
 /// Controls whether app-wide screenshot and screen-sharing blocking is active.
 ///
-/// Defaults to `true` (blocked). Can be toggled via the drawer easter egg
-/// and persisted in [SharedPreferences].
+/// Defaults to `true` (blocked) on every app launch. Can be temporarily toggled
+/// via the drawer easter egg for the current session.
 @Riverpod(keepAlive: true)
 class ScreenshotBlock extends _$ScreenshotBlock {
-  static const String _prefsKey = 'screenshot_block_enabled';
-
   @override
-  bool build() {
-    final prefs = ref.watch(sharedPreferencesProvider);
-    return prefs.getBool(_prefsKey) ?? true;
-  }
+  bool build() => true;
 
-  /// Toggles screenshot blocking and persists the new state.
-  Future<bool> toggle() async {
-    final next = !state;
-    final prefs = ref.read(sharedPreferencesProvider);
-    await prefs.setBool(_prefsKey, next);
-    state = next;
-    return next;
+  /// Toggles screenshot blocking for the current session.
+  bool toggle() {
+    state = !state;
+    return state;
   }
 }
