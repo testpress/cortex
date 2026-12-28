@@ -150,8 +150,6 @@ Future<void> runClientWorkflow(
     }
     brandingUpdated = true;
 
-    await updateZoomDependency(appDir.path, client.zoomEnabled);
-
     const christmasDefine = '--dart-define=CHRISTMAS_DECORATIONS=';
     final christmasOverride = cliArgs.extraArgs.lastWhere(
       (arg) => arg.startsWith(christmasDefine),
@@ -606,33 +604,6 @@ Future<void> updateAndroidGoogleConfig(
   }
 }
 
-/// Adds or removes Zoom SDK native dependency in pubspec.yaml.
-Future<void> updateZoomDependency(String appDirPath, bool enabled) async {
-  final pubspecFile = File('$appDirPath/pubspec.yaml');
-  if (!pubspecFile.existsSync()) return;
-
-  var content = await pubspecFile.readAsString();
-  if (content.contains('packages/zoom')) {
-    content = content.replaceAll(
-      RegExp(r'\s*#?\s*zoom:\s*\n\s*#?\s*path:\s*\.\./packages/zoom\s*\n'),
-      '\n',
-    );
-    await pubspecFile.writeAsString(content);
-
-    Logger.info(
-      'Cleaned obsolete native Zoom dependency. Running flutter pub get...',
-    );
-    final pubGetResult = await Process.run('flutter', [
-      'pub',
-      'get',
-    ], workingDirectory: appDirPath);
-
-    if (pubGetResult.exitCode != 0) {
-      Logger.warn('flutter pub get failed: ${pubGetResult.stderr}');
-    }
-  }
-}
-
 Map<String, String> readCustomDefines(String? configPath) {
   if (configPath == null || configPath.isEmpty) return {};
   final file = File(configPath);
@@ -783,7 +754,6 @@ class ClientConfig {
   final String appVersion;
   final String androidBuildNumber;
   final String iosBuildNumber;
-  final bool zoomEnabled;
   final String iosClientId;
   final String? googlePlistUrl;
   final dynamic googleServicesJson;
@@ -816,7 +786,6 @@ class ClientConfig {
     required this.appVersion,
     required this.androidBuildNumber,
     required this.iosBuildNumber,
-    required this.zoomEnabled,
     required this.iosClientId,
     this.googlePlistUrl,
     required this.googleServicesJson,
@@ -864,7 +833,6 @@ class ClientConfig {
       appVersion: remoteConfig['version']?.toString() ?? '0.1.0',
       androidBuildNumber: androidCode,
       iosBuildNumber: iosCode,
-      zoomEnabled: remoteConfig['zoom_enabled'] as bool? ?? false,
       iosClientId: remoteConfig['ios_client_id']?.toString() ?? '',
       googlePlistUrl: remoteConfig['google_plist']?.toString(),
       googleServicesJson: remoteConfig['google_services_json'],

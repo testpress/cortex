@@ -1,3 +1,1 @@
-*.aar filter=lfs diff=lfs merge=lfs -text
-MobileRTC filter=lfs diff=lfs merge=lfs -text
 app/android/gradlew.bat text eol=crlf
