@@ -232,7 +232,7 @@ void main() {
       expect(window, const Duration(seconds: 120));
     });
 
-    test('maps 403 invalid_password to Incorrect password', () async {
+    test('maps 403 invalid_password to forbidden AuthException', () async {
       statusCode = 403;
       responsePayload = {'error': 'invalid_password'};
 
@@ -241,7 +241,7 @@ void main() {
         throwsA(
           isA<AuthException>()
               .having((e) => e.statusCode, 'statusCode', 403)
-              .having((e) => e.message, 'message', 'Incorrect password'),
+              .having((e) => e.type, 'type', ApiErrorType.forbidden),
         ),
       );
     });

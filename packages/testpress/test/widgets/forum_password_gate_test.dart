@@ -26,7 +26,7 @@ class _FakeAuthRepository extends AuthRepository {
   Future<Duration> verifyPassword(String password) async {
     verifyCalls += 1;
     if (password != 'secret') {
-      throw AuthException.invalidCredentials(message: 'Incorrect password');
+      throw AuthException.unauthorized();
     }
     return const Duration(seconds: 120);
   }
@@ -118,8 +118,9 @@ void main() {
     await tester.pumpWidget(buildRouterApp(container, router));
     await tester.pumpAndSettle();
 
-    // Forum content is hidden while prompt is visible.
+    // Forum content is hidden behind a loading indicator while prompt is visible.
     expect(find.text('Forum Content'), findsNothing);
+    expect(find.byType(AppLoadingIndicator), findsOneWidget);
     expect(find.text("Verify it's really you"), findsOneWidget);
 
     await tester.tap(find.text('Cancel'));

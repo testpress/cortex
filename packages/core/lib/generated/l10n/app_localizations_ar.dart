@@ -4312,31 +4312,30 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get stepUpAuthTitle => 'Verify it\'s really you';
+  String get stepUpAuthTitle => 'تحقق من هويتك';
 
   @override
-  String get stepUpAuthSubtitle =>
-      'Please re-enter your password to continue with this action.';
+  String get stepUpAuthSubtitle => 'يرجى إعادة إدخال كلمة المرور للمتابعة.';
 
   @override
-  String get stepUpAuthPasswordHint => 'Enter your password';
+  String get stepUpAuthPasswordHint => 'أدخل كلمة المرور';
 
   @override
-  String get stepUpAuthConfirm => 'Confirm';
+  String get stepUpAuthConfirm => 'تأكيد';
 
   @override
-  String get stepUpAuthConfirming => 'Confirming...';
+  String get stepUpAuthConfirming => 'جارٍ التأكيد...';
 
   @override
-  String get stepUpAuthIncorrectPassword => 'Incorrect password';
+  String get stepUpAuthIncorrectPassword => 'كلمة المرور غير صحيحة';
 
   @override
   String stepUpAuthTryAgainIn(int seconds) {
-    return 'Try again in ${seconds}s';
+    return 'حاول مرة أخرى خلال $seconds ث';
   }
 
   @override
   String stepUpAuthRateLimited(int seconds) {
-    return 'Too many attempts. Try again in $seconds seconds.';
+    return 'محاولات كثيرة جدًا. حاول مرة أخرى خلال $seconds ثانية.';
   }
 }

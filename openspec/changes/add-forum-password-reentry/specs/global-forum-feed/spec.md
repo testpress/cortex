@@ -19,6 +19,7 @@ When `AppConfig.requireForumPasswordReentry` is `true`, the system SHALL verify 
 - **THEN** the system SHALL call `POST /api/v3/auth/verify-password/`
 - **AND** open the Discussion Forum upon `200 OK`
 - **AND** allow subsequent Discussion Forum navigation within the returned `window_seconds` (`120` seconds) without prompting again
+- **AND** check verification at route entry or build time so a Discussion Forum screen already open remains accessible if the window expires while reading (next entry re-prompts)
 
 #### Scenario: Incorrect password or rate limit keeps prompt open
 - **WHEN** `POST /api/v3/auth/verify-password/` returns `403` (`invalid_password`)

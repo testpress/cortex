@@ -134,10 +134,16 @@ class DashboardDrawer extends ConsumerWidget {
                 icon: LucideIcons.messageSquare,
                 label: displayForumLabel,
                 action: () async {
+                  final router = GoRouter.of(context);
+                  final stepUpAuth = ref.read(stepUpAuthProvider.notifier);
                   ref.read(isHomeDrawerOpenProvider.notifier).state = false;
-                  final verified = await ensureForumAccess(context, ref);
-                  if (verified && context.mounted) {
-                    context.go('/home/discussions/forum');
+                  if (!context.mounted) return;
+                  final verified = await ensureForumAccess(
+                    context,
+                    stepUpAuth: stepUpAuth,
+                  );
+                  if (verified) {
+                    router.go('/home/discussions/forum');
                   }
                 },
               ),

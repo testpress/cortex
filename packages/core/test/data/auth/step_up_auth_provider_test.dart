@@ -1,11 +1,13 @@
 import 'package:core/data/auth/auth_api_service.dart';
 import 'package:core/data/auth/auth_local_data_source.dart';
+import 'package:core/data/auth/auth_provider.dart';
 import 'package:core/data/auth/auth_repository.dart';
 import 'package:core/data/auth/step_up_auth_provider.dart';
 import 'package:core/data/config/app_config.dart';
 import 'package:core/data/services/sentry_service.dart';
 import 'package:core/data/sources/mock_data_source.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeAuthRepository extends AuthRepository {
@@ -40,12 +42,19 @@ void main() {
     });
   });
 
-  group('StepUpAuthNotifier', () {
+  group('StepUpAuth', () {
     test('tracks verification window and expires after 2 minutes', () async {
       var now = DateTime(2026, 12, 28, 12, 0, 0);
       final repo = _FakeAuthRepository();
-      final notifier = StepUpAuthNotifier(repo, now: () => now);
+      final container = ProviderContainer(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(repo),
+          stepUpAuthClockProvider.overrideWithValue(() => now),
+        ],
+      );
+      addTearDown(container.dispose);
 
+      final notifier = container.read(stepUpAuthProvider.notifier);
       expect(notifier.isVerified, isFalse);
 
       await notifier.verifyPassword('secret');
@@ -62,8 +71,15 @@ void main() {
     test('reset clears verification window immediately', () async {
       final now = DateTime(2026, 12, 28, 12, 0, 0);
       final repo = _FakeAuthRepository();
-      final notifier = StepUpAuthNotifier(repo, now: () => now);
+      final container = ProviderContainer(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(repo),
+          stepUpAuthClockProvider.overrideWithValue(() => now),
+        ],
+      );
+      addTearDown(container.dispose);
 
+      final notifier = container.read(stepUpAuthProvider.notifier);
       await notifier.verifyPassword('secret');
       expect(notifier.isVerified, isTrue);
 

@@ -5,19 +5,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Prompts for password verification when forum step-up auth is required.
 ///
-/// Returns `true` when the feature is disabled, the 2-minute window is still
-/// active, or the user successfully enters their password.
-Future<bool> ensureForumAccess(BuildContext context, WidgetRef ref) async {
+/// Pass a pre-read [stepUpAuth] notifier so callers that close overlays (like
+/// the drawer) never read `WidgetRef` across an async or unmount boundary.
+Future<bool> ensureForumAccess(
+  BuildContext context, {
+  required StepUpAuth stepUpAuth,
+}) async {
   if (!AppConfig.requireForumPasswordReentry) {
     return true;
   }
-  final notifier = ref.read(stepUpAuthProvider.notifier);
-  if (notifier.isVerified) {
+  if (stepUpAuth.isVerified) {
     return true;
+  }
+  if (!context.mounted) {
+    return false;
   }
   return showVerifyPasswordDialog(
     context,
-    onVerify: (password) => notifier.verifyPassword(password),
+    onVerify: (password) => stepUpAuth.verifyPassword(password),
   );
 }
 
@@ -49,9 +54,10 @@ class _ForumPasswordGateState extends ConsumerState<ForumPasswordGate> {
   void _schedulePromptIfNeeded() {
     if (_hasAccess || _promptScheduled) return;
     _promptScheduled = true;
+    final stepUpAuth = ref.read(stepUpAuthProvider.notifier);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      final verified = await ensureForumAccess(context, ref);
+      final verified = await ensureForumAccess(context, stepUpAuth: stepUpAuth);
       if (!verified && mounted) {
         if (context.canPop()) {
           context.pop();
@@ -68,6 +74,9 @@ class _ForumPasswordGateState extends ConsumerState<ForumPasswordGate> {
     if (_hasAccess) {
       return widget.child;
     }
-    return Container(color: Design.of(context).colors.surface);
+    return ColoredBox(
+      color: Design.of(context).colors.surface,
+      child: const Center(child: AppLoadingIndicator()),
+    );
   }
 }

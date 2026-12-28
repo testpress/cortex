@@ -7,8 +7,10 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../accessibility/app_semantics.dart';
 import '../data/auth/types/auth_exception.dart';
 import '../data/exceptions/api_exception.dart';
+import '../data/services/sentry_service.dart';
 import '../design/design_provider.dart';
 import '../localization/l10n_helper.dart';
+import '../motion/accessibility_motion.dart';
 import 'app_button.dart';
 import 'app_text.dart';
 import 'app_text_field.dart';
@@ -31,10 +33,17 @@ Future<bool> showVerifyPasswordDialog(
     barrierColor: design.colors.shadow.withValues(alpha: 0.6),
     pageBuilder: (dialogContext, anim1, anim2) {
       final viewInsets = MediaQuery.viewInsetsOf(dialogContext);
+      final dialogDesign = Design.of(dialogContext);
       return AnimatedPadding(
         padding: viewInsets,
-        duration: const Duration(milliseconds: 150),
-        curve: Curves.easeOut,
+        duration: MotionPreferences.duration(
+          dialogContext,
+          dialogDesign.motion.fast,
+        ),
+        curve: MotionPreferences.curve(
+          dialogContext,
+          dialogDesign.motion.easeOut,
+        ),
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -106,7 +115,14 @@ class _VerifyPasswordDialogState extends State<VerifyPasswordDialog> {
       if (mounted) {
         setState(() => _errorMessage = e.message);
       }
-    } catch (_) {
+    } catch (error, stackTrace) {
+      unawaited(
+        SentryService().captureException(
+          error,
+          stackTrace: stackTrace,
+          tags: const {'feature': 'verify_password_dialog'},
+        ),
+      );
       if (mounted) {
         setState(() {
           _errorMessage = L10n.of(context).loginErrorGenericRequest;
@@ -167,15 +183,7 @@ class _VerifyPasswordDialogState extends State<VerifyPasswordDialog> {
         color: design.colors.surface,
         borderRadius: design.radius.card,
         border: design.isDark ? Border.all(color: design.colors.border) : null,
-        boxShadow: [
-          BoxShadow(
-            color: design.colors.shadow.withValues(
-              alpha: design.isDark ? 0.4 : 0.1,
-            ),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        boxShadow: design.shadows.floating,
       ),
       child: SingleChildScrollView(
         child: Column(

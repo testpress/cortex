@@ -16,6 +16,8 @@ class AuthApiResult {
 }
 
 class AuthApiService {
+  static const int _defaultStepUpWindowSeconds = 120;
+
   final Dio _dio;
   final SentryService _sentryService;
 
@@ -210,7 +212,7 @@ class AuthApiService {
       final rawSeconds = response.data?['window_seconds'];
       final windowSeconds = rawSeconds is int && rawSeconds > 0
           ? rawSeconds
-          : 120;
+          : _defaultStepUpWindowSeconds;
       return Duration(seconds: windowSeconds);
     } on DioException catch (error, stackTrace) {
       final status = error.response?.statusCode;
@@ -225,7 +227,7 @@ class AuthApiService {
         );
       }
       if (status == 403 && data is Map && data['error'] == 'invalid_password') {
-        throw AuthException.unauthorized(message: 'Incorrect password');
+        throw AuthException.unauthorized();
       }
       _captureIfServerOrNetworkError(error, stackTrace);
       throw AuthException.fromDio(error);

@@ -4,25 +4,30 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  Widget wrapWithHost(Widget child) {
-    return DesignProvider(
-      config: DesignConfig.defaults(),
-      child: LocalizationProvider(
-        child: Builder(
-          builder: (context) {
-            return WidgetsApp(
-              color: const Color(0xFF000000),
-              locale: LocalizationProvider.of(context).locale,
-              localizationsDelegates: LocalizationProvider.delegates,
-              pageRouteBuilder:
-                  <T>(RouteSettings settings, WidgetBuilder builder) =>
-                      PageRouteBuilder<T>(
-                        settings: settings,
-                        pageBuilder: (_, _, _) => builder(context),
-                      ),
-              home: child,
-            );
-          },
+  Widget wrapWithHost(Widget child, {bool disableAnimations = false}) {
+    return MediaQuery(
+      data: MediaQueryData(disableAnimations: disableAnimations),
+      child: Builder(
+        builder: (context) => DesignProvider(
+          config: DesignConfig.light(context: context),
+          child: LocalizationProvider(
+            child: Builder(
+              builder: (context) {
+                return WidgetsApp(
+                  color: const Color(0xFF000000),
+                  locale: LocalizationProvider.of(context).locale,
+                  localizationsDelegates: LocalizationProvider.delegates,
+                  pageRouteBuilder:
+                      <T>(RouteSettings settings, WidgetBuilder builder) =>
+                          PageRouteBuilder<T>(
+                            settings: settings,
+                            pageBuilder: (_, _, _) => builder(context),
+                          ),
+                  home: child,
+                );
+              },
+            ),
+          ),
         ),
       ),
     );
@@ -177,5 +182,39 @@ void main() {
 
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Confirm'), findsOneWidget);
+  });
+
+  testWidgets('unexpected error shows generic message and keeps prompt open', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrapWithHost(
+        Builder(
+          builder: (context) => AppButton.primary(
+            label: 'Open',
+            onPressed: () => showVerifyPasswordDialog(
+              context,
+              onVerify: (_) async => throw StateError('boom'),
+            ),
+          ),
+        ),
+        disableAnimations: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(EditableText), 'pass123');
+    await tester.pump();
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Unable to complete request. Please try again.'),
+      findsOneWidget,
+    );
+    expect(find.text("Verify it's really you"), findsOneWidget);
   });
 }
