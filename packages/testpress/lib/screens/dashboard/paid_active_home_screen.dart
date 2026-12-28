@@ -99,7 +99,8 @@ class _HomeLayoutState extends ConsumerState<_HomeLayout> {
 
   Future<void> _refresh() async {
     _refreshPending = false;
-    if (!ref.read(dashboardLiveClassProvider).isLoading) {
+    if (dto.AppConfig.enableLiveClasses &&
+        !ref.read(dashboardLiveClassProvider).isLoading) {
       ref.refresh(dashboardLiveClassProvider.future).ignore();
     }
 
@@ -147,7 +148,8 @@ class _HomeLayoutState extends ConsumerState<_HomeLayout> {
                     TopCarouselSectionWidget(
                       showChristmasSnow: widget.christmasAppearance != null,
                     ),
-                    const DashboardLiveSectionCard(),
+                    if (dto.AppConfig.enableLiveClasses)
+                      const DashboardLiveSectionCard(),
                     if (dto.AppConfig.showTodaySchedule)
                       const TodayScheduleSectionWidget(),
                     const LessonCardsSectionWrapper(),

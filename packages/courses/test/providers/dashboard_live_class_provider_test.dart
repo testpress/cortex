@@ -37,6 +37,22 @@ void main() {
   }
 
   group('dashboardLiveClassProvider', () {
+    test('returns null when AppConfig.enableLiveClasses is false', () async {
+      AppConfig.enableLiveClassesOverride = false;
+      addTearDown(() => AppConfig.enableLiveClassesOverride = null);
+
+      const liveClass = LiveClassDto(
+        id: '1',
+        title: 'Active Session',
+        courseName: 'Physics',
+        status: LiveClassStatus.live,
+      );
+      final container = createContainer(FakeLiveClassesRepository([liveClass]));
+
+      final result = await container.read(dashboardLiveClassProvider.future);
+      expect(result, isNull);
+    });
+
     test('returns null when unauthenticated', () async {
       const liveClass = LiveClassDto(
         id: '1',

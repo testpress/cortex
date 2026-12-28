@@ -158,7 +158,9 @@ class StudyRoutes {
             final id = state.pathParameters['id']!;
             final extra = state.extra;
             final lesson = extra is LessonDto ? extra : null;
-            final isOffline = state.uri.queryParameters['isOffline'] == 'true';
+            final isOffline =
+                AppConfig.enableOfflineExams &&
+                state.uri.queryParameters['isOffline'] == 'true';
             return ExamPrescreen(
               testId: id,
               lesson: lesson,
@@ -190,6 +192,7 @@ class StudyRoutes {
                 final isPartial =
                     state.uri.queryParameters['isPartial'] == 'true';
                 final isOffline =
+                    AppConfig.enableOfflineExams &&
                     state.uri.queryParameters['isOffline'] == 'true';
                 return TestDetailScreen(
                   testId: id,
@@ -212,7 +215,9 @@ class StudyRoutes {
             final id = state.pathParameters['id']!;
             final extra = state.extra;
             final lesson = extra is LessonDto ? extra : null;
-            final isOffline = state.uri.queryParameters['isOffline'] == 'true';
+            final isOffline =
+                AppConfig.enableOfflineExams &&
+                state.uri.queryParameters['isOffline'] == 'true';
             return ExamPrescreen(
               testId: id,
               lesson: lesson,

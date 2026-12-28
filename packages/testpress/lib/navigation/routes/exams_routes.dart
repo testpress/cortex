@@ -31,6 +31,8 @@ class ExamsRoutes {
         GoRoute(
           path: 'offline',
           parentNavigatorKey: rootNavigatorKey,
+          redirect: (context, state) =>
+              AppConfig.enableOfflineExams ? null : '/exams',
           builder: (context, state) => const OfflineExamsListScreen(),
         ),
         GoRoute(
@@ -233,7 +235,9 @@ class ExamsRoutes {
         final id = state.pathParameters['id']!;
         final extra = state.extra;
         final lesson = extra is LessonDto ? extra : null;
-        final isOffline = state.uri.queryParameters['isOffline'] == 'true';
+        final isOffline =
+            AppConfig.enableOfflineExams &&
+            state.uri.queryParameters['isOffline'] == 'true';
         return ExamPrescreen(
           testId: id,
           lesson: lesson,
@@ -265,7 +269,9 @@ class ExamsRoutes {
                 state.uri.queryParameters['isQuizMode'] == 'true' ||
                 (attempt?.isQuizMode ?? false);
             final isPartial = state.uri.queryParameters['isPartial'] == 'true';
-            final isOffline = state.uri.queryParameters['isOffline'] == 'true';
+            final isOffline =
+                AppConfig.enableOfflineExams &&
+                state.uri.queryParameters['isOffline'] == 'true';
             final isCustomTest =
                 state.uri.queryParameters['isCustomTest'] == 'true';
             final isResume = state.uri.queryParameters['isResume'] == 'true';

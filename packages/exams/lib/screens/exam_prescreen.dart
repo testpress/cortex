@@ -187,6 +187,7 @@ class _ExamPrescreenState extends ConsumerState<ExamPrescreen> {
   }
 
   Future<void> _handleStartOffline(ExamDto? exam) async {
+    if (!AppConfig.enableOfflineExams) return;
     if (!await _chooseLanguage(
       exam: exam,
       actionLabel: L10n.of(context).startOfflineExam,

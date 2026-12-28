@@ -9,7 +9,9 @@ class TodayScheduleSectionWidget extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final todayClasses = ref.watch(todayClassesProvider);
+    final todayClasses = dto.AppConfig.enableLiveClasses
+        ? ref.watch(todayClassesProvider)
+        : const AsyncValue<List<dto.LiveClassDto>>.data([]);
     final pendingAssignments = ref.watch(pendingAssignmentsProvider);
     final upcomingTests = ref.watch(upcomingTestsProvider);
 

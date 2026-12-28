@@ -25,6 +25,7 @@ Future<void> dashboardBootstrap(Ref ref) async {
 /// Returns null when there is nothing to show.
 @riverpod
 Future<LiveClassDto?> dashboardLiveClass(Ref ref) async {
+  if (!AppConfig.enableLiveClasses) return null;
   if (!ref.watch(isAuthenticatedProvider)) return null;
   final repository = await ref.watch(liveClassesRepositoryProvider.future);
   final classes = await repository.getTodayLiveClasses();
@@ -53,6 +54,7 @@ Future<String> appVersion(Ref ref) async {
 
 @riverpod
 Future<List<LiveClassDto>> todayClasses(Ref ref) async {
+  if (!AppConfig.enableLiveClasses) return const [];
   await Future.delayed(const Duration(milliseconds: 500));
   return mockTodayClasses;
 }
