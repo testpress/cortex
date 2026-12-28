@@ -40,6 +40,7 @@ export 'widgets/app_carousel.dart';
 export 'widgets/horizontal_three_tile_row.dart';
 export 'widgets/app_loading_indicator.dart';
 export 'widgets/app_pdf_viewer.dart';
+export 'widgets/app_screenshot_guard.dart';
 export 'widgets/app_drawer.dart';
 export 'widgets/app_bottom_sheet.dart';
 export 'widgets/app_bottom_surface.dart';

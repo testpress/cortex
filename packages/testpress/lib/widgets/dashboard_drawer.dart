@@ -7,13 +7,81 @@ import 'package:core/data/data.dart';
 
 import 'christmas_decorations.dart';
 
-class DashboardDrawer extends ConsumerWidget {
+class DashboardDrawer extends ConsumerStatefulWidget {
   const DashboardDrawer({super.key, this.isLandscape = false});
 
   final bool isLandscape;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DashboardDrawer> createState() => _DashboardDrawerState();
+}
+
+class _DashboardDrawerState extends ConsumerState<DashboardDrawer> {
+  static const int _themeToggleTarget = 2;
+  static const Duration _themeToggleTimeout = Duration(seconds: 10);
+  static const int _versionTapTarget = 7;
+  static const Duration _versionTapTimeout = Duration(seconds: 2);
+
+  int _themeToggleCount = 0;
+  DateTime? _lastThemeToggleAt;
+  int _versionTapCount = 0;
+  DateTime? _lastVersionTapAt;
+
+  void _handleThemeToggle() {
+    final now = DateTime.now();
+    if (_lastThemeToggleAt == null ||
+        now.difference(_lastThemeToggleAt!) > _themeToggleTimeout) {
+      _themeToggleCount = 0;
+    }
+    _lastThemeToggleAt = now;
+    _themeToggleCount++;
+    _versionTapCount = 0;
+    _lastVersionTapAt = null;
+
+    final currentMode = ref.read(designModeProvider);
+    final newMode = currentMode == DesignMode.dark
+        ? DesignMode.light
+        : DesignMode.dark;
+    ref.read(appearanceSettingsNotifierProvider.notifier).updateMode(newMode);
+  }
+
+  void _handleVersionTap() {
+    final now = DateTime.now();
+    if (_themeToggleCount < _themeToggleTarget ||
+        _lastThemeToggleAt == null ||
+        now.difference(_lastThemeToggleAt!) > _themeToggleTimeout) {
+      _themeToggleCount = 0;
+      _versionTapCount = 0;
+      return;
+    }
+
+    if (_lastVersionTapAt == null ||
+        now.difference(_lastVersionTapAt!) > _versionTapTimeout) {
+      _versionTapCount = 0;
+    }
+    _lastVersionTapAt = now;
+    _versionTapCount++;
+
+    if (_versionTapCount < _versionTapTarget) return;
+
+    _themeToggleCount = 0;
+    _lastThemeToggleAt = null;
+    _versionTapCount = 0;
+    _lastVersionTapAt = null;
+    final isBlocked = ref.read(screenshotBlockProvider.notifier).toggle();
+    final design = Design.of(context);
+    AppToast.show(
+      context,
+      message: isBlocked
+          ? 'Screenshot protection enabled'
+          : 'Screenshot protection disabled',
+      icon: isBlocked ? LucideIcons.shieldCheck : LucideIcons.shieldOff,
+      iconColor: isBlocked ? design.colors.success : design.colors.textTertiary,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final design = Design.of(context);
     final isOpen = ref.watch(isHomeDrawerOpenProvider);
 
@@ -281,28 +349,19 @@ class DashboardDrawer extends ConsumerWidget {
               label: design.isDark
                   ? l10n.drawerThemeLight
                   : l10n.drawerThemeDark,
-              action: () {
-                final currentMode = ref.read(designModeProvider);
-                final newMode = currentMode == DesignMode.dark
-                    ? DesignMode.light
-                    : DesignMode.dark;
-                ref
-                    .read(appearanceSettingsNotifierProvider.notifier)
-                    .updateMode(newMode);
-              },
+              action: _handleThemeToggle,
               keepMenuOpen: true,
             ),
             AppDrawerItem(
               icon: LucideIcons.info,
               label: l10n.drawerVersion(version),
-              action: _dummyAction,
-              disabled: true,
+              action: _handleVersionTap,
+              isMuted: true,
+              keepMenuOpen: true,
             ),
           ],
         ),
       ],
     );
   }
-
-  static void _dummyAction() {}
 }

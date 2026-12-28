@@ -159,21 +159,21 @@ class CortexApp extends ConsumerWidget {
         // Session expired overlay is placed here — above the Navigator —
         // so it is never part of any route transition and cannot overlap
         // the incoming Login screen.
-        if (sessionExpiredMessage != null) {
-          return Stack(
-            children: [
-              scaled,
-              Positioned.fill(
-                child: SessionExpiredDialog(
-                  message: sessionExpiredMessage,
-                  onSignIn: () => ref.read(authProvider.notifier).logout(),
-                ),
-              ),
-            ],
-          );
-        }
+        final rootContent = sessionExpiredMessage != null
+            ? Stack(
+                children: [
+                  scaled,
+                  Positioned.fill(
+                    child: SessionExpiredDialog(
+                      message: sessionExpiredMessage,
+                      onSignIn: () => ref.read(authProvider.notifier).logout(),
+                    ),
+                  ),
+                ],
+              )
+            : scaled;
 
-        return scaled;
+        return AppScreenshotGuard(child: rootContent);
       },
     );
   }
