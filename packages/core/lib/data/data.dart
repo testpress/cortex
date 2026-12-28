@@ -53,6 +53,7 @@ export 'db/database_provider.dart';
 
 // Auth
 export 'auth/auth_provider.dart';
+export 'auth/step_up_auth_provider.dart';
 export 'auth/auth_local_data_source.dart';
 export 'auth/types/auth_exception.dart';
 export 'auth/types/registration_field.dart';

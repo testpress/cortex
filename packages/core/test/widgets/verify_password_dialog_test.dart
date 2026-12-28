@@ -1,0 +1,181 @@
+import 'package:core/core.dart';
+import 'package:core/data/auth/types/auth_exception.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  Widget wrapWithHost(Widget child) {
+    return DesignProvider(
+      config: DesignConfig.defaults(),
+      child: LocalizationProvider(
+        child: Builder(
+          builder: (context) {
+            return WidgetsApp(
+              color: const Color(0xFF000000),
+              locale: LocalizationProvider.of(context).locale,
+              localizationsDelegates: LocalizationProvider.delegates,
+              pageRouteBuilder:
+                  <T>(RouteSettings settings, WidgetBuilder builder) =>
+                      PageRouteBuilder<T>(
+                        settings: settings,
+                        pageBuilder: (_, _, _) => builder(context),
+                      ),
+              home: child,
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  testWidgets(
+    'disables Confirm when empty and returns true on valid password',
+    (tester) async {
+      bool? dialogResult;
+      String? verifiedPassword;
+
+      await tester.pumpWidget(
+        wrapWithHost(
+          Builder(
+            builder: (context) => AppButton.primary(
+              label: 'Open',
+              onPressed: () async {
+                dialogResult = await showVerifyPasswordDialog(
+                  context,
+                  onVerify: (password) async {
+                    verifiedPassword = password;
+                  },
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      expect(find.text("Verify it's really you"), findsOneWidget);
+
+      // Tapping Confirm while empty does not invoke callback.
+      await tester.tap(find.text('Confirm'));
+      await tester.pump();
+      expect(verifiedPassword, isNull);
+
+      await tester.enterText(find.byType(EditableText), 'pass123');
+      await tester.pump();
+
+      await tester.tap(find.text('Confirm'));
+      await tester.pumpAndSettle();
+
+      expect(verifiedPassword, 'pass123');
+      expect(dialogResult, isTrue);
+      expect(find.text("Verify it's really you"), findsNothing);
+    },
+  );
+
+  testWidgets('cancel closes prompt and returns false', (tester) async {
+    bool? dialogResult;
+
+    await tester.pumpWidget(
+      wrapWithHost(
+        Builder(
+          builder: (context) => AppButton.primary(
+            label: 'Open',
+            onPressed: () async {
+              dialogResult = await showVerifyPasswordDialog(
+                context,
+                onVerify: (_) async {},
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(dialogResult, isFalse);
+  });
+
+  testWidgets('wrong password keeps prompt open and shows Incorrect password', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrapWithHost(
+        Builder(
+          builder: (context) => AppButton.primary(
+            label: 'Open',
+            onPressed: () => showVerifyPasswordDialog(
+              context,
+              onVerify: (_) async {
+                throw AuthException.invalidCredentials(
+                  message: 'Incorrect password',
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(EditableText), 'wrong');
+    await tester.pump();
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Incorrect password'), findsOneWidget);
+    expect(find.text("Verify it's really you"), findsOneWidget);
+  });
+
+  testWidgets('rate limit starts countdown and unlocks after cooldown', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrapWithHost(
+        Builder(
+          builder: (context) => AppButton.primary(
+            label: 'Open',
+            onPressed: () => showVerifyPasswordDialog(
+              context,
+              onVerify: (_) async {
+                throw const VerifyPasswordRateLimitedException(2);
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(EditableText), 'wrong');
+    await tester.pump();
+    await tester.tap(find.text('Confirm'));
+    await tester.pump();
+
+    expect(find.text('Try again in 2s'), findsOneWidget);
+    expect(
+      find.text('Too many attempts. Try again in 2 seconds.'),
+      findsOneWidget,
+    );
+
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Try again in 1s'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Confirm'), findsOneWidget);
+  });
+}

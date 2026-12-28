@@ -94,6 +94,18 @@ class GoogleSignInTokenFailedException extends AuthException {
       );
 }
 
+/// Thrown when password re-entry attempts exceed the backend rate limit.
+class VerifyPasswordRateLimitedException extends AuthException {
+  final int retryAfterSeconds;
+
+  const VerifyPasswordRateLimitedException(this.retryAfterSeconds)
+    : super(
+        'Too many attempts. Try again in $retryAfterSeconds seconds.',
+        type: ApiErrorType.rateLimited,
+        statusCode: 429,
+      );
+}
+
 /// The registration succeeded but automatic sign-in did not.
 class RegistrationSignInException implements Exception {
   const RegistrationSignInException([this.cause]);

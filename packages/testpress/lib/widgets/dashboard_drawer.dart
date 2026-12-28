@@ -6,6 +6,7 @@ import 'package:courses/courses.dart';
 import 'package:core/data/data.dart';
 
 import 'christmas_decorations.dart';
+import 'forum_password_gate.dart';
 
 class DashboardDrawer extends ConsumerWidget {
   const DashboardDrawer({super.key, this.isLandscape = false});
@@ -132,9 +133,12 @@ class DashboardDrawer extends ConsumerWidget {
               AppDrawerItem(
                 icon: LucideIcons.messageSquare,
                 label: displayForumLabel,
-                action: () {
+                action: () async {
                   ref.read(isHomeDrawerOpenProvider.notifier).state = false;
-                  context.go('/home/discussions/forum');
+                  final verified = await ensureForumAccess(context, ref);
+                  if (verified && context.mounted) {
+                    context.go('/home/discussions/forum');
+                  }
                 },
               ),
             if (helpdeskEnabled)
