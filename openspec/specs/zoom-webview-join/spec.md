@@ -1,7 +1,7 @@
 # zoom-webview-join Specification
 
 ## Purpose
-TBD - created by archiving change zoom-webview-migration. Update Purpose after archive.
+Define how learners join and leave Zoom live classes through the Zoom Web Client in an in-app WebView.
 ## Requirements
 ### Requirement: In-App Zoom WebView Join
 The system SHALL allow users to join Zoom live classes using an in-app WebView screen when tapping the "Attend Class" button.

@@ -47,7 +47,6 @@ cortex/
 │   ├── exams/                 # Domain SDK: Exams, tests, question review, offline exams
 │   ├── discussions/           # Domain SDK: Q&A forums, post threads, comments
 │   ├── profile/               # Domain SDK: User profile settings, certificates, bookmarks
-│   ├── zoom/                  # Domain SDK: Zoom live-class SDK integration
 │   │
 │   └── testpress/             # Public SDK Aggregator: Combines domains, routes, and public API
 │
@@ -85,8 +84,10 @@ The layer hierarchy is strictly unidirectional:
 |---|---|---|
 | `packages/core` | Flutter SDK, third-party libraries | Any domain package (`courses`, `exams`, etc.) or `testpress` |
 | Domain Packages (`courses`, `exams`, etc.) | `package:core/core.dart` | Other domain packages (no circular links) or `testpress` |
-| `packages/testpress` | `core`, `courses`, `exams`, `discussions`, `profile`, `zoom` | `app` |
+| `packages/testpress` | `core`, `courses`, `exams`, `discussions`, `profile` | `app` |
 | `app/` | `package:testpress/testpress.dart` **ONLY** | `core` or individual domain packages directly |
+
+The courses package opens Zoom live classes in an in-app WebView. See the [Zoom WebView join spec](../openspec/specs/zoom-webview-join/spec.md).
 
 > [!IMPORTANT]
 > **Domain Isolation Rule**: Never import `courses` from `exams`, or `profile` from `courses`. If data needs to be shared across domains (for example, the authenticated `User` profile or bookmarks), that entity belongs in `packages/core/lib/data/`.
