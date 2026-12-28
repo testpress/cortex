@@ -178,6 +178,9 @@ void main() {
     });
   });
 
+  // Note: OptionCard, AssessmentOptionCard, and TestQuestionCard (question, direction,
+  // and explanation) all delegate directly to AppHtmlV2 without custom image builders
+  // or overrides, so dark-mode image handling here covers all exam surfaces.
   group('AppHtmlV2 Dark Mode Equation Color Inversion', () {
     Widget wrapWithConfig(Widget child, DesignConfig config) {
       return LocalizationProvider(
@@ -203,10 +206,10 @@ void main() {
     }
 
     testWidgets(
-      'wraps small legacy question equation image in ColorFiltered in dark mode',
+      'wraps reliably identified formula image in ColorFiltered in dark mode',
       (tester) async {
         const html = '''
-        <p>If <img src="https://d3r010pg6yymlb.cloudfront.net/institute/teammatesacademy/questions/8f5fa48f3ad940dcb50f613a829dde2e.gif" height="22" width="27" alt="22" /> then find</p>
+        <p>If <img class="Wirisformula" src="https://d3r010pg6yymlb.cloudfront.net/institute/teammatesacademy/questions/8f5fa48f3ad940dcb50f613a829dde2e.gif" height="22" width="27" alt="22" /> then find</p>
       ''';
 
         await tester.pumpWidget(
@@ -220,21 +223,103 @@ void main() {
     );
 
     testWidgets(
-      'does not wrap small question equation image in ColorFiltered in light mode',
+      'backs non-formula images with a light surface sized to image dimensions in dark mode',
       (tester) async {
         const html = '''
-        <p>If <img src="https://d3r010pg6yymlb.cloudfront.net/institute/teammatesacademy/questions/8f5fa48f3ad940dcb50f613a829dde2e.gif" height="22" width="27" alt="22" /> then find</p>
-      ''';
+          <p><img height="18" src="https://example.com/qs/34a3381d50924a728cc7e389a7b0f365.gif" width="35"/></p>
+          <p><img height="120" src="https://example.com/diagrams/cell.png" width="160"/></p>
+          <p><img height="18" src="file:///cache/option.gif" width="42"/></p>
+          <p><img class="Wirisformula" height="18" src="https://example.com/questions/formula.gif" width="35"/></p>
+        ''';
+        const content = Center(
+          child: SizedBox(width: 320, child: AppHtmlV2(data: html)),
+        );
+        final lightBacking = find.byWidgetPredicate(
+          (widget) =>
+              widget is ColoredBox && widget.color == const Color(0xFFFFFFFF),
+        );
+
+        await tester.pumpWidget(wrapWithConfig(content, DesignConfig.dark()));
+        await tester.pump();
+        expect(lightBacking, findsNWidgets(3));
+        expect(find.byType(ColorFiltered), findsOneWidget);
+
+        // Verify the light backing wraps only the image dimensions, not the full container width.
+        expect(tester.getSize(lightBacking.at(0)), const Size(35, 18));
+        expect(tester.getSize(lightBacking.at(1)), const Size(160, 120));
+        expect(tester.getSize(lightBacking.at(2)), const Size(42, 18));
 
         await tester.pumpWidget(
-          wrapWithConfig(const AppHtmlV2(data: html), DesignConfig.defaults()),
+          wrapWithConfig(content, DesignConfig.defaults()),
         );
         await tester.pump();
-
-        final colorFilteredFinder = find.byType(ColorFiltered);
-        expect(colorFilteredFinder, findsNothing);
+        expect(lightBacking, findsNothing);
+        expect(find.byType(ColorFiltered), findsNothing);
       },
     );
+
+    testWidgets(
+      'inverts legacy /questions/ images only when height <= 50 and inline align is set',
+      (tester) async {
+        const content = AppHtmlV2(
+          data:
+              '<p><img src="https://example.com/questions/legacy.gif" align="absmiddle" height="18" width="35"/></p>'
+              '<p><img src="https://example.com/questions/unaligned.gif" height="18" width="35"/></p>'
+              '<p><img src="https://example.com/questions/legacy_no_height.gif"/></p>',
+        );
+        final lightBacking = find.byWidgetPredicate(
+          (widget) =>
+              widget is ColoredBox && widget.color == const Color(0xFFFFFFFF),
+        );
+
+        await tester.pumpWidget(wrapWithConfig(content, DesignConfig.dark()));
+        await tester.pump();
+        expect(find.byType(ColorFiltered), findsOneWidget);
+        expect(lightBacking, findsNWidgets(2));
+      },
+    );
+
+    testWidgets(
+      'shrinks wide image backing to fit container width and keeps inline image dimensions in dark mode',
+      (tester) async {
+        const html = '''
+          <p><img src="https://example.com/diagrams/wide.png" width="600" height="200"/></p>
+          <p>Before <img src="https://example.com/diagrams/inline.png" width="35" height="18"/> after</p>
+        ''';
+        const content = Center(
+          child: SizedBox(width: 320, child: AppHtmlV2(data: html)),
+        );
+        final lightBacking = find.byWidgetPredicate(
+          (widget) =>
+              widget is ColoredBox && widget.color == const Color(0xFFFFFFFF),
+        );
+
+        await tester.pumpWidget(wrapWithConfig(content, DesignConfig.dark()));
+        await tester.pump();
+        expect(lightBacking, findsNWidgets(2));
+
+        final wideSize = tester.getSize(lightBacking.at(0));
+        expect(wideSize.width, lessThanOrEqualTo(320));
+        expect(wideSize.height, greaterThan(0));
+        expect(tester.getSize(lightBacking.at(1)), const Size(35, 18));
+      },
+    );
+
+    testWidgets('does not wrap formula image in ColorFiltered in light mode', (
+      tester,
+    ) async {
+      const html = '''
+        <p>If <img class="Wirisformula" src="https://d3r010pg6yymlb.cloudfront.net/institute/teammatesacademy/questions/8f5fa48f3ad940dcb50f613a829dde2e.gif" height="22" width="27" alt="22" /> then find</p>
+      ''';
+
+      await tester.pumpWidget(
+        wrapWithConfig(const AppHtmlV2(data: html), DesignConfig.defaults()),
+      );
+      await tester.pump();
+
+      final colorFilteredFinder = find.byType(ColorFiltered);
+      expect(colorFilteredFinder, findsNothing);
+    });
 
     testWidgets(
       'does not wrap large question diagram (height > 50) in ColorFiltered in dark mode',
@@ -311,7 +396,7 @@ void main() {
       'reactively toggles ColorFiltered on theme switch without re-parsing HTML',
       (tester) async {
         const html = '''
-        <p>If <img src="https://d3r010pg6yymlb.cloudfront.net/institute/teammatesacademy/questions/8f5fa48f3ad940dcb50f613a829dde2e.gif" height="22" width="27" alt="22" /> then find</p>
+        <p>If <img class="Wirisformula" src="https://d3r010pg6yymlb.cloudfront.net/institute/teammatesacademy/questions/8f5fa48f3ad940dcb50f613a829dde2e.gif" height="22" width="27" alt="22" /> then find</p>
       ''';
 
         final configNotifier = ValueNotifier<DesignConfig>(

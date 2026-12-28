@@ -606,17 +606,19 @@ class _MathWidgetFactory extends WidgetFactory {
 
       super.parse(meta);
 
-      // Reactively invert black-ink math/question images into crisp white text in Dark Mode.
-      // Uses _DarkModeEquationFilter to immediately adapt to theme toggles (Light <-> Dark).
-      if (_isEquationOrInlineImage(meta.element)) {
-        meta.register(
-          BuildOp.inline(
-            onRenderInlineBlock: (tree, child) {
+      // Reactively invert black-ink math/question images into crisp white text in Dark Mode,
+      // and give all other images a tight light backing so transparent/dark-ink assets stay readable
+      // (opaque images such as photos and diagrams are visually unaffected).
+      meta.register(
+        BuildOp.inline(
+          onRenderInlineBlock: (tree, child) {
+            if (_isEquationOrInlineImage(meta.element)) {
               return _DarkModeEquationFilter(child: child);
-            },
-          ),
-        );
-      }
+            }
+            return _DarkModeImageBackground(child: child);
+          },
+        ),
+      );
       return;
     }
 
@@ -696,9 +698,9 @@ class _MathWidgetFactory extends WidgetFactory {
   }
 
   static bool _isEquationOrInlineImage(dynamic element) {
-    if (_hasMathAttributes(element)) return true;
-    if (_hasMathEngineUrl(element)) return true;
-    return _isLegacyInlineFormula(element);
+    return _hasMathAttributes(element) ||
+        _hasMathEngineUrl(element) ||
+        _isLegacyInlineFormula(element);
   }
 
   static bool _hasMathAttributes(dynamic element) {
@@ -750,15 +752,15 @@ class _MathWidgetFactory extends WidgetFactory {
         src.contains('&latex=');
   }
 
-  // Fallback for legacy formulas under /questions/ (<=50px, e.g. √2) that lack math classes.
-  // Catches unaligned inline equations; small coloured figures under /questions/ may also
-  // invert, while larger diagrams (>50px) are preserved.
+  // Narrow fallback for legacy inline formulas under /questions/ (<=50px, e.g. √2)
+  // that lack math classes. Requires an inline align attribute so small untagged
+  // figures/diagrams under /questions/ keep the light backing instead of inverting.
   static bool _isLegacyInlineFormula(dynamic element) {
     final height = _parseElementHeight(element);
     if (height == null || height > 50) return false;
 
     final src = element.attributes['src']?.toLowerCase() ?? '';
-    if (src.isEmpty) return false;
+    if (src.isEmpty || !src.contains('/questions/')) return false;
 
     if (src.contains('emoji') ||
         src.contains('/icon') ||
@@ -766,14 +768,9 @@ class _MathWidgetFactory extends WidgetFactory {
       return false;
     }
 
-    if (!src.contains('/questions/')) return false;
-
     final align = element.attributes['align']?.toLowerCase() ?? '';
     const inlineAligns = {'middle', 'absmiddle', 'baseline'};
-
-    return src.endsWith('.gif') ||
-        src.endsWith('.png') ||
-        inlineAligns.contains(align);
+    return inlineAligns.contains(align);
   }
 
   static double? _parseElementHeight(dynamic element) {
@@ -863,6 +860,28 @@ class _MathWidgetFactory extends WidgetFactory {
     } catch (_) {
       return const SizedBox.shrink();
     }
+  }
+}
+
+class _DarkModeImageBackground extends StatelessWidget {
+  const _DarkModeImageBackground({required this.child});
+
+  static const Color _lightImageBackdrop = Color(0xFFFFFFFF);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Design.of(context).isDark;
+    if (!isDark) {
+      return child;
+    }
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      widthFactor: 1.0,
+      heightFactor: 1.0,
+      child: ColoredBox(color: _lightImageBackdrop, child: child),
+    );
   }
 }
 
