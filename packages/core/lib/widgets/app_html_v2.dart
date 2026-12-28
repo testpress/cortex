@@ -94,7 +94,6 @@ class AppHtmlV2 extends StatelessWidget {
         r'|[^\x20\x09\x0a\x0c\x0d\x22\x27>]+)',
         caseSensitive: false,
       ),
-
       '',
     );
 
@@ -608,7 +607,8 @@ class _MathWidgetFactory extends WidgetFactory {
       super.parse(meta);
 
       // Reactively invert black-ink math/question images into crisp white text in Dark Mode,
-      // and give all other images a tight light backing so transparent/dark-ink assets stay readable.
+      // and give all other images a tight light backing so transparent/dark-ink assets stay readable
+      // (opaque images such as photos and diagrams are visually unaffected).
       meta.register(
         BuildOp.inline(
           onRenderInlineBlock: (tree, child) {
@@ -698,7 +698,9 @@ class _MathWidgetFactory extends WidgetFactory {
   }
 
   static bool _isEquationOrInlineImage(dynamic element) {
-    return _hasMathAttributes(element) || _hasMathEngineUrl(element);
+    return _hasMathAttributes(element) ||
+        _hasMathEngineUrl(element) ||
+        _isLegacyInlineFormula(element);
   }
 
   static bool _hasMathAttributes(dynamic element) {
@@ -748,6 +750,41 @@ class _MathWidgetFactory extends WidgetFactory {
         src.contains('&formula=') ||
         src.contains('?latex=') ||
         src.contains('&latex=');
+  }
+
+  // Narrow fallback for legacy inline formulas under /questions/ (<=50px, e.g. √2)
+  // that lack math classes. Requires an inline align attribute so small untagged
+  // figures/diagrams under /questions/ keep the light backing instead of inverting.
+  static bool _isLegacyInlineFormula(dynamic element) {
+    final height = _parseElementHeight(element);
+    if (height == null || height > 50) return false;
+
+    final src = element.attributes['src']?.toLowerCase() ?? '';
+    if (src.isEmpty || !src.contains('/questions/')) return false;
+
+    if (src.contains('emoji') ||
+        src.contains('/icon') ||
+        src.contains('avatar')) {
+      return false;
+    }
+
+    final align = element.attributes['align']?.toLowerCase() ?? '';
+    const inlineAligns = {'middle', 'absmiddle', 'baseline'};
+    return inlineAligns.contains(align);
+  }
+
+  static double? _parseElementHeight(dynamic element) {
+    final heightAttr = double.tryParse(
+      element.attributes['height']?.trim() ?? '',
+    );
+    if (heightAttr != null && heightAttr > 0) return heightAttr;
+
+    final style = element.attributes['style'] ?? '';
+    final match = RegExp(
+      r'height\s*:\s*([0-9.]+)\s*px',
+      caseSensitive: false,
+    ).firstMatch(style);
+    return double.tryParse(match?.group(1) ?? '');
   }
 
   Widget _buildBlockMath(String tex) {
@@ -829,6 +866,8 @@ class _MathWidgetFactory extends WidgetFactory {
 class _DarkModeImageBackground extends StatelessWidget {
   const _DarkModeImageBackground({required this.child});
 
+  static const Color _lightImageBackdrop = Color(0xFFFFFFFF);
+
   final Widget child;
 
   @override
@@ -841,10 +880,7 @@ class _DarkModeImageBackground extends StatelessWidget {
       alignment: AlignmentDirectional.centerStart,
       widthFactor: 1.0,
       heightFactor: 1.0,
-      child: ColoredBox(
-        color: DesignConfig.defaults().colors.card,
-        child: child,
-      ),
+      child: ColoredBox(color: _lightImageBackdrop, child: child),
     );
   }
 }

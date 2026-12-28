@@ -231,8 +231,7 @@ void main() {
         const content = SizedBox(width: 320, child: AppHtmlV2(data: html));
         final lightBacking = find.byWidgetPredicate(
           (widget) =>
-              widget is ColoredBox &&
-              widget.color == DesignConfig.defaults().colors.card,
+              widget is ColoredBox && widget.color == const Color(0xFFFFFFFF),
         );
 
         await tester.pumpWidget(wrapWithConfig(content, DesignConfig.dark()));
@@ -255,22 +254,22 @@ void main() {
     );
 
     testWidgets(
-      'backs untagged question images consistently with light surface even with height or inline align',
+      'inverts legacy /questions/ images only when height <= 50 and inline align is set',
       (tester) async {
         const content = AppHtmlV2(
           data:
               '<p><img src="https://example.com/questions/legacy.gif" align="absmiddle" height="18" width="35"/></p>'
+              '<p><img src="https://example.com/questions/unaligned.gif" height="18" width="35"/></p>'
               '<p><img src="https://example.com/questions/legacy_no_height.gif"/></p>',
         );
         final lightBacking = find.byWidgetPredicate(
           (widget) =>
-              widget is ColoredBox &&
-              widget.color == DesignConfig.defaults().colors.card,
+              widget is ColoredBox && widget.color == const Color(0xFFFFFFFF),
         );
 
         await tester.pumpWidget(wrapWithConfig(content, DesignConfig.dark()));
         await tester.pump();
-        expect(find.byType(ColorFiltered), findsNothing);
+        expect(find.byType(ColorFiltered), findsOneWidget);
         expect(lightBacking, findsNWidgets(2));
       },
     );
