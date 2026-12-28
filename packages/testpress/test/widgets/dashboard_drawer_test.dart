@@ -1111,5 +1111,56 @@ void main() {
         expect(container.read(screenshotBlockProvider), isTrue);
       },
     );
+
+    testWidgets(
+      'hides Live Classes and Offline Exams when feature flags are false',
+      (tester) async {
+        AppConfig.enableLiveClassesOverride = false;
+        AppConfig.enableOfflineExamsOverride = false;
+        addTearDown(() {
+          AppConfig.enableLiveClassesOverride = null;
+          AppConfig.enableOfflineExamsOverride = null;
+        });
+
+        final container = ProviderContainer(
+          overrides: [isHomeDrawerOpenProvider.overrideWith((ref) => true)],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: DesignProvider(
+              config: DesignConfig.defaults(),
+              child: LocalizationProvider(
+                child: Builder(
+                  builder: (context) {
+                    final locale = LocalizationProvider.of(context).locale;
+                    return WidgetsApp(
+                      color: const Color(0xFF000000),
+                      locale: locale,
+                      localizationsDelegates: LocalizationProvider.delegates,
+                      pageRouteBuilder:
+                          <T>(RouteSettings settings, WidgetBuilder builder) =>
+                              PageRouteBuilder<T>(
+                                settings: settings,
+                                pageBuilder:
+                                    (context, animation, secondaryAnimation) =>
+                                        builder(context),
+                              ),
+                      home: DashboardDrawer(key: UniqueKey()),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Live Classes'), findsNothing);
+        expect(find.text('Offline Exams'), findsNothing);
+      },
+    );
   });
 }

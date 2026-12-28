@@ -54,6 +54,7 @@ Future<String> appVersion(Ref ref) async {
 
 @riverpod
 Future<List<LiveClassDto>> todayClasses(Ref ref) async {
+  if (!AppConfig.enableLiveClasses) return const [];
   await Future.delayed(const Duration(milliseconds: 500));
   return mockTodayClasses;
 }
