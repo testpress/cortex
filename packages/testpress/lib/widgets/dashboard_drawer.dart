@@ -17,14 +17,44 @@ class DashboardDrawer extends ConsumerStatefulWidget {
 }
 
 class _DashboardDrawerState extends ConsumerState<DashboardDrawer> {
+  static const int _themeToggleTarget = 2;
+  static const Duration _themeToggleTimeout = Duration(seconds: 10);
   static const int _versionTapTarget = 7;
   static const Duration _versionTapTimeout = Duration(seconds: 2);
 
+  int _themeToggleCount = 0;
+  DateTime? _lastThemeToggleAt;
   int _versionTapCount = 0;
   DateTime? _lastVersionTapAt;
 
+  void _handleThemeToggle() {
+    final now = DateTime.now();
+    if (_lastThemeToggleAt == null ||
+        now.difference(_lastThemeToggleAt!) > _themeToggleTimeout) {
+      _themeToggleCount = 0;
+    }
+    _lastThemeToggleAt = now;
+    _themeToggleCount++;
+    _versionTapCount = 0;
+    _lastVersionTapAt = null;
+
+    final currentMode = ref.read(designModeProvider);
+    final newMode = currentMode == DesignMode.dark
+        ? DesignMode.light
+        : DesignMode.dark;
+    ref.read(appearanceSettingsNotifierProvider.notifier).updateMode(newMode);
+  }
+
   Future<void> _handleVersionTap() async {
     final now = DateTime.now();
+    if (_themeToggleCount < _themeToggleTarget ||
+        _lastThemeToggleAt == null ||
+        now.difference(_lastThemeToggleAt!) > _themeToggleTimeout) {
+      _themeToggleCount = 0;
+      _versionTapCount = 0;
+      return;
+    }
+
     if (_lastVersionTapAt == null ||
         now.difference(_lastVersionTapAt!) > _versionTapTimeout) {
       _versionTapCount = 0;
@@ -34,6 +64,8 @@ class _DashboardDrawerState extends ConsumerState<DashboardDrawer> {
 
     if (_versionTapCount < _versionTapTarget) return;
 
+    _themeToggleCount = 0;
+    _lastThemeToggleAt = null;
     _versionTapCount = 0;
     _lastVersionTapAt = null;
     final isBlocked = await ref.read(screenshotBlockProvider.notifier).toggle();
@@ -318,15 +350,7 @@ class _DashboardDrawerState extends ConsumerState<DashboardDrawer> {
               label: design.isDark
                   ? l10n.drawerThemeLight
                   : l10n.drawerThemeDark,
-              action: () {
-                final currentMode = ref.read(designModeProvider);
-                final newMode = currentMode == DesignMode.dark
-                    ? DesignMode.light
-                    : DesignMode.dark;
-                ref
-                    .read(appearanceSettingsNotifierProvider.notifier)
-                    .updateMode(newMode);
-              },
+              action: _handleThemeToggle,
               keepMenuOpen: true,
             ),
             AppDrawerItem(

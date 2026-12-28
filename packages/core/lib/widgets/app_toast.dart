@@ -63,26 +63,32 @@ class AppToast {
     final resolvedColor =
         iconColor ?? (isError ? design.colors.error : design.colors.success);
 
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: design.spacing.md,
-        vertical: design.spacing.sm * 1.25,
-      ),
-      decoration: BoxDecoration(
-        color: design.colors.card,
-        borderRadius: BorderRadius.circular(design.radius.xl),
-        border: Border.all(color: design.colors.border),
-        boxShadow: design.shadows.floating,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(resolvedIcon, size: 18, color: resolvedColor),
-          SizedBox(width: design.spacing.sm),
-          Flexible(
-            child: AppText.labelBold(message, color: design.colors.textPrimary),
-          ),
-        ],
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: design.spacing.md,
+          vertical: design.spacing.sm * 1.25,
+        ),
+        decoration: BoxDecoration(
+          color: design.colors.card,
+          borderRadius: BorderRadius.circular(design.radius.xl),
+          border: Border.all(color: design.colors.border),
+          boxShadow: design.shadows.floating,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(resolvedIcon, size: 18, color: resolvedColor),
+            SizedBox(width: design.spacing.sm),
+            Flexible(
+              child: AppText.labelBold(
+                message,
+                color: design.colors.textPrimary,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

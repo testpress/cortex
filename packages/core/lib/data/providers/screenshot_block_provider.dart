@@ -1,16 +1,15 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import 'shared_preferences_provider.dart';
+import 'package:core/data/providers/shared_preferences_provider.dart';
+
+part 'screenshot_block_provider.g.dart';
 
 /// Controls whether app-wide screenshot and screen-sharing blocking is active.
 ///
-/// Defaults to `true` (blocked). Can be toggled via the drawer version easter egg
+/// Defaults to `true` (blocked). Can be toggled via the drawer easter egg
 /// and persisted in [SharedPreferences].
-final screenshotBlockProvider = NotifierProvider<ScreenshotBlockNotifier, bool>(
-  ScreenshotBlockNotifier.new,
-);
-
-class ScreenshotBlockNotifier extends Notifier<bool> {
+@Riverpod(keepAlive: true)
+class ScreenshotBlock extends _$ScreenshotBlock {
   static const String _prefsKey = 'screenshot_block_enabled';
 
   @override
