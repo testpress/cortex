@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:courses/courses.dart';
@@ -1005,6 +1006,80 @@ void main() {
       expect(container.read(isHomeDrawerOpenProvider), isFalse);
       expect(find.byType(AnnouncementsScreen), findsOneWidget);
       expect(find.text('No Announcement'), findsOneWidget);
+    });
+
+    testWidgets('7 taps on version toggles screenshotBlockProvider', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          isHomeDrawerOpenProvider.overrideWith((ref) => true),
+          appVersionProvider.overrideWith((ref) async => '1.2.3'),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: DesignProvider(
+            config: DesignConfig.defaults(),
+            child: LocalizationProvider(
+              child: Builder(
+                builder: (context) {
+                  final locale = LocalizationProvider.of(context).locale;
+                  return WidgetsApp(
+                    color: const Color(0xFF000000),
+                    locale: locale,
+                    localizationsDelegates: LocalizationProvider.delegates,
+                    pageRouteBuilder:
+                        <T>(RouteSettings settings, WidgetBuilder builder) =>
+                            PageRouteBuilder<T>(
+                              settings: settings,
+                              pageBuilder: (context, _, _) => builder(context),
+                            ),
+                    home: const DashboardDrawer(),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(container.read(screenshotBlockProvider), isTrue);
+
+      final versionFinder = find.textContaining('1.2.3');
+      expect(versionFinder, findsOneWidget);
+      await tester.ensureVisible(versionFinder);
+      await tester.pumpAndSettle();
+
+      // 6 taps should not toggle
+      for (var i = 0; i < 6; i++) {
+        await tester.tap(versionFinder);
+        await tester.pump();
+      }
+      expect(container.read(screenshotBlockProvider), isTrue);
+
+      // 7th tap toggles off
+      await tester.tap(versionFinder);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 3));
+      expect(container.read(screenshotBlockProvider), isFalse);
+      expect(container.read(isHomeDrawerOpenProvider), isTrue);
+
+      // Another 7 taps toggles back on
+      for (var i = 0; i < 7; i++) {
+        await tester.tap(versionFinder);
+        await tester.pump();
+      }
+      await tester.pump(const Duration(seconds: 3));
+      expect(container.read(screenshotBlockProvider), isTrue);
     });
   });
 }

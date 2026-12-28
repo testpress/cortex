@@ -15,6 +15,7 @@ class AppDrawerItem {
   final VoidCallback action;
   final bool isRed;
   final bool disabled;
+  final bool isMuted;
   final bool keepMenuOpen;
 
   const AppDrawerItem({
@@ -23,6 +24,7 @@ class AppDrawerItem {
     required this.action,
     this.isRed = false,
     this.disabled = false,
+    this.isMuted = false,
     this.keepMenuOpen = false,
   });
 }
@@ -321,12 +323,13 @@ class _AppDrawerState extends State<AppDrawer>
 
   Widget _buildItem(BuildContext context, AppDrawerItem item) {
     final design = Design.of(context);
-    final iconColor = item.disabled
+    final isSubtle = item.disabled || item.isMuted;
+    final iconColor = isSubtle
         ? design.colors.textTertiary
         : item.isRed
         ? design.colors.error
         : design.colors.textSecondary;
-    final textColor = item.disabled
+    final textColor = isSubtle
         ? design.colors.textTertiary
         : item.isRed
         ? design.colors.error

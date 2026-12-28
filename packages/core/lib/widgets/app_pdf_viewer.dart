@@ -3,8 +3,6 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:no_screenshot/overlay_mode.dart';
-import 'package:no_screenshot/secure_widget.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
@@ -348,7 +346,7 @@ class _AppPdfViewerState extends ConsumerState<AppPdfViewer>
       return _buildError();
     }
 
-    return SecureWidget(mode: OverlayMode.secure, child: _buildViewer());
+    return _buildViewer();
   }
 
   // ---------------- EVENTS ----------------
