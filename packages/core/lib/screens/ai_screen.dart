@@ -893,7 +893,9 @@ class _AiNoticeCard extends StatelessWidget {
                   child: Padding(
                     padding: EdgeInsets.symmetric(
                       horizontal: design.spacing.md,
-                      vertical: design.spacing.sm + design.spacing.xs,
+                      vertical: hasTitle
+                          ? design.spacing.sm + design.spacing.xs
+                          : design.spacing.md,
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
@@ -902,7 +904,7 @@ class _AiNoticeCard extends StatelessWidget {
                           icon,
                           size: hasTitle
                               ? design.iconSize.lg
-                              : design.iconSize.sm,
+                              : design.iconSize.md,
                           color: color,
                         ),
                         SizedBox(width: design.spacing.sm),
@@ -919,9 +921,12 @@ class _AiNoticeCard extends StatelessWidget {
                                   color: design.colors.textSecondary,
                                 ),
                               ] else
-                                AppText.labelSmall(
+                                AppText.label(
                                   message,
                                   color: design.colors.textPrimary,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                             ],
                           ),
