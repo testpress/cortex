@@ -3,11 +3,13 @@ import 'package:skeletonizer/skeletonizer.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_quill/flutter_quill.dart' as quill;
-import 'package:image_picker/image_picker.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:courses/courses.dart';
+import 'ask_doubt_form_screen.dart'
+    show imageCropperProvider, imagePickerProvider;
 import '../widgets/doubt_context_badge.dart';
 import '../widgets/forum_composer.dart';
 
@@ -828,8 +830,8 @@ class _DoubtReplyComposerState extends ConsumerState<_DoubtReplyComposer> {
   final _focusNode = FocusNode();
   bool _showToolbar = true;
   bool _isSubmitting = false;
+  bool _isProcessingImage = false;
   final List<String> _attachments = [];
-  final _picker = ImagePicker();
 
   @override
   void dispose() {
@@ -891,6 +893,7 @@ class _DoubtReplyComposerState extends ConsumerState<_DoubtReplyComposer> {
               ForumEditorToolbar(
                 controller: _controller,
                 onImagePick: _pickAttachments,
+                onCameraPick: _pickFromCamera,
                 isImageLimitReached: _attachments.length >= 3,
               ),
               const SizedBox(height: 8),
@@ -935,8 +938,9 @@ class _DoubtReplyComposerState extends ConsumerState<_DoubtReplyComposer> {
                     height: 44,
                     child: Center(
                       child: ForumSendButton(
-                        onTap: _isSubmitting ? () {} : _handleSubmit,
+                        onTap: _handleSubmit,
                         isLoading: _isSubmitting,
+                        enabled: !_isProcessingImage,
                       ),
                     ),
                   ),
@@ -950,14 +954,37 @@ class _DoubtReplyComposerState extends ConsumerState<_DoubtReplyComposer> {
   }
 
   Future<void> _pickAttachments() async {
-    if (_attachments.length >= 3) return;
+    if (_attachments.length >= 3 || _isProcessingImage) return;
 
-    final images = await _picker.pickMultiImage();
-    if (images.isNotEmpty) {
+    final images = await ref.read(imagePickerProvider).pickMultiImage();
+    if (images.isNotEmpty && mounted) {
       setState(() {
         final remaining = 3 - _attachments.length;
         _attachments.addAll(images.take(remaining).map((image) => image.path));
       });
+    }
+  }
+
+  Future<void> _pickFromCamera() async {
+    if (_attachments.length >= 3 || _isProcessingImage) return;
+
+    setState(() => _isProcessingImage = true);
+    try {
+      final image = await ref
+          .read(imagePickerProvider)
+          .pickImage(source: ImageSource.camera);
+      if (image == null || !mounted) return;
+
+      final croppedPath = await ref
+          .read(imageCropperProvider)
+          .crop(context, imagePath: image.path);
+      if (croppedPath != null && mounted) {
+        setState(() => _attachments.add(croppedPath));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isProcessingImage = false);
+      }
     }
   }
 

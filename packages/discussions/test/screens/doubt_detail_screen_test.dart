@@ -4,8 +4,48 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
+import 'package:discussions/screens/ask_doubt_form_screen.dart'
+    show imageCropperProvider, imagePickerProvider;
 import 'package:discussions/screens/doubt_detail_screen.dart';
 import 'package:discussions/widgets/forum_composer.dart';
+import 'package:image_picker/image_picker.dart';
+
+class _FakeImagePicker extends Fake implements ImagePicker {
+  XFile? cameraImage;
+  int pickImageCallCount = 0;
+
+  @override
+  Future<XFile?> pickImage({
+    required ImageSource source,
+    double? maxWidth,
+    double? maxHeight,
+    int? imageQuality,
+    CameraDevice preferredCameraDevice = CameraDevice.rear,
+    bool requestFullMetadata = true,
+  }) async {
+    pickImageCallCount++;
+    return cameraImage;
+  }
+}
+
+class _FakeAppImageCropper extends Fake implements AppImageCropper {
+  int cropCallCount = 0;
+  final List<String> croppedPaths = [];
+  FutureOr<String?> Function(String path)? onCrop;
+
+  @override
+  Future<String?> crop(
+    BuildContext context, {
+    required String imagePath,
+  }) async {
+    cropCallCount++;
+    croppedPaths.add(imagePath);
+    if (onCrop != null) {
+      return await onCrop!(imagePath);
+    }
+    return '${imagePath}_cropped';
+  }
+}
 
 class _FakePostDoubtReplyNotifier extends PostDoubtReplyNotifier {
   _FakePostDoubtReplyNotifier(this.onSubmit);
@@ -66,6 +106,8 @@ void main() {
     List<DoubtReplyDto> replies = const [],
     Stream<List<DoubtReplyDto>>? repliesStream,
     PostDoubtReplyNotifier Function()? createPostReplyNotifier,
+    _FakeImagePicker? picker,
+    _FakeAppImageCropper? cropper,
   }) {
     final effectiveDoubt = doubt ?? testDoubt;
     return ProviderScope(
@@ -76,6 +118,8 @@ void main() {
         ).overrideWith((ref) => repliesStream ?? Stream.value(replies)),
         if (createPostReplyNotifier != null)
           postDoubtReplyNotifierProvider.overrideWith(createPostReplyNotifier),
+        if (picker != null) imagePickerProvider.overrideWithValue(picker),
+        if (cropper != null) imageCropperProvider.overrideWithValue(cropper),
       ],
       child: DesignProvider(
         config: DesignConfig.defaults(),
@@ -592,6 +636,97 @@ void main() {
             .widget<CustomScrollView>(find.byType(CustomScrollView))
             .controller!;
         expect(updatedController.offset, 0.0);
+      },
+    );
+
+    testWidgets(
+      'captures reply photo via camera, crops it, and attaches preview',
+      (tester) async {
+        final fakePicker = _FakeImagePicker()
+          ..cameraImage = XFile('reply_camera.jpg');
+        final fakeCropper = _FakeAppImageCropper();
+
+        await tester.pumpWidget(
+          buildScreen(picker: fakePicker, cropper: fakeCropper),
+        );
+        await tester.pumpAndSettle();
+
+        final cameraButton = find.byIcon(LucideIcons.camera);
+        expect(cameraButton, findsOneWidget);
+        await tester.tap(cameraButton);
+        await tester.pumpAndSettle();
+
+        expect(fakePicker.pickImageCallCount, 1);
+        expect(fakeCropper.cropCallCount, 1);
+        expect(fakeCropper.croppedPaths, ['reply_camera.jpg']);
+
+        final preview = tester.widget<ForumAttachmentPreview>(
+          find.byType(ForumAttachmentPreview),
+        );
+        expect(preview.imageUrls, ['reply_camera.jpg_cropped']);
+      },
+    );
+
+    testWidgets(
+      'does not crop or attach reply image when camera capture is cancelled',
+      (tester) async {
+        final fakePicker = _FakeImagePicker()..cameraImage = null;
+        final fakeCropper = _FakeAppImageCropper();
+
+        await tester.pumpWidget(
+          buildScreen(picker: fakePicker, cropper: fakeCropper),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byIcon(LucideIcons.camera));
+        await tester.pumpAndSettle();
+
+        expect(fakePicker.pickImageCallCount, 1);
+        expect(fakeCropper.cropCallCount, 0);
+        expect(find.byType(ForumAttachmentPreview), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'disables ForumSendButton while reply camera cropping is in progress',
+      (tester) async {
+        var submitCount = 0;
+        final cropCompleter = Completer<String?>();
+        final fakePicker = _FakeImagePicker()
+          ..cameraImage = XFile('reply_camera.jpg');
+        final fakeCropper = _FakeAppImageCropper()
+          ..onCrop = (_) => cropCompleter.future;
+
+        await tester.pumpWidget(
+          buildScreen(
+            picker: fakePicker,
+            cropper: fakeCropper,
+            createPostReplyNotifier: () => _FakePostDoubtReplyNotifier(
+              (doubtId, comment) async => submitCount++,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byIcon(LucideIcons.camera));
+        await tester.pump();
+
+        final sendButtonDuringCrop = tester.widget<ForumSendButton>(
+          find.byType(ForumSendButton),
+        );
+        expect(sendButtonDuringCrop.enabled, isFalse);
+
+        await tester.tap(find.byType(ForumSendButton), warnIfMissed: false);
+        await tester.pump();
+        expect(submitCount, 0);
+
+        cropCompleter.complete('cropped_reply.jpg');
+        await tester.pumpAndSettle();
+
+        final sendButtonAfterCrop = tester.widget<ForumSendButton>(
+          find.byType(ForumSendButton),
+        );
+        expect(sendButtonAfterCrop.enabled, isTrue);
       },
     );
   });

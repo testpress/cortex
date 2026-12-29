@@ -422,24 +422,27 @@ class ForumToolbarToggle extends StatelessWidget {
 class ForumSendButton extends StatelessWidget {
   final VoidCallback onTap;
   final bool isLoading;
+  final bool enabled;
 
   const ForumSendButton({
     super.key,
     required this.onTap,
     this.isLoading = false,
+    this.enabled = true,
   });
 
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
+    final isDisabled = !enabled || isLoading;
 
     return AppFocusable(
-      onTap: isLoading ? null : onTap,
+      onTap: isDisabled ? null : onTap,
       borderRadius: BorderRadius.circular(design.radius.full),
       child: Container(
         padding: EdgeInsets.all(design.spacing.sm),
         decoration: BoxDecoration(
-          color: isLoading
+          color: isDisabled
               ? design.colors.textSecondary
               : design.colors.accent2,
           shape: BoxShape.circle,
