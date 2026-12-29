@@ -115,7 +115,6 @@ cd packages/courses && flutter pub get
 cd packages/exams && flutter pub get
 cd packages/discussions && flutter pub get
 cd packages/profile && flutter pub get
-cd packages/zoom && flutter pub get
 
 # Public SDK aggregator
 cd packages/testpress && flutter pub get

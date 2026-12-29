@@ -6,11 +6,15 @@ import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../design/design_provider.dart';
 import '../design/design_config.dart';
 import '../data/config/app_config.dart';
+import '../data/services/sentry_service.dart';
+import '../localization/l10n_helper.dart';
 import 'app_loading_indicator.dart';
 import 'app_iframe_view.dart';
+import 'app_toast.dart';
 
 /// Native HTML + LaTeX renderer.
 ///
@@ -199,6 +203,41 @@ class AppHtmlV2 extends StatelessWidget {
     return res;
   }
 
+  Future<bool> _handleTapUrl(BuildContext context, String url) async {
+    final trimmed = url.trim();
+    if (trimmed.isEmpty || trimmed == '#') return false;
+
+    final uri = Uri.tryParse(trimmed);
+    final scheme = uri?.scheme.toLowerCase();
+    if (uri == null || (scheme != 'http' && scheme != 'https')) {
+      return false;
+    }
+
+    var launched = false;
+    try {
+      launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (e, st) {
+      SentryService().captureException(
+        e,
+        stackTrace: st,
+        tags: const {'feature': 'app_html_v2_external_launch'},
+      );
+      launched = false;
+    }
+
+    if (!launched && context.mounted) {
+      AppToast.show(
+        context,
+        message: L10n.of(context).couldNotOpenLink,
+        isError: true,
+      );
+    }
+
+    // Mark the tap as handled even if launching fails, since we already
+    // surfaced an error toast to the user.
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
@@ -212,6 +251,8 @@ class AppHtmlV2 extends StatelessWidget {
       child: HtmlWidget(
         processedData,
         baseUrl: baseUrl,
+
+        onTapUrl: (url) => _handleTapUrl(context, url),
 
         onTapImage: disableImageZoom
             ? null
@@ -565,17 +606,19 @@ class _MathWidgetFactory extends WidgetFactory {
 
       super.parse(meta);
 
-      // Reactively invert black-ink math/question images into crisp white text in Dark Mode.
-      // Uses _DarkModeEquationFilter to immediately adapt to theme toggles (Light <-> Dark).
-      if (_isEquationOrInlineImage(meta.element)) {
-        meta.register(
-          BuildOp.inline(
-            onRenderInlineBlock: (tree, child) {
+      // Reactively invert black-ink math/question images into crisp white text in Dark Mode,
+      // and give all other images a tight light backing so transparent/dark-ink assets stay readable
+      // (opaque images such as photos and diagrams are visually unaffected).
+      meta.register(
+        BuildOp.inline(
+          onRenderInlineBlock: (tree, child) {
+            if (_isEquationOrInlineImage(meta.element)) {
               return _DarkModeEquationFilter(child: child);
-            },
-          ),
-        );
-      }
+            }
+            return _DarkModeImageBackground(child: child);
+          },
+        ),
+      );
       return;
     }
 
@@ -655,9 +698,9 @@ class _MathWidgetFactory extends WidgetFactory {
   }
 
   static bool _isEquationOrInlineImage(dynamic element) {
-    if (_hasMathAttributes(element)) return true;
-    if (_hasMathEngineUrl(element)) return true;
-    return _isLegacyInlineFormula(element);
+    return _hasMathAttributes(element) ||
+        _hasMathEngineUrl(element) ||
+        _isLegacyInlineFormula(element);
   }
 
   static bool _hasMathAttributes(dynamic element) {
@@ -709,15 +752,15 @@ class _MathWidgetFactory extends WidgetFactory {
         src.contains('&latex=');
   }
 
-  // Fallback for legacy formulas under /questions/ (<=50px, e.g. √2) that lack math classes.
-  // Catches unaligned inline equations; small coloured figures under /questions/ may also
-  // invert, while larger diagrams (>50px) are preserved.
+  // Narrow fallback for legacy inline formulas under /questions/ (<=50px, e.g. √2)
+  // that lack math classes. Requires an inline align attribute so small untagged
+  // figures/diagrams under /questions/ keep the light backing instead of inverting.
   static bool _isLegacyInlineFormula(dynamic element) {
     final height = _parseElementHeight(element);
     if (height == null || height > 50) return false;
 
     final src = element.attributes['src']?.toLowerCase() ?? '';
-    if (src.isEmpty) return false;
+    if (src.isEmpty || !src.contains('/questions/')) return false;
 
     if (src.contains('emoji') ||
         src.contains('/icon') ||
@@ -725,14 +768,9 @@ class _MathWidgetFactory extends WidgetFactory {
       return false;
     }
 
-    if (!src.contains('/questions/')) return false;
-
     final align = element.attributes['align']?.toLowerCase() ?? '';
     const inlineAligns = {'middle', 'absmiddle', 'baseline'};
-
-    return src.endsWith('.gif') ||
-        src.endsWith('.png') ||
-        inlineAligns.contains(align);
+    return inlineAligns.contains(align);
   }
 
   static double? _parseElementHeight(dynamic element) {
@@ -822,6 +860,28 @@ class _MathWidgetFactory extends WidgetFactory {
     } catch (_) {
       return const SizedBox.shrink();
     }
+  }
+}
+
+class _DarkModeImageBackground extends StatelessWidget {
+  const _DarkModeImageBackground({required this.child});
+
+  static const Color _lightImageBackdrop = Color(0xFFFFFFFF);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Design.of(context).isDark;
+    if (!isDark) {
+      return child;
+    }
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      widthFactor: 1.0,
+      heightFactor: 1.0,
+      child: ColoredBox(color: _lightImageBackdrop, child: child),
+    );
   }
 }
 

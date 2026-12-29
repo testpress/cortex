@@ -25,3 +25,26 @@ The system SHALL support providing a build-time configuration flag for certifica
 - **WHEN** the JSON configuration file specifies `"SHOW_CERTIFICATE": false` or does not specify the flag
 - **THEN** `AppConfig.showCertificate` evaluates to `false` at runtime.
 
+### Requirement: Live Classes Configuration Flag
+The system SHALL support providing a build-time configuration flag for live classes via JSON configuration injected through `--dart-define-from-file`. This flag SHALL default to `true`.
+
+#### Scenario: Live classes flag enabled
+- **WHEN** the JSON configuration file specifies `"ENABLE_LIVE_CLASSES": true` or does not specify the flag
+- **THEN** `AppConfig.enableLiveClasses` evaluates to `true` at runtime.
+
+#### Scenario: Live classes flag disabled
+- **WHEN** the JSON configuration file specifies `"ENABLE_LIVE_CLASSES": false`
+- **THEN** `AppConfig.enableLiveClasses` evaluates to `false` at runtime, and live-class UI, routes, and data syncs are gated off.
+
+### Requirement: Offline Exams Configuration Flag
+The system SHALL support providing a build-time configuration flag for offline exams via JSON configuration injected through `--dart-define-from-file`. This flag SHALL default to `true`.
+
+#### Scenario: Offline exams flag enabled
+- **WHEN** the JSON configuration file specifies `"ENABLE_OFFLINE_EXAMS": true` or does not specify the flag
+- **THEN** `AppConfig.enableOfflineExams` evaluates to `true` at runtime.
+
+#### Scenario: Offline exams flag disabled
+- **WHEN** the JSON configuration file specifies `"ENABLE_OFFLINE_EXAMS": false`
+- **THEN** `AppConfig.enableOfflineExams` evaluates to `false` at runtime, and offline-exam UI, routes, downloads, and syncs are gated off.
+
+

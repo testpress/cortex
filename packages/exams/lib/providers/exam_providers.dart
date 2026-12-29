@@ -82,6 +82,10 @@ Stream<OfflineExamDownloadsTableData?> offlineExamDownload(
   Ref ref,
   String contentId,
 ) async* {
+  if (!AppConfig.enableOfflineExams) {
+    yield null;
+    return;
+  }
   final repo = await ref.watch(
     offlineExamRepositoryFactoryProvider(contentId).future,
   );

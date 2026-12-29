@@ -82,7 +82,7 @@ class ExamPrescreenBottomBar extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (exam != null && !isAssessment)
+          if (AppConfig.enableOfflineExams && exam != null && !isAssessment)
             OfflineExamActionButton(
               examId: testId,
               examData: exam!,

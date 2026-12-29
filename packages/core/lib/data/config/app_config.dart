@@ -189,6 +189,30 @@ class AppConfig {
       requireForumPasswordReentryOverride ??
       _requireForumPasswordReentryFromEnv;
 
+  static const bool _enableLiveClassesFromEnv = bool.fromEnvironment(
+    'ENABLE_LIVE_CLASSES',
+    defaultValue: true,
+  );
+
+  @visibleForTesting
+  static bool? enableLiveClassesOverride;
+
+  /// Whether live classes UI and data syncing are enabled.
+  static bool get enableLiveClasses =>
+      enableLiveClassesOverride ?? _enableLiveClassesFromEnv;
+
+  static const bool _enableOfflineExamsFromEnv = bool.fromEnvironment(
+    'ENABLE_OFFLINE_EXAMS',
+    defaultValue: true,
+  );
+
+  @visibleForTesting
+  static bool? enableOfflineExamsOverride;
+
+  /// Whether offline exams UI, downloads, and syncing are enabled.
+  static bool get enableOfflineExams =>
+      enableOfflineExamsOverride ?? _enableOfflineExamsFromEnv;
+
   @visibleForTesting
   static bool? isBrilliantPalaOverride;
 

@@ -12,6 +12,10 @@ part 'live_class_detail_provider.g.dart';
 @riverpod
 Stream<LessonDto?> liveClassDetail(
     LiveClassDetailRef ref, String lessonId) async* {
+  if (!AppConfig.enableLiveClasses) {
+    yield null;
+    return;
+  }
   final link = ref.keepAlive();
   Timer? disposeTimer;
 
