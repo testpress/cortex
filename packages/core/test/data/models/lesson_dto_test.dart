@@ -915,6 +915,32 @@ void main() {
           expect(mergedGranted.isFreePreview, true);
         },
       );
+
+      test(
+        'mergeWith clears end, start, and hasEnded when fresh response has null end and hasEnded false',
+        () {
+          final cachedExpired = LessonDto.fromJson({
+            'id': '108',
+            'title': 'Expired Content',
+            'start': '2026-01-01T00:00:00Z',
+            'end': '2026-01-10T00:00:00Z',
+            'has_ended': true,
+          });
+          final freshUnexpired = LessonDto.fromJson({
+            'id': '108',
+            'title': 'Expired Content',
+            'start': null,
+            'end': null,
+            'has_ended': false,
+          });
+
+          final merged = freshUnexpired.mergeWith(cachedExpired);
+          expect(merged.start, isNull);
+          expect(merged.end, isNull);
+          expect(merged.hasEnded, isFalse);
+          expect(merged.isExpired, isFalse);
+        },
+      );
     });
   });
 

@@ -433,9 +433,9 @@ class LessonDto {
           ? other.ancestorChapterIds
           : ancestorChapterIds,
       image: (image?.isEmpty ?? true) ? other.image : image,
-      start: (start?.isEmpty ?? true) ? other.start : start,
-      end: (end?.isEmpty ?? true) ? other.end : end,
-      hasEnded: hasEnded || other.hasEnded,
+      start: start,
+      end: end,
+      hasEnded: hasEnded,
       description: (description?.isEmpty ?? true)
           ? other.description
           : description,
