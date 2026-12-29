@@ -592,6 +592,50 @@ void main() {
         contains('src="https://www.youtube.com/embed/test_lesson_video?rel=0"'),
       );
     });
+
+    testWidgets(
+      'does not reload WebView when MediaQuery orientation changes',
+      (tester) async {
+        _FakePlatformWebViewController.loadHtmlCount = 0;
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(size: Size(393, 852)),
+            child: DesignProvider(
+              config: DesignConfig.defaults(),
+              child: const Directionality(
+                textDirection: TextDirection.ltr,
+                child: LessonWebView(
+                  htmlContent:
+                      '<iframe src="https://www.youtube.com/embed/test_lesson_video"></iframe>',
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(_FakePlatformWebViewController.loadHtmlCount, 1);
+
+        // Simulate rotating to landscape while fullscreen video is playing.
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(size: Size(852, 393)),
+            child: DesignProvider(
+              config: DesignConfig.defaults(),
+              child: const Directionality(
+                textDirection: TextDirection.ltr,
+                child: LessonWebView(
+                  htmlContent:
+                      '<iframe src="https://www.youtube.com/embed/test_lesson_video"></iframe>',
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(_FakePlatformWebViewController.loadHtmlCount, 1);
+      },
+    );
   });
 }
 
@@ -600,6 +644,7 @@ class _FakePlatformWebViewController extends PlatformWebViewController {
 
   static String? lastLoadedHtmlString;
   static String? lastLoadedBaseUrl;
+  static int loadHtmlCount = 0;
 
   @override
   Future<void> setJavaScriptMode(JavaScriptMode javaScriptMode) async {}
@@ -614,6 +659,7 @@ class _FakePlatformWebViewController extends PlatformWebViewController {
 
   @override
   Future<void> loadHtmlString(String html, {String? baseUrl}) async {
+    loadHtmlCount++;
     lastLoadedHtmlString = html;
     lastLoadedBaseUrl = baseUrl;
   }
@@ -623,6 +669,11 @@ class _FakePlatformWebViewController extends PlatformWebViewController {
 
   @override
   Future<void> runJavaScript(String javaScript) async {}
+
+  @override
+  Future<void> addJavaScriptChannel(
+    JavaScriptChannelParams javaScriptChannelParams,
+  ) async {}
 }
 
 class _FakePlatformWebViewWidget extends PlatformWebViewWidget {

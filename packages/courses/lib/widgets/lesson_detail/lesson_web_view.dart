@@ -220,6 +220,9 @@ class LessonWebView extends StatefulWidget {
 
 class _LessonWebViewState extends State<LessonWebView> {
   late final WebViewController _controller;
+  final _fullscreenHelper = WebViewFullscreenHelper();
+  String? _lastLoadedUrl;
+  String? _lastLoadedHtml;
 
   @override
   void initState() {
@@ -228,10 +231,13 @@ class _LessonWebViewState extends State<LessonWebView> {
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setNavigationDelegate(
         NavigationDelegate(
-          onPageStarted: (url) {},
+          onPageStarted: (url) {
+            _fullscreenHelper.onPageStarted();
+          },
           onPageFinished: (url) {
             _applyInputFocusStabilityFix();
             _applyChatDomCompaction();
+            _fullscreenHelper.injectObserver(_controller);
           },
           onWebResourceError: (error) {},
           onNavigationRequest: (request) =>
@@ -243,6 +249,11 @@ class _LessonWebViewState extends State<LessonWebView> {
           ),
         ),
       );
+    _fullscreenHelper.attach(
+      _controller,
+      getContext: () => context,
+      isMounted: () => mounted,
+    );
   }
 
   @override
@@ -254,6 +265,12 @@ class _LessonWebViewState extends State<LessonWebView> {
   }
 
   @override
+  void dispose() {
+    _fullscreenHelper.dispose();
+    super.dispose();
+  }
+
+  @override
   void didUpdateWidget(LessonWebView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.htmlContent != widget.htmlContent ||
@@ -262,11 +279,13 @@ class _LessonWebViewState extends State<LessonWebView> {
     }
   }
 
-  Future<void> _loadContent() async {
-    if (widget.url != null) {
+  Future<void> _loadContent({bool force = false}) async {
+    final targetUrl = widget.url;
+    if (targetUrl != null) {
+      if (!force && _lastLoadedUrl == targetUrl) return;
       final headers = <String, String>{};
       try {
-        final uri = Uri.parse(widget.url!);
+        final uri = Uri.parse(targetUrl);
         if (uri.scheme != 'https') {
           // Only attach JWT over HTTPS to prevent token leakage in plaintext.
           throw FormatException('Non-HTTPS URL, skipping auth header');
@@ -291,7 +310,10 @@ class _LessonWebViewState extends State<LessonWebView> {
         // secure storage read fails, or URL is malformed.
       }
 
-      _controller.loadRequest(Uri.parse(widget.url!), headers: headers);
+      if (!mounted) return;
+      await _controller.loadRequest(Uri.parse(targetUrl), headers: headers);
+      _lastLoadedUrl = targetUrl;
+      _lastLoadedHtml = null;
       return;
     }
 
@@ -301,11 +323,14 @@ class _LessonWebViewState extends State<LessonWebView> {
       htmlContent: widget.htmlContent,
       description: widget.description,
     );
+    if (!force && _lastLoadedHtml == styledHtml) return;
 
-    _controller.loadHtmlString(
+    await _controller.loadHtmlString(
       styledHtml,
       baseUrl: LessonWebView.defaultBaseUrl,
     );
+    _lastLoadedHtml = styledHtml;
+    _lastLoadedUrl = null;
   }
 
   Future<void> _applyInputFocusStabilityFix() async {
