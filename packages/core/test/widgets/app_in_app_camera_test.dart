@@ -7,18 +7,25 @@ import 'package:flutter_test/flutter_test.dart';
 
 class _FakeCameraController extends ValueNotifier<CameraValue>
     implements CameraController {
+  final Future<void> Function()? onInitialize;
   final Future<XFile> Function()? onTakePicture;
   int takePictureCalls = 0;
   int disposeCalls = 0;
 
-  _FakeCameraController(CameraDescription description, {this.onTakePicture})
-    : super(CameraValue.uninitialized(description));
+  _FakeCameraController(
+    CameraDescription description, {
+    this.onInitialize,
+    this.onTakePicture,
+  }) : super(CameraValue.uninitialized(description));
 
   @override
   CameraDescription get description => value.description;
 
   @override
   Future<void> initialize() async {
+    if (onInitialize != null) {
+      await onInitialize!();
+    }
     value = value.copyWith(
       isInitialized: true,
       previewSize: const Size(1280, 720),
@@ -417,5 +424,71 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Close camera'));
       await tester.pumpAndSettle();
     });
+
+    testWidgets(
+      'disposes controller initialized while backgrounded and recovers on resume',
+      (tester) async {
+        final createdControllers = <_FakeCameraController>[];
+        final initCompleter = Completer<void>();
+        var initAttempt = 0;
+        late BuildContext capturedContext;
+
+        await tester.pumpWidget(
+          wrap(
+            Builder(
+              builder: (context) {
+                capturedContext = context;
+                return const SizedBox();
+              },
+            ),
+          ),
+        );
+
+        final camera = AppInAppCamera(
+          requestPermission: () async => true,
+          loadCameras: () async => const [backCamera],
+          createController: (description) {
+            initAttempt++;
+            final controller = _FakeCameraController(
+              description,
+              onInitialize: initAttempt == 1
+                  ? () => initCompleter.future
+                  : null,
+            );
+            createdControllers.add(controller);
+            return controller;
+          },
+        );
+
+        unawaited(camera.capture(capturedContext));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        expect(createdControllers, hasLength(1));
+
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.inactive,
+        );
+        await tester.pump();
+
+        initCompleter.complete();
+        await tester.pump();
+        await tester.pump();
+
+        expect(createdControllers.first.disposeCalls, equals(1));
+        expect(find.byKey(const Key('fake_camera_preview')), findsNothing);
+
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pumpAndSettle();
+
+        expect(createdControllers, hasLength(2));
+        expect(find.byKey(const Key('fake_camera_preview')), findsOneWidget);
+
+        await tester.tap(find.bySemanticsLabel('Close camera'));
+        await tester.pumpAndSettle();
+      },
+    );
   });
 }

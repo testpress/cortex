@@ -116,6 +116,7 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
   bool _isInitializing = false;
   bool _isCapturing = false;
   bool _isDisposed = false;
+  bool _isBackgrounded = false;
 
   bool get _isReady =>
       _controller != null && _controller!.value.isInitialized && !_isDisposed;
@@ -141,23 +142,28 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    final controller = _controller;
-    if (controller == null || !controller.value.isInitialized) {
-      if (state == AppLifecycleState.resumed && !_isInitializing) {
-        unawaited(_initializeCamera());
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused) {
+      if (_isCapturing) return;
+      _isBackgrounded = true;
+      final controller = _controller;
+      if (controller != null) {
+        _controller = null;
+        if (mounted) {
+          setState(() {});
+        }
+        unawaited(controller.dispose());
       }
       return;
     }
 
-    if (state == AppLifecycleState.inactive) {
-      if (_isCapturing) return;
-      _controller = null;
-      if (mounted) {
-        setState(() {});
+    if (state == AppLifecycleState.resumed) {
+      _isBackgrounded = false;
+      final controller = _controller;
+      if ((controller == null || !controller.value.isInitialized) &&
+          !_isInitializing) {
+        unawaited(_initializeCamera());
       }
-      unawaited(controller.dispose());
-    } else if (state == AppLifecycleState.resumed && !_isInitializing) {
-      unawaited(_initializeCamera());
     }
   }
 
@@ -169,13 +175,13 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
   }
 
   Future<void> _initializeCamera() async {
-    if (_isInitializing || _isDisposed) return;
+    if (_isInitializing || _isDisposed || _isBackgrounded) return;
     _isInitializing = true;
 
     CameraController? nextController;
     try {
       final cameras = await widget.loadCameras();
-      if (_isDisposed || !mounted) return;
+      if (_isDisposed || !mounted || _isBackgrounded) return;
 
       if (cameras.isEmpty) {
         _failAndClose();
@@ -184,7 +190,7 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
 
       nextController = widget.createController(_selectCamera(cameras));
       await nextController.initialize();
-      if (_isDisposed || !mounted) {
+      if (_isDisposed || !mounted || _isBackgrounded) {
         await nextController.dispose();
         return;
       }
