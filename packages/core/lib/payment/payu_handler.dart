@@ -13,6 +13,15 @@ class PayUHandler implements PaymentHandler, PayUCheckoutProProtocol {
     _checkoutPro = PayUCheckoutProFlutter(this);
   }
 
+  /// Prefer explicit backend `is_test_payment`; fall back to `pg_url` for older
+  /// backend responses where `is_test_payment` may be absent or null.
+  static String resolveEnvironment(OrderDto order) {
+    if (order.isTestPayment) {
+      return "1";
+    }
+    return (order.pgUrl?.contains('test') ?? false) ? "1" : "0";
+  }
+
   @override
   Future<void> startPayment({
     required OrderDto order,
@@ -54,9 +63,7 @@ class PayUHandler implements PaymentHandler, PayUCheckoutProProtocol {
       PayUPaymentParamKey.ios_furl: 'https://payu.herokuapp.com/ios_failure',
       PayUPaymentParamKey.android_surl: 'https://payu.herokuapp.com/success',
       PayUPaymentParamKey.android_furl: 'https://payu.herokuapp.com/failure',
-      PayUPaymentParamKey.environment: (order.pgUrl?.contains('test') ?? false)
-          ? "1"
-          : "0",
+      PayUPaymentParamKey.environment: resolveEnvironment(order),
     };
 
     try {

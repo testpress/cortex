@@ -19,31 +19,65 @@ class PaymentResult {
 
 class PaymentGatewayFactory {
   final DataSource dataSource;
+  final PaymentHandler Function(String gateway)? handlerBuilder;
   PaymentHandler? _activeHandler;
 
-  PaymentGatewayFactory({required this.dataSource});
+  PaymentGatewayFactory({required this.dataSource, this.handlerBuilder});
+
+  /// Resolve the payment gateway using backend order metadata first, falling
+  /// back to institute settings only when the order carries no gateway hint.
+  static String resolveGateway(OrderDto order, {InstituteSettings? settings}) {
+    final apiKey = order.apiKey?.trim().toLowerCase() ?? '';
+    final pgUrl = order.pgUrl?.trim().toLowerCase() ?? '';
+    final orderId = order.orderId?.trim().toLowerCase() ?? '';
+
+    if (apiKey.startsWith('rzp_') ||
+        pgUrl.contains('razorpay') ||
+        orderId.startsWith('order_')) {
+      return 'razorpay';
+    }
+    if (pgUrl.contains('payu')) {
+      return 'payubiz';
+    }
+    if (pgUrl.contains('stripe')) {
+      return 'stripe';
+    }
+
+    final configured = settings?.currentPaymentApp.trim().toLowerCase() ?? '';
+    if (configured.isNotEmpty) {
+      return configured;
+    }
+    return 'payubiz';
+  }
 
   /// Dynamically select and start the payment flow
   Future<PaymentResult> startPayment(
     OrderDto order, {
     InstituteSettings? settings,
   }) async {
-    final gateway = settings?.currentPaymentApp.toLowerCase() ?? '';
+    final gateway = resolveGateway(order, settings: settings);
 
     if (gateway == 'razorpay') {
-      _activeHandler = RazorpayHandler();
+      _activeHandler = handlerBuilder?.call(gateway) ?? RazorpayHandler();
+    } else if (gateway == 'payubiz' || gateway == 'payu') {
+      _activeHandler =
+          handlerBuilder?.call(gateway) ??
+          PayUHandler(
+            generateHashCallback: (hashString) async {
+              return await dataSource.generatePayUHash(hashString);
+            },
+          );
     } else if (gateway == 'stripe') {
-      // TODO: Implement StripeHandler
       return PaymentResult(
         status: PaymentResultStatus.failed,
         message: 'Stripe is not currently supported in this version.',
       );
     } else {
-      // Default to PayU
-      _activeHandler = PayUHandler(
-        generateHashCallback: (hashString) async {
-          return await dataSource.generatePayUHash(hashString);
-        },
+      return PaymentResult(
+        status: PaymentResultStatus.failed,
+        message: order.isTestPayment
+            ? 'Sandbox payments are only supported for PayU and Razorpay.'
+            : 'Unsupported payment gateway: $gateway',
       );
     }
 

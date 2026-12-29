@@ -1011,6 +1011,11 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                   ),
                 ),
               ),
+              if (discountOrder?.isTestPayment == true)
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: SandboxPaymentBanner(),
+                ),
               ProductDetailPurchaseFooter(
                 product: product,
                 allPlanDetails: allPlanDetails,
