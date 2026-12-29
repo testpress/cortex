@@ -43,6 +43,7 @@ class ReviewFooterActions extends StatelessWidget {
               child: _FooterActionButton(
                 label: l10n.labelAskDoubt,
                 icon: LucideIcons.helpCircle,
+                showLabel: false,
                 bg: design.colors.accent2.withValues(
                   alpha: design.isDark ? 0.2 : 0.08,
                 ),
@@ -82,6 +83,7 @@ class _FooterActionButton extends StatelessWidget {
   final Color textColor;
   final Color borderColor;
   final VoidCallback? onTap;
+  final bool showLabel;
 
   const _FooterActionButton({
     required this.label,
@@ -90,6 +92,7 @@ class _FooterActionButton extends StatelessWidget {
     required this.textColor,
     required this.borderColor,
     required this.onTap,
+    this.showLabel = true,
   });
 
   @override
@@ -104,6 +107,7 @@ class _FooterActionButton extends StatelessWidget {
         child: Opacity(
           opacity: onTap == null ? 0.5 : 1.0,
           child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
             padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: BoxDecoration(
               color: bg,
@@ -114,8 +118,10 @@ class _FooterActionButton extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(icon, color: textColor, size: 16),
-                const SizedBox(width: 6),
-                AppText.caption(label, color: textColor),
+                if (showLabel) ...[
+                  const SizedBox(width: 6),
+                  AppText.caption(label, color: textColor),
+                ],
               ],
             ),
           ),

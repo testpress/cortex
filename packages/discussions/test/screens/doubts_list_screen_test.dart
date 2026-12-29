@@ -71,10 +71,19 @@ void main() {
       await tester.pumpWidget(buildScreen(doubts: doubts));
       await tester.pumpAndSettle();
 
+      final semanticsHandle = tester.ensureSemantics();
+      addTearDown(semanticsHandle.dispose);
       final action = find.ancestor(
-        of: find.text('Ask a Doubt'),
+        of: find.byIcon(LucideIcons.messageCircleQuestionMark),
         matching: find.byType(AppFocusable),
       );
+      expect(action, findsOneWidget);
+      expect(
+        find.descendant(of: action, matching: find.text('Ask a Doubt')),
+        findsNothing,
+      );
+      expect(find.bySemanticsLabel('Ask a Doubt'), findsOneWidget);
+      expect(tester.getSize(action), const Size(48, 48));
       final margin = DesignConfig.defaults().spacing.md;
       final actionBottomRight = tester.getBottomRight(action);
       expect(

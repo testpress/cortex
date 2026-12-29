@@ -20,10 +20,12 @@ void main() {
   }
 
   testWidgets(
-    'renders both Ask Doubt and Report buttons when both are provided',
+    'renders icon-only Ask Doubt and labeled Report buttons when both are provided',
     (tester) async {
       bool doubtTapped = false;
       bool reportTapped = false;
+      final semanticsHandle = tester.ensureSemantics();
+      addTearDown(semanticsHandle.dispose);
 
       await tester.pumpWidget(
         buildTestWidget(
@@ -38,10 +40,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Ask Doubt'), findsOneWidget);
+      expect(find.text('Ask Doubt'), findsNothing);
+      expect(find.byIcon(LucideIcons.helpCircle), findsOneWidget);
+      expect(find.bySemanticsLabel('Ask Doubt'), findsOneWidget);
       expect(find.text('Report'), findsOneWidget);
 
-      await tester.tap(find.text('Ask Doubt'));
+      await tester.tap(find.byIcon(LucideIcons.helpCircle));
       expect(doubtTapped, isTrue);
 
       await tester.tap(find.text('Report'));
@@ -49,7 +53,12 @@ void main() {
     },
   );
 
-  testWidgets('renders only Ask Doubt when onReport is null', (tester) async {
+  testWidgets('renders only Ask Doubt icon when onReport is null', (
+    tester,
+  ) async {
+    final semanticsHandle = tester.ensureSemantics();
+    addTearDown(semanticsHandle.dispose);
+
     await tester.pumpWidget(
       buildTestWidget(
         Builder(
@@ -63,7 +72,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Ask Doubt'), findsOneWidget);
+    expect(find.text('Ask Doubt'), findsNothing);
+    expect(find.byIcon(LucideIcons.helpCircle), findsOneWidget);
+    expect(find.bySemanticsLabel('Ask Doubt'), findsOneWidget);
     expect(find.text('Report'), findsNothing);
   });
 
@@ -82,6 +93,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Ask Doubt'), findsNothing);
+    expect(find.byIcon(LucideIcons.helpCircle), findsNothing);
     expect(find.text('Report'), findsOneWidget);
   });
 
@@ -102,6 +114,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Ask Doubt'), findsNothing);
+    expect(find.byIcon(LucideIcons.helpCircle), findsNothing);
     expect(find.text('Report'), findsNothing);
     expect(find.byType(ReviewFooterActions), findsOneWidget);
     expect(tester.getSize(find.byType(ReviewFooterActions)), Size.zero);
