@@ -407,6 +407,26 @@ class _AiScreenState extends ConsumerState<AiScreen>
     Clipboard.setData(ClipboardData(text: text));
   }
 
+  Widget? _buildNoticeBanner(
+    GenericAiChatState chatState,
+    AppLocalizations l10n,
+  ) {
+    if (chatState.hasAccessDenied) {
+      return _AiNoticeCard(
+        icon: LucideIcons.lock,
+        title: l10n.aiAccessRestrictedTitle,
+        message: l10n.aiAccessRestrictedMessage,
+      );
+    }
+    if (chatState.isConversationLimitReached) {
+      return _AiNoticeCard(message: l10n.aiChatConversationLimitMessage);
+    }
+    if (chatState.quotaError != null && chatState.hasActiveRateLimit) {
+      return _AiNoticeCard(message: chatState.quotaError!);
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
@@ -464,11 +484,13 @@ class _AiScreenState extends ConsumerState<AiScreen>
     }
 
     final isAccessRestricted = chatState.hasAccessDenied;
+    final isConversationLimitReached = chatState.isConversationLimitReached;
 
     final isInputBlocked =
         chatState.isSending ||
         chatState.isGenerating ||
         chatState.hasActiveRateLimit ||
+        isConversationLimitReached ||
         chatState.hasMessagesError ||
         isAccessRestricted;
 
@@ -481,15 +503,7 @@ class _AiScreenState extends ConsumerState<AiScreen>
         chatState.currentChatId != null || displayMessages.isNotEmpty;
     final canvasColor = aiChatCanvasColor(design);
 
-    final noticeBanner = isAccessRestricted
-        ? _AiNoticeCard(
-            icon: LucideIcons.lock,
-            title: l10n.aiAccessRestrictedTitle,
-            message: l10n.aiAccessRestrictedMessage,
-          )
-        : (chatState.quotaError != null && chatState.hasActiveRateLimit
-              ? _AiNoticeCard(message: chatState.quotaError!)
-              : null);
+    final noticeBanner = _buildNoticeBanner(chatState, l10n);
 
     Widget buildComposer() {
       return AiComposer(
@@ -879,7 +893,9 @@ class _AiNoticeCard extends StatelessWidget {
                   child: Padding(
                     padding: EdgeInsets.symmetric(
                       horizontal: design.spacing.md,
-                      vertical: design.spacing.sm + design.spacing.xs,
+                      vertical: hasTitle
+                          ? design.spacing.sm + design.spacing.xs
+                          : design.spacing.md,
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
@@ -888,7 +904,7 @@ class _AiNoticeCard extends StatelessWidget {
                           icon,
                           size: hasTitle
                               ? design.iconSize.lg
-                              : design.iconSize.sm,
+                              : design.iconSize.md,
                           color: color,
                         ),
                         SizedBox(width: design.spacing.sm),
@@ -905,7 +921,7 @@ class _AiNoticeCard extends StatelessWidget {
                                   color: design.colors.textSecondary,
                                 ),
                               ] else
-                                AppText.labelSmall(
+                                AppText.labelBold(
                                   message,
                                   color: design.colors.textPrimary,
                                 ),

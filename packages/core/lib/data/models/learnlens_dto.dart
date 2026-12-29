@@ -124,9 +124,9 @@ class LearnLensQuizQuestionDto {
 
 /// Usage policy constraints enforced by LearnLens and Testpress.
 class AiChatPolicyDto {
-  final int maxMessagesPerConversation;
-  final int maxMessagesPerHour;
-  final int maxNewConversationsPerDay;
+  final int? maxMessagesPerConversation;
+  final int? maxMessagesPerHour;
+  final int? maxNewConversationsPerDay;
   final int maxMessageCharacters;
   final String instituteTimezone;
   final bool canGenerate;
@@ -134,9 +134,9 @@ class AiChatPolicyDto {
   final int maxImagesPerMessage;
 
   const AiChatPolicyDto({
-    this.maxMessagesPerConversation = 20,
-    this.maxMessagesPerHour = 20,
-    this.maxNewConversationsPerDay = 10,
+    this.maxMessagesPerConversation,
+    this.maxMessagesPerHour,
+    this.maxNewConversationsPerDay,
     this.maxMessageCharacters = 4000,
     this.instituteTimezone = 'Asia/Kolkata',
     this.canGenerate = true,
@@ -147,11 +147,10 @@ class AiChatPolicyDto {
   factory AiChatPolicyDto.fromJson(Map<String, dynamic> json) {
     return AiChatPolicyDto(
       maxMessagesPerConversation:
-          (json['max_messages_per_conversation'] as num?)?.toInt() ?? 20,
-      maxMessagesPerHour:
-          (json['max_messages_per_hour'] as num?)?.toInt() ?? 20,
-      maxNewConversationsPerDay:
-          (json['max_new_conversations_per_day'] as num?)?.toInt() ?? 10,
+          (json['max_messages_per_conversation'] as num?)?.toInt(),
+      maxMessagesPerHour: (json['max_messages_per_hour'] as num?)?.toInt(),
+      maxNewConversationsPerDay: (json['max_new_conversations_per_day'] as num?)
+          ?.toInt(),
       maxMessageCharacters:
           (json['max_message_characters'] as num?)?.toInt() ?? 4000,
       instituteTimezone:

@@ -1541,5 +1541,6 @@
   "stepUpAuthConfirming": "جارٍ التأكيد...",
   "stepUpAuthIncorrectPassword": "كلمة المرور غير صحيحة",
   "stepUpAuthTryAgainIn": "حاول مرة أخرى خلال {seconds} ث",
-  "stepUpAuthRateLimited": "محاولات كثيرة جدًا. حاول مرة أخرى خلال {seconds} ثانية."
+  "stepUpAuthRateLimited": "محاولات كثيرة جدًا. حاول مرة أخرى خلال {seconds} ثانية.",
+  "aiChatConversationLimitMessage": "تم الوصول إلى الحد الأقصى للرسائل في المحادثة. يُرجى بدء محادثة جديدة."
 }

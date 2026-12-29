@@ -7708,6 +7708,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Too many attempts. Try again in {seconds} seconds.'**
   String stepUpAuthRateLimited(int seconds);
+
+  /// Notice displayed when the active AI chat conversation reaches its maximum message limit
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation message limit reached. Please start a new conversation.'**
+  String get aiChatConversationLimitMessage;
 }
 
 class _AppLocalizationsDelegate

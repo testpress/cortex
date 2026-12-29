@@ -3053,5 +3053,229 @@ void main() {
         },
       );
     });
+
+    group('usage limits and conversation message cap', () {
+      setUp(() {
+        fakeRepository.streamFactory = null;
+      });
+
+      test(
+        'unlimited (null) maxMessagesPerConversation allows sending without client-side cap',
+        () async {
+          fakeRepository.customPolicy = const AiChatPolicyDto(
+            maxMessagesPerConversation: null,
+          );
+          final notifier = container.read(genericAiChatProvider.notifier);
+          await notifier.initialize();
+
+          expect(
+            container.read(genericAiChatProvider).maxMessagesPerConversation,
+            isNull,
+          );
+          expect(
+            container.read(genericAiChatProvider).isConversationLimitReached,
+            isFalse,
+          );
+
+          await notifier.sendMessage('First');
+          await notifier.sendMessage('Second');
+
+          expect(
+            container.read(genericAiChatProvider).isConversationLimitReached,
+            isFalse,
+          );
+          expect(fakeRepository.streamConversationCalls, 1);
+          expect(fakeRepository.streamFollowUpCalls, 1);
+        },
+      );
+
+      test(
+        'proactively enforces maxMessagesPerConversation and resets on startNewChat / selectConversation',
+        () async {
+          fakeRepository.customPolicy = const AiChatPolicyDto(
+            maxMessagesPerConversation: 2,
+          );
+          final notifier = container.read(genericAiChatProvider.notifier);
+          await notifier.initialize();
+
+          await notifier.sendMessage('First');
+          expect(
+            container.read(genericAiChatProvider).isConversationLimitReached,
+            isFalse,
+          );
+
+          await notifier.sendMessage('Second');
+          expect(
+            container.read(genericAiChatProvider).isConversationLimitReached,
+            isTrue,
+          );
+
+          // Third send must be blocked
+          await notifier.sendMessage('Third');
+          expect(fakeRepository.streamFollowUpCalls, 1);
+
+          // Switching to another conversation clears/re-evaluates limit
+          fakeRepository.nextMessagePage = AiMessagePageResult(
+            items: [
+              AiMessageDto(
+                messageId: 'm1',
+                role: 'user',
+                content: 'Hello',
+                createdAt: DateTime.now().toUtc(),
+              ),
+            ],
+          );
+          await notifier.selectConversation('chat-other');
+          expect(
+            container.read(genericAiChatProvider).isConversationLimitReached,
+            isFalse,
+          );
+
+          // Reaching limit again, then starting new chat clears it
+          await notifier.sendMessage('Another');
+          expect(
+            container.read(genericAiChatProvider).isConversationLimitReached,
+            isTrue,
+          );
+          notifier.startNewChat();
+          expect(
+            container.read(genericAiChatProvider).isConversationLimitReached,
+            isFalse,
+          );
+        },
+      );
+
+      test(
+        'conversation_message_limit quota error sets hasConversationLimitError and blocks further sends until new chat',
+        () async {
+          fakeRepository.customPolicy = const AiChatPolicyDto(
+            maxMessagesPerConversation: null,
+          );
+          final notifier = container.read(genericAiChatProvider.notifier);
+          await notifier.initialize();
+
+          fakeRepository.errorToThrow = const LearnLensException(
+            message: 'Conversation message limit reached.',
+            code: 'conversation_message_limit',
+            statusCode: 429,
+          );
+
+          await notifier.sendMessage('Blocked message');
+
+          final state = container.read(genericAiChatProvider);
+          expect(state.hasActiveRateLimit, isFalse);
+          expect(state.hasConversationLimitError, isTrue);
+          expect(state.isConversationLimitReached, isTrue);
+          expect(state.quotaError, 'Conversation message limit reached.');
+
+          // Retry must be blocked
+          await notifier.retryLastSend();
+          expect(fakeRepository.streamConversationCalls, 1);
+
+          // Starting new chat clears the error state
+          notifier.startNewChat();
+          final resetState = container.read(genericAiChatProvider);
+          expect(resetState.hasConversationLimitError, isFalse);
+          expect(resetState.isConversationLimitReached, isFalse);
+          expect(resetState.quotaError, isNull);
+        },
+      );
+
+      test(
+        'non-conversation quota error without retryAt does not set hasConversationLimitError',
+        () async {
+          fakeRepository.customPolicy = const AiChatPolicyDto(
+            maxMessagesPerConversation: null,
+          );
+          final notifier = container.read(genericAiChatProvider.notifier);
+          await notifier.initialize();
+
+          fakeRepository.errorToThrow = const LearnLensException(
+            message: 'Hourly limit reached.',
+            code: 'hourly_message_limit',
+            statusCode: 429,
+          );
+
+          await notifier.sendMessage('Blocked message');
+
+          final state = container.read(genericAiChatProvider);
+          expect(state.hasConversationLimitError, isFalse);
+          expect(state.isConversationLimitReached, isFalse);
+          expect(state.quotaError, 'Hourly limit reached.');
+        },
+      );
+
+      test(
+        'retryGeneration succeeds on the final allowed message when assistant generation fails',
+        () async {
+          fakeRepository.customPolicy = const AiChatPolicyDto(
+            maxMessagesPerConversation: 1,
+          );
+          final notifier = container.read(genericAiChatProvider.notifier);
+          await notifier.initialize();
+
+          notifier.setInitialMessages([
+            GenericAiChatMessage(
+              id: 'usr-1',
+              text: 'Final question',
+              isUser: true,
+              timestamp: DateTime.now(),
+              requestId: 'req-final',
+            ),
+            GenericAiChatMessage(
+              id: 'ast-fail',
+              text: '',
+              isUser: false,
+              timestamp: DateTime.now(),
+              hasGenerationError: true,
+            ),
+          ]);
+
+          expect(
+            container.read(genericAiChatProvider).isConversationLimitReached,
+            isTrue,
+          );
+
+          await notifier.retryGeneration();
+
+          final state = container.read(genericAiChatProvider);
+          expect(fakeRepository.streamConversationCalls, 1);
+          expect(state.messages.last.isUser, isFalse);
+          expect(state.messages.last.hasGenerationError, isFalse);
+          expect(state.messages.last.text, 'Answer to Final question');
+        },
+      );
+
+      test(
+        'syncCanonicalState resets maxMessagesPerConversation to null when policy changes from limited to unlimited mid-session',
+        () async {
+          fakeRepository.customPolicy = const AiChatPolicyDto(
+            maxMessagesPerConversation: 1,
+          );
+          final notifier = container.read(genericAiChatProvider.notifier);
+          await notifier.initialize();
+
+          await notifier.sendMessage('First');
+          expect(
+            container.read(genericAiChatProvider).maxMessagesPerConversation,
+            1,
+          );
+          expect(
+            container.read(genericAiChatProvider).isConversationLimitReached,
+            isTrue,
+          );
+
+          // Policy updated to unlimited (null) mid-session
+          fakeRepository.customPolicy = const AiChatPolicyDto(
+            maxMessagesPerConversation: null,
+          );
+          await notifier.syncCanonicalState();
+
+          final updated = container.read(genericAiChatProvider);
+          expect(updated.maxMessagesPerConversation, isNull);
+          expect(updated.isConversationLimitReached, isFalse);
+        },
+      );
+    });
   });
 }

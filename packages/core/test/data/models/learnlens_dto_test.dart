@@ -21,15 +21,30 @@ void main() {
       expect(policy.instituteTimezone, 'Asia/Dubai');
     });
 
-    test('uses sensible defaults for empty or null json values', () {
-      final policy = AiChatPolicyDto.fromJson({});
+    test(
+      'preserves null for unlimited limits and uses safe defaults for others',
+      () {
+        final emptyPolicy = AiChatPolicyDto.fromJson({});
 
-      expect(policy.maxMessagesPerConversation, 20);
-      expect(policy.maxMessagesPerHour, 20);
-      expect(policy.maxNewConversationsPerDay, 10);
-      expect(policy.maxMessageCharacters, 4000);
-      expect(policy.instituteTimezone, 'Asia/Kolkata');
-    });
+        expect(emptyPolicy.maxMessagesPerConversation, isNull);
+        expect(emptyPolicy.maxMessagesPerHour, isNull);
+        expect(emptyPolicy.maxNewConversationsPerDay, isNull);
+        expect(emptyPolicy.maxMessageCharacters, 4000);
+        expect(emptyPolicy.instituteTimezone, 'Asia/Kolkata');
+
+        final nullPolicy = AiChatPolicyDto.fromJson({
+          'max_messages_per_conversation': null,
+          'max_messages_per_hour': null,
+          'max_new_conversations_per_day': null,
+          'max_message_characters': null,
+        });
+
+        expect(nullPolicy.maxMessagesPerConversation, isNull);
+        expect(nullPolicy.maxMessagesPerHour, isNull);
+        expect(nullPolicy.maxNewConversationsPerDay, isNull);
+        expect(nullPolicy.maxMessageCharacters, 4000);
+      },
+    );
   });
 
   group('AiChatSessionDto', () {
