@@ -66,7 +66,6 @@ export 'widgets/ai_assistant_card.dart';
 export 'widgets/donut_chart.dart';
 export 'widgets/content_notice_view.dart';
 export 'widgets/image_cropper/app_image_cropper.dart';
-export 'widgets/in_app_camera/app_in_app_camera.dart';
 
 // Shell
 export 'shell/app_shell.dart';

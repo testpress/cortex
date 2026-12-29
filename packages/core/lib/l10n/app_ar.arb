@@ -1541,9 +1541,5 @@
   "stepUpAuthConfirming": "جارٍ التأكيد...",
   "stepUpAuthIncorrectPassword": "كلمة المرور غير صحيحة",
   "stepUpAuthTryAgainIn": "حاول مرة أخرى خلال {seconds} ث",
-  "stepUpAuthRateLimited": "محاولات كثيرة جدًا. حاول مرة أخرى خلال {seconds} ثانية.",
-  "inAppCameraCaptureSemantic": "التقاط صورة",
-  "inAppCameraCloseSemantic": "إغلاق الكاميرا",
-  "inAppCameraPermissionDenied": "مطلوب إذن الكاميرا لالتقاط صورة.",
-  "inAppCameraCaptureFailed": "تعذر التقاط الصورة. يرجى المحاولة مرة أخرى."
+  "stepUpAuthRateLimited": "محاولات كثيرة جدًا. حاول مرة أخرى خلال {seconds} ثانية."
 }

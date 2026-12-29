@@ -4405,18 +4405,4 @@ class AppLocalizationsTa extends AppLocalizations {
   String stepUpAuthRateLimited(int seconds) {
     return 'அதிக முயற்சிகள். $seconds வினாடிகளில் மீண்டும் முயலவும்.';
   }
-
-  @override
-  String get inAppCameraCaptureSemantic => 'புகைப்படம் எடுக்கவும்';
-
-  @override
-  String get inAppCameraCloseSemantic => 'கேமராவை மூடு';
-
-  @override
-  String get inAppCameraPermissionDenied =>
-      'புகைப்படம் எடுக்க கேமரா அனுமதி தேவை.';
-
-  @override
-  String get inAppCameraCaptureFailed =>
-      'புகைப்படம் எடுக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.';
 }

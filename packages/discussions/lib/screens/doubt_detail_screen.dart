@@ -4,10 +4,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_quill/flutter_quill.dart' as quill;
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:courses/courses.dart';
-import '../utils/doubt_media_picker.dart';
+import 'ask_doubt_form_screen.dart'
+    show imageCropperProvider, imagePickerProvider;
 import '../widgets/doubt_context_badge.dart';
 import '../widgets/forum_composer.dart';
 
@@ -954,21 +956,12 @@ class _DoubtReplyComposerState extends ConsumerState<_DoubtReplyComposer> {
   Future<void> _pickAttachments() async {
     if (_attachments.length >= 3 || _isProcessingImage) return;
 
-    setState(() => _isProcessingImage = true);
-    try {
-      await pickAndCropDoubtGalleryImages(
-        context: context,
-        picker: ref.read(imagePickerProvider),
-        cropper: ref.read(imageCropperProvider),
-        currentCount: _attachments.length,
-        onImageAdded: (croppedPath) {
-          setState(() => _attachments.add(croppedPath));
-        },
-      );
-    } finally {
-      if (mounted) {
-        setState(() => _isProcessingImage = false);
-      }
+    final images = await ref.read(imagePickerProvider).pickMultiImage();
+    if (images.isNotEmpty && mounted) {
+      setState(() {
+        final remaining = 3 - _attachments.length;
+        _attachments.addAll(images.take(remaining).map((image) => image.path));
+      });
     }
   }
 
@@ -977,14 +970,17 @@ class _DoubtReplyComposerState extends ConsumerState<_DoubtReplyComposer> {
 
     setState(() => _isProcessingImage = true);
     try {
-      await captureAndCropDoubtCameraImage(
-        context: context,
-        camera: ref.read(inAppCameraProvider),
-        cropper: ref.read(imageCropperProvider),
-        onImageAdded: (croppedPath) {
-          setState(() => _attachments.add(croppedPath));
-        },
-      );
+      final image = await ref
+          .read(imagePickerProvider)
+          .pickImage(source: ImageSource.camera);
+      if (image == null || !mounted) return;
+
+      final croppedPath = await ref
+          .read(imageCropperProvider)
+          .crop(context, imagePath: image.path);
+      if (croppedPath != null && mounted) {
+        setState(() => _attachments.add(croppedPath));
+      }
     } finally {
       if (mounted) {
         setState(() => _isProcessingImage = false);

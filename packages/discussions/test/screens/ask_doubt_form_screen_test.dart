@@ -47,20 +47,11 @@ class _FakeAppImageCropper extends Fake implements AppImageCropper {
   }
 }
 
-class _FakeAppInAppCamera extends Fake implements AppInAppCamera {
-  String? capturedPath;
-  int captureCallCount = 0;
-
-  @override
-  Future<String?> capture(BuildContext context) async {
-    captureCallCount++;
-    return capturedPath;
-  }
-}
-
 class _FakeImagePicker extends Fake implements ImagePicker {
   List<XFile> multiImages = [];
+  XFile? cameraImage;
   int pickMultiImageCallCount = 0;
+  int pickImageCallCount = 0;
   FutureOr<List<XFile>> Function()? onPickMultiImage;
 
   @override
@@ -76,6 +67,19 @@ class _FakeImagePicker extends Fake implements ImagePicker {
       return await onPickMultiImage!();
     }
     return multiImages;
+  }
+
+  @override
+  Future<XFile?> pickImage({
+    required ImageSource source,
+    double? maxWidth,
+    double? maxHeight,
+    int? imageQuality,
+    CameraDevice preferredCameraDevice = CameraDevice.rear,
+    bool requestFullMetadata = true,
+  }) async {
+    pickImageCallCount++;
+    return cameraImage;
   }
 }
 
@@ -94,7 +98,6 @@ void main() {
     bool isAskAi = false,
     _FakeImagePicker? picker,
     _FakeAppImageCropper? cropper,
-    _FakeAppInAppCamera? inAppCamera,
   }) {
     return ProviderScope(
       overrides: [
@@ -106,8 +109,6 @@ void main() {
         ),
         if (picker != null) imagePickerProvider.overrideWithValue(picker),
         if (cropper != null) imageCropperProvider.overrideWithValue(cropper),
-        if (inAppCamera != null)
-          inAppCameraProvider.overrideWithValue(inAppCamera),
       ],
       child: DesignProvider(
         config: DesignConfig.defaults(),
@@ -342,11 +343,12 @@ void main() {
           tester.view.resetDevicePixelRatio();
         });
 
-        final fakeCamera = _FakeAppInAppCamera()..capturedPath = 'camera.png';
+        final fakePicker = _FakeImagePicker();
         final fakeCropper = _FakeAppImageCropper();
+        fakePicker.cameraImage = XFile('camera.png');
 
         await tester.pumpWidget(
-          buildScreen(inAppCamera: fakeCamera, cropper: fakeCropper),
+          buildScreen(picker: fakePicker, cropper: fakeCropper),
         );
         await tester.pumpAndSettle();
 
@@ -358,7 +360,6 @@ void main() {
         await tester.tap(cameraButton);
         await tester.pumpAndSettle();
 
-        expect(fakeCamera.captureCallCount, 1);
         expect(fakeCropper.cropCallCount, 1);
         expect(fakeCropper.croppedPaths, ['camera.png']);
 
@@ -368,36 +369,6 @@ void main() {
         expect(preview.imageUrls, ['camera.png_cropped']);
       },
     );
-
-    testWidgets('does not crop or attach image if in-app camera is cancelled', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(800, 1600);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
-
-      final fakeCamera = _FakeAppInAppCamera()..capturedPath = null;
-      final fakeCropper = _FakeAppImageCropper();
-
-      await tester.pumpWidget(
-        buildScreen(inAppCamera: fakeCamera, cropper: fakeCropper),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Open Form'));
-      await tester.pumpAndSettle();
-
-      final cameraButton = find.byIcon(LucideIcons.camera);
-      await tester.tap(cameraButton);
-      await tester.pumpAndSettle();
-
-      expect(fakeCamera.captureCallCount, 1);
-      expect(fakeCropper.cropCallCount, 0);
-      expect(find.byType(ForumAttachmentPreview), findsNothing);
-    });
 
     testWidgets('does not attach image if cropping is cancelled', (
       tester,
@@ -409,12 +380,13 @@ void main() {
         tester.view.resetDevicePixelRatio();
       });
 
-      final fakeCamera = _FakeAppInAppCamera()..capturedPath = 'camera.png';
+      final fakePicker = _FakeImagePicker();
       final fakeCropper = _FakeAppImageCropper();
+      fakePicker.cameraImage = XFile('camera.png');
       fakeCropper.onCrop = (_) => null; // cancelled
 
       await tester.pumpWidget(
-        buildScreen(inAppCamera: fakeCamera, cropper: fakeCropper),
+        buildScreen(picker: fakePicker, cropper: fakeCropper),
       );
       await tester.pumpAndSettle();
 
@@ -439,14 +411,15 @@ void main() {
           tester.view.resetDevicePixelRatio();
         });
 
-        final fakeCamera = _FakeAppInAppCamera()..capturedPath = 'camera.png';
+        final fakePicker = _FakeImagePicker();
         final fakeCropper = _FakeAppImageCropper();
+        fakePicker.cameraImage = XFile('camera.png');
 
         final completer = Completer<String?>();
         fakeCropper.onCrop = (_) => completer.future;
 
         await tester.pumpWidget(
-          buildScreen(inAppCamera: fakeCamera, cropper: fakeCropper),
+          buildScreen(picker: fakePicker, cropper: fakeCropper),
         );
         await tester.pumpAndSettle();
 
@@ -567,17 +540,12 @@ void main() {
         });
 
         final fakePicker = _FakeImagePicker();
-        final fakeCamera = _FakeAppInAppCamera()..capturedPath = 'camera.png';
         final fakeCropper = _FakeAppImageCropper();
         final completer = Completer<List<XFile>>();
         fakePicker.onPickMultiImage = () => completer.future;
 
         await tester.pumpWidget(
-          buildScreen(
-            picker: fakePicker,
-            inAppCamera: fakeCamera,
-            cropper: fakeCropper,
-          ),
+          buildScreen(picker: fakePicker, cropper: fakeCropper),
         );
         await tester.pumpAndSettle();
 
@@ -597,7 +565,7 @@ void main() {
         await tester.tap(cameraButton, warnIfMissed: false);
         await tester.pump();
 
-        expect(fakeCamera.captureCallCount, 0);
+        expect(fakePicker.pickImageCallCount, 0);
 
         completer.complete([XFile('1.png')]);
         await tester.pumpAndSettle();

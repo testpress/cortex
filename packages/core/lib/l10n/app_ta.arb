@@ -1782,9 +1782,5 @@
   "stepUpAuthConfirming": "உறுதி செய்கிறது...",
   "stepUpAuthIncorrectPassword": "தவறான கடவுச்சொல்",
   "stepUpAuthTryAgainIn": "{seconds} வி-இல் மீண்டும் முயலவும்",
-  "stepUpAuthRateLimited": "அதிக முயற்சிகள். {seconds} வினாடிகளில் மீண்டும் முயலவும்.",
-  "inAppCameraCaptureSemantic": "புகைப்படம் எடுக்கவும்",
-  "inAppCameraCloseSemantic": "கேமராவை மூடு",
-  "inAppCameraPermissionDenied": "புகைப்படம் எடுக்க கேமரா அனுமதி தேவை.",
-  "inAppCameraCaptureFailed": "புகைப்படம் எடுக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
+  "stepUpAuthRateLimited": "அதிக முயற்சிகள். {seconds} வினாடிகளில் மீண்டும் முயலவும்."
 }

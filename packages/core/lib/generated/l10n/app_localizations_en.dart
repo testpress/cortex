@@ -4337,18 +4337,4 @@ class AppLocalizationsEn extends AppLocalizations {
   String stepUpAuthRateLimited(int seconds) {
     return 'Too many attempts. Try again in $seconds seconds.';
   }
-
-  @override
-  String get inAppCameraCaptureSemantic => 'Capture photo';
-
-  @override
-  String get inAppCameraCloseSemantic => 'Close camera';
-
-  @override
-  String get inAppCameraPermissionDenied =>
-      'Camera permission is required to take a photo.';
-
-  @override
-  String get inAppCameraCaptureFailed =>
-      'Unable to capture photo. Please try again.';
 }
