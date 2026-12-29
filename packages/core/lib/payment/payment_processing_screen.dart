@@ -14,6 +14,15 @@ class PaymentProcessingScreen extends ConsumerStatefulWidget {
     required this.dataSource,
   });
 
+  /// Map backend validation / HTTP 400 errors to clean user-facing messages
+  /// without surfacing raw exception text.
+  static String formatPaymentError(Object error) {
+    if (error is ApiException && error.message.trim().isNotEmpty) {
+      return error.message.trim();
+    }
+    return 'Payment could not be started. Please try again.';
+  }
+
   static Future<PaymentResult?> start(
     BuildContext context,
     Future<OrderDto> Function() createOrder,
@@ -38,6 +47,7 @@ class _PaymentProcessingScreenState
     extends ConsumerState<PaymentProcessingScreen> {
   late PaymentGatewayFactory _factory;
   bool _hasStartedPayment = false;
+  OrderDto? _order;
   PaymentResult? _result;
 
   @override
@@ -59,6 +69,11 @@ class _PaymentProcessingScreenState
     try {
       final order = await widget.createOrder();
       pendingOrder = order;
+      if (mounted) {
+        setState(() {
+          _order = order;
+        });
+      }
 
       if (order.status == 'Completed') {
         if (mounted) {
@@ -96,7 +111,7 @@ class _PaymentProcessingScreenState
         setState(() {
           _result = PaymentResult(
             status: PaymentResultStatus.failed,
-            message: e.toString(),
+            message: PaymentProcessingScreen.formatPaymentError(e),
           );
         });
       }
@@ -124,10 +139,16 @@ class _PaymentProcessingScreenState
   }
 
   Widget _buildContent(BuildContext context, DesignConfig design) {
+    final isSandbox = _order?.isTestPayment == true;
+
     if (_result == null) {
       return Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          if (isSandbox) ...[
+            const SandboxPaymentBanner(),
+            SizedBox(height: design.spacing.xl),
+          ],
           const AppLoadingIndicator(),
           const SizedBox(height: 24),
           AppText.body(
@@ -176,6 +197,10 @@ class _PaymentProcessingScreenState
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
+        if (isSandbox) ...[
+          const SandboxPaymentBanner(),
+          SizedBox(height: design.spacing.xl),
+        ],
         Icon(icon, size: 80, color: iconColor),
         SizedBox(height: design.spacing.xl),
         AppSemantics.header(label: title, child: AppText.title(title)),

@@ -857,6 +857,7 @@ class OrderDto {
   final String? phone;
   final String? pgUrl;
   final String? appAccountToken;
+  final bool isTestPayment;
   final List<OrderItemDto> orderItems;
 
   bool get isQuote => id == 0 && status == quoteStatus;
@@ -874,6 +875,7 @@ class OrderDto {
     this.phone,
     this.pgUrl,
     this.appAccountToken,
+    this.isTestPayment = false,
     this.orderItems = const [],
   });
 
@@ -918,6 +920,7 @@ class OrderDto {
       appAccountToken: (nestedToken != null && nestedToken.isNotEmpty)
           ? nestedToken
           : json['app_account_token'] as String?,
+      isTestPayment: json['is_test_payment'] == true,
       orderItems: rawOrderItems
           .whereType<Map<String, dynamic>>()
           .map((e) => OrderItemDto.fromJson(e))
@@ -938,6 +941,7 @@ class OrderDto {
       'email': email,
       'phone': phone,
       'pg_url': pgUrl,
+      'is_test_payment': isTestPayment,
       if (appAccountToken != null)
         'apple_iap': {'app_account_token': appAccountToken},
       'order_items': orderItems.map((item) => item.toJson()).toList(),
