@@ -228,6 +228,8 @@ class _LessonWebViewState extends State<LessonWebView> {
   final _fullscreenHelper = WebViewFullscreenHelper();
   String? _lastLoadedUrl;
   String? _lastLoadedHtml;
+  (String?, String?)? _lastContentSignature;
+  (Color, Color, Color, bool)? _lastThemeSignature;
 
   @override
   void initState() {
@@ -267,7 +269,24 @@ class _LessonWebViewState extends State<LessonWebView> {
     super.didChangeDependencies();
     final design = Design.of(context);
     _controller.setBackgroundColor(design.colors.surface);
-    _loadContent();
+
+    final themeSignature = (
+      design.colors.surface,
+      design.colors.textPrimary,
+      design.colors.primary,
+      design.isDark,
+    );
+
+    if (widget.url != null || _lastContentSignature == null) {
+      _loadContent();
+      return;
+    }
+
+    if (_lastThemeSignature != themeSignature) {
+      _lastThemeSignature = themeSignature;
+      _applyThemeColorsViaJs(design);
+      _applyDarkModeContrastFix();
+    }
   }
 
   @override
@@ -325,6 +344,13 @@ class _LessonWebViewState extends State<LessonWebView> {
     }
 
     final design = Design.of(context);
+    final contentSignature = (widget.htmlContent, widget.description);
+    final themeSignature = (
+      design.colors.surface,
+      design.colors.textPrimary,
+      design.colors.primary,
+      design.isDark,
+    );
     // We use defaultBaseUrl to provide a valid HTTPS origin.
     // This fixes YouTube Error 153 where local file:// or null origins are blocked.
     final styledHtml = LessonWebView.buildStyledHtml(
@@ -334,7 +360,11 @@ class _LessonWebViewState extends State<LessonWebView> {
       textColor: design.colors.textPrimary,
       linkColor: design.colors.primary,
     );
-    if (!force && _lastLoadedHtml == styledHtml) return;
+    if (!force &&
+        _lastContentSignature == contentSignature &&
+        _lastLoadedHtml == styledHtml) {
+      return;
+    }
 
     await _controller.loadHtmlString(
       styledHtml,
@@ -342,6 +372,8 @@ class _LessonWebViewState extends State<LessonWebView> {
     );
     _lastLoadedHtml = styledHtml;
     _lastLoadedUrl = null;
+    _lastContentSignature = contentSignature;
+    _lastThemeSignature = themeSignature;
   }
 
   Future<void> _applyInputFocusStabilityFix() async {
@@ -440,21 +472,53 @@ class _LessonWebViewState extends State<LessonWebView> {
     }
   }
 
+  Future<void> _applyThemeColorsViaJs(DesignConfig design) async {
+    if (widget.url != null || !mounted) return;
+    final bgHex = LessonWebView._colorToHexString(design.colors.surface);
+    final textHex = LessonWebView._colorToHexString(design.colors.textPrimary);
+    final linkHex = LessonWebView._colorToHexString(design.colors.primary);
+    final script = '''
+      (function () {
+        try {
+          if (document.documentElement) {
+            document.documentElement.style.setProperty('background-color', '$bgHex', 'important');
+          }
+          if (document.body) {
+            document.body.style.setProperty('background-color', '$bgHex', 'important');
+            document.body.style.setProperty('color', '$textHex');
+          }
+          var links = document.querySelectorAll('.content-wrapper a');
+          for (var i = 0; i < links.length; i++) {
+            links[i].style.color = '$linkHex';
+          }
+        } catch (e) {}
+      })();
+    ''';
+    try {
+      await _controller.runJavaScript(script);
+    } catch (_) {}
+  }
+
   /// Remaps near-neutral dark inline text colors in dark mode to [textPrimary]
-  /// while preserving intentional colored highlights and elements on light
-  /// backgrounds.
+  /// in a single O(n) top-down DOM pass while preserving intentional colored
+  /// highlights and elements on light backgrounds, and restores original colors
+  /// when switching back to light mode.
   Future<void> _applyDarkModeContrastFix() async {
     if (widget.url != null || !mounted) return;
     final design = Design.of(context);
-    if (!design.isDark) return;
-
+    final isDark = design.isDark;
     final textHex = LessonWebView._colorToHexString(design.colors.textPrimary);
     final darkTextHex = LessonWebView._colorToHexString(
       LessonWebView._documentTextColor,
     );
+
     final script = '''
       (function () {
         try {
+          window.__tpIsDark = $isDark;
+          window.__tpTextHex = '$textHex';
+          window.__tpDarkTextHex = '$darkTextHex';
+
           function parseRgba(str) {
             var m = str && str.match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)(?:,\\s*([\\d.]+))?\\)/);
             if (!m) return null;
@@ -468,37 +532,74 @@ class _LessonWebViewState extends State<LessonWebView> {
           function luminance(c) {
             return (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255;
           }
-          function hasLightAncestorBg(el) {
-            var cur = el;
-            while (cur && cur !== document.body) {
-              var bg = parseRgba(getComputedStyle(cur).backgroundColor);
-              if (bg && bg[3] > 0.2) {
-                return luminance(bg) > 0.5;
+
+          var tagSet = {
+            P: 1, SPAN: 1, DIV: 1, LI: 1, TD: 1, TH: 1, FONT: 1,
+            H1: 1, H2: 1, H3: 1, H4: 1, H5: 1, H6: 1, STRONG: 1,
+            EM: 1, B: 1, I: 1, U: 1, MARK: 1, BLOCKQUOTE: 1,
+            CODE: 1, PRE: 1, LABEL: 1, DT: 1, DD: 1
+          };
+
+          function walk(el, inLightBg) {
+            if (!el || el.nodeType !== 1) return;
+            var style = getComputedStyle(el);
+            var bg = parseRgba(style.backgroundColor);
+            var currentLightBg = (bg && bg[3] > 0.2) ? (luminance(bg) > 0.5) : inLightBg;
+
+            if (tagSet[el.tagName]) {
+              if (!window.__tpIsDark) {
+                if (el.dataset.tpOrigColor !== undefined) {
+                  if (el.dataset.tpOrigColor === '') {
+                    el.style.removeProperty('color');
+                  } else {
+                    el.style.setProperty('color', el.dataset.tpOrigColor);
+                  }
+                  delete el.dataset.tpOrigColor;
+                }
+              } else {
+                var fg = parseRgba(style.color);
+                if (fg) {
+                  var spread = Math.max(fg[0], fg[1], fg[2]) - Math.min(fg[0], fg[1], fg[2]);
+                  if (spread < 40) {
+                    if (currentLightBg && luminance(fg) > 0.5) {
+                      if (el.dataset.tpOrigColor === undefined) {
+                        el.dataset.tpOrigColor = el.style.color || '';
+                      }
+                      el.style.setProperty('color', window.__tpDarkTextHex, 'important');
+                    } else if (!currentLightBg && luminance(fg) < 0.35) {
+                      if (el.dataset.tpOrigColor === undefined) {
+                        el.dataset.tpOrigColor = el.style.color || '';
+                      }
+                      el.style.setProperty('color', window.__tpTextHex, 'important');
+                    }
+                  }
+                }
               }
-              cur = cur.parentElement;
             }
-            return false;
+
+            var children = el.children;
+            for (var i = 0; i < children.length; i++) {
+              walk(children[i], currentLightBg);
+            }
           }
 
           var root = document.querySelector('.content-wrapper');
           if (!root) return;
-          var els = root.querySelectorAll(
-            'p, span, div, li, td, th, font, h1, h2, h3, h4, h5, h6, strong, em, b, i, u, mark, blockquote, code, pre, label, dt, dd'
-          );
-          for (var i = 0; i < els.length; i++) {
-            var el = els[i];
-            var fg = parseRgba(getComputedStyle(el).color);
-            if (!fg) continue;
-            var spread = Math.max(fg[0], fg[1], fg[2]) - Math.min(fg[0], fg[1], fg[2]);
-            if (hasLightAncestorBg(el)) {
-              if (luminance(fg) > 0.5 && spread < 40) {
-                el.style.setProperty('color', '$darkTextHex', 'important');
+          walk(root, false);
+
+          if (!window.__tpContrastObserver && typeof MutationObserver !== 'undefined') {
+            window.__tpContrastObserver = new MutationObserver(function (mutations) {
+              if (!window.__tpIsDark) return;
+              for (var i = 0; i < mutations.length; i++) {
+                var added = mutations[i].addedNodes;
+                for (var j = 0; j < added.length; j++) {
+                  if (added[j].nodeType === 1) {
+                    walk(added[j], false);
+                  }
+                }
               }
-              continue;
-            }
-            if (luminance(fg) < 0.35 && spread < 40) {
-              el.style.setProperty('color', '$textHex', 'important');
-            }
+            });
+            window.__tpContrastObserver.observe(root, { childList: true, subtree: true });
           }
         } catch (e) {}
       })();
