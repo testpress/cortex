@@ -713,7 +713,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get drawerMyResults => 'نتائجي';
 
   @override
-  String get drawerBrilliantPalaAnnouncements => 'إعلانات Brilliant Pala';
+  String get drawerBrilliantPalaAnnouncements => 'الإعلانات';
 
   @override
   String get announcementsEmpty => 'لا توجد إعلانات';

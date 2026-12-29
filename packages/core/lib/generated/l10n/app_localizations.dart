@@ -1401,7 +1401,7 @@ abstract class AppLocalizations {
   /// No description provided for @drawerBrilliantPalaAnnouncements.
   ///
   /// In en, this message translates to:
-  /// **'Brilliant Pala Announcements'**
+  /// **'Announcements'**
   String get drawerBrilliantPalaAnnouncements;
 
   /// No description provided for @announcementsEmpty.

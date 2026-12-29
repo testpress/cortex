@@ -4,11 +4,11 @@
 Tenant-gated paginated student announcements screen, plain-text detail modal, read-status sync, and navigation for Brilliant Pala integrated into `bp_elearn`.
 ## Requirements
 ### Requirement: Brilliant Pala Announcements Drawer Entry and Route
-The system SHALL display `"Brilliant Pala Announcements"` with `LucideIcons.bell` in the dashboard drawer and allow navigation to `/brilliant-pala/announcements` only when `AppConfig.isBrilliantPala` (matching `brilliantpalalms.testpress.in` or `elearn.brilliantpala.org`) is true AND `AppConfig.brilliantPalaApiKey` is non-empty, redirecting direct unauthorized navigation back to `/home`.
+The system SHALL display `"Announcements"` with `LucideIcons.bell` in the dashboard drawer and allow navigation to `/brilliant-pala/announcements` only when `AppConfig.isBrilliantPala` (matching `brilliantpalalms.testpress.in` or `elearn.brilliantpala.org`) is true AND `AppConfig.brilliantPalaApiKey` is non-empty, redirecting direct unauthorized navigation back to `/home`.
 
 #### Scenario: Enabled for Brilliant Pala hosts with API key
 - **WHEN** `API_BASE_URL` uses host `brilliantpalalms.testpress.in` or `elearn.brilliantpala.org` AND `BRILLIANT_PALA_ERP_API_KEY` is non-empty
-- **THEN** `AppConfig.showBrilliantPalaAnnouncements` is true, the dashboard drawer displays `"Brilliant Pala Announcements"` with `LucideIcons.bell` regardless of `postsEnabled`, and tapping it closes the drawer and navigates to `/brilliant-pala/announcements`
+- **THEN** `AppConfig.showBrilliantPalaAnnouncements` is true, the dashboard drawer displays `"Announcements"` with `LucideIcons.bell` regardless of `postsEnabled`, and tapping it closes the drawer and navigates to `/brilliant-pala/announcements`
 
 #### Scenario: Disabled when host differs or API key is empty
 - **WHEN** `API_BASE_URL` uses another host OR `BRILLIANT_PALA_ERP_API_KEY` is empty

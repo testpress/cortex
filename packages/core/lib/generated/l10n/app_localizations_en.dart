@@ -714,7 +714,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get drawerMyResults => 'My Results';
 
   @override
-  String get drawerBrilliantPalaAnnouncements => 'Brilliant Pala Announcements';
+  String get drawerBrilliantPalaAnnouncements => 'Announcements';
 
   @override
   String get announcementsEmpty => 'No Announcement';

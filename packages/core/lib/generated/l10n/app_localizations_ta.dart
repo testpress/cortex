@@ -728,8 +728,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get drawerMyResults => 'எனது முடிவுகள்';
 
   @override
-  String get drawerBrilliantPalaAnnouncements =>
-      'பிரில்லியன்ட் பாலா அறிவிப்புகள்';
+  String get drawerBrilliantPalaAnnouncements => 'அறிவிப்புகள்';
 
   @override
   String get announcementsEmpty => 'அறிவிப்பு இல்லை';

@@ -722,7 +722,7 @@ class AppLocalizationsMl extends AppLocalizations {
   String get drawerMyResults => 'എന്റെ ഫലങ്ങൾ';
 
   @override
-  String get drawerBrilliantPalaAnnouncements => 'ബ്രില്യന്റ് പാല അറിയിപ്പുകൾ';
+  String get drawerBrilliantPalaAnnouncements => 'അറിയിപ്പുകൾ';
 
   @override
   String get announcementsEmpty => 'അറിയിപ്പുകളൊന്നുമില്ല';
