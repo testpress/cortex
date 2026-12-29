@@ -169,6 +169,10 @@ class AuthRepository {
     return _apiService.resetPassword(email: email);
   }
 
+  Future<Duration> verifyPassword(String password) {
+    return _apiService.verifyPassword(password);
+  }
+
   /// Checks whether student profile data has been collected when enforced by institute settings.
   ///
   /// Delegates to [AuthApiService.checkStudentDataCollected]. Fails open on

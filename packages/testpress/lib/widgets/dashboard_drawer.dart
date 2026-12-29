@@ -6,6 +6,7 @@ import 'package:courses/courses.dart';
 import 'package:core/data/data.dart';
 
 import 'christmas_decorations.dart';
+import 'forum_password_gate.dart';
 
 class DashboardDrawer extends ConsumerStatefulWidget {
   const DashboardDrawer({super.key, this.isLandscape = false});
@@ -201,9 +202,18 @@ class _DashboardDrawerState extends ConsumerState<DashboardDrawer> {
               AppDrawerItem(
                 icon: LucideIcons.messageSquare,
                 label: displayForumLabel,
-                action: () {
+                action: () async {
+                  final router = GoRouter.of(context);
+                  final stepUpAuth = ref.read(stepUpAuthProvider.notifier);
                   ref.read(isHomeDrawerOpenProvider.notifier).state = false;
-                  context.go('/home/discussions/forum');
+                  if (!context.mounted) return;
+                  final verified = await ensureForumAccess(
+                    context,
+                    stepUpAuth: stepUpAuth,
+                  );
+                  if (verified) {
+                    router.go('/home/discussions/forum');
+                  }
                 },
               ),
             if (helpdeskEnabled)

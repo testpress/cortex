@@ -7661,6 +7661,54 @@ abstract class AppLocalizations {
   /// **'{minutes}m {seconds}s'**
   String reviewMinutesSeconds(String minutes, String seconds);
 
+  /// No description provided for @stepUpAuthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify it\'s really you'**
+  String get stepUpAuthTitle;
+
+  /// No description provided for @stepUpAuthSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Please re-enter your password to continue with this action.'**
+  String get stepUpAuthSubtitle;
+
+  /// No description provided for @stepUpAuthPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password'**
+  String get stepUpAuthPasswordHint;
+
+  /// No description provided for @stepUpAuthConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get stepUpAuthConfirm;
+
+  /// No description provided for @stepUpAuthConfirming.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirming...'**
+  String get stepUpAuthConfirming;
+
+  /// No description provided for @stepUpAuthIncorrectPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect password'**
+  String get stepUpAuthIncorrectPassword;
+
+  /// No description provided for @stepUpAuthTryAgainIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in {seconds}s'**
+  String stepUpAuthTryAgainIn(int seconds);
+
+  /// No description provided for @stepUpAuthRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again in {seconds} seconds.'**
+  String stepUpAuthRateLimited(int seconds);
+
   /// No description provided for @inAppCameraCaptureSemantic.
   ///
   /// In en, this message translates to:

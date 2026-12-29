@@ -4378,6 +4378,35 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
+  String get stepUpAuthTitle => 'நீங்கள்தான் என்பதை உறுதிப்படுத்தவும்';
+
+  @override
+  String get stepUpAuthSubtitle =>
+      'இந்தச் செயலைத் தொடர உங்கள் கடவுச்சொல்லை மீண்டும் உள்ளிடவும்.';
+
+  @override
+  String get stepUpAuthPasswordHint => 'உங்கள் கடவுச்சொல்லை உள்ளிடவும்';
+
+  @override
+  String get stepUpAuthConfirm => 'உறுதி செய்';
+
+  @override
+  String get stepUpAuthConfirming => 'உறுதி செய்கிறது...';
+
+  @override
+  String get stepUpAuthIncorrectPassword => 'தவறான கடவுச்சொல்';
+
+  @override
+  String stepUpAuthTryAgainIn(int seconds) {
+    return '$seconds வி-இல் மீண்டும் முயலவும்';
+  }
+
+  @override
+  String stepUpAuthRateLimited(int seconds) {
+    return 'அதிக முயற்சிகள். $seconds வினாடிகளில் மீண்டும் முயலவும்.';
+  }
+
+  @override
   String get inAppCameraCaptureSemantic => 'புகைப்படம் எடுக்கவும்';
 
   @override

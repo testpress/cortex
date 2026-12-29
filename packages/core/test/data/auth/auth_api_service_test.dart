@@ -218,4 +218,48 @@ void main() {
       }
     });
   });
+
+  group('verifyPassword', () {
+    test('sends JWT header and returns server window duration', () async {
+      responsePayload = {'status': 'ok', 'window_seconds': 120};
+
+      final window = await service.verifyPassword('secret');
+
+      expect(request.method, 'POST');
+      expect(request.path, '/api/v3/auth/verify-password/');
+      expect(request.headers['Authorization'], 'JWT stored-token');
+      expect(requestPayload, {'password': 'secret'});
+      expect(window, const Duration(seconds: 120));
+    });
+
+    test('maps 403 invalid_password to forbidden AuthException', () async {
+      statusCode = 403;
+      responsePayload = {'error': 'invalid_password'};
+
+      await expectLater(
+        service.verifyPassword('wrong'),
+        throwsA(
+          isA<AuthException>()
+              .having((e) => e.statusCode, 'statusCode', 403)
+              .having((e) => e.type, 'type', ApiErrorType.forbidden),
+        ),
+      );
+    });
+
+    test('maps 429 retry_after_seconds to rate limit exception', () async {
+      statusCode = 429;
+      responsePayload = {'error': 'rate_limited', 'retry_after_seconds': 45};
+
+      await expectLater(
+        service.verifyPassword('wrong'),
+        throwsA(
+          isA<VerifyPasswordRateLimitedException>().having(
+            (e) => e.retryAfterSeconds,
+            'retryAfterSeconds',
+            45,
+          ),
+        ),
+      );
+    });
+  });
 }
