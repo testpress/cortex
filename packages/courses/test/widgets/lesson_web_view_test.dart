@@ -471,7 +471,7 @@ void main() {
         htmlContent: '<p>Document text</p>',
       );
 
-      expect(html, contains('background-color: #ffffff;'));
+      expect(html, contains('background-color: #ffffff !important;'));
       expect(html, contains('color: #111827;'));
       expect(html, contains('a { color: $lightPrimaryHex;'));
     });

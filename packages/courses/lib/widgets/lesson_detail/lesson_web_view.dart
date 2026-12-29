@@ -114,8 +114,8 @@ class LessonWebView extends StatefulWidget {
     return NavigationDecision.prevent;
   }
 
-  /// Fixed light paper canvas colors so authored formatting, tables, schedules,
-  /// and inline dark text remain legible regardless of app theme.
+  /// Default light fallback colors when [buildStyledHtml] is called without
+  /// explicit theme colors.
   static const Color _documentTextColor = Color(0xFF111827);
   static const Color _documentCanvasColor = Color(0xFFFFFFFF);
   static final String _documentLinkColor =
@@ -149,10 +149,15 @@ class LessonWebView extends StatefulWidget {
   static String buildStyledHtml({
     required String? htmlContent,
     String? description,
+    Color? backgroundColor,
+    Color? textColor,
+    Color? linkColor,
   }) {
-    final textColor = _colorToHexString(_documentTextColor);
-    final backgroundColor = _colorToHexString(_documentCanvasColor);
-    final primaryColor = _documentLinkColor;
+    final textHex = _colorToHexString(textColor ?? _documentTextColor);
+    final backgroundHex =
+        _colorToHexString(backgroundColor ?? _documentCanvasColor);
+    final primaryHex =
+        linkColor != null ? _colorToHexString(linkColor) : _documentLinkColor;
 
     final sanitizedContent =
         htmlContent != null ? sanitizeIframeEmbeds(htmlContent) : '';
@@ -167,11 +172,11 @@ class LessonWebView extends StatefulWidget {
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
           <style>
-            body { 
+            html, body { 
               margin: 0; 
               padding: 0; 
-              background-color: $backgroundColor; 
-              color: $textColor;
+              background-color: $backgroundHex !important; 
+              color: $textHex;
               font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
               line-height: 1.6;
               font-size: 15px;
@@ -197,7 +202,7 @@ class LessonWebView extends StatefulWidget {
             }
             .content-wrapper { padding: 16px; }
             p { margin-top: 0; margin-bottom: 12px; }
-            a { color: $primaryColor; text-decoration: none; }
+            a { color: $primaryHex; text-decoration: none; }
           </style>
         </head>
         <body>
@@ -237,6 +242,7 @@ class _LessonWebViewState extends State<LessonWebView> {
           onPageFinished: (url) {
             _applyInputFocusStabilityFix();
             _applyChatDomCompaction();
+            _applyDarkModeContrastFix();
             _fullscreenHelper.injectObserver(_controller);
           },
           onWebResourceError: (error) {},
@@ -259,8 +265,8 @@ class _LessonWebViewState extends State<LessonWebView> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Document/note canvas remains white across light and dark modes
-    _controller.setBackgroundColor(LessonWebView._documentCanvasColor);
+    final design = Design.of(context);
+    _controller.setBackgroundColor(design.colors.surface);
     _loadContent();
   }
 
@@ -274,6 +280,7 @@ class _LessonWebViewState extends State<LessonWebView> {
   void didUpdateWidget(LessonWebView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.htmlContent != widget.htmlContent ||
+        oldWidget.description != widget.description ||
         oldWidget.url != widget.url) {
       _loadContent();
     }
@@ -317,11 +324,15 @@ class _LessonWebViewState extends State<LessonWebView> {
       return;
     }
 
+    final design = Design.of(context);
     // We use defaultBaseUrl to provide a valid HTTPS origin.
     // This fixes YouTube Error 153 where local file:// or null origins are blocked.
     final styledHtml = LessonWebView.buildStyledHtml(
       htmlContent: widget.htmlContent,
       description: widget.description,
+      backgroundColor: design.colors.surface,
+      textColor: design.colors.textPrimary,
+      linkColor: design.colors.primary,
     );
     if (!force && _lastLoadedHtml == styledHtml) return;
 
@@ -426,6 +437,74 @@ class _LessonWebViewState extends State<LessonWebView> {
     } catch (e, st) {
       SentryService().captureException(e, stackTrace: st);
       // Non-fatal if the host page blocks runtime styling.
+    }
+  }
+
+  /// Remaps near-neutral dark inline text colors in dark mode to [textPrimary]
+  /// while preserving intentional colored highlights and elements on light
+  /// backgrounds.
+  Future<void> _applyDarkModeContrastFix() async {
+    if (widget.url != null || !mounted) return;
+    final design = Design.of(context);
+    if (!design.isDark) return;
+
+    final textHex = LessonWebView._colorToHexString(design.colors.textPrimary);
+    final script = '''
+      (function () {
+        try {
+          function parseRgba(str) {
+            var m = str && str.match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)(?:,\\s*([\\d.]+))?\\)/);
+            if (!m) return null;
+            return [
+              parseInt(m[1], 10),
+              parseInt(m[2], 10),
+              parseInt(m[3], 10),
+              m[4] !== undefined ? parseFloat(m[4]) : 1
+            ];
+          }
+          function luminance(c) {
+            return (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255;
+          }
+          function hasLightAncestorBg(el) {
+            var cur = el;
+            while (cur && cur !== document.body) {
+              var bg = parseRgba(getComputedStyle(cur).backgroundColor);
+              if (bg && bg[3] > 0.2) {
+                return luminance(bg) > 0.5;
+              }
+              cur = cur.parentElement;
+            }
+            return false;
+          }
+
+          var root = document.querySelector('.content-wrapper');
+          if (!root) return;
+          var els = root.querySelectorAll(
+            'p, span, div, li, td, th, font, h1, h2, h3, h4, h5, h6, strong, em, b, i, u, mark, blockquote, code, pre, label, dt, dd'
+          );
+          for (var i = 0; i < els.length; i++) {
+            var el = els[i];
+            var fg = parseRgba(getComputedStyle(el).color);
+            if (!fg) continue;
+            var spread = Math.max(fg[0], fg[1], fg[2]) - Math.min(fg[0], fg[1], fg[2]);
+            if (hasLightAncestorBg(el)) {
+              if (luminance(fg) > 0.5 && spread < 40) {
+                el.style.setProperty('color', '#111827', 'important');
+              }
+              continue;
+            }
+            if (luminance(fg) < 0.35 && spread < 40) {
+              el.style.setProperty('color', '$textHex', 'important');
+            }
+          }
+        } catch (e) {}
+      })();
+    ''';
+
+    try {
+      await _controller.runJavaScript(script);
+    } catch (_) {
+      // Non-fatal if script execution is blocked.
     }
   }
 
