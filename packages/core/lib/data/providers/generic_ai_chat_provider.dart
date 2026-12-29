@@ -215,6 +215,8 @@ class GenericAiChatState {
     return DateTime.now().toUtc().isBefore(retryAt!);
   }
 
+  /// Best-effort check against currently loaded messages; if history is
+  /// paginated, the server remains the source of truth via `conversation_message_limit`.
   bool get isConversationLimitReached {
     if (hasConversationLimitError) return true;
     final limit = maxMessagesPerConversation;
@@ -1185,7 +1187,7 @@ class GenericAiChat extends _$GenericAiChat {
       if (error.isQuotaOrRateLimit) {
         quotaError = error.message;
         retryAt = error.retryAt;
-        if (retryAt == null) {
+        if (error.code == 'conversation_message_limit') {
           hasConversationLimitError = true;
         }
       }

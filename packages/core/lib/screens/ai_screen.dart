@@ -407,6 +407,26 @@ class _AiScreenState extends ConsumerState<AiScreen>
     Clipboard.setData(ClipboardData(text: text));
   }
 
+  Widget? _buildNoticeBanner(
+    GenericAiChatState chatState,
+    AppLocalizations l10n,
+  ) {
+    if (chatState.hasAccessDenied) {
+      return _AiNoticeCard(
+        icon: LucideIcons.lock,
+        title: l10n.aiAccessRestrictedTitle,
+        message: l10n.aiAccessRestrictedMessage,
+      );
+    }
+    if (chatState.isConversationLimitReached) {
+      return _AiNoticeCard(message: l10n.aiChatConversationLimitMessage);
+    }
+    if (chatState.quotaError != null && chatState.hasActiveRateLimit) {
+      return _AiNoticeCard(message: chatState.quotaError!);
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
@@ -483,20 +503,7 @@ class _AiScreenState extends ConsumerState<AiScreen>
         chatState.currentChatId != null || displayMessages.isNotEmpty;
     final canvasColor = aiChatCanvasColor(design);
 
-    final noticeBanner = isAccessRestricted
-        ? _AiNoticeCard(
-            icon: LucideIcons.lock,
-            title: l10n.aiAccessRestrictedTitle,
-            message: l10n.aiAccessRestrictedMessage,
-          )
-        : (chatState.quotaError != null &&
-                  (chatState.hasActiveRateLimit || isConversationLimitReached)
-              ? _AiNoticeCard(message: chatState.quotaError!)
-              : (isConversationLimitReached
-                    ? _AiNoticeCard(
-                        message: l10n.aiChatConversationLimitMessage,
-                      )
-                    : null));
+    final noticeBanner = _buildNoticeBanner(chatState, l10n);
 
     Widget buildComposer() {
       return AiComposer(

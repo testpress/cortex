@@ -3146,7 +3146,7 @@ void main() {
       );
 
       test(
-        'non-timed quota error (retryAt == null) sets hasConversationLimitError and blocks further sends until new chat',
+        'conversation_message_limit quota error sets hasConversationLimitError and blocks further sends until new chat',
         () async {
           fakeRepository.customPolicy = const AiChatPolicyDto(
             maxMessagesPerConversation: null,
@@ -3156,7 +3156,7 @@ void main() {
 
           fakeRepository.errorToThrow = const LearnLensException(
             message: 'Conversation message limit reached.',
-            code: 'conversation_limit_exceeded',
+            code: 'conversation_message_limit',
             statusCode: 429,
           );
 
@@ -3178,6 +3178,30 @@ void main() {
           expect(resetState.hasConversationLimitError, isFalse);
           expect(resetState.isConversationLimitReached, isFalse);
           expect(resetState.quotaError, isNull);
+        },
+      );
+
+      test(
+        'non-conversation quota error without retryAt does not set hasConversationLimitError',
+        () async {
+          fakeRepository.customPolicy = const AiChatPolicyDto(
+            maxMessagesPerConversation: null,
+          );
+          final notifier = container.read(genericAiChatProvider.notifier);
+          await notifier.initialize();
+
+          fakeRepository.errorToThrow = const LearnLensException(
+            message: 'Hourly limit reached.',
+            code: 'hourly_message_limit',
+            statusCode: 429,
+          );
+
+          await notifier.sendMessage('Blocked message');
+
+          final state = container.read(genericAiChatProvider);
+          expect(state.hasConversationLimitError, isFalse);
+          expect(state.isConversationLimitReached, isFalse);
+          expect(state.quotaError, 'Hourly limit reached.');
         },
       );
 
@@ -3219,6 +3243,37 @@ void main() {
           expect(state.messages.last.isUser, isFalse);
           expect(state.messages.last.hasGenerationError, isFalse);
           expect(state.messages.last.text, 'Answer to Final question');
+        },
+      );
+
+      test(
+        'syncCanonicalState resets maxMessagesPerConversation to null when policy changes from limited to unlimited mid-session',
+        () async {
+          fakeRepository.customPolicy = const AiChatPolicyDto(
+            maxMessagesPerConversation: 1,
+          );
+          final notifier = container.read(genericAiChatProvider.notifier);
+          await notifier.initialize();
+
+          await notifier.sendMessage('First');
+          expect(
+            container.read(genericAiChatProvider).maxMessagesPerConversation,
+            1,
+          );
+          expect(
+            container.read(genericAiChatProvider).isConversationLimitReached,
+            isTrue,
+          );
+
+          // Policy updated to unlimited (null) mid-session
+          fakeRepository.customPolicy = const AiChatPolicyDto(
+            maxMessagesPerConversation: null,
+          );
+          await notifier.syncCanonicalState();
+
+          final updated = container.read(genericAiChatProvider);
+          expect(updated.maxMessagesPerConversation, isNull);
+          expect(updated.isConversationLimitReached, isFalse);
         },
       );
     });
