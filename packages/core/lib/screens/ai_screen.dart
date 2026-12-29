@@ -464,11 +464,13 @@ class _AiScreenState extends ConsumerState<AiScreen>
     }
 
     final isAccessRestricted = chatState.hasAccessDenied;
+    final isConversationLimitReached = chatState.isConversationLimitReached;
 
     final isInputBlocked =
         chatState.isSending ||
         chatState.isGenerating ||
         chatState.hasActiveRateLimit ||
+        isConversationLimitReached ||
         chatState.hasMessagesError ||
         isAccessRestricted;
 
@@ -487,9 +489,14 @@ class _AiScreenState extends ConsumerState<AiScreen>
             title: l10n.aiAccessRestrictedTitle,
             message: l10n.aiAccessRestrictedMessage,
           )
-        : (chatState.quotaError != null && chatState.hasActiveRateLimit
+        : (chatState.quotaError != null &&
+                  (chatState.hasActiveRateLimit || isConversationLimitReached)
               ? _AiNoticeCard(message: chatState.quotaError!)
-              : null);
+              : (isConversationLimitReached
+                    ? _AiNoticeCard(
+                        message: l10n.aiChatConversationLimitMessage,
+                      )
+                    : null));
 
     Widget buildComposer() {
       return AiComposer(

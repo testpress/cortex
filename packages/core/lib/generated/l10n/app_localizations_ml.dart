@@ -4401,4 +4401,8 @@ class AppLocalizationsMl extends AppLocalizations {
   String stepUpAuthRateLimited(int seconds) {
     return 'കൂടുതൽ ശ്രമങ്ങൾ. $seconds സെക്കൻഡിന് ശേഷം വീണ്ടും ശ്രമിക്കുക.';
   }
+
+  @override
+  String get aiChatConversationLimitMessage =>
+      'സംഭാഷണ സന്ദേശ പരിധിയിലെത്തി. ദയവായി ഒരു പുതിയ സംഭാഷണം ആരംഭിക്കുക.';
 }

@@ -2367,6 +2367,57 @@ void main() {
       expect(AiScreen.isSupportedImageFile(mimeType: 'image/gif'), isFalse);
     },
   );
+
+  testWidgets(
+    'locks composer and shows limit notice when conversation reaches maxMessagesPerConversation, and clears on new chat',
+    (tester) async {
+      final repo = _TestLearnLensRepository()
+        ..customPolicy = const AiChatPolicyDto(
+          maxMessagesPerConversation: 1,
+          maxMessageCharacters: 4000,
+        );
+      await tester.pumpWidget(buildSubject(repository: repo));
+      await tester.pumpAndSettle();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(AiScreen)),
+      );
+
+      // Send one message to hit the limit of 1
+      final editable = find.byKey(const ValueKey('ai_composer_editable_text'));
+      await tester.enterText(editable, 'Hi');
+      await tester.pump();
+      await tester.tap(find.byIcon(LucideIcons.arrowUp));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final blockedComposer = tester.widget<AiComposer>(
+        find.byType(AiComposer),
+      );
+      expect(blockedComposer.enabled, isFalse);
+      expect(
+        find.text(
+          'Conversation message limit reached. Please start a new conversation.',
+        ),
+        findsOneWidget,
+      );
+
+      // Tap new chat to reset
+      container.read(genericAiChatProvider.notifier).startNewChat();
+      await tester.pump();
+
+      final enabledComposer = tester.widget<AiComposer>(
+        find.byType(AiComposer),
+      );
+      expect(enabledComposer.enabled, isTrue);
+      expect(
+        find.text(
+          'Conversation message limit reached. Please start a new conversation.',
+        ),
+        findsNothing,
+      );
+    },
+  );
 }
 
 const _validPng = [

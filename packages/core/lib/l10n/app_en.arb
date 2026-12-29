@@ -2518,5 +2518,9 @@
         "type": "int"
       }
     }
+  },
+  "aiChatConversationLimitMessage": "Conversation message limit reached. Please start a new conversation.",
+  "@aiChatConversationLimitMessage": {
+    "description": "Notice displayed when the active AI chat conversation reaches its maximum message limit"
   }
 }

@@ -180,6 +180,8 @@ class GenericAiChatState {
   final bool isDeletingConversation;
   final bool isRenamingConversation;
   final bool imageAttachmentsEnabled;
+  final int? maxMessagesPerConversation;
+  final bool hasConversationLimitError;
 
   const GenericAiChatState({
     this.currentChatId,
@@ -204,11 +206,23 @@ class GenericAiChatState {
     this.isDeletingConversation = false,
     this.isRenamingConversation = false,
     this.imageAttachmentsEnabled = false,
+    this.maxMessagesPerConversation,
+    this.hasConversationLimitError = false,
   });
 
   bool get hasActiveRateLimit {
     if (retryAt == null) return false;
     return DateTime.now().toUtc().isBefore(retryAt!);
+  }
+
+  bool get isConversationLimitReached {
+    if (hasConversationLimitError) return true;
+    final limit = maxMessagesPerConversation;
+    if (limit == null) return false;
+    final userMessageCount = messages
+        .where((m) => m.isUser && !m.hasSendError)
+        .length;
+    return userMessageCount >= limit;
   }
 
   bool hasActiveGeneration(String chatId) {
@@ -238,6 +252,8 @@ class GenericAiChatState {
     bool? isDeletingConversation,
     bool? isRenamingConversation,
     bool? imageAttachmentsEnabled,
+    Object? maxMessagesPerConversation = _sentinel,
+    bool? hasConversationLimitError,
   }) {
     return GenericAiChatState(
       currentChatId: currentChatId == _sentinel
@@ -275,6 +291,11 @@ class GenericAiChatState {
           isRenamingConversation ?? this.isRenamingConversation,
       imageAttachmentsEnabled:
           imageAttachmentsEnabled ?? this.imageAttachmentsEnabled,
+      maxMessagesPerConversation: maxMessagesPerConversation == _sentinel
+          ? this.maxMessagesPerConversation
+          : maxMessagesPerConversation as int?,
+      hasConversationLimitError:
+          hasConversationLimitError ?? this.hasConversationLimitError,
     );
   }
 }
@@ -326,6 +347,8 @@ class GenericAiChat extends _$GenericAiChat {
     return GenericAiChatState(
       imageAttachmentsEnabled:
           _repository.policy?.imageAttachmentsEnabled ?? false,
+      maxMessagesPerConversation:
+          _repository.policy?.maxMessagesPerConversation,
     );
   }
 
@@ -338,6 +361,7 @@ class GenericAiChat extends _$GenericAiChat {
       state = state.copyWith(
         hasAccessDenied: policy?.canGenerate == false,
         imageAttachmentsEnabled: policy?.imageAttachmentsEnabled ?? false,
+        maxMessagesPerConversation: policy?.maxMessagesPerConversation,
       );
     } on LearnLensException catch (e) {
       if (_isAccessDeniedError(e)) {
@@ -579,7 +603,10 @@ class GenericAiChat extends _$GenericAiChat {
       return;
     }
 
-    if (state.hasActiveRateLimit) {
+    final isBlockedByConversationLimit = customRequestId == null
+        ? state.isConversationLimitReached
+        : state.hasConversationLimitError;
+    if (state.hasActiveRateLimit || isBlockedByConversationLimit) {
       return;
     }
 
@@ -1149,6 +1176,7 @@ class GenericAiChat extends _$GenericAiChat {
     String? errorCode;
     DateTime? retryAt;
     String? quotaError;
+    var hasConversationLimitError = state.hasConversationLimitError;
     final isAccessDenied = _isAccessDeniedError(error);
 
     if (error is LearnLensException) {
@@ -1157,6 +1185,9 @@ class GenericAiChat extends _$GenericAiChat {
       if (error.isQuotaOrRateLimit) {
         quotaError = error.message;
         retryAt = error.retryAt;
+        if (retryAt == null) {
+          hasConversationLimitError = true;
+        }
       }
     } else {
       errorMessage = error.toString();
@@ -1183,6 +1214,7 @@ class GenericAiChat extends _$GenericAiChat {
       isGenerating: false,
       quotaError: quotaError,
       retryAt: retryAt,
+      hasConversationLimitError: hasConversationLimitError,
       hasAccessDenied: isAccessDenied ? true : state.hasAccessDenied,
     );
   }
@@ -1192,6 +1224,7 @@ class GenericAiChat extends _$GenericAiChat {
     if (state.isSending ||
         state.isGenerating ||
         state.hasActiveRateLimit ||
+        state.isConversationLimitReached ||
         state.isDeletingConversation) {
       return;
     }
@@ -1223,6 +1256,7 @@ class GenericAiChat extends _$GenericAiChat {
     if (state.isSending ||
         state.isGenerating ||
         state.hasActiveRateLimit ||
+        state.hasConversationLimitError ||
         state.isDeletingConversation) {
       return;
     }
@@ -1426,6 +1460,7 @@ class GenericAiChat extends _$GenericAiChat {
       isGenerating: false,
       quotaError: null,
       retryAt: null,
+      hasConversationLimitError: false,
     );
 
     try {
@@ -1480,11 +1515,14 @@ class GenericAiChat extends _$GenericAiChat {
     if (policy != null) {
       final isDenied = !policy.canGenerate;
       final attachmentsEnabled = policy.imageAttachmentsEnabled;
+      final maxMessages = policy.maxMessagesPerConversation;
       if (state.hasAccessDenied != isDenied ||
-          state.imageAttachmentsEnabled != attachmentsEnabled) {
+          state.imageAttachmentsEnabled != attachmentsEnabled ||
+          state.maxMessagesPerConversation != maxMessages) {
         state = state.copyWith(
           hasAccessDenied: isDenied,
           imageAttachmentsEnabled: attachmentsEnabled,
+          maxMessagesPerConversation: maxMessages,
         );
       }
     }
@@ -1685,6 +1723,7 @@ class GenericAiChat extends _$GenericAiChat {
       isGenerating: false,
       quotaError: null,
       retryAt: null,
+      hasConversationLimitError: false,
     );
   }
 }
