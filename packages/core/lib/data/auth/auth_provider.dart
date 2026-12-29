@@ -7,6 +7,7 @@ import '../config/app_config.dart';
 import 'auth_api_service.dart';
 import 'auth_local_data_source.dart';
 import 'auth_repository.dart';
+import 'step_up_auth_provider.dart';
 import 'types/auth_exception.dart';
 import 'types/otp_delivery_channel.dart';
 import 'types/registration_field.dart';
@@ -264,6 +265,7 @@ class Auth extends _$Auth {
       await resetUseCase.execute();
 
       await _repository.logout();
+      ref.read(stepUpAuthProvider.notifier).reset();
       _resetEnforceStudentDataState();
 
       // Clear the session-expired overlay before the state flip so the Login
@@ -272,6 +274,7 @@ class Auth extends _$Auth {
     } catch (e, stackTrace) {
       // Even on failure, clear the session overlay so the user isn’t stuck.
       ref.read(sessionExpiredProvider.notifier).state = null;
+      ref.read(stepUpAuthProvider.notifier).reset();
       _resetEnforceStudentDataState();
       ref
           .read(sentryServiceProvider)

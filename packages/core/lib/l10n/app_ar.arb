@@ -1533,5 +1533,13 @@
   "reviewPartiallyCorrect": "صحيح جزئيًا",
   "reviewPendingEvaluation": "بانتظار التقييم",
   "reviewPercentageGotCorrect": "نسبة الإجابات الصحيحة",
-  "reviewMinutesSeconds": "{minutes} د {seconds} ث"
+  "reviewMinutesSeconds": "{minutes} د {seconds} ث",
+  "stepUpAuthTitle": "تحقق من هويتك",
+  "stepUpAuthSubtitle": "يرجى إعادة إدخال كلمة المرور للمتابعة.",
+  "stepUpAuthPasswordHint": "أدخل كلمة المرور",
+  "stepUpAuthConfirm": "تأكيد",
+  "stepUpAuthConfirming": "جارٍ التأكيد...",
+  "stepUpAuthIncorrectPassword": "كلمة المرور غير صحيحة",
+  "stepUpAuthTryAgainIn": "حاول مرة أخرى خلال {seconds} ث",
+  "stepUpAuthRateLimited": "محاولات كثيرة جدًا. حاول مرة أخرى خلال {seconds} ثانية."
 }

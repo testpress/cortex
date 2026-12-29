@@ -2496,5 +2496,27 @@
         "type": "String"
       }
     }
+  },
+  "stepUpAuthTitle": "Verify it's really you",
+  "stepUpAuthSubtitle": "Please re-enter your password to continue with this action.",
+  "stepUpAuthPasswordHint": "Enter your password",
+  "stepUpAuthConfirm": "Confirm",
+  "stepUpAuthConfirming": "Confirming...",
+  "stepUpAuthIncorrectPassword": "Incorrect password",
+  "stepUpAuthTryAgainIn": "Try again in {seconds}s",
+  "@stepUpAuthTryAgainIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "stepUpAuthRateLimited": "Too many attempts. Try again in {seconds} seconds.",
+  "@stepUpAuthRateLimited": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
   }
 }

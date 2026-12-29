@@ -6,6 +6,7 @@ import '../../screens/announcements/announcement_detail_screen.dart';
 import '../../screens/announcements/announcements_list_screen.dart';
 import '../../screens/dashboard/dashboard_lessons_list_screen.dart';
 import '../../screens/dashboard/paid_active_home_screen.dart';
+import '../../widgets/forum_password_gate.dart';
 
 class HomeRoutes {
   static List<RouteBase> routes(GlobalKey<NavigatorState> rootNavigatorKey) => [
@@ -79,12 +80,14 @@ class HomeRoutes {
         GoRoute(
           path: 'discussions/forum',
           parentNavigatorKey: rootNavigatorKey,
-          builder: (context, state) => const ForumPostsListScreen(),
+          builder: (context, state) =>
+              const ForumPasswordGate(child: ForumPostsListScreen()),
           routes: [
             GoRoute(
               path: 'create',
               parentNavigatorKey: rootNavigatorKey,
-              builder: (context, state) => const ForumPostCreateScreen(),
+              builder: (context, state) =>
+                  const ForumPasswordGate(child: ForumPostCreateScreen()),
             ),
             GoRoute(
               path: 'posts/:slug',
@@ -94,9 +97,11 @@ class HomeRoutes {
                 final initialThread = state.extra is ForumThreadDto
                     ? state.extra as ForumThreadDto
                     : null;
-                return ForumPostDetailScreen(
-                  slug: slug,
-                  initialThread: initialThread,
+                return ForumPasswordGate(
+                  child: ForumPostDetailScreen(
+                    slug: slug,
+                    initialThread: initialThread,
+                  ),
                 );
               },
             ),

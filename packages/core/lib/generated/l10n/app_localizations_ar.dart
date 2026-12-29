@@ -4310,4 +4310,32 @@ class AppLocalizationsAr extends AppLocalizations {
   String reviewMinutesSeconds(String minutes, String seconds) {
     return '$minutes د $seconds ث';
   }
+
+  @override
+  String get stepUpAuthTitle => 'تحقق من هويتك';
+
+  @override
+  String get stepUpAuthSubtitle => 'يرجى إعادة إدخال كلمة المرور للمتابعة.';
+
+  @override
+  String get stepUpAuthPasswordHint => 'أدخل كلمة المرور';
+
+  @override
+  String get stepUpAuthConfirm => 'تأكيد';
+
+  @override
+  String get stepUpAuthConfirming => 'جارٍ التأكيد...';
+
+  @override
+  String get stepUpAuthIncorrectPassword => 'كلمة المرور غير صحيحة';
+
+  @override
+  String stepUpAuthTryAgainIn(int seconds) {
+    return 'حاول مرة أخرى خلال $seconds ث';
+  }
+
+  @override
+  String stepUpAuthRateLimited(int seconds) {
+    return 'محاولات كثيرة جدًا. حاول مرة أخرى خلال $seconds ثانية.';
+  }
 }

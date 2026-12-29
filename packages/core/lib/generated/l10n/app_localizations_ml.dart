@@ -4372,4 +4372,33 @@ class AppLocalizationsMl extends AppLocalizations {
   String reviewMinutesSeconds(String minutes, String seconds) {
     return '$minutes മി $seconds സെ';
   }
+
+  @override
+  String get stepUpAuthTitle => 'നിങ്ങൾ തന്നെയാണെന്ന് ഉറപ്പാക്കുക';
+
+  @override
+  String get stepUpAuthSubtitle =>
+      'ഈ പ്രവർത്തനം തുടരാൻ നിങ്ങളുടെ പാസ്‌വേഡ് വീണ്ടും നൽകുക.';
+
+  @override
+  String get stepUpAuthPasswordHint => 'നിങ്ങളുടെ പാസ്‌വേഡ് നൽകുക';
+
+  @override
+  String get stepUpAuthConfirm => 'ഉറപ്പാക്കുക';
+
+  @override
+  String get stepUpAuthConfirming => 'ഉറപ്പാക്കുന്നു...';
+
+  @override
+  String get stepUpAuthIncorrectPassword => 'തെറ്റായ പാസ്‌വേഡ്';
+
+  @override
+  String stepUpAuthTryAgainIn(int seconds) {
+    return '$seconds സെക്കൻഡിൽ വീണ്ടും ശ്രമിക്കുക';
+  }
+
+  @override
+  String stepUpAuthRateLimited(int seconds) {
+    return 'കൂടുതൽ ശ്രമങ്ങൾ. $seconds സെക്കൻഡിന് ശേഷം വീണ്ടും ശ്രമിക്കുക.';
+  }
 }

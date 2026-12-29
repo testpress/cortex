@@ -16,6 +16,8 @@ class AuthApiResult {
 }
 
 class AuthApiService {
+  static const int _defaultStepUpWindowSeconds = 120;
+
   final Dio _dio;
   final SentryService _sentryService;
 
@@ -198,6 +200,38 @@ class AuthApiService {
 
   Future<void> resetPassword({required String email}) {
     return _post(ApiEndpoints.resetPassword, {'email': email});
+  }
+
+  /// Verifies the signed-in user's password and returns the valid time window.
+  Future<Duration> verifyPassword(String password) async {
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        ApiEndpoints.verifyPassword,
+        data: {'password': password},
+      );
+      final rawSeconds = response.data?['window_seconds'];
+      final windowSeconds = rawSeconds is int && rawSeconds > 0
+          ? rawSeconds
+          : _defaultStepUpWindowSeconds;
+      return Duration(seconds: windowSeconds);
+    } on DioException catch (error, stackTrace) {
+      final status = error.response?.statusCode;
+      final data = error.response?.data;
+      if (status == 429) {
+        final rawRetry =
+            (data is Map ? data['retry_after_seconds'] : null) ??
+            error.response?.headers.value('Retry-After');
+        final retrySeconds = int.tryParse(rawRetry?.toString() ?? '') ?? 60;
+        throw VerifyPasswordRateLimitedException(
+          retrySeconds > 0 ? retrySeconds : 60,
+        );
+      }
+      if (status == 403 && data is Map && data['error'] == 'invalid_password') {
+        throw AuthException.unauthorized();
+      }
+      _captureIfServerOrNetworkError(error, stackTrace);
+      throw AuthException.fromDio(error);
+    }
   }
 
   Future<Map<String, dynamic>> _post(

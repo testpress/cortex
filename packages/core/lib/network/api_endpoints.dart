@@ -14,6 +14,7 @@ class ApiEndpoints {
   static const String verifyOtp = '/api/v2.5/auth/otp-login/';
   static const String logout = '/api/v2.4/auth/logout/';
   static const String logoutDevices = '/api/v2.4/auth/logout_devices/';
+  static const String verifyPassword = '/api/v3/auth/verify-password/';
   static const String resetPassword = '/api/v2.3/password/reset/';
   static const String presignedSsoUrl = '/api/v2.3/presigned_sso_url/';
   static const String userProfile = '/api/v2.5/me/';
