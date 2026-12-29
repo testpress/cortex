@@ -183,7 +183,19 @@ class WebViewFullscreenHelper {
     }
   }
 
+  /// Restores orientation if a page navigation starts while fullscreen is
+  /// active (e.g. if a DOM `fullscreenchange` exit event was missed).
+  void onPageStarted() {
+    if (_fullscreenRoute == null) {
+      _exitFullscreenOrientation();
+    }
+  }
+
   /// Cleans up any active fullscreen route and restores device orientations.
+  ///
+  /// Orientation is process-global, so `_exitFullscreenOrientation` is guarded
+  /// by `_isInFullscreen` to avoid overriding another screen's orientation when
+  /// a non-fullscreen WebView is disposed.
   void dispose() {
     final route = _fullscreenRoute;
     final navigator = _fullscreenNavigator;

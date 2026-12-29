@@ -147,6 +147,66 @@ void main() {
       );
       expect(restoreCall.arguments, equals(['DeviceOrientation.portraitUp']));
     });
+
+    testWidgets(
+      'onPageStarted restores default orientation if still in fullscreen',
+      (tester) async {
+        final platformCalls = <MethodCall>[];
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+              platformCalls.add(call);
+              return null;
+            });
+        addTearDown(() {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(SystemChannels.platform, null);
+        });
+
+        tester.view.physicalSize = const Size(393, 852);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final helper = WebViewFullscreenHelper();
+        late BuildContext capturedContext;
+
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Builder(
+              builder: (context) {
+                capturedContext = context;
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        );
+
+        _FakePlatformWebViewController.lastFullscreenChannel = null;
+        final controller = WebViewController();
+        helper.attach(
+          controller,
+          getContext: () => capturedContext,
+          isMounted: () => true,
+        );
+
+        _FakePlatformWebViewController.lastFullscreenChannel!.onMessageReceived(
+          const JavaScriptMessage(message: 'enter'),
+        );
+        await tester.pump();
+
+        platformCalls.clear();
+        helper.onPageStarted();
+        await tester.pump();
+
+        final restoreCall = platformCalls.lastWhere(
+          (c) => c.method == 'SystemChrome.setPreferredOrientations',
+        );
+        expect(restoreCall.arguments, equals(['DeviceOrientation.portraitUp']));
+
+        helper.dispose();
+      },
+    );
   });
 }
 
