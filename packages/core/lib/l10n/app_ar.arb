@@ -1533,5 +1533,9 @@
   "reviewPartiallyCorrect": "صحيح جزئيًا",
   "reviewPendingEvaluation": "بانتظار التقييم",
   "reviewPercentageGotCorrect": "نسبة الإجابات الصحيحة",
-  "reviewMinutesSeconds": "{minutes} د {seconds} ث"
+  "reviewMinutesSeconds": "{minutes} د {seconds} ث",
+  "inAppCameraCaptureSemantic": "التقاط صورة",
+  "inAppCameraCloseSemantic": "إغلاق الكاميرا",
+  "inAppCameraPermissionDenied": "مطلوب إذن الكاميرا لالتقاط صورة.",
+  "inAppCameraCaptureFailed": "تعذر التقاط الصورة. يرجى المحاولة مرة أخرى."
 }

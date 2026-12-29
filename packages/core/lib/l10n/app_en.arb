@@ -2496,5 +2496,9 @@
         "type": "String"
       }
     }
-  }
+  },
+  "inAppCameraCaptureSemantic": "Capture photo",
+  "inAppCameraCloseSemantic": "Close camera",
+  "inAppCameraPermissionDenied": "Camera permission is required to take a photo.",
+  "inAppCameraCaptureFailed": "Unable to capture photo. Please try again."
 }

@@ -4376,4 +4376,18 @@ class AppLocalizationsTa extends AppLocalizations {
   String reviewMinutesSeconds(String minutes, String seconds) {
     return '$minutes நி $seconds வி';
   }
+
+  @override
+  String get inAppCameraCaptureSemantic => 'புகைப்படம் எடுக்கவும்';
+
+  @override
+  String get inAppCameraCloseSemantic => 'கேமராவை மூடு';
+
+  @override
+  String get inAppCameraPermissionDenied =>
+      'புகைப்படம் எடுக்க கேமரா அனுமதி தேவை.';
+
+  @override
+  String get inAppCameraCaptureFailed =>
+      'புகைப்படம் எடுக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.';
 }

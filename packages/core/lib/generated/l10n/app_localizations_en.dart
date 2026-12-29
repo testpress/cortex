@@ -4308,4 +4308,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String reviewMinutesSeconds(String minutes, String seconds) {
     return '${minutes}m ${seconds}s';
   }
+
+  @override
+  String get inAppCameraCaptureSemantic => 'Capture photo';
+
+  @override
+  String get inAppCameraCloseSemantic => 'Close camera';
+
+  @override
+  String get inAppCameraPermissionDenied =>
+      'Camera permission is required to take a photo.';
+
+  @override
+  String get inAppCameraCaptureFailed =>
+      'Unable to capture photo. Please try again.';
 }

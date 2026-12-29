@@ -1774,5 +1774,9 @@
   "reviewPartiallyCorrect": "ஓரளவு சரி",
   "reviewPendingEvaluation": "மதிப்பீடு நிலுவையில் உள்ளது",
   "reviewPercentageGotCorrect": "சரியாகப் பதிலளித்தோர் சதவீதம்",
-  "reviewMinutesSeconds": "{minutes} நி {seconds} வி"
+  "reviewMinutesSeconds": "{minutes} நி {seconds} வி",
+  "inAppCameraCaptureSemantic": "புகைப்படம் எடுக்கவும்",
+  "inAppCameraCloseSemantic": "கேமராவை மூடு",
+  "inAppCameraPermissionDenied": "புகைப்படம் எடுக்க கேமரா அனுமதி தேவை.",
+  "inAppCameraCaptureFailed": "புகைப்படம் எடுக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
 }

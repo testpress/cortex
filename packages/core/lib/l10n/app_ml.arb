@@ -1533,5 +1533,9 @@
   "reviewPartiallyCorrect": "ഭാഗികമായി ശരി",
   "reviewPendingEvaluation": "മൂല്യനിർണയം ബാക്കിയുണ്ട്",
   "reviewPercentageGotCorrect": "ശരിയുത്തരം നൽകിയവരുടെ ശതമാനം",
-  "reviewMinutesSeconds": "{minutes} മി {seconds} സെ"
+  "reviewMinutesSeconds": "{minutes} മി {seconds} സെ",
+  "inAppCameraCaptureSemantic": "ഫോട്ടോ എടുക്കുക",
+  "inAppCameraCloseSemantic": "ക്യാമറ അടയ്ക്കുക",
+  "inAppCameraPermissionDenied": "ഫോട്ടോ എടുക്കാൻ ക്യാമറ അനുമതി ആവശ്യമാണ്.",
+  "inAppCameraCaptureFailed": "ഫോട്ടോ എടുക്കാൻ കഴിഞ്ഞില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക."
 }

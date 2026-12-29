@@ -4310,4 +4310,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String reviewMinutesSeconds(String minutes, String seconds) {
     return '$minutes د $seconds ث';
   }
+
+  @override
+  String get inAppCameraCaptureSemantic => 'التقاط صورة';
+
+  @override
+  String get inAppCameraCloseSemantic => 'إغلاق الكاميرا';
+
+  @override
+  String get inAppCameraPermissionDenied => 'مطلوب إذن الكاميرا لالتقاط صورة.';
+
+  @override
+  String get inAppCameraCaptureFailed =>
+      'تعذر التقاط الصورة. يرجى المحاولة مرة أخرى.';
 }

@@ -7660,6 +7660,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{minutes}m {seconds}s'**
   String reviewMinutesSeconds(String minutes, String seconds);
+
+  /// No description provided for @inAppCameraCaptureSemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture photo'**
+  String get inAppCameraCaptureSemantic;
+
+  /// No description provided for @inAppCameraCloseSemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'Close camera'**
+  String get inAppCameraCloseSemantic;
+
+  /// No description provided for @inAppCameraPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera permission is required to take a photo.'**
+  String get inAppCameraPermissionDenied;
+
+  /// No description provided for @inAppCameraCaptureFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to capture photo. Please try again.'**
+  String get inAppCameraCaptureFailed;
 }
 
 class _AppLocalizationsDelegate

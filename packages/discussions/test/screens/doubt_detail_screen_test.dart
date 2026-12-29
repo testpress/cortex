@@ -5,7 +5,38 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:discussions/screens/doubt_detail_screen.dart';
+import 'package:discussions/utils/doubt_media_picker.dart';
 import 'package:discussions/widgets/forum_composer.dart';
+
+class _FakeAppInAppCamera extends Fake implements AppInAppCamera {
+  String? capturedPath;
+  int captureCallCount = 0;
+
+  @override
+  Future<String?> capture(BuildContext context) async {
+    captureCallCount++;
+    return capturedPath;
+  }
+}
+
+class _FakeAppImageCropper extends Fake implements AppImageCropper {
+  int cropCallCount = 0;
+  final List<String> croppedPaths = [];
+  String? Function(String path)? onCrop;
+
+  @override
+  Future<String?> crop(
+    BuildContext context, {
+    required String imagePath,
+  }) async {
+    cropCallCount++;
+    croppedPaths.add(imagePath);
+    if (onCrop != null) {
+      return onCrop!(imagePath);
+    }
+    return '${imagePath}_cropped';
+  }
+}
 
 class _FakePostDoubtReplyNotifier extends PostDoubtReplyNotifier {
   _FakePostDoubtReplyNotifier(this.onSubmit);
@@ -66,6 +97,8 @@ void main() {
     List<DoubtReplyDto> replies = const [],
     Stream<List<DoubtReplyDto>>? repliesStream,
     PostDoubtReplyNotifier Function()? createPostReplyNotifier,
+    _FakeAppInAppCamera? inAppCamera,
+    _FakeAppImageCropper? cropper,
   }) {
     final effectiveDoubt = doubt ?? testDoubt;
     return ProviderScope(
@@ -76,6 +109,9 @@ void main() {
         ).overrideWith((ref) => repliesStream ?? Stream.value(replies)),
         if (createPostReplyNotifier != null)
           postDoubtReplyNotifierProvider.overrideWith(createPostReplyNotifier),
+        if (inAppCamera != null)
+          inAppCameraProvider.overrideWithValue(inAppCamera),
+        if (cropper != null) imageCropperProvider.overrideWithValue(cropper),
       ],
       child: DesignProvider(
         config: DesignConfig.defaults(),
@@ -592,6 +628,54 @@ void main() {
             .widget<CustomScrollView>(find.byType(CustomScrollView))
             .controller!;
         expect(updatedController.offset, 0.0);
+      },
+    );
+
+    testWidgets(
+      'captures reply photo with in-app camera, crops it, and attaches preview',
+      (tester) async {
+        final fakeCamera = _FakeAppInAppCamera()
+          ..capturedPath = 'reply_camera.jpg';
+        final fakeCropper = _FakeAppImageCropper();
+
+        await tester.pumpWidget(
+          buildScreen(inAppCamera: fakeCamera, cropper: fakeCropper),
+        );
+        await tester.pumpAndSettle();
+
+        final cameraButton = find.byIcon(LucideIcons.camera);
+        expect(cameraButton, findsOneWidget);
+        await tester.tap(cameraButton);
+        await tester.pumpAndSettle();
+
+        expect(fakeCamera.captureCallCount, 1);
+        expect(fakeCropper.cropCallCount, 1);
+        expect(fakeCropper.croppedPaths, ['reply_camera.jpg']);
+
+        final preview = tester.widget<ForumAttachmentPreview>(
+          find.byType(ForumAttachmentPreview),
+        );
+        expect(preview.imageUrls, ['reply_camera.jpg_cropped']);
+      },
+    );
+
+    testWidgets(
+      'does not crop or attach reply image when in-app camera is cancelled',
+      (tester) async {
+        final fakeCamera = _FakeAppInAppCamera()..capturedPath = null;
+        final fakeCropper = _FakeAppImageCropper();
+
+        await tester.pumpWidget(
+          buildScreen(inAppCamera: fakeCamera, cropper: fakeCropper),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byIcon(LucideIcons.camera));
+        await tester.pumpAndSettle();
+
+        expect(fakeCamera.captureCallCount, 1);
+        expect(fakeCropper.cropCallCount, 0);
+        expect(find.byType(ForumAttachmentPreview), findsNothing);
       },
     );
   });

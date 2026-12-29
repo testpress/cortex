@@ -4372,4 +4372,18 @@ class AppLocalizationsMl extends AppLocalizations {
   String reviewMinutesSeconds(String minutes, String seconds) {
     return '$minutes മി $seconds സെ';
   }
+
+  @override
+  String get inAppCameraCaptureSemantic => 'ഫോട്ടോ എടുക്കുക';
+
+  @override
+  String get inAppCameraCloseSemantic => 'ക്യാമറ അടയ്ക്കുക';
+
+  @override
+  String get inAppCameraPermissionDenied =>
+      'ഫോട്ടോ എടുക്കാൻ ക്യാമറ അനുമതി ആവശ്യമാണ്.';
+
+  @override
+  String get inAppCameraCaptureFailed =>
+      'ഫോട്ടോ എടുക്കാൻ കഴിഞ്ഞില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.';
 }

@@ -1,18 +1,16 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_quill/flutter_quill.dart' as quill;
-import 'package:image_picker/image_picker.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
 import 'package:courses/courses.dart';
+import '../utils/doubt_media_picker.dart';
 import '../widgets/forum_composer.dart';
 import '../widgets/doubt_context_badge.dart';
 import '../widgets/hierarchical_topic_picker.dart';
 
-final imagePickerProvider = Provider<ImagePicker>((ref) => ImagePicker());
-final imageCropperProvider = Provider<AppImageCropper>(
-  (ref) => AppImageCropper(),
-);
+export '../utils/doubt_media_picker.dart'
+    show imagePickerProvider, imageCropperProvider, inAppCameraProvider;
 
 class AskDoubtFormScreen extends ConsumerStatefulWidget {
   final int? chapterContentId;
@@ -57,26 +55,18 @@ class _AskDoubtFormScreenState extends ConsumerState<AskDoubtFormScreen> {
 
     setState(() => _isProcessingImage = true);
     try {
-      final picker = ref.read(imagePickerProvider);
-      final cropper = ref.read(imageCropperProvider);
-
-      final images = await picker.pickMultiImage();
-      if (images.isNotEmpty && mounted) {
-        final remaining = 3 - _attachments.length;
-        final selectedImages = images.take(remaining).toList();
-
-        for (final img in selectedImages) {
-          if (!mounted || _attachments.length >= 3) break;
-          final croppedPath = await cropper.crop(context, imagePath: img.path);
-          if (croppedPath == null) break;
-          if (mounted) {
-            setState(() {
-              _attachments.add(croppedPath);
-              _descriptionError = null;
-            });
-          }
-        }
-      }
+      await pickAndCropDoubtGalleryImages(
+        context: context,
+        picker: ref.read(imagePickerProvider),
+        cropper: ref.read(imageCropperProvider),
+        currentCount: _attachments.length,
+        onImageAdded: (croppedPath) {
+          setState(() {
+            _attachments.add(croppedPath);
+            _descriptionError = null;
+          });
+        },
+      );
     } finally {
       if (mounted) {
         setState(() => _isProcessingImage = false);
@@ -89,19 +79,17 @@ class _AskDoubtFormScreenState extends ConsumerState<AskDoubtFormScreen> {
 
     setState(() => _isProcessingImage = true);
     try {
-      final picker = ref.read(imagePickerProvider);
-      final cropper = ref.read(imageCropperProvider);
-
-      final image = await picker.pickImage(source: ImageSource.camera);
-      if (image != null && mounted) {
-        final croppedPath = await cropper.crop(context, imagePath: image.path);
-        if (croppedPath != null && mounted) {
+      await captureAndCropDoubtCameraImage(
+        context: context,
+        camera: ref.read(inAppCameraProvider),
+        cropper: ref.read(imageCropperProvider),
+        onImageAdded: (croppedPath) {
           setState(() {
             _attachments.add(croppedPath);
             _descriptionError = null;
           });
-        }
-      }
+        },
+      );
     } finally {
       if (mounted) {
         setState(() => _isProcessingImage = false);
