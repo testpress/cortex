@@ -65,7 +65,8 @@ class MyReportScreen extends ConsumerWidget {
           ),
           Expanded(
             child: reportUrlAsync.when(
-              data: (reportUrl) => AppWebView(url: reportUrl),
+              data: (reportUrl) =>
+                  AppWebView(url: reportUrl, useSafeArea: false),
               loading: () => const Center(child: AppLoadingIndicator()),
               error: (err, st) =>
                   AppErrorView(onRetry: () => ref.refresh(reportUrlProvider)),

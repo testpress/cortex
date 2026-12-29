@@ -23,11 +23,14 @@ Future<String> studentNotesUrl(Ref ref) async {
     _ => null,
   };
 
-  final queryParams = <String, String>{'testpress_app': '1'};
+  final queryParams = <String, String>{};
   if (themeParam != null) {
     queryParams['theme'] = themeParam;
   }
-  final nextUri = Uri(path: _studentNotesPath, queryParameters: queryParams);
+  final nextUri = Uri(
+    path: _studentNotesPath,
+    queryParameters: queryParams.isNotEmpty ? queryParams : null,
+  );
 
   return userRepo.getAuthenticatedSsoUrl(
     nextPath: nextUri.toString(),

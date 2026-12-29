@@ -235,10 +235,7 @@ void main() {
 
         final url = await container.read(studentNotesUrlProvider.future);
         expect(url, contains('https://test.testpress.in/sso/test-token/'));
-        expect(
-          url,
-          contains('next=%2Fstudent-diary%2Fmy-notes%2F%3Ftestpress_app%3D1'),
-        );
+        expect(url, contains('next=%2Fstudent-diary%2Fmy-notes%2F'));
       },
     );
 
@@ -259,9 +256,7 @@ void main() {
         final url = await container.read(studentNotesUrlProvider.future);
         expect(
           url,
-          contains(
-            '/sso/test-token/?next=%2Fstudent-diary%2Fmy-notes%2F%3Ftestpress_app%3D1',
-          ),
+          contains('/sso/test-token/?next=%2Fstudent-diary%2Fmy-notes%2F'),
         );
       },
     );
