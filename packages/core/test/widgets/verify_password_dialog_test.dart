@@ -264,5 +264,65 @@ void main() {
     );
     expect(confirmButton.variant, AppButtonVariant.primary);
     expect(confirmButton.backgroundColor, isNull);
+
+    final cancelSize = tester.getSize(
+      find.ancestor(of: find.text('Cancel'), matching: find.byType(AppButton)),
+    );
+    final confirmSize = tester.getSize(
+      find.ancestor(of: find.text('Confirm'), matching: find.byType(AppButton)),
+    );
+    expect(cancelSize.width, greaterThanOrEqualTo(48));
+    expect(cancelSize.height, greaterThanOrEqualTo(48));
+    expect(confirmSize.width, greaterThanOrEqualTo(48));
+    expect(confirmSize.height, greaterThanOrEqualTo(48));
+
+    final dialogSemantics = tester.widget<Semantics>(
+      find
+          .ancestor(
+            of: find.byWidgetPredicate(
+              (widget) =>
+                  widget is Container && widget.constraints?.maxWidth == 440,
+            ),
+            matching: find.byType(Semantics),
+          )
+          .first,
+    );
+    expect(dialogSemantics.properties.namesRoute, isTrue);
+    expect(dialogSemantics.properties.label, "Verify it's really you");
+  });
+
+  testWidgets('400 error shows server message instead of Incorrect password', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrapWithHost(
+        Builder(
+          builder: (context) => AppButton.primary(
+            label: 'Open',
+            onPressed: () => showVerifyPasswordDialog(
+              context,
+              onVerify: (_) async {
+                throw AuthException.validation(
+                  message: 'Bad request',
+                  statusCode: 400,
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(EditableText), 'pass123');
+    await tester.pump();
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bad request'), findsOneWidget);
+    expect(find.text('Incorrect password'), findsNothing);
   });
 }

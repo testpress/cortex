@@ -66,6 +66,8 @@ class VerifyPasswordDialog extends StatefulWidget {
 }
 
 class _VerifyPasswordDialogState extends State<VerifyPasswordDialog> {
+  static const double _dialogMaxWidth = 440;
+
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focusNode = FocusNode();
   bool _isVerifying = false;
@@ -117,8 +119,7 @@ class _VerifyPasswordDialogState extends State<VerifyPasswordDialog> {
     } on AuthException catch (e) {
       if (!mounted) return;
       final l10n = L10n.of(context);
-      final isInvalidPassword =
-          e.statusCode == 403 || e.statusCode == 401 || e.statusCode == 400;
+      final isInvalidPassword = e.statusCode == 403 || e.statusCode == 401;
       setState(() {
         _errorMessage = isInvalidPassword
             ? l10n.stepUpAuthIncorrectPassword
@@ -184,109 +185,120 @@ class _VerifyPasswordDialogState extends State<VerifyPasswordDialog> {
         ? l10n.stepUpAuthTryAgainIn(_cooldownSeconds)
         : (_isVerifying ? l10n.stepUpAuthConfirming : l10n.stepUpAuthConfirm);
 
-    return Container(
-      width: double.infinity,
-      constraints: const BoxConstraints(maxWidth: 440),
-      margin: EdgeInsets.symmetric(
-        horizontal: design.spacing.xl,
-        vertical: design.spacing.sm,
-      ),
-      decoration: BoxDecoration(
-        color: design.colors.card,
-        borderRadius: design.radius.card,
-        border: design.isDark ? Border.all(color: design.colors.border) : null,
-        boxShadow: design.shadows.floating,
-      ),
-      child: ClipRRect(
-        borderRadius: design.radius.card,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: design.spacing.lg,
-                  vertical: design.spacing.md,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AppSemantics.header(
-                      label: l10n.stepUpAuthTitle,
-                      child: AppText.title(l10n.stepUpAuthTitle),
-                    ),
-                    SizedBox(height: design.spacing.xs),
-                    AppText.body(
-                      l10n.stepUpAuthSubtitle,
-                      color: design.colors.textSecondary,
-                    ),
-                  ],
-                ),
-              ),
-              Container(height: 1, color: design.colors.divider),
-              Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: design.spacing.lg,
-                  vertical: design.spacing.md,
-                ),
-                child: AppTextField(
-                  label: '',
-                  hintText: l10n.stepUpAuthPasswordHint,
-                  controller: _controller,
-                  focusNode: _focusNode,
-                  obscureText: true,
-                  autofocus: true,
-                  borderColor: _focusNode.hasFocus
-                      ? design.colors.primary
-                      : null,
-                  errorText: _errorMessage,
-                  keyboardType: TextInputType.visiblePassword,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _submit(),
-                  onChanged: (_) {
-                    setState(() {
-                      if (_cooldownSeconds == 0) {
-                        _errorMessage = null;
-                      }
-                    });
-                  },
-                ),
-              ),
-              Container(
-                color: design.colors.surface.withValues(
-                  alpha: design.isDark ? 0.6 : 0.45,
-                ),
-                padding: EdgeInsets.symmetric(
-                  horizontal: design.spacing.lg,
-                  vertical: design.spacing.md,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    AppButton.secondary(
-                      label: l10n.labelCancel,
-                      backgroundColor: design.colors.transparent,
-                      borderColor: design.colors.transparent,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: design.spacing.md,
-                        vertical: design.spacing.sm,
+    return AppSemantics.routeName(
+      label: l10n.stepUpAuthTitle,
+      child: Container(
+        width: double.infinity,
+        constraints: const BoxConstraints(maxWidth: _dialogMaxWidth),
+        margin: EdgeInsets.symmetric(
+          horizontal: design.spacing.xl,
+          vertical: design.spacing.sm,
+        ),
+        decoration: BoxDecoration(
+          color: design.colors.card,
+          borderRadius: design.radius.card,
+          border: design.isDark
+              ? Border.all(color: design.colors.border)
+              : null,
+          boxShadow: design.shadows.floating,
+        ),
+        child: ClipRRect(
+          borderRadius: design.radius.card,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: design.spacing.lg,
+                    vertical: design.spacing.md,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AppSemantics.header(
+                        label: l10n.stepUpAuthTitle,
+                        child: AppText.title(l10n.stepUpAuthTitle),
                       ),
-                      onPressed: _isVerifying ? null : _cancel,
-                    ),
-                    SizedBox(width: design.spacing.sm),
-                    AppButton.primary(
-                      label: confirmLabel,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: design.spacing.md,
-                        vertical: design.spacing.sm,
+                      SizedBox(height: design.spacing.xs),
+                      AppText.body(
+                        l10n.stepUpAuthSubtitle,
+                        color: design.colors.textSecondary,
                       ),
-                      onPressed: _canSubmit ? _submit : null,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+                Container(height: 1, color: design.colors.divider),
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: design.spacing.lg,
+                    vertical: design.spacing.md,
+                  ),
+                  child: AppTextField(
+                    label: '',
+                    hintText: l10n.stepUpAuthPasswordHint,
+                    controller: _controller,
+                    focusNode: _focusNode,
+                    obscureText: true,
+                    autofocus: true,
+                    borderColor: _focusNode.hasFocus
+                        ? design.colors.primary
+                        : null,
+                    errorText: _errorMessage,
+                    keyboardType: TextInputType.visiblePassword,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _submit(),
+                    onChanged: (_) {
+                      setState(() {
+                        if (_cooldownSeconds == 0) {
+                          _errorMessage = null;
+                        }
+                      });
+                    },
+                  ),
+                ),
+                Container(
+                  color: design.colors.surface.withValues(
+                    alpha: design.isDark ? 0.6 : 0.45,
+                  ),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: design.spacing.lg,
+                    vertical: design.spacing.md,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minWidth: 48),
+                        child: AppButton.secondary(
+                          label: l10n.labelCancel,
+                          backgroundColor: design.colors.transparent,
+                          borderColor: design.colors.transparent,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: design.spacing.md,
+                            vertical: design.spacing.sm,
+                          ),
+                          onPressed: _isVerifying ? null : _cancel,
+                        ),
+                      ),
+                      SizedBox(width: design.spacing.sm),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minWidth: 48),
+                        child: AppButton.primary(
+                          label: confirmLabel,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: design.spacing.md,
+                            vertical: design.spacing.sm,
+                          ),
+                          onPressed: _canSubmit ? _submit : null,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -39,16 +39,25 @@ class ForumPasswordGate extends ConsumerStatefulWidget {
 
 class _ForumPasswordGateState extends ConsumerState<ForumPasswordGate> {
   bool _promptScheduled = false;
+  bool _granted = false;
 
   bool get _hasAccess {
     if (!AppConfig.requireForumPasswordReentry) return true;
+    if (_granted) return true;
     return ref.read(stepUpAuthProvider.notifier).isVerified;
   }
 
   @override
   void initState() {
     super.initState();
+    _syncGrantState();
     _schedulePromptIfNeeded();
+  }
+
+  void _syncGrantState() {
+    if (ref.read(stepUpAuthProvider.notifier).isVerified) {
+      _granted = true;
+    }
   }
 
   void _schedulePromptIfNeeded() {
@@ -56,24 +65,38 @@ class _ForumPasswordGateState extends ConsumerState<ForumPasswordGate> {
     _promptScheduled = true;
     final stepUpAuth = ref.read(stepUpAuthProvider.notifier);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
-      final verified = await ensureForumAccess(context, stepUpAuth: stepUpAuth);
-      if (!verified && mounted) {
-        if (context.canPop()) {
+      try {
+        if (!mounted) return;
+        final verified = await ensureForumAccess(
+          context,
+          stepUpAuth: stepUpAuth,
+        );
+        if (!mounted) return;
+        if (verified) {
+          setState(() => _granted = true);
+        } else if (context.canPop()) {
           context.pop();
         } else {
           context.go('/home');
         }
+      } finally {
+        _promptScheduled = false;
       }
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(stepUpAuthProvider);
+    final verifiedUntil = ref.watch(stepUpAuthProvider);
+    if (verifiedUntil == null) {
+      _granted = false;
+    } else {
+      _syncGrantState();
+    }
     if (_hasAccess) {
       return widget.child;
     }
+    _schedulePromptIfNeeded();
     return ColoredBox(
       color: Design.of(context).colors.surface,
       child: const Center(child: AppLoadingIndicator()),

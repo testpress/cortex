@@ -28,10 +28,10 @@ Unlike the web portal (which prompts on creating a post or posting a comment), t
 2. **In-Memory Step-Up Verification State (`stepUpAuthProvider`):**
    - `@Riverpod(keepAlive: true)` `StepUpAuth` notifier holding `DateTime?` (`verifiedUntil`) in memory (with `stepUpAuthClockProvider` for deterministic unit tests).
    - `verifyPassword(password)` caches `now().add(window)`; `isVerified` returns `true` while `now().isBefore(verifiedUntil)`.
-   - Checked at route entry / `build`, so an already-opened forum screen stays readable after the 2-minute window expires until the next forum entry.
+   - Checked at route entry / `build`, with `ForumPasswordGate` latching access once granted for that route instance (and clearing that latch only if `stepUpAuthProvider` is reset to `null`), while resetting `_promptScheduled` in a `try/finally` so an already-opened forum screen stays readable after the 2-minute window expires and a reset never leaves the user stuck on a spinner.
    - `reset()` clears `verifiedUntil` inside `Auth._runCleanup()` on logout so switching accounts or logging back in always re-prompts.
 
 3. **Prompt Before Navigation + Route Gate (`ensureForumAccess` & `ForumPasswordGate`):**
    - `DashboardDrawer` calls `ensureForumAccess(context, ref)` before `context.go('/home/discussions/forum')` so cancelling keeps the user cleanly on their current screen.
    - `home_routes.dart` wraps `ForumPostsListScreen`, `ForumPostCreateScreen`, and `ForumPostDetailScreen` in `ForumPasswordGate`, ensuring direct deep links or bookmark opens also block forum UI and API fetches until verified.
-   - `VerifyPasswordDialog` uses neutral core primitives (`showGeneralDialog`, `AppText`, `AppTextField`, `AppButton`) matching the reference layout (`design.colors.card` dialog with header divider and `design.colors.surface` footer strip, `Verify it's really you`, plain obscured input without an eye icon, `design.colors.primary` focus border and Confirm button, borderless `Cancel`).
+   - `VerifyPasswordDialog` uses neutral core primitives (`showGeneralDialog`, `AppSemantics.routeName`, `AppText`, `AppTextField`, `AppButton` with ≥48×48dp targets) matching the reference layout (`design.colors.card` dialog with header divider and `design.colors.surface` footer strip, `Verify it's really you`, plain obscured input without an eye icon, `design.colors.primary` focus border and Confirm button, borderless `Cancel`, and `401`/`403` invalid-password error mapping).

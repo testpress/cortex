@@ -238,4 +238,113 @@ void main() {
     expect(find.text('Forum Content'), findsNothing);
     expect(repo.verifyCalls, 0);
   });
+
+  testWidgets(
+    'open screen stays accessible when window expires and widget rebuilds',
+    (tester) async {
+      AppConfig.requireForumPasswordReentryOverride = true;
+      DateTime now = DateTime(2026, 1, 1, 10, 0);
+      final rebuildTick = ValueNotifier<int>(0);
+      addTearDown(rebuildTick.dispose);
+      final repo = _FakeAuthRepository();
+      final container = ProviderContainer(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(repo),
+          stepUpAuthClockProvider.overrideWithValue(() => now),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final router = GoRouter(
+        initialLocation: '/home/discussions/forum',
+        routes: [
+          GoRoute(
+            path: '/home',
+            builder: (_, _) => const AppText.body('Home Screen'),
+          ),
+          GoRoute(
+            path: '/home/discussions/forum',
+            builder: (_, _) => ValueListenableBuilder<int>(
+              valueListenable: rebuildTick,
+              builder: (_, _, _) =>
+                  const ForumPasswordGate(child: AppText.body('Forum Content')),
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(buildRouterApp(container, router));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await tester.enterText(find.byType(EditableText), 'secret');
+      await tester.pump();
+      await tester.tap(find.text('Confirm'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Forum Content'), findsOneWidget);
+
+      // Advance past the 2-minute window and trigger a rebuild of the gate.
+      now = now.add(const Duration(minutes: 3));
+      rebuildTick.value += 1;
+      await tester.pumpAndSettle();
+
+      expect(find.text('Forum Content'), findsOneWidget);
+      expect(find.byType(AppLoadingIndicator), findsNothing);
+      expect(find.text("Verify it's really you"), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'step-up reset while mounted re-prompts instead of showing stuck spinner',
+    (tester) async {
+      AppConfig.requireForumPasswordReentryOverride = true;
+      final repo = _FakeAuthRepository();
+      final container = ProviderContainer(
+        overrides: [authRepositoryProvider.overrideWithValue(repo)],
+      );
+      addTearDown(container.dispose);
+
+      final router = GoRouter(
+        initialLocation: '/home/discussions/forum',
+        routes: [
+          GoRoute(
+            path: '/home',
+            builder: (_, _) => const AppText.body('Home Screen'),
+          ),
+          GoRoute(
+            path: '/home/discussions/forum',
+            builder: (_, _) =>
+                const ForumPasswordGate(child: AppText.body('Forum Content')),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(buildRouterApp(container, router));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await tester.enterText(find.byType(EditableText), 'secret');
+      await tester.pump();
+      await tester.tap(find.text('Confirm'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Forum Content'), findsOneWidget);
+
+      // Clearing step-up state while still mounted re-schedules the prompt.
+      container.read(stepUpAuthProvider.notifier).reset();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('Forum Content'), findsNothing);
+      expect(find.text("Verify it's really you"), findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Home Screen'), findsOneWidget);
+    },
+  );
 }
