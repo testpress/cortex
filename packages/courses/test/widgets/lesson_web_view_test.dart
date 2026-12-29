@@ -471,7 +471,7 @@ void main() {
         htmlContent: '<p>Document text</p>',
       );
 
-      expect(html, contains('background-color: #ffffff;'));
+      expect(html, contains('background-color: #ffffff !important;'));
       expect(html, contains('color: #111827;'));
       expect(html, contains('a { color: $lightPrimaryHex;'));
     });
@@ -636,6 +636,49 @@ void main() {
         expect(_FakePlatformWebViewController.loadHtmlCount, 1);
       },
     );
+
+    testWidgets(
+      'updates theme via JS without reloading WebView when theme changes',
+      (tester) async {
+        _FakePlatformWebViewController.loadHtmlCount = 0;
+        _FakePlatformWebViewController.runJavaScriptCount = 0;
+
+        await tester.pumpWidget(
+          DesignProvider(
+            config: DesignConfig.light(),
+            child: const Directionality(
+              textDirection: TextDirection.ltr,
+              child: LessonWebView(
+                htmlContent: '<p>Themed content</p>',
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(_FakePlatformWebViewController.loadHtmlCount, 1);
+
+        final jsBefore = _FakePlatformWebViewController.runJavaScriptCount;
+
+        // Switch to dark mode -> should update via JS, not reload HTML.
+        await tester.pumpWidget(
+          DesignProvider(
+            config: DesignConfig.dark(),
+            child: const Directionality(
+              textDirection: TextDirection.ltr,
+              child: LessonWebView(
+                htmlContent: '<p>Themed content</p>',
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(_FakePlatformWebViewController.loadHtmlCount, 1);
+        expect(
+          _FakePlatformWebViewController.runJavaScriptCount,
+          greaterThan(jsBefore),
+        );
+      },
+    );
   });
 }
 
@@ -645,6 +688,7 @@ class _FakePlatformWebViewController extends PlatformWebViewController {
   static String? lastLoadedHtmlString;
   static String? lastLoadedBaseUrl;
   static int loadHtmlCount = 0;
+  static int runJavaScriptCount = 0;
 
   @override
   Future<void> setJavaScriptMode(JavaScriptMode javaScriptMode) async {}
@@ -668,7 +712,9 @@ class _FakePlatformWebViewController extends PlatformWebViewController {
   Future<void> loadRequest(LoadRequestParams params) async {}
 
   @override
-  Future<void> runJavaScript(String javaScript) async {}
+  Future<void> runJavaScript(String javaScript) async {
+    runJavaScriptCount++;
+  }
 
   @override
   Future<void> addJavaScriptChannel(
