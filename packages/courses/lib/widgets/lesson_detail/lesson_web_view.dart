@@ -587,14 +587,28 @@ class _LessonWebViewState extends State<LessonWebView> {
           if (!root) return;
           walk(root, false);
 
+          function hasLightAncestorBg(node) {
+            var cur = node && node.nodeType === 1 ? node : (node ? node.parentElement : null);
+            while (cur && cur !== document.body) {
+              var bg = parseRgba(getComputedStyle(cur).backgroundColor);
+              if (bg && bg[3] > 0.2) {
+                return luminance(bg) > 0.5;
+              }
+              cur = cur.parentElement;
+            }
+            return false;
+          }
+
           if (!window.__tpContrastObserver && typeof MutationObserver !== 'undefined') {
             window.__tpContrastObserver = new MutationObserver(function (mutations) {
               if (!window.__tpIsDark) return;
               for (var i = 0; i < mutations.length; i++) {
                 var added = mutations[i].addedNodes;
+                if (!added || !added.length) continue;
+                var parentLightBg = hasLightAncestorBg(mutations[i].target);
                 for (var j = 0; j < added.length; j++) {
                   if (added[j].nodeType === 1) {
-                    walk(added[j], false);
+                    walk(added[j], parentLightBg);
                   }
                 }
               }
