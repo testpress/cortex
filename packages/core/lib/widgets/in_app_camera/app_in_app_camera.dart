@@ -109,6 +109,9 @@ class InAppCameraScreen extends StatefulWidget {
 
 class _InAppCameraScreenState extends State<InAppCameraScreen>
     with WidgetsBindingObserver {
+  // WCAG 2.5.5 minimum touch target matching legacy activity_in_app_camera.xml.
+  static const double _closeButtonSize = 48.0;
+
   CameraController? _controller;
   bool _isInitializing = false;
   bool _isCapturing = false;
@@ -249,7 +252,11 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
   Widget build(BuildContext context) {
     final design = Design.of(context);
     final l10n = L10n.of(context);
-    final studioColors = DesignColors.dark();
+    // Keep a dark studio palette for the camera viewfinder even in light mode,
+    // matching AppImageCropper and the legacy black viewfinder screen.
+    final studioColors = design.isDark
+        ? design.colors
+        : DesignColors.dark(primary: design.colors.primary);
 
     return ColoredBox(
       color: studioColors.canvas,
@@ -272,9 +279,10 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
                     child: GestureDetector(
                       onTap: _close,
                       behavior: HitTestBehavior.opaque,
+                      excludeFromSemantics: true,
                       child: SizedBox(
-                        width: 48,
-                        height: 48,
+                        width: _closeButtonSize,
+                        height: _closeButtonSize,
                         child: Center(
                           child: Icon(
                             LucideIcons.x,
@@ -310,9 +318,12 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
 }
 
 class _CameraShutterButton extends StatelessWidget {
+  // Legacy ic_shutter.xml / activity_in_app_camera.xml dimensions and stroke.
   static const double _size = 72;
   static const double _ringSize = 68;
   static const double _innerSize = 60;
+  static const double _ringStrokeWidth = 2;
+  static const double _capturingOpacity = 0.5;
 
   final String label;
   final Color color;
@@ -337,8 +348,9 @@ class _CameraShutterButton extends StatelessWidget {
       child: GestureDetector(
         onTap: enabled ? onTap : null,
         behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
         child: Opacity(
-          opacity: isCapturing ? 0.5 : 1.0,
+          opacity: isCapturing ? _capturingOpacity : 1.0,
           child: SizedBox(
             width: _size,
             height: _size,
@@ -348,7 +360,7 @@ class _CameraShutterButton extends StatelessWidget {
                 height: _ringSize,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: color, width: 2),
+                  border: Border.all(color: color, width: _ringStrokeWidth),
                 ),
                 child: Center(
                   child: Container(

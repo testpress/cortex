@@ -22,7 +22,7 @@ class _FakeAppInAppCamera extends Fake implements AppInAppCamera {
 class _FakeAppImageCropper extends Fake implements AppImageCropper {
   int cropCallCount = 0;
   final List<String> croppedPaths = [];
-  String? Function(String path)? onCrop;
+  FutureOr<String?> Function(String path)? onCrop;
 
   @override
   Future<String?> crop(
@@ -32,7 +32,7 @@ class _FakeAppImageCropper extends Fake implements AppImageCropper {
     cropCallCount++;
     croppedPaths.add(imagePath);
     if (onCrop != null) {
-      return onCrop!(imagePath);
+      return await onCrop!(imagePath);
     }
     return '${imagePath}_cropped';
   }
@@ -676,6 +676,49 @@ void main() {
         expect(fakeCamera.captureCallCount, 1);
         expect(fakeCropper.cropCallCount, 0);
         expect(find.byType(ForumAttachmentPreview), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'disables ForumSendButton while reply image cropping is in progress',
+      (tester) async {
+        var submitCount = 0;
+        final cropCompleter = Completer<String?>();
+        final fakeCamera = _FakeAppInAppCamera()
+          ..capturedPath = 'reply_camera.jpg';
+        final fakeCropper = _FakeAppImageCropper()
+          ..onCrop = (_) => cropCompleter.future;
+
+        await tester.pumpWidget(
+          buildScreen(
+            inAppCamera: fakeCamera,
+            cropper: fakeCropper,
+            createPostReplyNotifier: () => _FakePostDoubtReplyNotifier(
+              (doubtId, comment) async => submitCount++,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byIcon(LucideIcons.camera));
+        await tester.pump();
+
+        final sendButtonDuringCrop = tester.widget<ForumSendButton>(
+          find.byType(ForumSendButton),
+        );
+        expect(sendButtonDuringCrop.enabled, isFalse);
+
+        await tester.tap(find.byType(ForumSendButton), warnIfMissed: false);
+        await tester.pump();
+        expect(submitCount, 0);
+
+        cropCompleter.complete('cropped_reply.jpg');
+        await tester.pumpAndSettle();
+
+        final sendButtonAfterCrop = tester.widget<ForumSendButton>(
+          find.byType(ForumSendButton),
+        );
+        expect(sendButtonAfterCrop.enabled, isTrue);
       },
     );
   });

@@ -319,5 +319,103 @@ void main() {
 
       await tester.pump(const Duration(seconds: 3));
     });
+
+    testWidgets(
+      'exposes single button semantics on close and shutter targets',
+      (tester) async {
+        late BuildContext capturedContext;
+
+        await tester.pumpWidget(
+          wrap(
+            Builder(
+              builder: (context) {
+                capturedContext = context;
+                return const SizedBox();
+              },
+            ),
+          ),
+        );
+
+        final camera = AppInAppCamera(
+          requestPermission: () async => true,
+          loadCameras: () async => const [backCamera],
+          createController: _FakeCameraController.new,
+        );
+
+        unawaited(camera.capture(capturedContext));
+        await tester.pumpAndSettle();
+
+        expect(
+          tester.getSemantics(find.bySemanticsLabel('Close camera')),
+          matchesSemantics(
+            label: 'Close camera',
+            isButton: true,
+            hasEnabledState: true,
+            isEnabled: true,
+            hasTapAction: true,
+          ),
+        );
+        expect(
+          tester.getSemantics(find.bySemanticsLabel('Capture photo')),
+          matchesSemantics(
+            label: 'Capture photo',
+            isButton: true,
+            hasEnabledState: true,
+            isEnabled: true,
+            hasTapAction: true,
+          ),
+        );
+
+        await tester.tap(find.bySemanticsLabel('Close camera'));
+        await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets('disposes controller on inactive and reinitializes on resume', (
+      tester,
+    ) async {
+      final createdControllers = <_FakeCameraController>[];
+      late BuildContext capturedContext;
+
+      await tester.pumpWidget(
+        wrap(
+          Builder(
+            builder: (context) {
+              capturedContext = context;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+
+      final camera = AppInAppCamera(
+        requestPermission: () async => true,
+        loadCameras: () async => const [backCamera],
+        createController: (description) {
+          final controller = _FakeCameraController(description);
+          createdControllers.add(controller);
+          return controller;
+        },
+      );
+
+      unawaited(camera.capture(capturedContext));
+      await tester.pumpAndSettle();
+
+      expect(createdControllers, hasLength(1));
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+
+      expect(createdControllers.first.disposeCalls, equals(1));
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(createdControllers, hasLength(2));
+      expect(find.byKey(const Key('fake_camera_preview')), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Close camera'));
+      await tester.pumpAndSettle();
+    });
   });
 }

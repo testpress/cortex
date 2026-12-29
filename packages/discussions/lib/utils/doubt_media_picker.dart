@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:core/core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,6 +38,9 @@ Future<void> pickAndCropDoubtGalleryImages({
 }
 
 /// Captures a photo using [AppInAppCamera] and crops it before attaching.
+///
+/// Deletes temporary raw camera files when cropping is cancelled, unmounted,
+/// or produces a separate cropped output file.
 Future<void> captureAndCropDoubtCameraImage({
   required BuildContext context,
   required AppInAppCamera camera,
@@ -43,10 +48,36 @@ Future<void> captureAndCropDoubtCameraImage({
   required ValueChanged<String> onImageAdded,
 }) async {
   final capturedPath = await camera.capture(context);
-  if (capturedPath == null || !context.mounted) return;
+  if (capturedPath == null) return;
+  if (!context.mounted) {
+    await _deleteTempFileIfExists(capturedPath);
+    return;
+  }
 
   final croppedPath = await cropper.crop(context, imagePath: capturedPath);
-  if (croppedPath != null && context.mounted) {
-    onImageAdded(croppedPath);
+  final hasNewCroppedFile = croppedPath != null && croppedPath != capturedPath;
+
+  if (!context.mounted || croppedPath == null || hasNewCroppedFile) {
+    await _deleteTempFileIfExists(capturedPath);
+  }
+  if (!context.mounted) {
+    if (hasNewCroppedFile) {
+      await _deleteTempFileIfExists(croppedPath);
+    }
+    return;
+  }
+  if (croppedPath == null) return;
+
+  onImageAdded(croppedPath);
+}
+
+Future<void> _deleteTempFileIfExists(String path) async {
+  try {
+    final file = File(path);
+    if (await file.exists()) {
+      await file.delete();
+    }
+  } on FileSystemException {
+    // Best-effort temp cache cleanup; ignore missing or locked files.
   }
 }

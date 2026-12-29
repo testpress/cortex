@@ -936,10 +936,9 @@ class _DoubtReplyComposerState extends ConsumerState<_DoubtReplyComposer> {
                     height: 44,
                     child: Center(
                       child: ForumSendButton(
-                        onTap: (_isSubmitting || _isProcessingImage)
-                            ? () {}
-                            : _handleSubmit,
+                        onTap: _handleSubmit,
                         isLoading: _isSubmitting,
+                        enabled: !_isProcessingImage,
                       ),
                     ),
                   ),
