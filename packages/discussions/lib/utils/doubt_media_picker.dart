@@ -50,7 +50,7 @@ Future<void> captureAndCropDoubtCameraImage({
   final capturedPath = await camera.capture(context);
   if (capturedPath == null) return;
   if (!context.mounted) {
-    await _deleteTempFileIfExists(capturedPath);
+    _deleteTempFileIfExists(capturedPath);
     return;
   }
 
@@ -58,11 +58,11 @@ Future<void> captureAndCropDoubtCameraImage({
   final hasNewCroppedFile = croppedPath != null && croppedPath != capturedPath;
 
   if (!context.mounted || croppedPath == null || hasNewCroppedFile) {
-    await _deleteTempFileIfExists(capturedPath);
+    _deleteTempFileIfExists(capturedPath);
   }
   if (!context.mounted) {
     if (hasNewCroppedFile) {
-      await _deleteTempFileIfExists(croppedPath);
+      _deleteTempFileIfExists(croppedPath);
     }
     return;
   }
@@ -71,11 +71,11 @@ Future<void> captureAndCropDoubtCameraImage({
   onImageAdded(croppedPath);
 }
 
-Future<void> _deleteTempFileIfExists(String path) async {
+void _deleteTempFileIfExists(String path) {
   try {
     final file = File(path);
-    if (await file.exists()) {
-      await file.delete();
+    if (file.existsSync()) {
+      file.deleteSync();
     }
   } on FileSystemException {
     // Best-effort temp cache cleanup; ignore missing or locked files.
