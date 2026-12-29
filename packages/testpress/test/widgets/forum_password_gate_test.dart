@@ -116,7 +116,10 @@ void main() {
     addTearDown(router.dispose);
 
     await tester.pumpWidget(buildRouterApp(container, router));
-    await tester.pumpAndSettle();
+    // AppLoadingIndicator animates continuously while gated, so pump fixed frames
+    // instead of pumpAndSettle() until Cancel dismisses the gate route.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
 
     // Forum content is hidden behind a loading indicator while prompt is visible.
     expect(find.text('Forum Content'), findsNothing);
