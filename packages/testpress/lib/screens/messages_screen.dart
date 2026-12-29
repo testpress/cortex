@@ -116,6 +116,7 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
                     final domainHost = Uri.tryParse(messagesUrl)?.host;
                     return AppWebView(
                       url: messagesUrl,
+                      useSafeArea: false,
                       onWebViewCreated: (controller) {
                         _controller = controller;
                       },

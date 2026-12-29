@@ -162,6 +162,7 @@ class _StudentNotesScreenState extends ConsumerState<StudentNotesScreen> {
                     final domainHost = Uri.tryParse(notesUrl)?.host;
                     return AppWebView(
                       url: notesUrl,
+                      useSafeArea: false,
                       onWebViewCreated: (controller) {
                         _controller = controller;
                       },
