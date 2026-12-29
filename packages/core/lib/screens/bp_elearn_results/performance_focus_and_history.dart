@@ -926,16 +926,21 @@ class _CompactTableAction extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Container(
-          height: 28,
-          padding: EdgeInsets.symmetric(horizontal: design.spacing.sm),
-          decoration: BoxDecoration(
-            color: design.colors.card,
-            borderRadius: BorderRadius.circular(design.radius.sm),
-            border: Border.all(color: design.colors.border),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: Center(
+            child: Container(
+              height: 28,
+              padding: EdgeInsets.symmetric(horizontal: design.spacing.sm),
+              decoration: BoxDecoration(
+                color: design.colors.card,
+                borderRadius: BorderRadius.circular(design.radius.sm),
+                border: Border.all(color: design.colors.border),
+              ),
+              alignment: Alignment.center,
+              child: AppText.labelSmall(label, color: design.colors.onCard),
+            ),
           ),
-          alignment: Alignment.center,
-          child: AppText.labelSmall(label, color: design.colors.onCard),
         ),
       ),
     );
@@ -1084,18 +1089,25 @@ class _PaginationNavChip extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: enabled ? onTap : null,
-        child: Container(
-          height: 32,
-          padding: EdgeInsets.symmetric(horizontal: design.spacing.sm),
-          decoration: BoxDecoration(
-            color: design.colors.card,
-            borderRadius: BorderRadius.circular(design.radius.sm),
-            border: Border.all(color: design.colors.border),
-          ),
-          alignment: Alignment.center,
-          child: AppText.labelSmall(
-            label,
-            color: enabled ? design.colors.onCard : design.colors.textTertiary,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: Center(
+            child: Container(
+              height: 32,
+              padding: EdgeInsets.symmetric(horizontal: design.spacing.sm),
+              decoration: BoxDecoration(
+                color: design.colors.card,
+                borderRadius: BorderRadius.circular(design.radius.sm),
+                border: Border.all(color: design.colors.border),
+              ),
+              alignment: Alignment.center,
+              child: AppText.labelSmall(
+                label,
+                color: enabled
+                    ? design.colors.onCard
+                    : design.colors.textTertiary,
+              ),
+            ),
           ),
         ),
       ),

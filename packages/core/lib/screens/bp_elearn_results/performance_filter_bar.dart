@@ -165,25 +165,30 @@ class _CompactFilterDropdown extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Container(
-          height: 28,
-          padding: EdgeInsets.symmetric(horizontal: design.spacing.sm),
-          decoration: BoxDecoration(
-            color: design.colors.card,
-            borderRadius: BorderRadius.circular(design.radius.sm),
-            border: Border.all(color: design.colors.border),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AppText.xxs(label, color: design.colors.onCard),
-              SizedBox(width: design.spacing.xs),
-              Icon(
-                LucideIcons.chevronDown,
-                size: 12,
-                color: design.colors.textSecondary,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: Center(
+            child: Container(
+              height: 28,
+              padding: EdgeInsets.symmetric(horizontal: design.spacing.sm),
+              decoration: BoxDecoration(
+                color: design.colors.card,
+                borderRadius: BorderRadius.circular(design.radius.sm),
+                border: Border.all(color: design.colors.border),
               ),
-            ],
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppText.xxs(label, color: design.colors.onCard),
+                  SizedBox(width: design.spacing.xs),
+                  Icon(
+                    LucideIcons.chevronDown,
+                    size: 12,
+                    color: design.colors.textSecondary,
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

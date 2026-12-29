@@ -247,24 +247,29 @@ class _ExamTypeTabChip extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Container(
-          height: 32,
-          padding: EdgeInsets.symmetric(horizontal: design.spacing.md),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? design.colors.primary
-                : design.colors.transparent,
-            borderRadius: design.radius.pill,
-          ),
-          alignment: Alignment.center,
-          child: AppText.xs(
-            label,
-            color: isSelected
-                ? design.colors.onPrimary
-                : design.colors.textSecondary,
-            style: isSelected
-                ? const TextStyle(fontWeight: FontWeight.w600)
-                : null,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: Center(
+            child: Container(
+              height: 32,
+              padding: EdgeInsets.symmetric(horizontal: design.spacing.md),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? design.colors.primary
+                    : design.colors.transparent,
+                borderRadius: design.radius.pill,
+              ),
+              alignment: Alignment.center,
+              child: AppText.xs(
+                label,
+                color: isSelected
+                    ? design.colors.onPrimary
+                    : design.colors.textSecondary,
+                style: isSelected
+                    ? const TextStyle(fontWeight: FontWeight.w600)
+                    : null,
+              ),
+            ),
           ),
         ),
       ),
