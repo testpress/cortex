@@ -220,6 +220,9 @@ class LessonWebView extends StatefulWidget {
 
 class _LessonWebViewState extends State<LessonWebView> {
   late final WebViewController _controller;
+  final _fullscreenHelper = WebViewFullscreenHelper();
+  String? _lastLoadedUrl;
+  String? _lastLoadedHtml;
 
   @override
   void initState() {
@@ -232,6 +235,7 @@ class _LessonWebViewState extends State<LessonWebView> {
           onPageFinished: (url) {
             _applyInputFocusStabilityFix();
             _applyChatDomCompaction();
+            _fullscreenHelper.injectObserver(_controller);
           },
           onWebResourceError: (error) {},
           onNavigationRequest: (request) =>
@@ -243,6 +247,11 @@ class _LessonWebViewState extends State<LessonWebView> {
           ),
         ),
       );
+    _fullscreenHelper.attach(
+      _controller,
+      getContext: () => context,
+      isMounted: () => mounted,
+    );
   }
 
   @override
@@ -251,6 +260,12 @@ class _LessonWebViewState extends State<LessonWebView> {
     // Document/note canvas remains white across light and dark modes
     _controller.setBackgroundColor(LessonWebView._documentCanvasColor);
     _loadContent();
+  }
+
+  @override
+  void dispose() {
+    _fullscreenHelper.dispose();
+    super.dispose();
   }
 
   @override
@@ -264,6 +279,9 @@ class _LessonWebViewState extends State<LessonWebView> {
 
   Future<void> _loadContent() async {
     if (widget.url != null) {
+      if (_lastLoadedUrl == widget.url) return;
+      _lastLoadedUrl = widget.url;
+      _lastLoadedHtml = null;
       final headers = <String, String>{};
       try {
         final uri = Uri.parse(widget.url!);
@@ -301,6 +319,9 @@ class _LessonWebViewState extends State<LessonWebView> {
       htmlContent: widget.htmlContent,
       description: widget.description,
     );
+    if (_lastLoadedHtml == styledHtml) return;
+    _lastLoadedHtml = styledHtml;
+    _lastLoadedUrl = null;
 
     _controller.loadHtmlString(
       styledHtml,
