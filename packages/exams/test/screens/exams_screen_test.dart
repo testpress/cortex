@@ -69,32 +69,37 @@ void main() {
     (tester) async {
       final pushedRoutes = <String>[];
       final semanticsHandle = tester.ensureSemantics();
-      addTearDown(semanticsHandle.dispose);
+      try {
+        await tester.pumpWidget(
+          buildScreen(enableCustomTest: true, pushedRoutes: pushedRoutes),
+        );
+        await tester.pumpAndSettle();
 
-      await tester.pumpWidget(
-        buildScreen(enableCustomTest: true, pushedRoutes: pushedRoutes),
-      );
-      await tester.pumpAndSettle();
+        final fab = find.ancestor(
+          of: find.byIcon(LucideIcons.wandSparkles),
+          matching: find.byType(AppFocusable),
+        );
+        expect(fab, findsOneWidget);
+        expect(find.byIcon(LucideIcons.wandSparkles), findsOneWidget);
+        expect(
+          find.descendant(of: fab, matching: find.text('Custom Exam')),
+          findsNothing,
+        );
+        expect(find.bySemanticsLabel('Custom Exam'), findsOneWidget);
+        expect(
+          tester.getSize(fab),
+          const Size(
+            AppIconButton.minTouchTarget,
+            AppIconButton.minTouchTarget,
+          ),
+        );
 
-      final fab = find.ancestor(
-        of: find.byIcon(LucideIcons.wandSparkles),
-        matching: find.byType(AppFocusable),
-      );
-      expect(fab, findsOneWidget);
-      expect(find.byIcon(LucideIcons.wandSparkles), findsOneWidget);
-      expect(
-        find.descendant(of: fab, matching: find.text('Custom Exam')),
-        findsNothing,
-      );
-      expect(find.bySemanticsLabel('Custom Exam'), findsOneWidget);
-      expect(
-        tester.getSize(fab),
-        const Size(AppIconButton.minTouchTarget, AppIconButton.minTouchTarget),
-      );
-
-      await tester.tap(fab);
-      await tester.pumpAndSettle();
-      expect(pushedRoutes, ['/exams/create-custom-exam']);
+        await tester.tap(fab);
+        await tester.pumpAndSettle();
+        expect(pushedRoutes, ['/exams/create-custom-exam']);
+      } finally {
+        semanticsHandle.dispose();
+      }
     },
   );
 
