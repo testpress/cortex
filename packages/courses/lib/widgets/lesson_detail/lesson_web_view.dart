@@ -449,6 +449,9 @@ class _LessonWebViewState extends State<LessonWebView> {
     if (!design.isDark) return;
 
     final textHex = LessonWebView._colorToHexString(design.colors.textPrimary);
+    final darkTextHex = LessonWebView._colorToHexString(
+      LessonWebView._documentTextColor,
+    );
     final script = '''
       (function () {
         try {
@@ -489,7 +492,7 @@ class _LessonWebViewState extends State<LessonWebView> {
             var spread = Math.max(fg[0], fg[1], fg[2]) - Math.min(fg[0], fg[1], fg[2]);
             if (hasLightAncestorBg(el)) {
               if (luminance(fg) > 0.5 && spread < 40) {
-                el.style.setProperty('color', '#111827', 'important');
+                el.style.setProperty('color', '$darkTextHex', 'important');
               }
               continue;
             }
