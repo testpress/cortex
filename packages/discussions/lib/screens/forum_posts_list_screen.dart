@@ -536,7 +536,7 @@ class _ThreadItem extends StatelessWidget {
         child: Container(
           padding: EdgeInsets.symmetric(
             horizontal: design.spacing.md,
-            vertical: design.spacing.md,
+            vertical: design.spacing.xl,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -572,6 +572,7 @@ class _ThreadFooter extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         _ThreadAuthorMeta(thread: thread),
+        SizedBox(width: Design.of(context).spacing.sm),
         _ThreadStats(thread: thread),
       ],
     );
@@ -594,6 +595,8 @@ class _ThreadAuthorMeta extends StatelessWidget {
             child: AppText.caption(
               thread.authorName,
               color: design.colors.textPrimary,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
           Padding(
