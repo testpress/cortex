@@ -217,4 +217,52 @@ void main() {
     );
     expect(find.text("Verify it's really you"), findsOneWidget);
   });
+
+  testWidgets('omits eye toggle and applies primary focus border and button', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrapWithHost(
+        Builder(
+          builder: (context) => AppButton.primary(
+            label: 'Open',
+            onPressed: () =>
+                showVerifyPasswordDialog(context, onVerify: (_) async {}),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(LucideIcons.eye), findsNothing);
+    expect(find.byIcon(LucideIcons.eyeOff), findsNothing);
+
+    final colors = DesignConfig.light().colors;
+    final card = tester.widget<Container>(
+      find.ancestor(
+        of: find.byType(ClipRRect),
+        matching: find.byType(Container),
+      ),
+    );
+    final decoration = card.decoration! as BoxDecoration;
+    expect(decoration.color, colors.card);
+
+    final field = tester.widget<AppTextField>(find.byType(AppTextField));
+    expect(field.obscureText, isTrue);
+    expect(field.borderColor, colors.primary);
+
+    await tester.enterText(find.byType(EditableText), 'pass123');
+    await tester.pump();
+
+    final confirmButton = tester.widget<AppButton>(
+      find.byWidgetPredicate(
+        (widget) => widget is AppButton && widget.label == 'Confirm',
+      ),
+    );
+    expect(confirmButton.variant, AppButtonVariant.primary);
+    expect(confirmButton.backgroundColor, isNull);
+  });
 }

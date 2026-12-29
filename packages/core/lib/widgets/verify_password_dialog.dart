@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../accessibility/app_semantics.dart';
 import '../data/auth/types/auth_exception.dart';
@@ -68,7 +67,7 @@ class VerifyPasswordDialog extends StatefulWidget {
 
 class _VerifyPasswordDialogState extends State<VerifyPasswordDialog> {
   final TextEditingController _controller = TextEditingController();
-  bool _obscureText = true;
+  final FocusNode _focusNode = FocusNode();
   bool _isVerifying = false;
   int _cooldownSeconds = 0;
   String? _errorMessage;
@@ -78,8 +77,22 @@ class _VerifyPasswordDialogState extends State<VerifyPasswordDialog> {
       _controller.text.isNotEmpty && !_isVerifying && _cooldownSeconds == 0;
 
   @override
+  void initState() {
+    super.initState();
+    _focusNode.addListener(_handleFocusChange);
+  }
+
+  void _handleFocusChange() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
   void dispose() {
     _cooldownTimer?.cancel();
+    _focusNode.removeListener(_handleFocusChange);
+    _focusNode.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -178,85 +191,103 @@ class _VerifyPasswordDialogState extends State<VerifyPasswordDialog> {
         horizontal: design.spacing.xl,
         vertical: design.spacing.sm,
       ),
-      padding: EdgeInsets.all(design.spacing.lg),
       decoration: BoxDecoration(
-        color: design.colors.surface,
+        color: design.colors.card,
         borderRadius: design.radius.card,
         border: design.isDark ? Border.all(color: design.colors.border) : null,
         boxShadow: design.shadows.floating,
       ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AppSemantics.header(
-              label: l10n.stepUpAuthTitle,
-              child: AppText.title(l10n.stepUpAuthTitle),
-            ),
-            SizedBox(height: design.spacing.xs),
-            AppText.body(
-              l10n.stepUpAuthSubtitle,
-              color: design.colors.textSecondary,
-            ),
-            SizedBox(height: design.spacing.md),
-            AppTextField(
-              label: l10n.loginPasswordLabel,
-              hintText: l10n.stepUpAuthPasswordHint,
-              controller: _controller,
-              obscureText: _obscureText,
-              autofocus: true,
-              errorText: _errorMessage,
-              keyboardType: TextInputType.visiblePassword,
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _submit(),
-              onChanged: (_) {
-                setState(() {
-                  if (_cooldownSeconds == 0) {
-                    _errorMessage = null;
-                  }
-                });
-              },
-              suffixIcon: AppSemantics.button(
-                label: _obscureText
-                    ? l10n.loginShowPassword
-                    : l10n.loginHidePassword,
-                onTap: () => setState(() => _obscureText = !_obscureText),
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => setState(() => _obscureText = !_obscureText),
-                  child: Icon(
-                    _obscureText ? LucideIcons.eye : LucideIcons.eyeOff,
-                    color: design.colors.textSecondary,
-                    size: design.iconSize.md,
-                  ),
+      child: ClipRRect(
+        borderRadius: design.radius.card,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: design.spacing.lg,
+                  vertical: design.spacing.md,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppSemantics.header(
+                      label: l10n.stepUpAuthTitle,
+                      child: AppText.title(l10n.stepUpAuthTitle),
+                    ),
+                    SizedBox(height: design.spacing.xs),
+                    AppText.body(
+                      l10n.stepUpAuthSubtitle,
+                      color: design.colors.textSecondary,
+                    ),
+                  ],
                 ),
               ),
-            ),
-            SizedBox(height: design.spacing.lg),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                AppButton.secondary(
-                  label: l10n.labelCancel,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: design.spacing.md,
-                    vertical: design.spacing.sm,
-                  ),
-                  onPressed: _isVerifying ? null : _cancel,
+              Container(height: 1, color: design.colors.divider),
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: design.spacing.lg,
+                  vertical: design.spacing.md,
                 ),
-                SizedBox(width: design.spacing.sm),
-                AppButton.primary(
-                  label: confirmLabel,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: design.spacing.md,
-                    vertical: design.spacing.sm,
-                  ),
-                  onPressed: _canSubmit ? _submit : null,
+                child: AppTextField(
+                  label: '',
+                  hintText: l10n.stepUpAuthPasswordHint,
+                  controller: _controller,
+                  focusNode: _focusNode,
+                  obscureText: true,
+                  autofocus: true,
+                  borderColor: _focusNode.hasFocus
+                      ? design.colors.primary
+                      : null,
+                  errorText: _errorMessage,
+                  keyboardType: TextInputType.visiblePassword,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _submit(),
+                  onChanged: (_) {
+                    setState(() {
+                      if (_cooldownSeconds == 0) {
+                        _errorMessage = null;
+                      }
+                    });
+                  },
                 ),
-              ],
-            ),
-          ],
+              ),
+              Container(
+                color: design.colors.surface.withValues(
+                  alpha: design.isDark ? 0.6 : 0.45,
+                ),
+                padding: EdgeInsets.symmetric(
+                  horizontal: design.spacing.lg,
+                  vertical: design.spacing.md,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    AppButton.secondary(
+                      label: l10n.labelCancel,
+                      backgroundColor: design.colors.transparent,
+                      borderColor: design.colors.transparent,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: design.spacing.md,
+                        vertical: design.spacing.sm,
+                      ),
+                      onPressed: _isVerifying ? null : _cancel,
+                    ),
+                    SizedBox(width: design.spacing.sm),
+                    AppButton.primary(
+                      label: confirmLabel,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: design.spacing.md,
+                        vertical: design.spacing.sm,
+                      ),
+                      onPressed: _canSubmit ? _submit : null,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

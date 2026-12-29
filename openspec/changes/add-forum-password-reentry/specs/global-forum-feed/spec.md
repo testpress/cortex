@@ -11,6 +11,7 @@ When `AppConfig.requireForumPasswordReentry` is `true`, the system SHALL verify 
 - **WHEN** `AppConfig.requireForumPasswordReentry` is `true` and the user has no active verification window
 - **AND** the user taps Forum in `DashboardDrawer` or opens a Discussion Forum route directly
 - **THEN** the system SHALL display the `"Verify it's really you"` password prompt without rendering Discussion Forum content behind it
+- **AND** the prompt SHALL show a `design.colors.card` dialog with a header divider, a shaded `design.colors.surface` footer strip, a plain obscured password input (without a visibility eye toggle) styled with `design.colors.primary` on focus, and a `design.colors.primary` Confirm button paired with a borderless Cancel button
 - **AND WHEN** the user cancels the prompt
 - **THEN** Discussion Forum SHALL NOT open and the user SHALL remain on or return to the previous screen
 

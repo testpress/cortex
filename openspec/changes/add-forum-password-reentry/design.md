@@ -34,4 +34,4 @@ Unlike the web portal (which prompts on creating a post or posting a comment), t
 3. **Prompt Before Navigation + Route Gate (`ensureForumAccess` & `ForumPasswordGate`):**
    - `DashboardDrawer` calls `ensureForumAccess(context, ref)` before `context.go('/home/discussions/forum')` so cancelling keeps the user cleanly on their current screen.
    - `home_routes.dart` wraps `ForumPostsListScreen`, `ForumPostCreateScreen`, and `ForumPostDetailScreen` in `ForumPasswordGate`, ensuring direct deep links or bookmark opens also block forum UI and API fetches until verified.
-   - `VerifyPasswordDialog` uses neutral core primitives (`showGeneralDialog`, `AppText`, `AppTextField`, `AppButton`) matching the reference layout (`Verify it's really you`, `Cancel`, `Confirm`).
+   - `VerifyPasswordDialog` uses neutral core primitives (`showGeneralDialog`, `AppText`, `AppTextField`, `AppButton`) matching the reference layout (`design.colors.card` dialog with header divider and `design.colors.surface` footer strip, `Verify it's really you`, plain obscured input without an eye icon, `design.colors.primary` focus border and Confirm button, borderless `Cancel`).
