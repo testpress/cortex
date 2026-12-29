@@ -28,7 +28,7 @@ Unlike the web portal (which prompts on creating a post or posting a comment), t
 2. **In-Memory Step-Up Verification State (`stepUpAuthProvider`):**
    - `@Riverpod(keepAlive: true)` `StepUpAuth` notifier holding `DateTime?` (`verifiedUntil`) in memory (with `stepUpAuthClockProvider` for deterministic unit tests).
    - `verifyPassword(password)` caches `now().add(window)`; `isVerified` returns `true` while `now().isBefore(verifiedUntil)`.
-   - Checked at route entry / `build`, with `ForumPasswordGate` latching access once granted for that route instance (and clearing that latch only if `stepUpAuthProvider` is reset to `null`), while resetting `_promptScheduled` in a `try/finally` so an already-opened forum screen stays readable after the 2-minute window expires and a reset never leaves the user stuck on a spinner.
+   - Checked at route entry / `build`, with `ForumPasswordGate` latching access once granted for that route instance (and clearing that latch only if `stepUpAuthProvider` is reset to `null`), marking `_dismissed = true` on cancel so a leaving route never re-prompts on rebuild, and resetting `_promptScheduled` in a `try/finally` so an already-opened forum screen stays readable after the 2-minute window expires and a reset never leaves the user stuck on a spinner.
    - `reset()` clears `verifiedUntil` inside `Auth._runCleanup()` on logout so switching accounts or logging back in always re-prompts.
 
 3. **Prompt Before Navigation + Route Gate (`ensureForumAccess` & `ForumPasswordGate`):**

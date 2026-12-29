@@ -269,30 +269,24 @@ class _VerifyPasswordDialogState extends State<VerifyPasswordDialog> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(minWidth: 48),
-                        child: AppButton.secondary(
-                          label: l10n.labelCancel,
-                          backgroundColor: design.colors.transparent,
-                          borderColor: design.colors.transparent,
-                          padding: EdgeInsets.symmetric(
-                            horizontal: design.spacing.md,
-                            vertical: design.spacing.sm,
-                          ),
-                          onPressed: _isVerifying ? null : _cancel,
+                      AppButton.secondary(
+                        label: l10n.labelCancel,
+                        backgroundColor: design.colors.transparent,
+                        borderColor: design.colors.transparent,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: design.spacing.md,
+                          vertical: design.spacing.sm,
                         ),
+                        onPressed: _isVerifying ? null : _cancel,
                       ),
                       SizedBox(width: design.spacing.sm),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(minWidth: 48),
-                        child: AppButton.primary(
-                          label: confirmLabel,
-                          padding: EdgeInsets.symmetric(
-                            horizontal: design.spacing.md,
-                            vertical: design.spacing.sm,
-                          ),
-                          onPressed: _canSubmit ? _submit : null,
+                      AppButton.primary(
+                        label: confirmLabel,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: design.spacing.md,
+                          vertical: design.spacing.sm,
                         ),
+                        onPressed: _canSubmit ? _submit : null,
                       ),
                     ],
                   ),

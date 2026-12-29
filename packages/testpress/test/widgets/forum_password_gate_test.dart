@@ -347,4 +347,55 @@ void main() {
       expect(find.text('Home Screen'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'cancelling prompt does not schedule a duplicate prompt on rebuild',
+    (tester) async {
+      AppConfig.requireForumPasswordReentryOverride = true;
+      final rebuildTick = ValueNotifier<int>(0);
+      addTearDown(rebuildTick.dispose);
+      final repo = _FakeAuthRepository();
+      final container = ProviderContainer(
+        overrides: [authRepositoryProvider.overrideWithValue(repo)],
+      );
+      addTearDown(container.dispose);
+
+      final router = GoRouter(
+        initialLocation: '/home',
+        routes: [
+          GoRoute(
+            path: '/home',
+            builder: (_, _) => const AppText.body('Home Screen'),
+          ),
+          GoRoute(
+            path: '/home/discussions/forum',
+            builder: (_, _) => ValueListenableBuilder<int>(
+              valueListenable: rebuildTick,
+              builder: (_, _, _) =>
+                  const ForumPasswordGate(child: AppText.body('Forum Content')),
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(buildRouterApp(container, router));
+      await tester.pumpAndSettle();
+
+      router.push('/home/discussions/forum');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text("Verify it's really you"), findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      // Rebuild gate while pop transition is still active.
+      rebuildTick.value += 1;
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(find.text("Verify it's really you"), findsNothing);
+      expect(find.text('Home Screen'), findsOneWidget);
+    },
+  );
 }

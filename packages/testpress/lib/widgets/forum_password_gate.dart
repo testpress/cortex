@@ -40,6 +40,7 @@ class ForumPasswordGate extends ConsumerStatefulWidget {
 class _ForumPasswordGateState extends ConsumerState<ForumPasswordGate> {
   bool _promptScheduled = false;
   bool _granted = false;
+  bool _dismissed = false;
 
   bool get _hasAccess {
     if (!AppConfig.requireForumPasswordReentry) return true;
@@ -61,7 +62,7 @@ class _ForumPasswordGateState extends ConsumerState<ForumPasswordGate> {
   }
 
   void _schedulePromptIfNeeded() {
-    if (_hasAccess || _promptScheduled) return;
+    if (_hasAccess || _promptScheduled || _dismissed) return;
     _promptScheduled = true;
     final stepUpAuth = ref.read(stepUpAuthProvider.notifier);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -74,10 +75,13 @@ class _ForumPasswordGateState extends ConsumerState<ForumPasswordGate> {
         if (!mounted) return;
         if (verified) {
           setState(() => _granted = true);
-        } else if (context.canPop()) {
-          context.pop();
         } else {
-          context.go('/home');
+          _dismissed = true;
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go('/home');
+          }
         }
       } finally {
         _promptScheduled = false;
