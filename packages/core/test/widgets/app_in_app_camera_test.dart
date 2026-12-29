@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 class _FakeCameraController extends ValueNotifier<CameraValue>
     implements CameraController {
   final Future<void> Function()? onInitialize;
+  final Future<void> Function()? onDispose;
   final Future<XFile> Function()? onTakePicture;
   int takePictureCalls = 0;
   int disposeCalls = 0;
@@ -15,6 +16,7 @@ class _FakeCameraController extends ValueNotifier<CameraValue>
   _FakeCameraController(
     CameraDescription description, {
     this.onInitialize,
+    this.onDispose,
     this.onTakePicture,
   }) : super(CameraValue.uninitialized(description));
 
@@ -47,6 +49,9 @@ class _FakeCameraController extends ValueNotifier<CameraValue>
   @override
   Future<void> dispose() async {
     disposeCalls++;
+    if (onDispose != null) {
+      await onDispose!();
+    }
     super.dispose();
   }
 
@@ -484,6 +489,141 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(createdControllers, hasLength(2));
+        expect(find.byKey(const Key('fake_camera_preview')), findsOneWidget);
+
+        await tester.tap(find.bySemanticsLabel('Close camera'));
+        await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets(
+      'restarts initialization when resumed arrives while backgrounded disposal is pending',
+      (tester) async {
+        final createdControllers = <_FakeCameraController>[];
+        final initCompleter = Completer<void>();
+        final disposeCompleter = Completer<void>();
+        var initAttempt = 0;
+        late BuildContext capturedContext;
+
+        await tester.pumpWidget(
+          wrap(
+            Builder(
+              builder: (context) {
+                capturedContext = context;
+                return const SizedBox();
+              },
+            ),
+          ),
+        );
+
+        final camera = AppInAppCamera(
+          requestPermission: () async => true,
+          loadCameras: () async => const [backCamera],
+          createController: (description) {
+            initAttempt++;
+            final controller = _FakeCameraController(
+              description,
+              onInitialize: initAttempt == 1
+                  ? () => initCompleter.future
+                  : null,
+              onDispose: initAttempt == 1
+                  ? () => disposeCompleter.future
+                  : null,
+            );
+            createdControllers.add(controller);
+            return controller;
+          },
+        );
+
+        unawaited(camera.capture(capturedContext));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        expect(createdControllers, hasLength(1));
+
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.inactive,
+        );
+        await tester.pump();
+
+        initCompleter.complete();
+        await tester.pump();
+
+        // Disposal of controller #1 is pending when resumed arrives.
+        expect(createdControllers.first.disposeCalls, equals(1));
+
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pump();
+
+        disposeCompleter.complete();
+        await tester.pumpAndSettle();
+
+        expect(createdControllers, hasLength(2));
+        expect(find.byKey(const Key('fake_camera_preview')), findsOneWidget);
+
+        await tester.tap(find.bySemanticsLabel('Close camera'));
+        await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets(
+      'does not close screen when camera init fails while backgrounded',
+      (tester) async {
+        final initCompleter = Completer<void>();
+        var initAttempt = 0;
+        late BuildContext capturedContext;
+
+        await tester.pumpWidget(
+          wrap(
+            Builder(
+              builder: (context) {
+                capturedContext = context;
+                return const SizedBox();
+              },
+            ),
+          ),
+        );
+
+        final camera = AppInAppCamera(
+          requestPermission: () async => true,
+          loadCameras: () async => const [backCamera],
+          createController: (description) {
+            initAttempt++;
+            return _FakeCameraController(
+              description,
+              onInitialize: initAttempt == 1
+                  ? () => initCompleter.future
+                  : null,
+            );
+          },
+        );
+
+        unawaited(camera.capture(capturedContext));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.inactive,
+        );
+        await tester.pump();
+
+        initCompleter.completeError(Exception('Backgrounded init failed'));
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.byType(InAppCameraScreen), findsOneWidget);
+        expect(
+          find.text('Unable to capture photo. Please try again.'),
+          findsNothing,
+        );
+
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pumpAndSettle();
+
         expect(find.byKey(const Key('fake_camera_preview')), findsOneWidget);
 
         await tester.tap(find.bySemanticsLabel('Close camera'));

@@ -50,6 +50,7 @@ post_install do |installer|
       definitions = Array(
         config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] || '$(inherited)',
       )
+      # Required by permission_handler so Permission.camera requests work on iOS.
       definitions << 'PERMISSION_CAMERA=1' unless definitions.include?('PERMISSION_CAMERA=1')
       config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] = definitions
     end

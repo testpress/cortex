@@ -117,6 +117,7 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
   bool _isCapturing = false;
   bool _isDisposed = false;
   bool _isBackgrounded = false;
+  bool _needsReinit = false;
 
   bool get _isReady =>
       _controller != null && _controller!.value.isInitialized && !_isDisposed;
@@ -160,9 +161,12 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
     if (state == AppLifecycleState.resumed) {
       _isBackgrounded = false;
       final controller = _controller;
-      if ((controller == null || !controller.value.isInitialized) &&
-          !_isInitializing) {
-        unawaited(_initializeCamera());
+      if (controller == null || !controller.value.isInitialized) {
+        if (_isInitializing) {
+          _needsReinit = true;
+        } else {
+          unawaited(_initializeCamera());
+        }
       }
     }
   }
@@ -177,6 +181,7 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
   Future<void> _initializeCamera() async {
     if (_isInitializing || _isDisposed || _isBackgrounded) return;
     _isInitializing = true;
+    _needsReinit = false;
 
     CameraController? nextController;
     try {
@@ -210,11 +215,22 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
         stackTrace: stackTrace,
         tags: const {'component': 'app_in_app_camera'},
       );
-      if (mounted && !_isDisposed) {
+      if (mounted && !_isDisposed && !_isBackgrounded) {
         _failAndClose();
       }
     } finally {
       _isInitializing = false;
+      final controller = _controller;
+      final shouldRestart =
+          _needsReinit &&
+          !_isDisposed &&
+          mounted &&
+          !_isBackgrounded &&
+          (controller == null || !controller.value.isInitialized);
+      _needsReinit = false;
+      if (shouldRestart) {
+        unawaited(_initializeCamera());
+      }
     }
   }
 
