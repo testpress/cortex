@@ -71,32 +71,50 @@ void main() {
       await tester.pumpWidget(buildScreen(doubts: doubts));
       await tester.pumpAndSettle();
 
-      final action = find.ancestor(
-        of: find.text('Ask a Doubt'),
-        matching: find.byType(AppFocusable),
-      );
-      final margin = DesignConfig.defaults().spacing.md;
-      final actionBottomRight = tester.getBottomRight(action);
-      expect(
-        actionBottomRight,
-        Offset(size.width - margin, size.height - inset - margin),
-      );
+      final semanticsHandle = tester.ensureSemantics();
+      try {
+        final action = find.ancestor(
+          of: find.byIcon(LucideIcons.messageCircleQuestionMark),
+          matching: find.byType(AppFocusable),
+        );
+        expect(action, findsOneWidget);
+        expect(
+          find.descendant(of: action, matching: find.text('Ask a Doubt')),
+          findsNothing,
+        );
+        expect(find.bySemanticsLabel('Ask a Doubt'), findsOneWidget);
+        expect(
+          tester.getSize(action),
+          const Size(
+            AppIconButton.minTouchTarget,
+            AppIconButton.minTouchTarget,
+          ),
+        );
+        final margin = DesignConfig.defaults().spacing.md;
+        final actionBottomRight = tester.getBottomRight(action);
+        expect(
+          actionBottomRight,
+          Offset(size.width - margin, size.height - inset - margin),
+        );
 
-      final scrollView = tester.widget<CustomScrollView>(
-        find.byType(CustomScrollView),
-      );
-      final position = scrollView.controller!.position;
-      position.jumpTo(position.maxScrollExtent);
-      await tester.pumpAndSettle();
+        final scrollView = tester.widget<CustomScrollView>(
+          find.byType(CustomScrollView),
+        );
+        final position = scrollView.controller!.position;
+        position.jumpTo(position.maxScrollExtent);
+        await tester.pumpAndSettle();
 
-      final lastCard = find.ancestor(
-        of: find.text('Doubt 11'),
-        matching: find.byType(AppCard),
-      );
-      expect(
-        tester.getBottomRight(lastCard).dy,
-        lessThan(tester.getTopRight(action).dy),
-      );
+        final lastCard = find.ancestor(
+          of: find.text('Doubt 11'),
+          matching: find.byType(AppCard),
+        );
+        expect(
+          tester.getBottomRight(lastCard).dy,
+          lessThan(tester.getTopRight(action).dy),
+        );
+      } finally {
+        semanticsHandle.dispose();
+      }
     },
   );
 

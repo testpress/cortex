@@ -524,37 +524,10 @@ class _AskDoubtFab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final design = Design.of(context);
-
-    return AppFocusable(
+    return AppIconButton.floating(
+      icon: LucideIcons.messageCircleQuestionMark,
       onTap: onTap,
-      borderRadius: BorderRadius.circular(design.radius.full),
-      child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: design.spacing.md,
-          vertical: design.spacing.md,
-        ),
-        decoration: BoxDecoration(
-          color: design.colors.primary,
-          borderRadius: BorderRadius.circular(design.radius.full),
-          boxShadow: design.shadows.floating,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              LucideIcons.messageCircleQuestionMark,
-              color: design.colors.onPrimary,
-              size: design.iconSize.action,
-            ),
-            SizedBox(width: design.spacing.sm),
-            AppText.labelBold(
-              L10n.of(context).doubtsHeaderAskDoubt,
-              color: design.colors.onPrimary,
-            ),
-          ],
-        ),
-      ),
+      accessibilityLabel: L10n.of(context).doubtsHeaderAskDoubt,
     );
   }
 }

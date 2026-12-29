@@ -371,36 +371,37 @@ void main() {
 
       // Ask Doubt button should NOT be displayed
       expect(find.text('Ask Doubt'), findsNothing);
+      expect(find.byIcon(LucideIcons.helpCircle), findsNothing);
 
       // Report button should still be displayed
       expect(find.text('Report'), findsOneWidget);
     },
   );
 
-  testWidgets(
-    'shows Bookmark icon and Ask Doubt button when enabled in settings',
-    (tester) async {
-      tester.view.physicalSize = const Size(600, 1000);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+  testWidgets('shows Bookmark icon and Ask Doubt icon when enabled in settings', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(600, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
 
-      final settings = InstituteSettings.fromJson({
-        'bookmarks_enabled': true,
-        'is_helpdesk_enabled': true,
-      });
+    final settings = InstituteSettings.fromJson({
+      'bookmarks_enabled': true,
+      'is_helpdesk_enabled': true,
+    });
 
-      await tester.pumpWidget(buildReviewScreen(settings: settings));
-      await tester.pumpAndSettle();
+    await tester.pumpWidget(buildReviewScreen(settings: settings));
+    await tester.pumpAndSettle();
 
-      // Bookmark icon SHOULD be displayed
-      expect(find.byIcon(LucideIcons.bookmark), findsOneWidget);
+    // Bookmark icon SHOULD be displayed
+    expect(find.byIcon(LucideIcons.bookmark), findsOneWidget);
 
-      // Ask Doubt and Report buttons SHOULD both be displayed
-      expect(find.text('Ask Doubt'), findsOneWidget);
-      expect(find.text('Report'), findsOneWidget);
-    },
-  );
+    // Ask Doubt icon (no text label) and Report button SHOULD both be displayed
+    expect(find.text('Ask Doubt'), findsNothing);
+    expect(find.byIcon(LucideIcons.helpCircle), findsOneWidget);
+    expect(find.text('Report'), findsOneWidget);
+  });
 }
