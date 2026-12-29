@@ -83,7 +83,10 @@ void main() {
         findsNothing,
       );
       expect(find.bySemanticsLabel('Ask a Doubt'), findsOneWidget);
-      expect(tester.getSize(action), const Size(48, 48));
+      expect(
+        tester.getSize(action),
+        const Size(AppIconButton.minTouchTarget, AppIconButton.minTouchTarget),
+      );
       final margin = DesignConfig.defaults().spacing.md;
       final actionBottomRight = tester.getBottomRight(action);
       expect(

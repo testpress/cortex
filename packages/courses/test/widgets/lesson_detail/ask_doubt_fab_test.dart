@@ -31,10 +31,22 @@ void main() {
       expect(find.text('Ask Doubt'), findsNothing);
       expect(
           find.byIcon(LucideIcons.messageCircleQuestionMark), findsOneWidget);
-      expect(tester.getSize(find.byType(AskDoubtFab)), const Size(48, 48));
+      expect(
+        tester.getSize(find.byType(AskDoubtFab)),
+        const Size(AppIconButton.minTouchTarget, AppIconButton.minTouchTarget),
+      );
 
-      final semanticsNode = tester.getSemantics(find.byType(AskDoubtFab));
+      final semanticsFinder = find.bySemanticsLabel('Ask Doubt');
+      expect(semanticsFinder, findsOneWidget);
+      final semanticsNode = tester.getSemantics(semanticsFinder);
       expect(semanticsNode.label, 'Ask Doubt');
+      expect(
+        find.descendant(
+          of: find.byType(AskDoubtFab),
+          matching: find.byType(ExcludeSemantics),
+        ),
+        findsOneWidget,
+      );
 
       await tester.tap(find.byType(AskDoubtFab));
       expect(tapped, isTrue);

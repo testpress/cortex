@@ -41,7 +41,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Ask Doubt'), findsNothing);
-      expect(find.byIcon(LucideIcons.helpCircle), findsOneWidget);
+      final askDoubtIcon = tester.widget<Icon>(
+        find.byIcon(LucideIcons.helpCircle),
+      );
+      expect(askDoubtIcon.size, DesignConfig.light().iconSize.action);
       expect(find.bySemanticsLabel('Ask Doubt'), findsOneWidget);
       expect(find.text('Report'), findsOneWidget);
 

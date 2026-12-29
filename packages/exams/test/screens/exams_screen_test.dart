@@ -87,7 +87,10 @@ void main() {
         findsNothing,
       );
       expect(find.bySemanticsLabel('Custom Exam'), findsOneWidget);
-      expect(tester.getSize(fab), const Size(48, 48));
+      expect(
+        tester.getSize(fab),
+        const Size(AppIconButton.minTouchTarget, AppIconButton.minTouchTarget),
+      );
 
       await tester.tap(fab);
       await tester.pumpAndSettle();

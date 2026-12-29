@@ -43,6 +43,7 @@ class ReviewFooterActions extends StatelessWidget {
               child: _FooterActionButton(
                 label: l10n.labelAskDoubt,
                 icon: LucideIcons.helpCircle,
+                iconSize: design.iconSize.action,
                 showLabel: false,
                 bg: design.colors.accent2.withValues(
                   alpha: design.isDark ? 0.2 : 0.08,
@@ -79,6 +80,7 @@ class ReviewFooterActions extends StatelessWidget {
 class _FooterActionButton extends StatelessWidget {
   final String label;
   final IconData icon;
+  final double iconSize;
   final Color bg;
   final Color textColor;
   final Color borderColor;
@@ -88,6 +90,7 @@ class _FooterActionButton extends StatelessWidget {
   const _FooterActionButton({
     required this.label,
     required this.icon,
+    this.iconSize = 16,
     required this.bg,
     required this.textColor,
     required this.borderColor,
@@ -104,10 +107,13 @@ class _FooterActionButton extends StatelessWidget {
       onTap: onTap,
       child: GestureDetector(
         onTap: onTap,
+        excludeFromSemantics: true,
         child: Opacity(
           opacity: onTap == null ? 0.5 : 1.0,
           child: Container(
-            constraints: const BoxConstraints(minHeight: 48),
+            constraints: const BoxConstraints(
+              minHeight: AppIconButton.minTouchTarget,
+            ),
             padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: BoxDecoration(
               color: bg,
@@ -117,7 +123,7 @@ class _FooterActionButton extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, color: textColor, size: 16),
+                Icon(icon, color: textColor, size: iconSize),
                 if (showLabel) ...[
                   const SizedBox(width: 6),
                   AppText.caption(label, color: textColor),

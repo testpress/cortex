@@ -206,28 +206,10 @@ class _ExamsScreenState extends ConsumerState<ExamsScreen> {
             Positioned(
               bottom: padding.bottom + design.spacing.md,
               right: design.spacing.md,
-              child: AppSemantics.button(
-                label: l10n.customExamCreateTitle,
+              child: AppIconButton.floating(
+                icon: LucideIcons.wandSparkles,
+                accessibilityLabel: l10n.customExamCreateTitle,
                 onTap: () => context.push('/exams/create-custom-exam'),
-                child: AppFocusable(
-                  onTap: () => context.push('/exams/create-custom-exam'),
-                  borderRadius: BorderRadius.circular(design.radius.full),
-                  child: Container(
-                    width: 48,
-                    height: 48,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: design.colors.primary,
-                      borderRadius: BorderRadius.circular(design.radius.full),
-                      boxShadow: design.shadows.floating,
-                    ),
-                    child: Icon(
-                      LucideIcons.wandSparkles,
-                      color: design.colors.onPrimary,
-                      size: design.iconSize.action,
-                    ),
-                  ),
-                ),
               ),
             ),
         ],
