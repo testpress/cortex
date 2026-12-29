@@ -1,10 +1,12 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../exceptions/api_exception.dart';
 import '../../providers/user_provider.dart';
 import 'bp_elearn_exam_repository.dart';
 import 'bp_elearn_provider.dart';
 import 'models/bp_elearn_performance_dto.dart';
+
+part 'bp_elearn_performance_provider.g.dart';
 
 class PerformanceCardFilter {
   final int? month;
@@ -119,23 +121,30 @@ class BPElearnPerformanceState {
   }
 }
 
-class BPElearnPerformanceNotifier
-    extends StateNotifier<BPElearnPerformanceState> {
-  final Ref _ref;
-  final BPElearnExamRepository _repository;
-
+@riverpod
+class BpElearnPerformance extends _$BpElearnPerformance {
   final Map<String, BPElearnPerformanceState> _tabCache = {};
   int _tabRequestId = 0;
   int _dashboardRequestId = 0;
   int _leaderboardRequestId = 0;
   int _subjectBoardRequestId = 0;
   int _historyRequestId = 0;
+  bool _disposed = false;
 
-  BPElearnPerformanceNotifier(this._ref, this._repository)
-    : super(const BPElearnPerformanceState());
+  @override
+  BPElearnPerformanceState build() {
+    _disposed = false;
+    ref.onDispose(() {
+      _disposed = true;
+    });
+    return const BPElearnPerformanceState();
+  }
+
+  BPElearnExamRepository get _repository =>
+      ref.read(bPElearnExamRepositoryProvider);
 
   Future<String> _resolveStudentNo() async {
-    final user = await _ref.read(userProvider.future);
+    final user = await ref.read(userProvider.future);
     final username = (user?.username ?? '').trim();
     if (username.isEmpty) {
       throw const ApiException(
@@ -193,7 +202,7 @@ class BPElearnPerformanceNotifier
         studentNo: studentNo,
         type: type,
       );
-      if (reqId != _tabRequestId || !mounted) return;
+      if (reqId != _tabRequestId || _disposed) return;
 
       final filterType = filters.type?.trim();
       final resolvedType = (type != null && type.trim().isNotEmpty)
@@ -214,7 +223,7 @@ class BPElearnPerformanceNotifier
         type: resolvedType,
         year: filters.resolvedYear,
       );
-      if (reqId != _tabRequestId || !mounted) return;
+      if (reqId != _tabRequestId || _disposed) return;
 
       final historyData = overview.history;
       final resolvedPageSize = (historyData != null && historyData.length > 0)
@@ -234,7 +243,7 @@ class BPElearnPerformanceNotifier
       state = loadedState;
       _tabCache[resolvedType] = loadedState;
     } catch (e, st) {
-      if (reqId != _tabRequestId || !mounted) return;
+      if (reqId != _tabRequestId || _disposed) return;
       state = state.copyWith(
         isInitialLoading: false,
         initialError: e,
@@ -261,11 +270,11 @@ class BPElearnPerformanceNotifier
         month: filter.month,
         subject: filter.subject,
       );
-      if (reqId != _dashboardRequestId || !mounted) return;
+      if (reqId != _dashboardRequestId || _disposed) return;
       state = state.copyWith(dashboard: AsyncValue.data(data));
       _updateCache();
     } catch (e, st) {
-      if (reqId != _dashboardRequestId || !mounted) return;
+      if (reqId != _dashboardRequestId || _disposed) return;
       state = state.copyWith(dashboard: AsyncValue.error(e, st));
     }
   }
@@ -286,11 +295,11 @@ class BPElearnPerformanceNotifier
         subject: filter.subject,
         limit: filter.limit > 0 ? filter.limit : null,
       );
-      if (reqId != _leaderboardRequestId || !mounted) return;
+      if (reqId != _leaderboardRequestId || _disposed) return;
       state = state.copyWith(leaderboard: AsyncValue.data(data));
       _updateCache();
     } catch (e, st) {
-      if (reqId != _leaderboardRequestId || !mounted) return;
+      if (reqId != _leaderboardRequestId || _disposed) return;
       state = state.copyWith(leaderboard: AsyncValue.error(e, st));
     }
   }
@@ -311,11 +320,11 @@ class BPElearnPerformanceNotifier
         subject: filter.subject,
         limit: filter.limit > 0 ? filter.limit : null,
       );
-      if (reqId != _subjectBoardRequestId || !mounted) return;
+      if (reqId != _subjectBoardRequestId || _disposed) return;
       state = state.copyWith(subjectBoard: AsyncValue.data(data));
       _updateCache();
     } catch (e, st) {
-      if (reqId != _subjectBoardRequestId || !mounted) return;
+      if (reqId != _subjectBoardRequestId || _disposed) return;
       state = state.copyWith(subjectBoard: AsyncValue.error(e, st));
     }
   }
@@ -341,7 +350,7 @@ class BPElearnPerformanceNotifier
         page: page,
         length: state.historyPageSize,
       );
-      if (reqId != _historyRequestId || !mounted) return;
+      if (reqId != _historyRequestId || _disposed) return;
       state = state.copyWith(
         history: AsyncValue.data(data),
         historyPage: data.page,
@@ -349,7 +358,7 @@ class BPElearnPerformanceNotifier
       );
       _updateCache();
     } catch (e, st) {
-      if (reqId != _historyRequestId || !mounted) return;
+      if (reqId != _historyRequestId || _disposed) return;
       state = state.copyWith(history: AsyncValue.error(e, st));
     }
   }
@@ -365,12 +374,3 @@ class BPElearnPerformanceNotifier
     }
   }
 }
-
-final bpElearnPerformanceProvider =
-    StateNotifierProvider.autoDispose<
-      BPElearnPerformanceNotifier,
-      BPElearnPerformanceState
-    >((ref) {
-      final repository = ref.watch(bPElearnExamRepositoryProvider);
-      return BPElearnPerformanceNotifier(ref, repository);
-    });

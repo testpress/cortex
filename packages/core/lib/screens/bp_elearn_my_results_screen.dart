@@ -96,7 +96,7 @@ class _BPElearnMyResultsScreenState
   Widget _buildBody(
     BuildContext context,
     BPElearnPerformanceState state,
-    BPElearnPerformanceNotifier notifier,
+    BpElearnPerformance notifier,
   ) {
     final design = Design.of(context);
 
