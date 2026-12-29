@@ -921,12 +921,9 @@ class _AiNoticeCard extends StatelessWidget {
                                   color: design.colors.textSecondary,
                                 ),
                               ] else
-                                AppText.label(
+                                AppText.labelBold(
                                   message,
                                   color: design.colors.textPrimary,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                  ),
                                 ),
                             ],
                           ),
