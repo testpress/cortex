@@ -141,5 +141,7 @@ export 'data/services/sentry_service.dart';
 
 // Integrations
 export 'data/integrations/bp_elearn/bp_elearn_provider.dart';
+export 'data/integrations/bp_elearn/bp_elearn_performance_provider.dart';
 export 'data/integrations/bp_elearn/models/bp_elearn_announcement_dto.dart';
 export 'data/integrations/bp_elearn/models/bp_elearn_paginated_response_dto.dart';
+export 'data/integrations/bp_elearn/models/bp_elearn_performance_dto.dart';
