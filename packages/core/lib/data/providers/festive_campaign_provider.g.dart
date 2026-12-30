@@ -6,7 +6,7 @@ part of 'festive_campaign_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$festiveCampaignHash() => r'c5508e732423989b8a91545bb7fa6abf977b6b34';
+String _$festiveCampaignHash() => r'6c41666d9f8105d87798f33f617eee75963d58f2';
 
 /// Manages the active festive campaign fetched from `/api/v3/festives/app/`
 /// with offline cache hydration, throttled resume refreshes, and logout cleanup.

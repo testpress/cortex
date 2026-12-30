@@ -1,3 +1,6 @@
+// Deliberate design-token exception: ambient particle colors match the fixed
+// celebratory palettes defined by backend `festives.js` (confetti, holi,
+// tricolor, embers, bats) so seasonal art looks identical in light and dark mode.
 import 'dart:math' as math;
 
 import 'package:core/core.dart';

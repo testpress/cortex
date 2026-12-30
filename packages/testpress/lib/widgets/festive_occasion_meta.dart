@@ -1,3 +1,6 @@
+// Deliberate design-token exception: occasion sky and accent colors match the
+// fixed web SVG/CSS festive palettes across light and dark modes rather than
+// reading dynamic institute theme colors from `Design.of(context).colors`.
 import 'package:core/core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

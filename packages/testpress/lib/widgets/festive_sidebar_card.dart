@@ -218,6 +218,8 @@ class _FestiveSidebarScenePainter extends CustomPainter {
   }
 
   void _paintStars(Canvas canvas, Size size) {
+    // Deliberate exception: fixed starry-night and celebration scene colors
+    // mirror backend SVG/CSS artwork identically across light and dark themes.
     final random = math.Random(91);
     final paint = Paint()..style = PaintingStyle.fill;
     for (var i = 0; i < 18; i++) {

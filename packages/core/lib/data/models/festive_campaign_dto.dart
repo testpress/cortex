@@ -22,7 +22,10 @@ class FestiveCampaignDto {
     deepLinkHost: AppConfig.deepLinkHost,
   );
 
-  /// Validated http/https URI restricted to [allowedHosts] when any host is configured.
+  /// Validated http/https URI restricted to hosts configured via [apiBaseUrl],
+  /// [whiteLabeledHost], and [deepLinkHost].
+  ///
+  /// Fails closed by returning `null` when no allowed hosts are configured.
   Uri? validVideoOverlayUriFor({
     String apiBaseUrl = '',
     String whiteLabeledHost = '',
@@ -47,7 +50,7 @@ class FestiveCampaignDto {
       if (deepLinkHost.trim().isNotEmpty) deepLinkHost.trim().toLowerCase(),
     };
 
-    if (allowedHosts.isNotEmpty &&
+    if (allowedHosts.isEmpty ||
         !allowedHosts.contains(uri.host.toLowerCase())) {
       return null;
     }

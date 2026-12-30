@@ -62,7 +62,6 @@ class FestiveCampaign extends _$FestiveCampaign {
         final campaign = await ref
             .read(festiveCampaignRepositoryProvider)
             .refreshCampaign();
-        _lastSyncedAt = DateTime.now();
         state = campaign.isActive ? campaign : null;
       } catch (error, stackTrace) {
         // Retain cached campaign when offline or backend is unreachable.
@@ -72,6 +71,7 @@ class FestiveCampaign extends _$FestiveCampaign {
           stackTrace: stackTrace,
         );
       } finally {
+        _lastSyncedAt = DateTime.now();
         _inFlight = null;
       }
     }();

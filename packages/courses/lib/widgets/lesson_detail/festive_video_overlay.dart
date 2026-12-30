@@ -11,7 +11,10 @@ import 'package:webview_flutter/webview_flutter.dart';
 /// stays invisible if no campaign is active, the host is outside the app's
 /// configured allowlist, the DOM lacks `[data-festive-video]`, or loading fails.
 class FestiveVideoOverlay extends ConsumerStatefulWidget {
-  const FestiveVideoOverlay({super.key});
+  const FestiveVideoOverlay({super.key, this.apiBaseUrl});
+
+  /// Optional base URL override for validating the overlay host in tests.
+  final String? apiBaseUrl;
 
   @override
   ConsumerState<FestiveVideoOverlay> createState() =>
@@ -24,13 +27,28 @@ class _FestiveVideoOverlayState extends ConsumerState<FestiveVideoOverlay> {
   bool _visible = false;
   bool _initialized = false;
 
+  Uri? _resolveOverlayUri(FestiveCampaignDto? campaign) {
+    if (campaign == null) return null;
+    final override = widget.apiBaseUrl;
+    final uri = override != null
+        ? campaign.validVideoOverlayUriFor(apiBaseUrl: override)
+        : campaign.validVideoOverlayUri;
+    if (uri == null && campaign.videoPlayerOverlayUrl != null) {
+      dev.log(
+        'Festive video overlay URL rejected by host allowlist: '
+        '${campaign.videoPlayerOverlayUrl}',
+      );
+    }
+    return uri;
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!_initialized) {
       _initialized = true;
       _syncController(
-        ref.read(festiveCampaignProvider)?.validVideoOverlayUri,
+        _resolveOverlayUri(ref.read(festiveCampaignProvider)),
         notify: false,
       );
     }
@@ -124,7 +142,7 @@ class _FestiveVideoOverlayState extends ConsumerState<FestiveVideoOverlay> {
   @override
   Widget build(BuildContext context) {
     ref.listen<FestiveCampaignDto?>(festiveCampaignProvider, (_, next) {
-      _syncController(next?.validVideoOverlayUri);
+      _syncController(_resolveOverlayUri(next));
     });
 
     if (_loadedUri == null || _controller == null) {

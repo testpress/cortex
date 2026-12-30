@@ -162,6 +162,35 @@ void main() {
     expect(fakePlatform.latestController, isNull);
   });
 
+  testWidgets('hides when allowlist is empty or rejects foreign overlay host', (
+    tester,
+  ) async {
+    const overlayUrl =
+        'https://rays.testpress.in/festives/app/video-player/?v=1.3';
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          festiveCampaignProvider.overrideWith(
+            () => _StaticFestiveCampaign(
+              const FestiveCampaignDto(
+                occasion: 'new_year',
+                videoPlayerOverlayUrl: overlayUrl,
+              ),
+            ),
+          ),
+        ],
+        child: const Directionality(
+          textDirection: TextDirection.ltr,
+          child: FestiveVideoOverlay(),
+        ),
+      ),
+    );
+
+    expect(find.byKey(const Key('overlay-web')), findsNothing);
+    expect(fakePlatform.latestController, isNull);
+  });
+
   testWidgets(
     'loads transparent WebView when URL is active and reveals only when festive DOM exists',
     (tester) async {
@@ -182,7 +211,9 @@ void main() {
           ],
           child: const Directionality(
             textDirection: TextDirection.ltr,
-            child: FestiveVideoOverlay(),
+            child: FestiveVideoOverlay(
+              apiBaseUrl: 'https://rays.testpress.in',
+            ),
           ),
         ),
       );

@@ -39,7 +39,7 @@ void main() {
     });
 
     test(
-      'treats empty/null fields as inactive and rejects unsafe or foreign hosts',
+      'treats empty/null fields as inactive and fails closed on empty allowlist or foreign hosts',
       () {
         final inactive = FestiveCampaignDto.fromJson({
           'occasion': null,
@@ -52,7 +52,21 @@ void main() {
           occasion: 'new_year',
           videoPlayerOverlayUrl: 'javascript:alert(1)',
         );
-        expect(unsafe.validVideoOverlayUri, isNull);
+        expect(
+          unsafe.validVideoOverlayUriFor(
+            apiBaseUrl: 'https://rays.testpress.in',
+          ),
+          isNull,
+        );
+
+        // Fails closed when no allowed host is configured.
+        const raysOverlay = FestiveCampaignDto(
+          occasion: 'new_year',
+          videoPlayerOverlayUrl:
+              'https://rays.testpress.in/festives/app/video-player/?v=1.3',
+        );
+        expect(raysOverlay.validVideoOverlayUriFor(), isNull);
+        expect(raysOverlay.validVideoOverlayUri, isNull);
 
         const foreignHost = FestiveCampaignDto(
           occasion: 'new_year',
@@ -127,6 +141,11 @@ void main() {
           offlineContainer.read(festiveCampaignProvider)?.occasion,
           'new_year',
         );
+        expect(offlineSource.fetchCount, 1);
+
+        // Cooldown prevents immediate retry after a failed refresh.
+        await offlineContainer.read(festiveCampaignProvider.notifier).refresh();
+        expect(offlineSource.fetchCount, 1);
 
         // Disabling on backend immediately clears state and cache.
         fakeSource
