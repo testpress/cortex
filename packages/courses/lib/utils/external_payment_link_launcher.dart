@@ -1,18 +1,17 @@
 import 'package:core/core.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Attempts to launch [product.externalPaymentUri] externally when supported.
+/// Attempts to launch [product.externalPaymentUri] externally when [isSupported]
+/// is `true`.
 ///
-/// Returns `true` if handled externally (or if the caller unmounted),
-/// signaling that native checkout should not proceed.
+/// Returns `true` if handled externally (or if the caller unmounted while
+/// launching), signaling that native checkout should not proceed.
 Future<bool> launchExternalPaymentLink({
-  required WidgetRef ref,
+  required bool isSupported,
   required ProductDto product,
+  required SentryService sentryService,
   required bool Function() isMounted,
 }) async {
-  if (!ref.read(externalPaymentLinkSupportedProvider)) {
-    return false;
-  }
+  if (!isSupported) return false;
 
   final paymentUri = product.externalPaymentUri;
   if (paymentUri == null) return false;
@@ -22,9 +21,12 @@ Future<bool> launchExternalPaymentLink({
       paymentUri,
       mode: LaunchMode.externalApplication,
     );
+    // Treat an unmounted caller as handled so native checkout never opens
+    // from a dismissed sheet or popped screen.
     return launched || !isMounted();
   } catch (e, st) {
-    ref.read(sentryServiceProvider).captureException(e, stackTrace: st);
+    sentryService.captureException(e, stackTrace: st);
+    // Same as above: skip fallback checkout if the caller already unmounted.
     return !isMounted();
   }
 }

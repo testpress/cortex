@@ -424,12 +424,16 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
       return;
     }
 
+    final isExternalSupported = ref.read(externalPaymentLinkSupportedProvider);
+    final sentryService = ref.read(sentryServiceProvider);
+
     _isLaunchingExternalPayment = true;
     var handledExternally = false;
     try {
       handledExternally = await launchExternalPaymentLink(
-        ref: ref,
+        isSupported: isExternalSupported,
         product: product,
+        sentryService: sentryService,
         isMounted: () => mounted,
       );
     } finally {

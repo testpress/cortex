@@ -456,18 +456,23 @@ class _ProductInstallmentSheetState
       return;
     }
 
+    final isExternalSupported = ref.read(externalPaymentLinkSupportedProvider);
+    final sentryService = ref.read(sentryServiceProvider);
+
     _isLaunchingExternalPayment = true;
     var handledExternally = false;
     try {
       handledExternally = await launchExternalPaymentLink(
-        ref: ref,
+        isSupported: isExternalSupported,
         product: widget.product,
+        sentryService: sentryService,
         isMounted: () => mounted && context.mounted,
       );
     } finally {
       _isLaunchingExternalPayment = false;
     }
     if (!context.mounted) return;
+    // Also returns true if launch failed after unmount, matching ProductDetailScreen.
     if (handledExternally) {
       widget.onClose();
       return;

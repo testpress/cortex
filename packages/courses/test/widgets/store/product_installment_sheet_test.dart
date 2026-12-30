@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +17,8 @@ const _dueTimestamp = '2026-12-05T14:07:38.953008Z';
 const _invalidDueDate = '2027-01-04Tinvalid';
 
 class MockSentryService extends SentryService {
+  final List<dynamic> capturedExceptions = [];
+
   @override
   Future<void> captureException(
     dynamic exception, {
@@ -24,7 +27,9 @@ class MockSentryService extends SentryService {
     dynamic stackTrace,
     Map<String, String>? tags,
     bool bypassFilter = false,
-  }) async {}
+  }) async {
+    capturedExceptions.add(exception);
+  }
 }
 
 class FakeStoreRepository extends StoreRepository {
@@ -562,6 +567,58 @@ void main() {
         expect(find.text('Start Learning'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'captures launch error to Sentry safely if sheet disposes mid-flight',
+      (tester) async {
+        final completer = Completer<bool>();
+        mockUrlLauncher.pendingLaunch = completer;
+        const linkProduct = ProductDto(
+          id: 529,
+          title: 'Delhi IAS Disposed During Launch',
+          slug: 'delhi-ias-disposed',
+          price: '300.00',
+          courses: [372],
+          paymentLink: 'https://wa.me/918982068851',
+        );
+        var closed = false;
+        final fakeRepo = FakeStoreRepository(source: const MockDataSource());
+        final mockSentry = MockSentryService();
+
+        await tester.pumpWidget(
+          wrapRouter(
+            ProductInstallmentSheet(
+              product: linkProduct,
+              onClose: () => closed = true,
+            ),
+            overrides: [
+              isAuthenticatedProvider.overrideWithValue(true),
+              externalPaymentLinkSupportedProvider.overrideWithValue(true),
+              sentryServiceProvider.overrideWithValue(mockSentry),
+              storeRepositoryProvider.overrideWithValue(fakeRepo),
+              dataSourceProvider.overrideWithValue(const MockDataSource()),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('2-Month Plan'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byType(AppButton).last);
+        await tester.pump();
+
+        // Dispose the sheet while launchUrl is still in flight.
+        await tester.pumpWidget(const SizedBox());
+        completer.completeError(Exception('intent failed'));
+        await tester.pumpAndSettle();
+
+        expect(mockSentry.capturedExceptions, hasLength(1));
+        expect(fakeRepo.createAndConfirmOrderCalls, 0);
+        expect(closed, isFalse);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }
 
@@ -569,11 +626,15 @@ class _MockUrlLauncherPlatform extends Fake
     with MockPlatformInterfaceMixin
     implements UrlLauncherPlatform {
   bool launchUrlResult = true;
+  Completer<bool>? pendingLaunch;
   final List<String> launchedUrls = [];
 
   @override
   Future<bool> launchUrl(String url, LaunchOptions options) async {
     launchedUrls.add(url);
+    if (pendingLaunch != null) {
+      return pendingLaunch!.future;
+    }
     return launchUrlResult;
   }
 }
