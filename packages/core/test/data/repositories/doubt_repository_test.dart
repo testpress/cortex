@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:core/data/data.dart';
@@ -7,11 +8,17 @@ class _FakeDoubtDataSource extends MockDataSource {
 
   final DoubtDto _doubt;
   final List<DoubtReplyDto> _replies;
+  int getDoubtRepliesCalls = 0;
+  Completer<void>? pendingRepliesGate;
 
   @override
   Future<({DoubtDto doubt, List<DoubtReplyDto> replies})> getDoubtReplies(
     String doubtId,
   ) async {
+    getDoubtRepliesCalls++;
+    if (pendingRepliesGate != null) {
+      await pendingRepliesGate!.future;
+    }
     return (doubt: _doubt, replies: _replies);
   }
 }
@@ -125,6 +132,45 @@ void main() {
 
         expect(watched.map((r) => r.id).toList(), ['r1', 'r2']);
         expect(cached.map((r) => r.id).toList(), ['r1', 'r2']);
+      },
+    );
+  });
+
+  group('DoubtRepository single doubt lookup and sync coalescing', () {
+    test('watchDoubt emits null when absent and DoubtDto after sync', () async {
+      expect(await repository.watchDoubt('doubt_1').first, isNull);
+
+      await repository.syncReplies('doubt_1');
+
+      final synced = await repository.watchDoubt('doubt_1').first;
+      expect(synced?.id, 'doubt_1');
+      expect(synced?.title, 'Sample Doubt');
+    });
+
+    test(
+      'syncReplies coalesces concurrent calls for the same doubtId',
+      () async {
+        final gatedDataSource = _FakeDoubtDataSource(baseDoubt, repliesFromApi);
+        final gate = Completer<void>();
+        gatedDataSource.pendingRepliesGate = gate;
+
+        final gatedRepo = DoubtRepository(dataSource: gatedDataSource, db: db);
+
+        final firstSync = gatedRepo.syncReplies('doubt_1');
+        final secondSync = gatedRepo.syncReplies('doubt_1');
+
+        expect(gatedDataSource.getDoubtRepliesCalls, 1);
+
+        gate.complete();
+        await Future.wait([firstSync, secondSync]);
+
+        expect(gatedDataSource.getDoubtRepliesCalls, 1);
+        expect((await gatedRepo.watchDoubt('doubt_1').first)?.id, 'doubt_1');
+
+        // Subsequent calls start a fresh sync once the in-flight sync finishes.
+        gatedDataSource.pendingRepliesGate = null;
+        await gatedRepo.syncReplies('doubt_1');
+        expect(gatedDataSource.getDoubtRepliesCalls, 2);
       },
     );
   });

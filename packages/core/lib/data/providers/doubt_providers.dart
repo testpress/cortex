@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:core/data/data.dart';
 
@@ -100,11 +101,44 @@ Future<void> doubtTopicsSync(DoubtTopicsSyncRef ref) async {
 
 @riverpod
 Future<DoubtDto> doubtDetail(DoubtDetailRef ref, String id) async {
-  final doubts = await ref.watch(doubtsListProvider.future);
-  return doubts.firstWhere(
-    (d) => d.id == id,
-    orElse: () => throw Exception('Doubt with ID $id not found.'),
-  );
+  final repo = await ref.watch(doubtRepositoryProvider.future);
+  final initialCompleter = Completer<DoubtDto?>();
+  var isSyncing = false;
+
+  final sub = repo
+      .watchDoubt(id)
+      .listen(
+        (row) {
+          if (!initialCompleter.isCompleted) {
+            initialCompleter.complete(row);
+            return;
+          }
+          if (!isSyncing) {
+            ref.invalidateSelf();
+          }
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          if (!initialCompleter.isCompleted) {
+            initialCompleter.completeError(error, stackTrace);
+          }
+        },
+      );
+  ref.onDispose(sub.cancel);
+
+  var doubt = await initialCompleter.future;
+  if (doubt == null) {
+    isSyncing = true;
+    try {
+      await repo.syncReplies(id);
+    } finally {
+      isSyncing = false;
+    }
+    doubt = await repo.watchDoubt(id).first;
+  }
+  if (doubt == null) {
+    throw Exception('Doubt with ID $id not found.');
+  }
+  return doubt;
 }
 
 @riverpod

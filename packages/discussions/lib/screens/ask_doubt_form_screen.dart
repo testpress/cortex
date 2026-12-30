@@ -485,8 +485,7 @@ class _AskDoubtFormScreenState extends ConsumerState<AskDoubtFormScreen> {
           context,
           message: L10n.of(context).doubtsSubmitSuccessMessage,
         );
-        Navigator.pop(context);
-        context.push('/home/discussions/doubts/$newDoubtId');
+        context.pushReplacement('/home/discussions/doubts/$newDoubtId');
       }
     } catch (e, stack) {
       ref.read(sentryServiceProvider).captureException(e, stackTrace: stack);
@@ -495,7 +494,7 @@ class _AskDoubtFormScreenState extends ConsumerState<AskDoubtFormScreen> {
           context,
           message: L10n.of(context).doubtsSubmitErrorMessage,
         );
-        Navigator.pop(context);
+        context.pop();
       }
     } finally {
       if (mounted) {
