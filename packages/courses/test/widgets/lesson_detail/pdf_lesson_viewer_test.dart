@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
@@ -396,7 +395,8 @@ void main() {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(channel, (call) async => ['none']);
         addTearDown(
-          () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          () => TestDefaultBinaryMessengerBinding
+              .instance.defaultBinaryMessenger
               .setMockMethodCallHandler(channel, null),
         );
 
@@ -434,7 +434,8 @@ void main() {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(channel, (call) async => ['none']);
         addTearDown(
-          () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          () => TestDefaultBinaryMessengerBinding
+              .instance.defaultBinaryMessenger
               .setMockMethodCallHandler(channel, null),
         );
 

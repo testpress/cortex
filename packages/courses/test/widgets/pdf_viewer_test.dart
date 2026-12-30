@@ -78,8 +78,7 @@ void main() {
       expect(AppPdfViewer.isSameResource(fileViewerA, fileViewerB), isFalse);
     });
 
-    test(
-        'readOnly compares lessonId and URL path ignoring signed query params',
+    test('readOnly compares lessonId and URL path ignoring signed query params',
         () {
       const roA = AppPdfViewer.readOnly(
         url: 'https://cloudfront.net/courses/1583/sample.pdf?Expires=111',

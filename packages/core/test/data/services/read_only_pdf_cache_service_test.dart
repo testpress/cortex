@@ -95,9 +95,7 @@ void main() {
       );
       expect(
         ReadOnlyPdfCacheService.buildCacheKey(lessonId: '10', url: url1),
-        isNot(
-          ReadOnlyPdfCacheService.buildCacheKey(lessonId: '11', url: url1),
-        ),
+        isNot(ReadOnlyPdfCacheService.buildCacheKey(lessonId: '11', url: url1)),
       );
       expect(
         ReadOnlyPdfCacheService.buildCacheKey(lessonId: '10', url: url1),
@@ -113,10 +111,7 @@ void main() {
 
       expect(obfuscated.sublist(0, 1024), large.sublist(0, 1024).reversed);
       expect(obfuscated.sublist(1024), large.sublist(1024));
-      expect(
-        ReadOnlyPdfCacheService.transformPrefixBytes(obfuscated),
-        large,
-      );
+      expect(ReadOnlyPdfCacheService.transformPrefixBytes(obfuscated), large);
 
       final small = Uint8List.fromList([1, 2, 3, 4]);
       expect(
