@@ -876,6 +876,8 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
     int? planDetailId,
     int? installmentPlanId,
     String? paymentMethod,
+    Map<String, Object?>? customFields,
+    Map<String, _i2.CustomFormUpload>? customFieldFiles,
   }) =>
       (super.noSuchMethod(
             Invocation.method(
@@ -886,6 +888,8 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
                 #planDetailId: planDetailId,
                 #installmentPlanId: installmentPlanId,
                 #paymentMethod: paymentMethod,
+                #customFields: customFields,
+                #customFieldFiles: customFieldFiles,
               },
             ),
             returnValue: _i3.Future<_i2.OrderDto>.value(
@@ -899,6 +903,8 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
                     #planDetailId: planDetailId,
                     #installmentPlanId: installmentPlanId,
                     #paymentMethod: paymentMethod,
+                    #customFields: customFields,
+                    #customFieldFiles: customFieldFiles,
                   },
                 ),
               ),
@@ -914,6 +920,8 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
                     #planDetailId: planDetailId,
                     #installmentPlanId: installmentPlanId,
                     #paymentMethod: paymentMethod,
+                    #customFields: customFields,
+                    #customFieldFiles: customFieldFiles,
                   },
                 ),
               ),
