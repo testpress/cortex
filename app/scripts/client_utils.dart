@@ -620,6 +620,21 @@ Map<String, String> readCustomDefines(String? configPath) {
   return {};
 }
 
+/// Builds the `flutter_launcher_icons` YAML configuration for [platform].
+String buildFlutterLauncherIconsConfig({
+  required String platform,
+  required String imagePath,
+}) {
+  final isAndroid = platform == 'android';
+  return '''
+flutter_launcher_icons:
+  android: ${isAndroid ? "true" : "false"}
+  ios: ${isAndroid ? "false" : "true"}
+  remove_alpha_ios: ${!isAndroid}
+  image_path: ${jsonEncode(imagePath)}
+''';
+}
+
 /// Generates native launcher icons from the downloaded client artwork.
 Future<File?> generateNativeIcons(
   String workingDir, {
@@ -675,13 +690,9 @@ Future<File?> generateNativeIcons(
       await output.writeAsBytes(image.encodePng(decorated));
       imagePath = output.path;
     }
-    await iconConfig.writeAsString('''
-flutter_launcher_icons:
-  android: ${isAndroid ? "true" : "false"}
-  ios: ${isAndroid ? "false" : "true"}
-  remove_alpha_ios: ${christmas && !isAndroid}
-  image_path: ${jsonEncode(imagePath)}
-''');
+    await iconConfig.writeAsString(
+      buildFlutterLauncherIconsConfig(platform: platform, imagePath: imagePath),
+    );
 
     final result = await Process.run('dart', [
       'run',
