@@ -122,7 +122,7 @@ class ReadOnlyPdfCacheService {
   }
 
   Future<File> _cacheFileForKey(String cacheKey) async {
-    final dir = await _getCacheDirectory();
+    final dir = await _cacheRoot();
     return File('${dir.path}/$cacheKey.bin');
   }
 
@@ -189,6 +189,7 @@ class ReadOnlyPdfCacheService {
     required String lessonId,
     required String url,
   }) async {
+    final generation = _clearGeneration;
     final key = buildCacheKey(lessonId: lessonId, url: url);
     final cached = await _readCachedEntry(key);
     if (cached != null && !cached.isExpired) {
@@ -198,7 +199,6 @@ class ReadOnlyPdfCacheService {
     final existing = _inFlight[key];
     if (existing != null) return existing;
 
-    final generation = _clearGeneration;
     final future = _fetchAndCache(
       key: key,
       url: url,
@@ -290,6 +290,7 @@ class ReadOnlyPdfCacheService {
   }) async {
     if (generation != _clearGeneration) return;
 
+    await _getCacheDirectory();
     final targetFile = await _cacheFileForKey(key);
     final tempOutFile = File('${targetFile.path}.tmp');
     var reversed = false;

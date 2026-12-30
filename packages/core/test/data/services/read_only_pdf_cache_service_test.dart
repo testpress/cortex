@@ -34,6 +34,7 @@ class _StubFileDownloader extends FileDownloader {
     utf8.encode('%PDF-1.4\n${'A' * 1500}\n%%EOF'),
   );
   Completer<void>? pendingDownload;
+  Completer<void>? downloadStarted;
 
   @override
   Future<String> downloadToPath({
@@ -44,6 +45,9 @@ class _StubFileDownloader extends FileDownloader {
     bool requireAuth = false,
   }) async {
     downloadCalls++;
+    if (downloadStarted != null && !downloadStarted!.isCompleted) {
+      downloadStarted!.complete();
+    }
     if (pendingDownload != null) {
       await pendingDownload!.future;
     }
@@ -414,6 +418,7 @@ void main() {
     test(
       'clearAll invalidates in-flight download so logout is not leaked back to disk',
       () async {
+        fileDownloader.downloadStarted = Completer<void>();
         fileDownloader.pendingDownload = Completer<void>();
         const url = 'https://cdn.example.com/pdfs/inflight-logout.pdf';
 
@@ -421,7 +426,7 @@ void main() {
           lessonId: '48',
           url: url,
         );
-        await pumpEventQueue();
+        await fileDownloader.downloadStarted!.future;
 
         await service.clearAll();
         fileDownloader.pendingDownload!.complete();
