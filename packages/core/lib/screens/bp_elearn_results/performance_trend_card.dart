@@ -27,6 +27,7 @@ class PerformanceTrendCard extends StatefulWidget {
 
 class _PerformanceTrendCardState extends State<PerformanceTrendCard> {
   int? _selectedIndex;
+  bool _showDataPoints = false;
 
   @override
   Widget build(BuildContext context) {
@@ -104,45 +105,50 @@ class _PerformanceTrendCardState extends State<PerformanceTrendCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        LayoutBuilder(
-          builder: (context, constraints) {
-            return GestureDetector(
-              onTapDown: (details) {
-                if (count == 0) return;
-                const leftPad = 36.0;
-                const rightPad = 12.0;
-                final plotW = (constraints.maxWidth - leftPad - rightPad).clamp(
-                  1.0,
-                  10000.0,
-                );
-                final dx = (details.localPosition.dx - leftPad).clamp(
-                  0.0,
-                  plotW,
-                );
-                final idx = count == 1
-                    ? 0
-                    : ((dx / plotW) * (count - 1)).round().clamp(0, count - 1);
-                setState(() => _selectedIndex = idx);
-              },
-              child: SizedBox(
-                height: 200,
-                width: constraints.maxWidth,
-                child: CustomPaint(
-                  painter: _TrendLineChartPainter(
-                    labels: trend.labels,
-                    studentValues: trend.student,
-                    topperValues: trend.topper,
-                    selectedIndex: safeIdx,
-                    studentColor: design.colors.primary,
-                    topperColor: design.colors.success,
-                    gridColor: design.colors.border,
-                    labelColor: design.colors.textSecondary,
-                    surfaceColor: design.colors.card,
+        AppSemantics.container(
+          label:
+              'Score Trajectory Trend chart showing $count exam${count == 1 ? '' : 's'}',
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return GestureDetector(
+                onTapDown: (details) {
+                  if (count == 0) return;
+                  const leftPad = 36.0;
+                  const rightPad = 12.0;
+                  final plotW = (constraints.maxWidth - leftPad - rightPad)
+                      .clamp(1.0, 10000.0);
+                  final dx = (details.localPosition.dx - leftPad).clamp(
+                    0.0,
+                    plotW,
+                  );
+                  final idx = count == 1
+                      ? 0
+                      : ((dx / plotW) * (count - 1)).round().clamp(
+                          0,
+                          count - 1,
+                        );
+                  setState(() => _selectedIndex = idx);
+                },
+                child: SizedBox(
+                  height: 200,
+                  width: constraints.maxWidth,
+                  child: CustomPaint(
+                    painter: _TrendLineChartPainter(
+                      labels: trend.labels,
+                      studentValues: trend.student,
+                      topperValues: trend.topper,
+                      selectedIndex: safeIdx,
+                      studentColor: design.colors.primary,
+                      topperColor: design.colors.success,
+                      gridColor: design.colors.border,
+                      labelColor: design.colors.textSecondary,
+                      surfaceColor: design.colors.card,
+                    ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
         if (safeIdx != null) ...[
           SizedBox(height: design.spacing.sm),
@@ -156,12 +162,52 @@ class _PerformanceTrendCardState extends State<PerformanceTrendCard> {
                 : null,
             meta: safeIdx < trend.meta.length ? trend.meta[safeIdx] : null,
           ),
-        ] else ...[
+        ],
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            if (safeIdx == null)
+              Expanded(
+                child: AppText.cardCaption(
+                  'Tap a point on the chart to inspect exam marks.',
+                ),
+              )
+            else
+              const Spacer(),
+            AppSemantics.button(
+              label: _showDataPoints ? 'Hide data points' : 'Show data points',
+              onTap: () => setState(() => _showDataPoints = !_showDataPoints),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => setState(() => _showDataPoints = !_showDataPoints),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
+                  child: Center(
+                    child: AppText.xs(
+                      _showDataPoints ? 'Hide points' : 'View points',
+                      color: design.colors.primary,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (_showDataPoints) ...[
           SizedBox(height: design.spacing.xs),
-          AppText.caption(
-            'Tap a point on the chart to inspect exam marks.',
-            color: design.colors.textSecondary,
-          ),
+          for (var i = 0; i < count; i++)
+            Padding(
+              padding: EdgeInsets.only(bottom: design.spacing.xs),
+              child: _TrendPointTooltip(
+                label: trend.labels[i],
+                studentPct: i < trend.student.length ? trend.student[i] : null,
+                topperPct: i < trend.topper.length ? trend.topper[i] : null,
+                meta: i < trend.meta.length ? trend.meta[i] : null,
+              ),
+            ),
         ],
       ],
     );

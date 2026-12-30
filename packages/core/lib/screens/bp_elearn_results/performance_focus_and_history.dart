@@ -1041,17 +1041,27 @@ class _HistoryPagination extends StatelessWidget {
                 onTap: () => onPageChanged(page - 1),
               ),
               SizedBox(width: design.spacing.xs),
-              Container(
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                padding: EdgeInsets.symmetric(horizontal: design.spacing.sm),
-                decoration: BoxDecoration(
-                  color: design.colors.primary,
-                  borderRadius: BorderRadius.circular(design.radius.sm),
-                ),
-                alignment: Alignment.center,
-                child: AppText.labelSmall(
-                  '$page',
-                  color: design.colors.onPrimary,
+              Semantics(
+                label: 'Current page $page of $safePages',
+                child: ExcludeSemantics(
+                  child: Container(
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: design.spacing.sm,
+                    ),
+                    decoration: BoxDecoration(
+                      color: design.colors.primary,
+                      borderRadius: BorderRadius.circular(design.radius.sm),
+                    ),
+                    alignment: Alignment.center,
+                    child: AppText.labelSmall(
+                      '$page',
+                      color: design.colors.onPrimary,
+                    ),
+                  ),
                 ),
               ),
               SizedBox(width: design.spacing.xs),
