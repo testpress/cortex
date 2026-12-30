@@ -329,46 +329,60 @@ void main() {
       },
     );
 
-    testWidgets('dismisses form and shows error toast when submission fails', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(800, 1600);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+    testWidgets(
+      'keeps form open with input intact and allows retry when submission fails',
+      (tester) async {
+        tester.view.physicalSize = const Size(800, 1600);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
 
-      AppConfig.enableAiDoubtOverride = false;
-      fakeRepo.shouldThrowOnCreate = true;
+        AppConfig.enableAiDoubtOverride = false;
+        fakeRepo.shouldThrowOnCreate = true;
 
-      await tester.pumpWidget(buildScreen());
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(buildScreen());
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Open Form'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Open Form'));
+        await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(AppTextField), 'Failing Doubt');
-      await tester.pumpAndSettle();
+        await tester.enterText(find.byType(AppTextField), 'Failing Doubt');
+        await tester.pumpAndSettle();
 
-      final editorField = tester.widget<ForumEditorField>(
-        find.byType(ForumEditorField),
-      );
-      editorField.controller.document.insert(0, 'Detailed question text');
-      await tester.pumpAndSettle();
+        final editorField = tester.widget<ForumEditorField>(
+          find.byType(ForumEditorField),
+        );
+        editorField.controller.document.insert(0, 'Detailed question text');
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.text('General'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('General'));
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(AppButton, 'Next'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(AppButton, 'Next'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Open Form'), findsOneWidget);
-      expect(find.text('Doubt Detail: doubt_1'), findsNothing);
+        // Form stays open with typed input intact and loading overlay cleared.
+        expect(find.byType(AskDoubtFormScreen), findsOneWidget);
+        expect(find.text('Failing Doubt'), findsOneWidget);
+        expect(find.byType(AppLoadingIndicator), findsNothing);
+        expect(find.text('Doubt Detail: doubt_1'), findsNothing);
 
-      // Flush toast timer
-      await tester.pump(const Duration(seconds: 3));
-    });
+        // Flush error toast timer, then retry successfully.
+        await tester.pump(const Duration(seconds: 3));
+        fakeRepo.shouldThrowOnCreate = false;
+
+        await tester.tap(find.widgetWithText(AppButton, 'Next'));
+        await tester.pumpAndSettle();
+
+        expect(fakeRepo.lastCreatedQueryType, DoubtQueryType.mentor);
+        expect(find.text('Doubt Detail: doubt_1'), findsOneWidget);
+
+        // Flush success toast timer
+        await tester.pump(const Duration(seconds: 3));
+      },
+    );
   });
 
   group('AskDoubtFormScreen image picking and cropping', () {

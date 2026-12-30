@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:core/data/data.dart';
 
@@ -99,40 +98,20 @@ Future<void> doubtTopicsSync(DoubtTopicsSyncRef ref) async {
   return repo.syncTopics();
 }
 
+/// Watches a single doubt record in the local database regardless of list filters.
+@riverpod
+Stream<DoubtDto?> watchDoubt(WatchDoubtRef ref, String id) async* {
+  final repo = await ref.watch(doubtRepositoryProvider.future);
+  yield* repo.watchDoubt(id);
+}
+
+/// Resolves a single doubt by [id], syncing from the API when absent locally.
 @riverpod
 Future<DoubtDto> doubtDetail(DoubtDetailRef ref, String id) async {
-  final repo = await ref.watch(doubtRepositoryProvider.future);
-  final initialCompleter = Completer<DoubtDto?>();
-  var isSyncing = false;
-
-  final sub = repo
-      .watchDoubt(id)
-      .listen(
-        (row) {
-          if (!initialCompleter.isCompleted) {
-            initialCompleter.complete(row);
-            return;
-          }
-          if (!isSyncing) {
-            ref.invalidateSelf();
-          }
-        },
-        onError: (Object error, StackTrace stackTrace) {
-          if (!initialCompleter.isCompleted) {
-            initialCompleter.completeError(error, stackTrace);
-          }
-        },
-      );
-  ref.onDispose(sub.cancel);
-
-  var doubt = await initialCompleter.future;
+  var doubt = await ref.watch(watchDoubtProvider(id).future);
   if (doubt == null) {
-    isSyncing = true;
-    try {
-      await repo.syncReplies(id);
-    } finally {
-      isSyncing = false;
-    }
+    final repo = await ref.watch(doubtRepositoryProvider.future);
+    await repo.syncReplies(id);
     doubt = await repo.watchDoubt(id).first;
   }
   if (doubt == null) {

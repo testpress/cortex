@@ -494,7 +494,6 @@ class _AskDoubtFormScreenState extends ConsumerState<AskDoubtFormScreen> {
           context,
           message: L10n.of(context).doubtsSubmitErrorMessage,
         );
-        context.pop();
       }
     } finally {
       if (mounted) {

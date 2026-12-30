@@ -10,6 +10,7 @@ class _FakeDoubtDataSource extends MockDataSource {
   final List<DoubtReplyDto> _replies;
   int getDoubtRepliesCalls = 0;
   Completer<void>? pendingRepliesGate;
+  bool shouldThrow = false;
 
   @override
   Future<({DoubtDto doubt, List<DoubtReplyDto> replies})> getDoubtReplies(
@@ -18,6 +19,9 @@ class _FakeDoubtDataSource extends MockDataSource {
     getDoubtRepliesCalls++;
     if (pendingRepliesGate != null) {
       await pendingRepliesGate!.future;
+    }
+    if (shouldThrow) {
+      throw Exception('Network error');
     }
     return (doubt: _doubt, replies: _replies);
   }
@@ -173,5 +177,21 @@ void main() {
         expect(gatedDataSource.getDoubtRepliesCalls, 2);
       },
     );
+
+    test('syncReplies cleans up in-flight tracking when sync throws', () async {
+      final failingDataSource = _FakeDoubtDataSource(baseDoubt, repliesFromApi)
+        ..shouldThrow = true;
+      final failingRepo = DoubtRepository(
+        dataSource: failingDataSource,
+        db: db,
+      );
+
+      await expectLater(failingRepo.syncReplies('unknown_id'), throwsException);
+      expect(failingDataSource.getDoubtRepliesCalls, 1);
+
+      failingDataSource.shouldThrow = false;
+      await failingRepo.syncReplies('unknown_id');
+      expect(failingDataSource.getDoubtRepliesCalls, 2);
+    });
   });
 }

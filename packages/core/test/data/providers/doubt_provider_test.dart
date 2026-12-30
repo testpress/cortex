@@ -210,5 +210,26 @@ void main() {
       expect(recovered.id, 'mentor_1');
       expect(dataSource.getDoubtRepliesCalls, 2);
     });
+
+    test(
+      'surfaces error and cleans up _inFlightReplySyncs when syncReplies throws for an unknown ID',
+      () async {
+        final container = createContainer();
+
+        await expectLater(
+          container.read(doubtDetailProvider('unknown_id').future),
+          throwsException,
+        );
+        expect(dataSource.getDoubtRepliesCalls, 1);
+
+        // If _inFlightReplySyncs was cleaned up on failure, a retry performs a fresh call.
+        container.invalidate(doubtDetailProvider('unknown_id'));
+        await expectLater(
+          container.read(doubtDetailProvider('unknown_id').future),
+          throwsException,
+        );
+        expect(dataSource.getDoubtRepliesCalls, 2);
+      },
+    );
   });
 }
