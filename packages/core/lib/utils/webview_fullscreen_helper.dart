@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
@@ -43,8 +45,8 @@ class WebViewFullscreenHelper {
   ''';
 
   OnHideCustomWidgetCallback? _hideFullscreenCallback;
-  PageRoute<void>? _fullscreenRoute;
-  NavigatorState? _fullscreenNavigator;
+  OverlayEntry? _fullscreenOverlay;
+  Timer? _orientationTimer;
   bool _isInFullscreen = false;
 
   /// Attaches fullscreen callbacks and the JS fullscreen channel to [controller].
@@ -59,7 +61,7 @@ class WebViewFullscreenHelper {
         if (!isMounted()) return;
         if (message.message == 'enter') {
           _enterFullscreenOrientation();
-        } else if (message.message == 'exit' && _fullscreenRoute == null) {
+        } else if (message.message == 'exit' && _fullscreenOverlay == null) {
           _exitFullscreenOrientation();
         }
       },
@@ -67,6 +69,7 @@ class WebViewFullscreenHelper {
 
     final platformController = controller.platform;
     if (platformController is AndroidWebViewController) {
+      platformController.setMediaPlaybackRequiresUserGesture(false);
       platformController.setCustomWidgetCallbacks(
         onShowCustomWidget: (customWidget, callback) =>
             _handleShowFullscreenWidget(
@@ -96,7 +99,7 @@ class WebViewFullscreenHelper {
   void _enterFullscreenOrientation() {
     if (_isInFullscreen) return;
     _isInFullscreen = true;
-    DeviceOrientationHelper.allowVideoOrientations();
+    DeviceOrientationHelper.lockToLandscape();
   }
 
   void _exitFullscreenOrientation() {
@@ -115,48 +118,53 @@ class WebViewFullscreenHelper {
       callback();
       return;
     }
-    if (_fullscreenRoute != null) {
+    if (_fullscreenOverlay != null) {
       return;
     }
 
     final context = getContext();
     final design = Design.of(context);
-    final navigator = Navigator.of(context, rootNavigator: true);
+    final overlay = Overlay.of(context, rootOverlay: true);
+    final hasRouter = Router.maybeOf(context) != null;
     _hideFullscreenCallback = callback;
-    _fullscreenNavigator = navigator;
-    _enterFullscreenOrientation();
 
-    final route = PageRouteBuilder<void>(
-      // Keep the underlying WebView PlatformView onstage so Android does not
-      // detach it and immediately exit HTML5 fullscreen.
-      opaque: false,
-      pageBuilder: (routeContext, animation, secondaryAnimation) {
-        return PopScope(
-          onPopInvokedWithResult: (didPop, _) {
-            if (didPop) {
-              _clearFullscreenFromRoute();
-            }
+    late final OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (overlayContext) {
+        final content = ColoredBox(
+          color: design.colors.overlay.withValues(alpha: 1.0),
+          child: SafeArea(child: SizedBox.expand(child: customWidget)),
+        );
+        if (!hasRouter) return content;
+        return BackButtonListener(
+          onBackButtonPressed: () async {
+            _clearFullscreenFromOverlay();
+            return true;
           },
-          child: ColoredBox(
-            color: design.colors.overlay.withValues(alpha: 1.0),
-            child: SafeArea(child: SizedBox.expand(child: customWidget)),
-          ),
+          child: content,
         );
       },
     );
-    _fullscreenRoute = route;
-    navigator.push(route).whenComplete(_clearFullscreenFromRoute);
+    _fullscreenOverlay = entry;
+    overlay.insert(entry);
+    // Let the fullscreen PlatformView finish attaching its surface before
+    // rotating the Activity, so Chromium does not pause on surface loss.
+    _orientationTimer?.cancel();
+    _orientationTimer = Timer(const Duration(milliseconds: 150), () {
+      if (_fullscreenOverlay == entry && isMounted()) {
+        _enterFullscreenOrientation();
+      }
+    });
   }
 
-  void _clearFullscreenFromRoute() {
-    if (_fullscreenRoute == null && _hideFullscreenCallback == null) {
-      _exitFullscreenOrientation();
-      return;
-    }
-    _fullscreenRoute = null;
-    _fullscreenNavigator = null;
+  void _clearFullscreenFromOverlay() {
+    _orientationTimer?.cancel();
+    _orientationTimer = null;
+    final entry = _fullscreenOverlay;
     final hide = _hideFullscreenCallback;
+    _fullscreenOverlay = null;
     _hideFullscreenCallback = null;
+    entry?.remove();
     _exitFullscreenOrientation();
     hide?.call();
   }
@@ -165,54 +173,37 @@ class WebViewFullscreenHelper {
     required BuildContext Function() getContext,
     required bool Function() isMounted,
   }) {
-    final route = _fullscreenRoute;
-    final navigator = _fullscreenNavigator;
-    _fullscreenRoute = null;
-    _fullscreenNavigator = null;
+    _orientationTimer?.cancel();
+    _orientationTimer = null;
+    final entry = _fullscreenOverlay;
+    _fullscreenOverlay = null;
     _hideFullscreenCallback = null;
+    entry?.remove();
     _exitFullscreenOrientation();
-    if (route == null || !isMounted() || !route.isActive) {
-      return;
-    }
-    final activeNavigator =
-        navigator ?? Navigator.of(getContext(), rootNavigator: true);
-    if (route.isCurrent) {
-      activeNavigator.pop();
-    } else {
-      activeNavigator.removeRoute(route);
-    }
   }
 
   /// Restores orientation if a page navigation starts while fullscreen is
   /// active (e.g. if a DOM `fullscreenchange` exit event was missed).
   void onPageStarted() {
-    if (_fullscreenRoute == null) {
+    if (_fullscreenOverlay == null) {
       _exitFullscreenOrientation();
     }
   }
 
-  /// Cleans up any active fullscreen route and restores device orientations.
+  /// Cleans up any active fullscreen overlay and restores device orientations.
   ///
   /// Orientation is process-global, so `_exitFullscreenOrientation` is guarded
   /// by `_isInFullscreen` to avoid overriding another screen's orientation when
   /// a non-fullscreen WebView is disposed.
   void dispose() {
-    final route = _fullscreenRoute;
-    final navigator = _fullscreenNavigator;
-    if (_hideFullscreenCallback != null || route != null) {
-      final hide = _hideFullscreenCallback;
-      _hideFullscreenCallback = null;
-      _fullscreenRoute = null;
-      _fullscreenNavigator = null;
-      hide?.call();
-      if (route != null && navigator != null && route.isActive) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (route.isActive) {
-            navigator.removeRoute(route);
-          }
-        });
-      }
-    }
+    _orientationTimer?.cancel();
+    _orientationTimer = null;
+    final entry = _fullscreenOverlay;
+    final hide = _hideFullscreenCallback;
+    _fullscreenOverlay = null;
+    _hideFullscreenCallback = null;
+    entry?.remove();
+    hide?.call();
     _exitFullscreenOrientation();
   }
 }

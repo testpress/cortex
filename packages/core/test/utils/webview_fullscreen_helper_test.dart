@@ -61,7 +61,7 @@ void main() {
         expect(channel, isNotNull);
         expect(channel!.name, WebViewFullscreenHelper.fullscreenChannelName);
 
-        // Enter fullscreen -> allow video orientations (portrait + landscape).
+        // Enter fullscreen -> force landscape orientations regardless of rotation lock.
         channel.onMessageReceived(const JavaScriptMessage(message: 'enter'));
         await tester.pump();
 
@@ -71,7 +71,6 @@ void main() {
         expect(
           enterCall.arguments,
           equals([
-            'DeviceOrientation.portraitUp',
             'DeviceOrientation.landscapeLeft',
             'DeviceOrientation.landscapeRight',
           ]),
