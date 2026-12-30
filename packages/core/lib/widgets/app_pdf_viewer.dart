@@ -24,20 +24,24 @@ class AppPdfViewer extends ConsumerStatefulWidget {
   final File? file;
   final String? readOnlyLessonId;
   final ValueChanged<double>? onProgressChanged;
+  @visibleForTesting
+  final Widget Function(Uint8List bytes)? readOnlyViewerBuilder;
 
   const AppPdfViewer.network({
     super.key,
     required String this.url,
     this.onProgressChanged,
   }) : file = null,
-       readOnlyLessonId = null;
+       readOnlyLessonId = null,
+       readOnlyViewerBuilder = null;
 
   const AppPdfViewer.file({
     super.key,
     required File this.file,
     this.onProgressChanged,
   }) : url = null,
-       readOnlyLessonId = null;
+       readOnlyLessonId = null,
+       readOnlyViewerBuilder = null;
 
   /// Loads a Read-Only Mode PDF via [ReadOnlyPdfCacheService] so previously
   /// viewed lessons remain readable offline inside app-private storage.
@@ -46,6 +50,7 @@ class AppPdfViewer extends ConsumerStatefulWidget {
     required String this.url,
     required String this.readOnlyLessonId,
     this.onProgressChanged,
+    @visibleForTesting this.readOnlyViewerBuilder,
   }) : file = null;
 
   @visibleForTesting
@@ -117,7 +122,7 @@ class _AppPdfViewerState extends ConsumerState<AppPdfViewer>
   @override
   void dispose() {
     _controller.removeListener(_trackProgress);
-    _memoryBytes = null;
+    _clearMemoryBytes();
     super.dispose();
   }
 
@@ -196,7 +201,7 @@ class _AppPdfViewerState extends ConsumerState<AppPdfViewer>
       _lastProgress = -1;
       _pageCount = 1;
       _passwordAttempts = 0;
-      _memoryBytes = null;
+      _clearMemoryBytes();
       _pdfViewerWidget = null;
     });
   }
@@ -267,13 +272,15 @@ class _AppPdfViewerState extends ConsumerState<AppPdfViewer>
 
     setState(() {
       if (_memoryBytes != null) {
-        _pdfViewerWidget = PdfViewer.data(
-          _memoryBytes!,
-          sourceName: 'readonly_${widget.readOnlyLessonId ?? 'pdf'}',
-          controller: _controller,
-          params: params,
-          passwordProvider: _passwordProvider,
-        );
+        _pdfViewerWidget = widget.readOnlyViewerBuilder != null
+            ? widget.readOnlyViewerBuilder!(_memoryBytes!)
+            : PdfViewer.data(
+                _memoryBytes!,
+                sourceName: 'readonly_${widget.readOnlyLessonId ?? 'pdf'}',
+                controller: _controller,
+                params: params,
+                passwordProvider: _passwordProvider,
+              );
       } else if (widget.url != null && widget.url!.isNotEmpty) {
         _pdfViewerWidget = PdfViewer.uri(
           Uri.parse(widget.url!),
@@ -313,7 +320,7 @@ class _AppPdfViewerState extends ConsumerState<AppPdfViewer>
       _isPasswordError = isPassword;
       _error = error.toString();
       _isLoading = false;
-      _memoryBytes = null;
+      _clearMemoryBytes();
       _pdfViewerWidget = null;
     });
   }
@@ -413,9 +420,13 @@ class _AppPdfViewerState extends ConsumerState<AppPdfViewer>
 
   // ---------------- HELPERS ----------------
 
+  void _clearMemoryBytes() {
+    _memoryBytes = null;
+  }
+
   void _resetViewer() {
     _controller.removeListener(_trackProgress);
-    _memoryBytes = null;
+    _clearMemoryBytes();
     _passwordAttempts = 0;
     _initController();
   }

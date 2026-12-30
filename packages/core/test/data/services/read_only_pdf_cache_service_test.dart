@@ -105,6 +105,21 @@ void main() {
       );
     });
 
+    test('reversePrefixInPlace mutates prefix in place without extra copy', () {
+      final large = Uint8List.fromList(List.generate(1500, (i) => i % 256));
+      final originalSnapshot = Uint8List.fromList(large);
+
+      ReadOnlyPdfCacheService.reversePrefixInPlace(large);
+      expect(
+        large.sublist(0, 1024),
+        originalSnapshot.sublist(0, 1024).reversed,
+      );
+      expect(large.sublist(1024), originalSnapshot.sublist(1024));
+
+      ReadOnlyPdfCacheService.reversePrefixInPlace(large);
+      expect(large, originalSnapshot);
+    });
+
     test('transformPrefixBytes reverses first 1024 bytes symmetrically', () {
       final large = Uint8List.fromList(List.generate(1500, (i) => i % 256));
       final obfuscated = ReadOnlyPdfCacheService.transformPrefixBytes(large);
@@ -231,6 +246,108 @@ void main() {
       await service.clearAll();
       expect(await cacheDir.exists(), isFalse);
       expect(await service.readCachedBytes(lessonId: '46', url: url), isNull);
+    });
+
+    test(
+      'refreshes expired entry when online and keeps serving stale entry offline',
+      () async {
+        var fakeNow = DateTime(2026, 12, 1, 10);
+        final ttlService = ReadOnlyPdfCacheService(
+          fileDownloader: fileDownloader,
+          sentryService: sentryService,
+          checkInternet: () async => isOnline,
+          cacheRootDirProvider: () async => tempRoot,
+          maxAge: const Duration(days: 7),
+          now: () => fakeNow,
+        );
+
+        const url = 'https://cdn.example.com/pdfs/updated.pdf';
+        final v1Bytes = Uint8List.fromList(
+          utf8.encode('%PDF-1.4\nv1-${'B' * 1200}\n%%EOF'),
+        );
+        final v2Bytes = Uint8List.fromList(
+          utf8.encode('%PDF-1.4\nv2-${'C' * 1200}\n%%EOF'),
+        );
+        fileDownloader.payloadToWrite = v1Bytes;
+
+        final initial = await ttlService.getOrFetchPdfBytes(
+          lessonId: '47',
+          url: url,
+        );
+        expect(initial, v1Bytes);
+        expect(fileDownloader.downloadCalls, 1);
+
+        // Advance past maxAge while offline: stale cached copy stays readable.
+        fakeNow = fakeNow.add(const Duration(days: 8));
+        isOnline = false;
+        final offlineExpired = await ttlService.getOrFetchPdfBytes(
+          lessonId: '47',
+          url: url,
+        );
+        expect(offlineExpired, v1Bytes);
+        expect(fileDownloader.downloadCalls, 1);
+
+        // Come back online: expired entry refreshes to latest server bytes.
+        isOnline = true;
+        fileDownloader.payloadToWrite = v2Bytes;
+        final refreshed = await ttlService.getOrFetchPdfBytes(
+          lessonId: '47',
+          url: url,
+        );
+        expect(refreshed, v2Bytes);
+        expect(fileDownloader.downloadCalls, 2);
+      },
+    );
+
+    test('evicts oldest entries when cache exceeds maxCacheBytes', () async {
+      var fakeNow = DateTime(2026, 12, 1, 10);
+      final payloadSize = fileDownloader.payloadToWrite.length;
+      final boundedService = ReadOnlyPdfCacheService(
+        fileDownloader: fileDownloader,
+        sentryService: sentryService,
+        checkInternet: () async => isOnline,
+        cacheRootDirProvider: () async => tempRoot,
+        // Allows at most 2 entries; adding a 3rd evicts the oldest one.
+        maxCacheBytes: payloadSize * 2,
+        now: () => fakeNow,
+      );
+
+      await boundedService.getOrFetchPdfBytes(
+        lessonId: '1',
+        url: 'https://cdn.example.com/1.pdf',
+      );
+      fakeNow = fakeNow.add(const Duration(seconds: 5));
+      await boundedService.getOrFetchPdfBytes(
+        lessonId: '2',
+        url: 'https://cdn.example.com/2.pdf',
+      );
+      fakeNow = fakeNow.add(const Duration(seconds: 5));
+      await boundedService.getOrFetchPdfBytes(
+        lessonId: '3',
+        url: 'https://cdn.example.com/3.pdf',
+      );
+
+      expect(
+        await boundedService.readCachedBytes(
+          lessonId: '1',
+          url: 'https://cdn.example.com/1.pdf',
+        ),
+        isNull,
+      );
+      expect(
+        await boundedService.readCachedBytes(
+          lessonId: '2',
+          url: 'https://cdn.example.com/2.pdf',
+        ),
+        isNotNull,
+      );
+      expect(
+        await boundedService.readCachedBytes(
+          lessonId: '3',
+          url: 'https://cdn.example.com/3.pdf',
+        ),
+        isNotNull,
+      );
     });
   });
 }

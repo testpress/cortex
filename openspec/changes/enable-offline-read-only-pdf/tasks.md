@@ -12,4 +12,5 @@
 
 - [x] 3.1 Add unit tests for `ReadOnlyPdfCacheService` (obfuscation round-trip, canonical cache key stripping query params, offline cache hit, offline cache miss `noInternet`, online fetch + persist, corrupt cache recovery, `clearAll` on reset) and `AppPdfViewer.isSameResource` read-only resource checks.
 - [x] 3.2 Add widget tests in `packages/courses/test/widgets/lesson_detail/pdf_lesson_viewer_test.dart` verifying `allowDownload == false` renders `AppPdfViewer.readOnly` while `allowDownload == true` uses `AppPdfViewer.network` (or `AppPdfViewer.file` when downloaded).
-- [ ] 3.3 Run `dart format`, `flutter analyze`, and `flutter test` across `packages/core` and `packages/courses`.
+- [x] 3.3 Address PR review fixes: `try/finally` logout cleanup in `AppResetUseCase`, in-place prefix obfuscation, `maxCacheBytes` + `maxAge` cache eviction/refresh, `_cacheRoot()` and `_clearMemoryBytes()` helpers, debug cleanup logs, ADR 0011, and viewer-level offline unit/widget tests (`app_reset_use_case_test.dart`, `app_pdf_viewer_test.dart`).
+- [ ] 3.4 Run `dart format`, `flutter analyze`, and `flutter test` across `packages/core` and `packages/courses`.

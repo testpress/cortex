@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:developer' as dev;
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -29,15 +30,21 @@ final readOnlyPdfCacheServiceProvider = Provider<ReadOnlyPdfCacheService>((
 /// Mirrors the legacy Android SDK (`PDFDownloadManager` +
 /// `FileEncryptAndDecryptUtil`) by storing files in internal storage and
 /// reversing the first [obfuscatedPrefixLength] bytes on disk so external tools
-/// cannot treat the cached file as a plain PDF.
+/// cannot treat the cached file as a plain PDF. Prefix reversal is obfuscation
+/// only — not cryptographic encryption or a security boundary.
 class ReadOnlyPdfCacheService {
   static const int obfuscatedPrefixLength = 1024;
+  static const int defaultMaxCacheBytes = 200 * 1024 * 1024;
+  static const Duration defaultMaxAge = Duration(days: 7);
   static const String _cacheDirName = 'readonly_pdfs';
 
   final FileDownloader _fileDownloader;
   final SentryService _sentryService;
   final Future<bool> Function() _checkInternet;
   final Future<Directory> Function()? _cacheRootDirProvider;
+  final int _maxCacheBytes;
+  final Duration _maxAge;
+  final DateTime Function() _now;
 
   final Map<String, Future<Uint8List>> _inFlight = {};
 
@@ -46,10 +53,17 @@ class ReadOnlyPdfCacheService {
     required SentryService sentryService,
     Future<bool> Function()? checkInternet,
     Future<Directory> Function()? cacheRootDirProvider,
-  }) : _fileDownloader = fileDownloader,
+    int maxCacheBytes = defaultMaxCacheBytes,
+    Duration maxAge = defaultMaxAge,
+    DateTime Function()? now,
+  }) : assert(maxCacheBytes > 0),
+       _fileDownloader = fileDownloader,
        _sentryService = sentryService,
        _checkInternet = checkInternet ?? hasInternetConnection,
-       _cacheRootDirProvider = cacheRootDirProvider;
+       _cacheRootDirProvider = cacheRootDirProvider,
+       _maxCacheBytes = maxCacheBytes,
+       _maxAge = maxAge,
+       _now = now ?? DateTime.now;
 
   /// Strips query parameters and fragments from signed CDN URLs so refreshed
   /// pre-signed tokens resolve to the same cached PDF entry.
@@ -67,27 +81,38 @@ class ReadOnlyPdfCacheService {
     return sha256.convert(utf8.encode(payload)).toString();
   }
 
-  /// Symmetrically reverses the first [obfuscatedPrefixLength] bytes.
+  /// Reverses the first [obfuscatedPrefixLength] bytes of [bytes] in place.
   ///
-  /// Applying the same transform twice restores the original bytes.
+  /// Applying this operation twice restores the original bytes. This is
+  /// lightweight obfuscation only (not encryption or a security boundary).
+  @visibleForTesting
+  static void reversePrefixInPlace(Uint8List bytes) {
+    final count = math.min(obfuscatedPrefixLength, bytes.length);
+    for (var i = 0; i < count ~/ 2; i++) {
+      final j = count - 1 - i;
+      final tmp = bytes[i];
+      bytes[i] = bytes[j];
+      bytes[j] = tmp;
+    }
+  }
+
+  /// Returns a new [Uint8List] with the first [obfuscatedPrefixLength] bytes reversed.
   @visibleForTesting
   static Uint8List transformPrefixBytes(Uint8List bytes) {
     final copy = Uint8List.fromList(bytes);
-    final count = math.min(obfuscatedPrefixLength, copy.length);
-    for (var i = 0; i < count ~/ 2; i++) {
-      final j = count - 1 - i;
-      final tmp = copy[i];
-      copy[i] = copy[j];
-      copy[j] = tmp;
-    }
+    reversePrefixInPlace(copy);
     return copy;
   }
 
-  Future<Directory> _getCacheDirectory() async {
+  Future<Directory> _cacheRoot() async {
     final root = _cacheRootDirProvider != null
         ? await _cacheRootDirProvider()
         : await _fileDownloader.getDirectory(StorageType.internalCache);
-    final dir = Directory('${root.path}/$_cacheDirName');
+    return Directory('${root.path}/$_cacheDirName');
+  }
+
+  Future<Directory> _getCacheDirectory() async {
+    final dir = await _cacheRoot();
     if (!await dir.exists()) {
       await dir.create(recursive: true);
     }
@@ -105,23 +130,32 @@ class ReadOnlyPdfCacheService {
     required String url,
   }) async {
     final key = buildCacheKey(lessonId: lessonId, url: url);
+    final entry = await _readCachedEntry(key);
+    return entry?.bytes;
+  }
+
+  Future<({Uint8List bytes, bool isExpired})?> _readCachedEntry(
+    String key,
+  ) async {
     try {
       final file = await _cacheFileForKey(key);
-      if (!await file.exists()) return null;
+      final stat = await file.stat();
+      if (stat.type == FileSystemEntityType.notFound) return null;
 
-      final length = await file.length();
-      if (length == 0) {
+      if (stat.size <= 0) {
         await _deleteQuietly(file);
         return null;
       }
 
-      final obfuscated = await file.readAsBytes();
-      if (obfuscated.isEmpty) {
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty) {
         await _deleteQuietly(file);
         return null;
       }
 
-      return transformPrefixBytes(obfuscated);
+      reversePrefixInPlace(bytes);
+      final isExpired = _now().difference(stat.modified) > _maxAge;
+      return (bytes: bytes, isExpired: isExpired);
     } catch (e, st) {
       _sentryService.captureException(
         e,
@@ -131,25 +165,38 @@ class ReadOnlyPdfCacheService {
       );
       try {
         await _deleteQuietly(await _cacheFileForKey(key));
-      } catch (_) {}
+      } catch (cleanupError, cleanupStack) {
+        dev.log(
+          'Failed to clean up corrupt Read-Only PDF cache entry: $key',
+          name: 'ReadOnlyPdfCacheService',
+          error: cleanupError,
+          stackTrace: cleanupStack,
+        );
+      }
       return null;
     }
   }
 
-  /// Returns cached PDF bytes if available offline, or downloads and caches an
-  /// obfuscated copy from [url] when online.
+  /// Returns cached PDF bytes if fresh (or offline with an existing cache copy),
+  /// otherwise downloads and caches an obfuscated copy from [url] when online.
   Future<Uint8List> getOrFetchPdfBytes({
     required String lessonId,
     required String url,
   }) async {
-    final cached = await readCachedBytes(lessonId: lessonId, url: url);
-    if (cached != null) return cached;
-
     final key = buildCacheKey(lessonId: lessonId, url: url);
+    final cached = await _readCachedEntry(key);
+    if (cached != null && !cached.isExpired) {
+      return cached.bytes;
+    }
+
     final existing = _inFlight[key];
     if (existing != null) return existing;
 
-    final future = _fetchAndCache(key: key, url: url);
+    final future = _fetchAndCache(
+      key: key,
+      url: url,
+      fallbackBytes: cached?.bytes,
+    );
     _inFlight[key] = future;
     try {
       return await future;
@@ -161,9 +208,13 @@ class ReadOnlyPdfCacheService {
   Future<Uint8List> _fetchAndCache({
     required String key,
     required String url,
+    Uint8List? fallbackBytes,
   }) async {
     final isConnected = await _checkInternet();
     if (!isConnected) {
+      if (fallbackBytes != null) {
+        return fallbackBytes;
+      }
       throw const ApiException(
         'No Internet Connection',
         type: ApiErrorType.noInternet,
@@ -172,7 +223,7 @@ class ReadOnlyPdfCacheService {
 
     final dir = await _getCacheDirectory();
     final tempDownloadPath =
-        '${dir.path}/$key.${DateTime.now().microsecondsSinceEpoch}.dl';
+        '${dir.path}/$key.${_now().microsecondsSinceEpoch}.dl';
 
     try {
       try {
@@ -181,12 +232,24 @@ class ReadOnlyPdfCacheService {
           savePath: tempDownloadPath,
           requireAuth: false,
         );
-      } on DioException catch (e) {
+      } on DioException catch (e, st) {
+        if (fallbackBytes != null) {
+          _sentryService.captureException(
+            e,
+            stackTrace: st,
+            level: AppErrorLevel.warning,
+            tags: const {'feature': 'readonly_pdf_cache', 'action': 'refresh'},
+          );
+          return fallbackBytes;
+        }
         throw ApiException.fromDioException(e);
       }
 
       final rawBytes = await File(tempDownloadPath).readAsBytes();
       if (rawBytes.isEmpty) {
+        if (fallbackBytes != null) {
+          return fallbackBytes;
+        }
         throw const ApiException(
           'Failed to load PDF document',
           type: ApiErrorType.malformedResponse,
@@ -206,14 +269,25 @@ class ReadOnlyPdfCacheService {
   }) async {
     final targetFile = await _cacheFileForKey(key);
     final tempOutFile = File('${targetFile.path}.tmp');
+    var reversed = false;
     try {
-      final obfuscated = transformPrefixBytes(rawBytes);
-      await tempOutFile.writeAsBytes(obfuscated, flush: true);
+      // Mutate prefix in place to avoid allocating a second multi-MB buffer.
+      reversePrefixInPlace(rawBytes);
+      reversed = true;
+      await tempOutFile.writeAsBytes(rawBytes, flush: true);
+      reversePrefixInPlace(rawBytes);
+      reversed = false;
+
       if (await targetFile.exists()) {
         await targetFile.delete();
       }
       await tempOutFile.rename(targetFile.path);
+      await targetFile.setLastModified(_now());
+      await _evictIfNeeded(protectedPath: targetFile.path);
     } catch (e, st) {
+      if (reversed) {
+        reversePrefixInPlace(rawBytes);
+      }
       // Cache persistence is best-effort once bytes are downloaded so an
       // online viewer is never blocked by a transient storage error.
       _sentryService.captureException(
@@ -226,13 +300,58 @@ class ReadOnlyPdfCacheService {
     }
   }
 
+  Future<void> _evictIfNeeded({required String protectedPath}) async {
+    try {
+      final dir = await _cacheRoot();
+      if (!await dir.exists()) return;
+
+      final now = _now();
+      var totalBytes = 0;
+      final candidates =
+          <({File file, int size, DateTime modified, bool isExpired})>[];
+
+      await for (final entity in dir.list(followLinks: false)) {
+        if (entity is! File || !entity.path.endsWith('.bin')) continue;
+        final stat = await entity.stat();
+        if (stat.type == FileSystemEntityType.notFound) continue;
+        totalBytes += stat.size;
+        if (entity.path == protectedPath) continue;
+        candidates.add((
+          file: entity,
+          size: stat.size,
+          modified: stat.modified,
+          isExpired: now.difference(stat.modified) > _maxAge,
+        ));
+      }
+
+      if (totalBytes <= _maxCacheBytes) return;
+
+      candidates.sort((a, b) {
+        if (a.isExpired != b.isExpired) {
+          return a.isExpired ? -1 : 1;
+        }
+        return a.modified.compareTo(b.modified);
+      });
+
+      for (final entry in candidates) {
+        if (totalBytes <= _maxCacheBytes) break;
+        await _deleteQuietly(entry.file);
+        totalBytes -= entry.size;
+      }
+    } catch (e, st) {
+      _sentryService.captureException(
+        e,
+        stackTrace: st,
+        level: AppErrorLevel.warning,
+        tags: const {'feature': 'readonly_pdf_cache', 'action': 'evict'},
+      );
+    }
+  }
+
   /// Removes all cached Read-Only PDFs (e.g. on logout).
   Future<void> clearAll() async {
     try {
-      final root = _cacheRootDirProvider != null
-          ? await _cacheRootDirProvider()
-          : await _fileDownloader.getDirectory(StorageType.internalCache);
-      final dir = Directory('${root.path}/$_cacheDirName');
+      final dir = await _cacheRoot();
       if (await dir.exists()) {
         await dir.delete(recursive: true);
       }
@@ -251,6 +370,13 @@ class ReadOnlyPdfCacheService {
       if (await file.exists()) {
         await file.delete();
       }
-    } catch (_) {}
+    } catch (e, st) {
+      dev.log(
+        'Failed to delete Read-Only PDF file: ${file.path}',
+        name: 'ReadOnlyPdfCacheService',
+        error: e,
+        stackTrace: st,
+      );
+    }
   }
 }

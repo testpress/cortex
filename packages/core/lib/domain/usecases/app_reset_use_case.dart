@@ -29,9 +29,10 @@ class AppResetUseCase {
   Future<void> purgeDownloads() async {
     try {
       await _downloadsRepository.purgeAllDownloads();
-      await _readOnlyPdfCacheService?.clearAll();
     } catch (e, stackTrace) {
       _sentryService.captureException(e, stackTrace: stackTrace);
+    } finally {
+      await _readOnlyPdfCacheService?.clearAll();
     }
   }
 
