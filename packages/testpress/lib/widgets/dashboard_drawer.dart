@@ -6,6 +6,7 @@ import 'package:courses/courses.dart';
 import 'package:core/data/data.dart';
 
 import 'christmas_decorations.dart';
+import 'festive_themes.dart';
 import 'forum_password_gate.dart';
 
 class DashboardDrawer extends ConsumerStatefulWidget {
@@ -128,13 +129,19 @@ class _DashboardDrawerState extends ConsumerState<DashboardDrawer> {
         ? studentNotesLabel
         : l10n.notes;
 
+    final activeOccasion = ref.watch(activeFestiveOccasionProvider);
+    final isChristmas = activeOccasion == 'christmas';
+
     return AppDrawer(
       isOpen: isOpen,
       fullPage: false,
       slideFromRight: false,
       title: l10n.drawerMenuTitle,
-      edgeOverlayBuilder: christmasDecorationsEnabled
+      edgeOverlayBuilder: isChristmas
           ? (_) => DashboardDrawerSanta(isOpen: isOpen)
+          : null,
+      footer: activeOccasion != null && !isChristmas
+          ? FestiveSidebarCard(occasion: activeOccasion, isOpen: isOpen)
           : null,
       onClose: () {
         ref.read(isHomeDrawerOpenProvider.notifier).state = false;

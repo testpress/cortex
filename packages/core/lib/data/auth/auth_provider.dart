@@ -17,6 +17,7 @@ import '../sources/data_source_provider.dart';
 import '../../domain/usecases/app_reset_use_case.dart';
 import '../services/sentry_service.dart';
 import '../services/webview_session_service.dart';
+import '../providers/festive_campaign_provider.dart';
 import '../providers/user_provider.dart';
 
 part 'auth_provider.g.dart';
@@ -266,6 +267,7 @@ class Auth extends _$Auth {
 
       await _repository.logout();
       ref.read(stepUpAuthProvider.notifier).reset();
+      await ref.read(festiveCampaignSyncProvider).clear();
       _resetEnforceStudentDataState();
 
       // Clear the session-expired overlay before the state flip so the Login

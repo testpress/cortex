@@ -111,7 +111,14 @@ Future<void> appInitialization(AppInitializationRef ref) async {
   }
 
   final isLoggedIn = ref.watch(authProvider).asData?.value ?? false;
-  if (!isLoggedIn) return;
+  if (!isLoggedIn) {
+    await ref.read(festiveCampaignSyncProvider).clear();
+    return;
+  }
+
+  final festiveSync = ref.read(festiveCampaignSyncProvider);
+  festiveSync.loadCached();
+  unawaited(festiveSync.refresh(force: true));
 
   ref.read(appleIapRecoveryCoordinatorProvider);
 

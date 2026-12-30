@@ -44,6 +44,7 @@ class AppDrawer extends StatefulWidget {
     this.fullPage = false,
     this.slideFromRight = false,
     this.edgeOverlayBuilder,
+    this.footer,
   });
 
   final bool isOpen;
@@ -55,6 +56,9 @@ class AppDrawer extends StatefulWidget {
 
   /// Optional non-interactive seasonal overlay rendered over the drawer panel.
   final WidgetBuilder? edgeOverlayBuilder;
+
+  /// Optional footer widget rendered below all drawer sections.
+  final Widget? footer;
 
   @override
   State<AppDrawer> createState() => _AppDrawerState();
@@ -210,16 +214,26 @@ class _AppDrawerState extends State<AppDrawer>
                                       padding: const EdgeInsets.symmetric(
                                         vertical: 8,
                                       ),
-                                      itemCount: widget.sections.length,
-                                      separatorBuilder: (context, index) =>
-                                          Container(
-                                            height: 1,
-                                            margin: const EdgeInsets.symmetric(
-                                              vertical: 8,
-                                            ),
-                                            color: design.colors.border,
+                                      itemCount:
+                                          widget.sections.length +
+                                          (widget.footer != null ? 1 : 0),
+                                      separatorBuilder: (context, index) {
+                                        if (index >=
+                                            widget.sections.length - 1) {
+                                          return const SizedBox(height: 8);
+                                        }
+                                        return Container(
+                                          height: 1,
+                                          margin: const EdgeInsets.symmetric(
+                                            vertical: 8,
                                           ),
+                                          color: design.colors.border,
+                                        );
+                                      },
                                       itemBuilder: (context, index) {
+                                        if (index >= widget.sections.length) {
+                                          return widget.footer!;
+                                        }
                                         return _buildSection(
                                           context,
                                           widget.sections[index],

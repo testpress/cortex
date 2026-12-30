@@ -168,4 +168,7 @@ class ApiEndpoints {
       '/api/v3/contents/$contentId/ai-sessions/create/';
   static const String genericAiChatSessionCreate =
       '/api/v3/ai-chat/sessions/create/';
+
+  // Festives
+  static const String festivesApp = '/api/v3/festives/app/';
 }

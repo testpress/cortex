@@ -2,33 +2,32 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:core/core.dart';
-import 'package:core/data/data.dart' show AppConfig, cachedAuthFlagProvider;
+import 'package:core/data/data.dart'
+    show
+        AppConfig,
+        authProvider,
+        cachedAuthFlagProvider,
+        festiveCampaignSyncProvider;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lottie/lottie.dart';
 import 'package:profile/profile.dart' show OnboardingScreen;
 
-import '../christmas_season.dart';
 import '../navigation/app_route_visibility.dart';
 import '../navigation/bootstrap_provider.dart';
+import 'festive_themes.dart';
+
+export 'festive_themes.dart' show christmasDecorationsOverride;
 
 const _sleighAspectRatio = 3.0;
 const _sleighFlightHeight = 0.35;
 
-/// Test-only override for [christmasDecorationsEnabled].
-@visibleForTesting
-bool? christmasDecorationsOverride;
-
 bool get christmasDecorationsEnabled =>
     christmasDecorationsOverride ??
-    isChristmasSeason(
-      override: const String.fromEnvironment('CHRISTMAS_DECORATIONS'),
-    );
+    const String.fromEnvironment('CHRISTMAS_DECORATIONS') == 'true';
 
 final christmasDecorationsActiveProvider = Provider.autoDispose<bool>((ref) {
-  final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
-  ref.onDispose(lifecycle.dispose);
-  return christmasDecorationsEnabled;
+  return ref.watch(activeFestiveOccasionProvider) == 'christmas';
 });
 
 class ChristmasSplash extends ConsumerStatefulWidget {
@@ -42,29 +41,25 @@ class ChristmasSplash extends ConsumerStatefulWidget {
 }
 
 class _ChristmasSplashState extends ConsumerState<ChristmasSplash> {
-  Timer? _midnightTimer;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
-    _scheduleMidnightRefresh();
+    _lifecycle = AppLifecycleListener(onResume: _onAppResume);
   }
 
-  void _scheduleMidnightRefresh() {
-    _midnightTimer?.cancel();
-    final now = DateTime.now();
-    final midnight = DateTime(now.year, now.month, now.day + 1);
-    _midnightTimer = Timer(midnight.difference(now), () {
-      if (!mounted) return;
-      ref.invalidate(christmasDecorationsActiveProvider);
-      setState(() {});
-      _scheduleMidnightRefresh();
-    });
+  void _onAppResume() {
+    if (!mounted) return;
+    final isLoggedIn = ref.read(authProvider).asData?.value ?? false;
+    if (isLoggedIn) {
+      unawaited(ref.read(festiveCampaignSyncProvider).refresh());
+    }
   }
 
   @override
   void dispose() {
-    _midnightTimer?.cancel();
+    _lifecycle.dispose();
     super.dispose();
   }
 

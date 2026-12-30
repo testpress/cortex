@@ -11,6 +11,7 @@ import 'package:skeletonizer/skeletonizer.dart';
 import '../../navigation/app_route_visibility.dart';
 import '../../navigation/bootstrap_provider.dart';
 import '../../widgets/christmas_decorations.dart';
+import '../../widgets/festive_themes.dart';
 import 'widgets/dashboard_header_widget.dart';
 import 'widgets/greeting_section_widget.dart';
 import 'widgets/top_carousel_section_widget.dart';
@@ -34,12 +35,14 @@ class PaidActiveHomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final design = Design.of(context);
-    final appearance = ref.watch(christmasDecorationsActiveProvider)
+    final occasion = ref.watch(activeFestiveOccasionProvider);
+    final isChristmas = occasion == 'christmas';
+    final isAuthenticated =
+        ref.watch(bootstrapProvider) == BootstrapState.authenticated;
+    final appearance = occasion != null && isAuthenticated
         ? appRouteAppearance(context, ref)
         : null;
-    final showSnow =
-        appearance != null &&
-        ref.watch(bootstrapProvider) == BootstrapState.authenticated;
+    final showFestiveAmbient = appearance != null && occasion != null;
 
     return SkeletonizerConfig(
       data: SkeletonizerConfigData(
@@ -57,9 +60,16 @@ class PaidActiveHomeScreen extends ConsumerWidget {
         color: design.colors.canvas,
         child: Stack(
           children: [
-            _HomeLayout(christmasAppearance: showSnow ? appearance : null),
-            if (showSnow)
-              Positioned.fill(child: DashboardSnow(key: ValueKey(appearance))),
+            _HomeLayout(christmasAppearance: isChristmas ? appearance : null),
+            if (showFestiveAmbient)
+              Positioned.fill(
+                child: isChristmas
+                    ? DashboardSnow(key: ValueKey(appearance))
+                    : FestiveAmbientOverlay(
+                        key: ValueKey((occasion, appearance)),
+                        occasion: occasion,
+                      ),
+              ),
           ],
         ),
       ),
