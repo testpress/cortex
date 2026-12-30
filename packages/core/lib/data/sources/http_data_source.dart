@@ -4,7 +4,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:core/data/data.dart';
 import '../../network/network_utils.dart';
-import '../../widgets/custom_form/custom_form_upload.dart';
 import 'curriculum_parser.dart';
 import 'live_session_routing_cache.dart';
 

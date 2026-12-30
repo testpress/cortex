@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:core/core.dart';
 import 'package:courses/providers/product_custom_form_provider.dart';
 import 'package:courses/widgets/store/product_custom_form_consent_section.dart';
@@ -248,5 +250,78 @@ void main() {
           .submittedOrderId,
       999,
     );
+  });
+
+  testWidgets(
+      'ProductCustomFormFieldInput file remove (x) button meets 48dp target and semantics',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+    final form = ProductCustomFormDto.tryFromJson({
+      'id': 4,
+      'name': 'File Form',
+      'status': 'published',
+      'questions': [
+        {
+          'id': 1,
+          'slug': 'id-proof',
+          'type': 1,
+          'label': 'ID Proof',
+          'required': true,
+        },
+      ],
+    })!;
+
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    container.listen(
+      productCustomFormControllerProvider('file-course'),
+      (_, __) {},
+    );
+    container
+        .read(productCustomFormControllerProvider('file-course').notifier)
+        .setFile(
+            'id-proof', (name: 'card.pdf', bytes: Uint8List.fromList([1])));
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: DesignProvider(
+          config: DesignConfig.defaults(),
+          child: WidgetsApp(
+            color: const Color(0xFFFFFFFF),
+            locale: const Locale('en'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            onGenerateRoute: (_) => AppRoute(
+              page: Directionality(
+                textDirection: TextDirection.ltr,
+                child: ProductCustomFormSheet(
+                  productSlug: 'file-course',
+                  form: form,
+                  onSubmit: () async {},
+                  onClose: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final removeFinder = find.bySemanticsLabel('Remove');
+    expect(removeFinder, findsOneWidget);
+    final size = tester.getSize(removeFinder);
+    expect(size.width, greaterThanOrEqualTo(48));
+    expect(size.height, greaterThanOrEqualTo(48));
+
+    await tester.tap(removeFinder);
+    await tester.pump();
+    expect(
+      container
+          .read(productCustomFormControllerProvider('file-course'))
+          .files['id-proof'],
+      isNull,
+    );
+    handle.dispose();
   });
 }

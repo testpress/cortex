@@ -1,6 +1,5 @@
 import 'dart:io';
 import 'package:core/data/data.dart';
-import '../../widgets/custom_form/custom_form_upload.dart';
 
 final List<BookmarkFolderDto> _mockFolders = [
   const BookmarkFolderDto(id: 1, name: 'Physics Notes', bookmarksCount: 2),
