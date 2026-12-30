@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:core/data/data.dart';
 import 'package:core/data/auth/auth_repository.dart';
@@ -42,18 +41,13 @@ class _FakeSentryService extends Fake implements SentryService {
 }
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
-
   late ProviderContainer container;
   late MockAuthRepository mockRepository;
   late MockAppResetUseCase mockResetUseCase;
   late MockUserRepository mockUserRepo;
   late WebViewSessionService webViewSessionService;
-  late SharedPreferences prefs;
 
-  setUp(() async {
-    SharedPreferences.setMockInitialValues({});
-    prefs = await SharedPreferences.getInstance();
+  setUp(() {
     mockRepository = MockAuthRepository();
     mockResetUseCase = MockAppResetUseCase();
     mockUserRepo = MockUserRepository();
@@ -70,7 +64,6 @@ void main() {
         appResetUseCaseProvider.overrideWith((ref) => mockResetUseCase),
         userRepositoryProvider.overrideWith((ref) async => mockUserRepo),
         webViewSessionServiceProvider.overrideWithValue(webViewSessionService),
-        sharedPreferencesProvider.overrideWithValue(prefs),
       ],
     );
   });
@@ -165,7 +158,6 @@ void main() {
             webViewSessionServiceProvider.overrideWithValue(
               webViewSessionService,
             ),
-            sharedPreferencesProvider.overrideWithValue(prefs),
           ],
         );
         addTearDown(scopedContainer.dispose);
@@ -200,7 +192,6 @@ void main() {
             failingSessionService,
           ),
           sentryServiceProvider.overrideWithValue(fakeSentry),
-          sharedPreferencesProvider.overrideWithValue(prefs),
         ],
       );
       addTearDown(scopedContainer.dispose);

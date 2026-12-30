@@ -1,29 +1,24 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../models/festive_campaign_dto.dart';
 import '../sources/data_source.dart';
-import '../sources/festive_campaign_local_data_source.dart';
+import '../sources/data_source_provider.dart';
 
-/// Coordinates backend festive campaign fetches and offline cache storage.
+/// Repository for fetching the active festive campaign from the remote API.
 class FestiveCampaignRepository {
-  FestiveCampaignRepository({
-    required DataSource remoteDataSource,
-    required FestiveCampaignLocalDataSource localDataSource,
-  }) : _remoteDataSource = remoteDataSource,
-       _localDataSource = localDataSource;
+  const FestiveCampaignRepository({required DataSource dataSource})
+    : _dataSource = dataSource;
 
-  final DataSource _remoteDataSource;
-  final FestiveCampaignLocalDataSource _localDataSource;
+  final DataSource _dataSource;
 
-  FestiveCampaignDto? loadCachedCampaign() {
-    return _localDataSource.loadCampaign();
-  }
-
-  Future<FestiveCampaignDto> refreshCampaign() async {
-    final campaign = await _remoteDataSource.getFestiveCampaign();
-    await _localDataSource.saveCampaign(campaign);
-    return campaign;
-  }
-
-  Future<void> clearCache() async {
-    await _localDataSource.clear();
+  Future<FestiveCampaignDto> getCampaign() {
+    return _dataSource.getFestiveCampaign();
   }
 }
+
+/// Provides the [FestiveCampaignRepository] instance.
+final festiveCampaignRepositoryProvider = Provider<FestiveCampaignRepository>((
+  ref,
+) {
+  return FestiveCampaignRepository(dataSource: ref.watch(dataSourceProvider));
+});

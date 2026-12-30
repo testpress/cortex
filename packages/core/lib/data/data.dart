@@ -68,7 +68,6 @@ export 'sources/data_source_provider.dart';
 export 'sources/study_momentum_provider.dart';
 export 'sources/institute_settings_remote_data_source.dart';
 export 'sources/institute_settings_local_data_source.dart';
-export 'sources/festive_campaign_local_data_source.dart';
 
 // Exceptions
 export 'exceptions/api_exception.dart';

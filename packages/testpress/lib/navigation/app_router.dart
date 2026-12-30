@@ -94,22 +94,18 @@ enum NavTab {
 
   const NavTab(this.id, this.label, this.icon);
 
-  AppTabItem toTabItem([
-    InstituteSettings? settings,
-    bool? christmasDecorations,
-  ]) {
+  AppTabItem toTabItem([InstituteSettings? settings]) {
     String currentLabel = label;
     if (this == NavTab.store &&
         settings != null &&
         settings.storeLabel.isNotEmpty) {
       currentLabel = settings.storeLabel;
     }
-    final showChristmas = christmasDecorations ?? christmasDecorationsEnabled;
     return AppTabItem(
       id: id,
       label: currentLabel,
       icon: icon,
-      iconBuilder: showChristmas
+      iconBuilder: christmasDecorationsEnabled
           ? (context, isActive, color, size) => ChristmasTabIcon(
               icon: icon,
               isActive: isActive,
@@ -150,11 +146,8 @@ class _AppShellBuilder extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(instituteSettingsProvider);
-    final isChristmas = ref.watch(christmasDecorationsActiveProvider);
     final activeTabs = NavTab.active(settings);
-    final items = activeTabs
-        .map((tab) => tab.toTabItem(settings, isChristmas))
-        .toList();
+    final items = activeTabs.map((tab) => tab.toTabItem(settings)).toList();
     final isLogoutSheetOpen = ref.watch(isLogoutSheetOpenProvider);
     final activeTabId = allTabs[navigationShell.currentIndex].id;
     final isOnHomeTab = activeTabId == NavTab.home.id;
@@ -173,7 +166,7 @@ class _AppShellBuilder extends ConsumerWidget {
               bottomNavigationBar: AppTabBar(
                 items: items,
                 activeItemId: activeTabId,
-                pillOverlayBuilder: isChristmas
+                pillOverlayBuilder: christmasDecorationsEnabled
                     ? (context, activeIndex, itemCount) =>
                           ChristmasTabBarOverlay(
                             activeIndex: activeIndex,
@@ -191,7 +184,7 @@ class _AppShellBuilder extends ConsumerWidget {
               navigationRail: AppNavigationRail(
                 items: items,
                 activeItemId: activeTabId,
-                itemOverlayBuilder: isChristmas
+                itemOverlayBuilder: christmasDecorationsEnabled
                     ? (context, index, isActive) => ChristmasRailItemOverlay(
                         index: index,
                         isActive: isActive,

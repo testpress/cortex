@@ -2,47 +2,33 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:core/core.dart';
-import 'package:core/data/data.dart'
-    show AppConfig, authProvider, cachedAuthFlagProvider;
+import 'package:core/data/data.dart' show AppConfig, cachedAuthFlagProvider;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lottie/lottie.dart';
 import 'package:profile/profile.dart' show OnboardingScreen;
 
+import '../christmas_season.dart';
 import '../navigation/app_route_visibility.dart';
 import '../navigation/bootstrap_provider.dart';
 
 const _sleighAspectRatio = 3.0;
 const _sleighFlightHeight = 0.35;
 
-/// Test-only override for [christmasDecorationsEnabled] and [activeFestiveOccasionProvider].
+/// Test-only override for [christmasDecorationsEnabled].
 @visibleForTesting
 bool? christmasDecorationsOverride;
 
-/// Resolves the active festive occasion from test/build overrides or backend.
-final activeFestiveOccasionProvider = Provider<String?>((ref) {
-  final override = christmasDecorationsOverride;
-  if (override == true) return 'christmas';
-  if (override == false) return null;
-
-  const christmasDefine = String.fromEnvironment('CHRISTMAS_DECORATIONS');
-  if (christmasDefine == 'true') return 'christmas';
-  if (christmasDefine == 'false') return null;
-
-  const occasionDefine = String.fromEnvironment('FESTIVE_OCCASION');
-  if (occasionDefine.trim().isNotEmpty) {
-    return occasionDefine.trim().toLowerCase();
-  }
-
-  return ref.watch(festiveCampaignProvider)?.occasion;
-});
-
 bool get christmasDecorationsEnabled =>
     christmasDecorationsOverride ??
-    const String.fromEnvironment('CHRISTMAS_DECORATIONS') == 'true';
+    isChristmasSeason(
+      override: const String.fromEnvironment('CHRISTMAS_DECORATIONS'),
+    );
 
 final christmasDecorationsActiveProvider = Provider.autoDispose<bool>((ref) {
-  return ref.watch(activeFestiveOccasionProvider) == 'christmas';
+  final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(lifecycle.dispose);
+  return christmasDecorationsEnabled;
 });
 
 class ChristmasSplash extends ConsumerStatefulWidget {
@@ -56,25 +42,29 @@ class ChristmasSplash extends ConsumerStatefulWidget {
 }
 
 class _ChristmasSplashState extends ConsumerState<ChristmasSplash> {
-  late final AppLifecycleListener _lifecycle;
+  Timer? _midnightTimer;
 
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: _onAppResume);
+    _scheduleMidnightRefresh();
   }
 
-  void _onAppResume() {
-    if (!mounted) return;
-    final isLoggedIn = ref.read(authProvider).asData?.value ?? false;
-    if (isLoggedIn) {
-      unawaited(ref.read(festiveCampaignProvider.notifier).refresh());
-    }
+  void _scheduleMidnightRefresh() {
+    _midnightTimer?.cancel();
+    final now = DateTime.now();
+    final midnight = DateTime(now.year, now.month, now.day + 1);
+    _midnightTimer = Timer(midnight.difference(now), () {
+      if (!mounted) return;
+      ref.invalidate(christmasDecorationsActiveProvider);
+      setState(() {});
+      _scheduleMidnightRefresh();
+    });
   }
 
   @override
   void dispose() {
-    _lifecycle.dispose();
+    _midnightTimer?.cancel();
     super.dispose();
   }
 

@@ -6,16 +6,18 @@ part of 'festive_campaign_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$festiveCampaignHash() => r'6c41666d9f8105d87798f33f617eee75963d58f2';
+String _$festiveCampaignHash() => r'0085a9ea12a67a61d8e600c3768f8e29ea883fb6';
 
-/// Manages the active festive campaign fetched from `/api/v3/festives/app/`
-/// with offline cache hydration, throttled resume refreshes, and logout cleanup.
+/// Fetches the active festive campaign for online video playback.
 ///
-/// Copied from [FestiveCampaign].
-@ProviderFor(FestiveCampaign)
+/// Returns `null` when unauthenticated, offline, inactive, or on fetch failure
+/// so video playback is never interrupted.
+///
+/// Copied from [festiveCampaign].
+@ProviderFor(festiveCampaign)
 final festiveCampaignProvider =
-    NotifierProvider<FestiveCampaign, FestiveCampaignDto?>.internal(
-      FestiveCampaign.new,
+    AutoDisposeFutureProvider<FestiveCampaignDto?>.internal(
+      festiveCampaign,
       name: r'festiveCampaignProvider',
       debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
           ? null
@@ -24,6 +26,8 @@ final festiveCampaignProvider =
       allTransitiveDependencies: null,
     );
 
-typedef _$FestiveCampaign = Notifier<FestiveCampaignDto?>;
+@Deprecated('Will be removed in 3.0. Use Ref instead')
+// ignore: unused_element
+typedef FestiveCampaignRef = AutoDisposeFutureProviderRef<FestiveCampaignDto?>;
 // ignore_for_file: type=lint
 // ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member, deprecated_member_use_from_same_package

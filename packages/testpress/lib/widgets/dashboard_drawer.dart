@@ -128,14 +128,12 @@ class _DashboardDrawerState extends ConsumerState<DashboardDrawer> {
         ? studentNotesLabel
         : l10n.notes;
 
-    final isChristmas = ref.watch(christmasDecorationsActiveProvider);
-
     return AppDrawer(
       isOpen: isOpen,
       fullPage: false,
       slideFromRight: false,
       title: l10n.drawerMenuTitle,
-      edgeOverlayBuilder: isChristmas
+      edgeOverlayBuilder: christmasDecorationsEnabled
           ? (_) => DashboardDrawerSanta(isOpen: isOpen)
           : null,
       onClose: () {

@@ -123,18 +123,9 @@ class _FakeWebViewPlatform extends WebViewPlatform {
       _FakeWidget(params);
 }
 
-class _StaticFestiveCampaign extends FestiveCampaign {
-  _StaticFestiveCampaign(this._initial);
-
-  final FestiveCampaignDto? _initial;
-
-  @override
-  FestiveCampaignDto? build() => _initial;
-}
-
 void main() {
   late _FakeWebViewPlatform fakePlatform;
-  late WebViewPlatform? previousPlatform;
+  WebViewPlatform? previousPlatform;
 
   setUp(() {
     previousPlatform = WebViewPlatform.instance;
@@ -150,33 +141,28 @@ void main() {
 
   testWidgets('hides when no active overlay URL is provided', (tester) async {
     await tester.pumpWidget(
-      const ProviderScope(
-        child: Directionality(
+      ProviderScope(
+        overrides: [festiveCampaignProvider.overrideWith((ref) async => null)],
+        child: const Directionality(
           textDirection: TextDirection.ltr,
           child: FestiveVideoOverlay(),
         ),
       ),
     );
+    await tester.pump();
 
     expect(find.byKey(const Key('overlay-web')), findsNothing);
     expect(fakePlatform.latestController, isNull);
   });
 
-  testWidgets('hides when allowlist is empty or rejects foreign overlay host', (
-    tester,
-  ) async {
-    const overlayUrl =
-        'https://rays.testpress.in/festives/app/video-player/?v=1.3';
-
+  testWidgets('ignores non-HTTPS overlay URLs cleanly', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           festiveCampaignProvider.overrideWith(
-            () => _StaticFestiveCampaign(
-              const FestiveCampaignDto(
-                occasion: 'new_year',
-                videoPlayerOverlayUrl: overlayUrl,
-              ),
+            (ref) async => const FestiveCampaignDto(
+              occasion: 'new_year',
+              videoPlayerOverlayUrl: 'http://cdn.example.com/overlay',
             ),
           ),
         ],
@@ -186,37 +172,36 @@ void main() {
         ),
       ),
     );
+    await tester.pump();
 
     expect(find.byKey(const Key('overlay-web')), findsNothing);
     expect(fakePlatform.latestController, isNull);
   });
 
   testWidgets(
-    'loads transparent WebView when URL is active and reveals only when festive DOM exists',
+    'loads transparent WebView when HTTPS URL is active and reveals only when festive DOM exists',
     (tester) async {
       const overlayUrl =
-          'https://rays.testpress.in/festives/app/video-player/?v=1.3';
+          'https://cdn.example.com/festives/app/video-player/?v=1.3';
 
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             festiveCampaignProvider.overrideWith(
-              () => _StaticFestiveCampaign(
-                const FestiveCampaignDto(
-                  occasion: 'new_year',
-                  videoPlayerOverlayUrl: overlayUrl,
-                ),
+              (ref) async => const FestiveCampaignDto(
+                occasion: 'new_year',
+                videoPlayerOverlayUrl: overlayUrl,
               ),
             ),
           ],
           child: const Directionality(
             textDirection: TextDirection.ltr,
-            child: FestiveVideoOverlay(
-              apiBaseUrl: 'https://rays.testpress.in',
-            ),
+            child: FestiveVideoOverlay(),
           ),
         ),
       );
+      await tester.pump();
+      await tester.pump();
 
       expect(fakePlatform.latestController?.loadedUri.toString(), overlayUrl);
       expect(
@@ -233,7 +218,6 @@ void main() {
       visibility = tester.widget<Visibility>(find.byType(Visibility));
       expect(visibility.visible, isTrue);
 
-      // Verify main-frame load failure hides overlay safely.
       fakePlatform.delegate?.onWebResourceError?.call(
         const WebResourceError(
           errorCode: -2,

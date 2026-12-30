@@ -7,14 +7,11 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 /// Non-interactive transparent WebView overlay for backend festive video art.
 ///
-/// Renders [FestiveCampaignDto.validVideoOverlayUri] over video playback and
-/// stays invisible if no campaign is active, the host is outside the app's
-/// configured allowlist, the DOM lacks `[data-festive-video]`, or loading fails.
+/// Renders [FestiveCampaignDto.validVideoOverlayUri] over online video playback
+/// and stays invisible if no campaign is active, the DOM lacks
+/// `[data-festive-video]`, or loading fails.
 class FestiveVideoOverlay extends ConsumerStatefulWidget {
-  const FestiveVideoOverlay({super.key, this.apiBaseUrl});
-
-  /// Optional base URL override for validating the overlay host in tests.
-  final String? apiBaseUrl;
+  const FestiveVideoOverlay({super.key});
 
   @override
   ConsumerState<FestiveVideoOverlay> createState() =>
@@ -27,30 +24,13 @@ class _FestiveVideoOverlayState extends ConsumerState<FestiveVideoOverlay> {
   bool _visible = false;
   bool _initialized = false;
 
-  Uri? _resolveOverlayUri(FestiveCampaignDto? campaign) {
-    if (campaign == null) return null;
-    final override = widget.apiBaseUrl;
-    final uri = override != null
-        ? campaign.validVideoOverlayUriFor(apiBaseUrl: override)
-        : campaign.validVideoOverlayUri;
-    if (uri == null && campaign.videoPlayerOverlayUrl != null) {
-      dev.log(
-        'Festive video overlay URL rejected by host allowlist: '
-        '${campaign.videoPlayerOverlayUrl}',
-      );
-    }
-    return uri;
-  }
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!_initialized) {
       _initialized = true;
-      _syncController(
-        _resolveOverlayUri(ref.read(festiveCampaignProvider)),
-        notify: false,
-      );
+      final campaign = ref.read(festiveCampaignProvider).valueOrNull;
+      _syncController(campaign?.validVideoOverlayUri, notify: false);
     }
   }
 
@@ -141,8 +121,11 @@ class _FestiveVideoOverlayState extends ConsumerState<FestiveVideoOverlay> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen<FestiveCampaignDto?>(festiveCampaignProvider, (_, next) {
-      _syncController(_resolveOverlayUri(next));
+    ref.listen<AsyncValue<FestiveCampaignDto?>>(festiveCampaignProvider, (
+      _,
+      next,
+    ) {
+      _syncController(next.valueOrNull?.validVideoOverlayUri);
     });
 
     if (_loadedUri == null || _controller == null) {
