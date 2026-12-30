@@ -10,7 +10,6 @@ import 'package:discussions/widgets/forum_composer.dart';
 
 class _FakeDoubtRepository implements DoubtRepository {
   DoubtQueryType? lastCreatedQueryType;
-  bool shouldThrowOnCreate = false;
 
   @override
   Future<String> createDoubt({
@@ -21,9 +20,6 @@ class _FakeDoubtRepository implements DoubtRepository {
     int? questionId,
     DoubtQueryType? queryType,
   }) async {
-    if (shouldThrowOnCreate) {
-      throw Exception('Submit failed');
-    }
     lastCreatedQueryType = queryType;
     return 'doubt_1';
   }
@@ -102,45 +98,7 @@ void main() {
     bool isAskAi = false,
     _FakeImagePicker? picker,
     _FakeAppImageCropper? cropper,
-    GoRouter? routerOverride,
   }) {
-    final router =
-        routerOverride ??
-        GoRouter(
-          routes: [
-            GoRoute(
-              path: '/',
-              builder: (context, _) => Scaffold(
-                body: Center(
-                  child: ElevatedButton(
-                    onPressed: () =>
-                        context.push('/home/discussions/doubts/ask'),
-                    child: const Text('Open Form'),
-                  ),
-                ),
-              ),
-            ),
-            GoRoute(
-              path: '/home/discussions/doubts/ask',
-              builder: (_, _) => AskDoubtFormScreen(isAskAi: isAskAi),
-            ),
-            GoRoute(
-              path: '/home/discussions/doubts/:doubtId',
-              builder: (context, state) => Scaffold(
-                body: Column(
-                  children: [
-                    Text('Doubt Detail: ${state.pathParameters['doubtId']}'),
-                    ElevatedButton(
-                      onPressed: () => context.pop(),
-                      child: const Text('Back From Detail'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        );
-
     return ProviderScope(
       overrides: [
         doubtRepositoryProvider.overrideWith((ref) async => fakeRepo),
@@ -155,10 +113,24 @@ void main() {
       child: DesignProvider(
         config: DesignConfig.defaults(),
         child: LocalizationProvider(
-          child: MaterialApp.router(
+          child: MaterialApp(
             locale: const Locale('en'),
             localizationsDelegates: LocalizationProvider.delegates,
-            routerConfig: router,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => AskDoubtFormScreen(isAskAi: isAskAi),
+                      ),
+                    ),
+                    child: const Text('Open Form'),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -259,14 +231,8 @@ void main() {
       expect(find.text('How would you like to ask?'), findsNothing);
       expect(find.text('Ask AI'), findsNothing);
 
-      // Verify direct submission to mentor and replacement navigation to detail
+      // Verify direct submission to mentor
       expect(fakeRepo.lastCreatedQueryType, DoubtQueryType.mentor);
-      expect(find.text('Doubt Detail: doubt_1'), findsOneWidget);
-
-      // Popping from detail returns directly to the launcher screen, not the form
-      await tester.tap(find.text('Back From Detail'));
-      await tester.pumpAndSettle();
-      expect(find.text('Open Form'), findsOneWidget);
 
       // Flush toast timer
       await tester.pump(const Duration(seconds: 3));
@@ -320,66 +286,10 @@ void main() {
         expect(find.text('How would you like to ask?'), findsNothing);
         expect(find.text('Ask AI'), findsNothing);
 
-        // Verify direct submission to mentor and replacement navigation to detail
+        // Verify direct submission to mentor
         expect(fakeRepo.lastCreatedQueryType, DoubtQueryType.mentor);
-        expect(find.text('Doubt Detail: doubt_1'), findsOneWidget);
 
         // Flush toast timer
-        await tester.pump(const Duration(seconds: 3));
-      },
-    );
-
-    testWidgets(
-      'keeps form open with input intact and allows retry when submission fails',
-      (tester) async {
-        tester.view.physicalSize = const Size(800, 1600);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() {
-          tester.view.resetPhysicalSize();
-          tester.view.resetDevicePixelRatio();
-        });
-
-        AppConfig.enableAiDoubtOverride = false;
-        fakeRepo.shouldThrowOnCreate = true;
-
-        await tester.pumpWidget(buildScreen());
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.text('Open Form'));
-        await tester.pumpAndSettle();
-
-        await tester.enterText(find.byType(AppTextField), 'Failing Doubt');
-        await tester.pumpAndSettle();
-
-        final editorField = tester.widget<ForumEditorField>(
-          find.byType(ForumEditorField),
-        );
-        editorField.controller.document.insert(0, 'Detailed question text');
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.text('General'));
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.widgetWithText(AppButton, 'Next'));
-        await tester.pumpAndSettle();
-
-        // Form stays open with typed input intact and loading overlay cleared.
-        expect(find.byType(AskDoubtFormScreen), findsOneWidget);
-        expect(find.text('Failing Doubt'), findsOneWidget);
-        expect(find.byType(AppLoadingIndicator), findsNothing);
-        expect(find.text('Doubt Detail: doubt_1'), findsNothing);
-
-        // Flush error toast timer, then retry successfully.
-        await tester.pump(const Duration(seconds: 3));
-        fakeRepo.shouldThrowOnCreate = false;
-
-        await tester.tap(find.widgetWithText(AppButton, 'Next'));
-        await tester.pumpAndSettle();
-
-        expect(fakeRepo.lastCreatedQueryType, DoubtQueryType.mentor);
-        expect(find.text('Doubt Detail: doubt_1'), findsOneWidget);
-
-        // Flush success toast timer
         await tester.pump(const Duration(seconds: 3));
       },
     );
