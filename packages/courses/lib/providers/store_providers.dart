@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:core/core.dart' show CustomFormUpload;
 import 'package:core/data/data.dart';
 import '../repositories/store_repository.dart';
 import 'apple_iap_providers.dart';
@@ -181,7 +182,11 @@ class ProductDiscountNotifier extends _$ProductDiscountNotifier {
     return const AsyncValue.data(null);
   }
 
-  Future<void> applyCoupon(String code) async {
+  Future<void> applyCoupon(
+    String code, {
+    Map<String, Object?>? customFields,
+    Map<String, CustomFormUpload>? customFieldFiles,
+  }) async {
     state = const AsyncValue.loading();
     try {
       final repo = ref.read(storeRepositoryProvider);
@@ -204,6 +209,8 @@ class ProductDiscountNotifier extends _$ProductDiscountNotifier {
             slug,
             planDetailId: _selectedPlanDetailId,
             installmentPlanId: _selectedInstallmentPlanId,
+            customFields: customFields,
+            customFieldFiles: customFieldFiles,
           ))
               .id;
       _orderId = orderId;

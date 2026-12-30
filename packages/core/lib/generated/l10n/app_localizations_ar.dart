@@ -4342,4 +4342,45 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get aiChatConversationLimitMessage =>
       'تم الوصول إلى الحد الأقصى للرسائل في المحادثة. يُرجى بدء محادثة جديدة.';
+
+  @override
+  String get storeCustomFormTitle => 'قبل الدفع';
+
+  @override
+  String get storeCustomFormSubtitle => 'أكمل التفاصيل المطلوبة للمتابعة.';
+
+  @override
+  String get storeCustomFormContinue => 'المتابعة إلى الدفع';
+
+  @override
+  String get storeCustomFormRequiredError => 'هذا الحقل مطلوب.';
+
+  @override
+  String get storeCustomFormInvalidEmail => 'أدخل عنوان بريد إلكتروني صالحًا.';
+
+  @override
+  String get storeCustomFormInvalidWebsite =>
+      'أدخل رابطًا صالحًا يبدأ بـ http:// أو https://.';
+
+  @override
+  String get storeCustomFormInvalidNumber => 'أدخل رقمًا صحيحًا صالحًا.';
+
+  @override
+  String get storeCustomFormInvalidDecimal => 'أدخل رقمًا عشريًا صالحًا.';
+
+  @override
+  String get storeCustomFormInvalidPattern => 'أدخل قيمة صالحة.';
+
+  @override
+  String storeCustomFormFileTypeError(String extensions) {
+    return 'نوع الملف غير مدعوم. المسموح به: $extensions.';
+  }
+
+  @override
+  String get storeCustomFormGenericError =>
+      'يُرجى التحقق من إجاباتك والمحاولة مرة أخرى.';
+
+  @override
+  String get storeCustomFormConsentRequired =>
+      'يُرجى الموافقة على الشروط المطلوبة للمتابعة.';
 }

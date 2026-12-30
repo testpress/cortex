@@ -2,7 +2,9 @@ import 'package:core/core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../providers/product_custom_form_provider.dart';
 import '../../providers/store_providers.dart';
+import 'product_custom_form_consent_section.dart';
 
 /// Bottom sticky CTA bar for [ProductDetailScreen], coordinating Apple IAP
 /// purchase status feedback, coupon/installment triggers, and checkout actions.
@@ -85,6 +87,19 @@ class ProductDetailPurchaseFooter extends ConsumerWidget {
             (!iapState.isStoreAvailable &&
                 iapState.status == AppleIapPurchaseStatus.idle));
 
+    final customForm = product.customForm;
+    final showConsentInline = !isAppleIapActive &&
+        !hasValidAccess &&
+        customForm != null &&
+        customForm.mode == ProductCustomFormMode.consent;
+    final customFormState = showConsentInline
+        ? ref.watch(productCustomFormControllerProvider(product.slug))
+        : null;
+    final consentReady =
+        !showConsentInline || customFormState!.isConsentDone(customForm);
+    final customFormSubmitting =
+        showConsentInline && (customFormState?.isSubmitting ?? false);
+
     return AppBottomSurface.footer(
       child: Padding(
         padding: EdgeInsets.fromLTRB(
@@ -97,6 +112,17 @@ class ProductDetailPurchaseFooter extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (showInlineBanner) _buildStatusBanner(context, design, iapState),
+            if (showConsentInline) ...[
+              ProductCustomFormConsentSection(
+                form: customForm,
+                state: customFormState!,
+                onToggle: (slug, value) => ref
+                    .read(productCustomFormControllerProvider(product.slug)
+                        .notifier)
+                    .setAnswer(slug, value),
+              ),
+              SizedBox(height: design.spacing.sm),
+            ],
             if (!isAppleIapActive && !hasValidAccess) ...[
               _buildCheckoutExtrasRow(context, design),
               SizedBox(height: design.spacing.md),
@@ -104,11 +130,16 @@ class ProductDetailPurchaseFooter extends ConsumerWidget {
             AppButton.primary(
               label: _resolvePrimaryLabel(context),
               fullWidth: true,
-              backgroundColor: design.colors.accent2,
-              loading: isAppleIapActive &&
-                  (iapState.status == AppleIapPurchaseStatus.loading ||
-                      iapState.status == AppleIapPurchaseStatus.verifying),
-              onPressed: () => _handlePrimaryPressed(context, ref),
+              backgroundColor: (consentReady || customFormSubmitting)
+                  ? design.colors.accent2
+                  : null,
+              loading: customFormSubmitting ||
+                  (isAppleIapActive &&
+                      (iapState.status == AppleIapPurchaseStatus.loading ||
+                          iapState.status == AppleIapPurchaseStatus.verifying)),
+              onPressed: consentReady && !customFormSubmitting
+                  ? () => _handlePrimaryPressed(context, ref)
+                  : null,
             ),
           ],
         ),

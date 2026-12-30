@@ -4405,4 +4405,46 @@ class AppLocalizationsMl extends AppLocalizations {
   @override
   String get aiChatConversationLimitMessage =>
       'സംഭാഷണ സന്ദേശ പരിധിയിലെത്തി. ദയവായി ഒരു പുതിയ സംഭാഷണം ആരംഭിക്കുക.';
+
+  @override
+  String get storeCustomFormTitle => 'പേയ്‌മെന്റിന് മുമ്പ്';
+
+  @override
+  String get storeCustomFormSubtitle =>
+      'തുടരുന്നതിന് ആവശ്യമായ വിവരങ്ങൾ പൂരിപ്പിക്കുക.';
+
+  @override
+  String get storeCustomFormContinue => 'പേയ്‌മെന്റിലേക്ക് തുടരുക';
+
+  @override
+  String get storeCustomFormRequiredError => 'ഈ ഫീൽഡ് നിർബന്ധമാണ്.';
+
+  @override
+  String get storeCustomFormInvalidEmail => 'സാധുവായ ഒരു ഇമെയിൽ വിലാസം നൽകുക.';
+
+  @override
+  String get storeCustomFormInvalidWebsite =>
+      'http:// അല്ലെങ്കിൽ https:// എന്നതിൽ ആരംഭിക്കുന്ന സാധുവായ URL നൽകുക.';
+
+  @override
+  String get storeCustomFormInvalidNumber => 'സാധുവായ ഒരു പൂർണ്ണസംഖ്യ നൽകുക.';
+
+  @override
+  String get storeCustomFormInvalidDecimal => 'സാധുവായ ഒരു ദശാംശ സംഖ്യ നൽകുക.';
+
+  @override
+  String get storeCustomFormInvalidPattern => 'സാധുവായ ഒരു മൂല്യം നൽകുക.';
+
+  @override
+  String storeCustomFormFileTypeError(String extensions) {
+    return 'പിന്തുണയില്ലാത്ത ഫയൽ തരം. അനുവദനീയമായവ: $extensions.';
+  }
+
+  @override
+  String get storeCustomFormGenericError =>
+      'ദയവായി നിങ്ങളുടെ ഉത്തരങ്ങൾ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.';
+
+  @override
+  String get storeCustomFormConsentRequired =>
+      'തുടരുന്നതിന് ആവശ്യമായ നിബന്ധനകൾ അംഗീകരിക്കുക.';
 }

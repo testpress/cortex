@@ -1783,5 +1783,17 @@
   "stepUpAuthIncorrectPassword": "தவறான கடவுச்சொல்",
   "stepUpAuthTryAgainIn": "{seconds} வி-இல் மீண்டும் முயலவும்",
   "stepUpAuthRateLimited": "அதிக முயற்சிகள். {seconds} வினாடிகளில் மீண்டும் முயலவும்.",
-  "aiChatConversationLimitMessage": "உரையாடல் செய்தி வரம்பை அடைந்துவிட்டது. தயவுசெய்து புதிய உரையாடலைத் தொடங்கவும்."
+  "aiChatConversationLimitMessage": "உரையாடல் செய்தி வரம்பை அடைந்துவிட்டது. தயவுசெய்து புதிய உரையாடலைத் தொடங்கவும்.",
+  "storeCustomFormTitle": "பணம் செலுத்துவதற்கு முன்",
+  "storeCustomFormSubtitle": "தொடர தேவையான விவரங்களைப் பூர்த்தி செய்யவும்.",
+  "storeCustomFormContinue": "பணம் செலுத்துவதற்குத் தொடரவும்",
+  "storeCustomFormRequiredError": "இந்தப் புலம் கட்டாயமானது.",
+  "storeCustomFormInvalidEmail": "செல்லுபடியாகும் மின்னஞ்சல் முகவரியை உள்ளிடவும்.",
+  "storeCustomFormInvalidWebsite": "http:// அல்லது https:// எனத் தொடங்கும் செல்லுபடியாகும் URL ஐ உள்ளிடவும்.",
+  "storeCustomFormInvalidNumber": "செல்லுபடியாகும் முழு எண்ணை உள்ளிடவும்.",
+  "storeCustomFormInvalidDecimal": "செல்லுபடியாகும் தசம எண்ணை உள்ளிடவும்.",
+  "storeCustomFormInvalidPattern": "செல்லுபடியாகும் மதிப்பை உள்ளிடவும்.",
+  "storeCustomFormFileTypeError": "ஆதரிக்கப்படாத கோப்பு வகை. அனுமதிக்கப்படுபவை: {extensions}.",
+  "storeCustomFormGenericError": "உங்கள் பதில்களைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.",
+  "storeCustomFormConsentRequired": "தொடர தேவையான விதிமுறைகளை ஏற்கவும்."
 }

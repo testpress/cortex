@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:core/data/data.dart';
+import '../../widgets/custom_form/custom_form_upload.dart';
 
 final List<BookmarkFolderDto> _mockFolders = [
   const BookmarkFolderDto(id: 1, name: 'Physics Notes', bookmarksCount: 2),
@@ -1208,6 +1209,8 @@ class MockDataSource implements DataSource {
     int? planDetailId,
     int? installmentPlanId,
     String? paymentMethod,
+    Map<String, Object?>? customFields,
+    Map<String, CustomFormUpload>? customFieldFiles,
   }) async {
     if (paymentMethod == 'apple_iap') {
       return const OrderDto(

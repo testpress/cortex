@@ -4341,4 +4341,46 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get aiChatConversationLimitMessage =>
       'Conversation message limit reached. Please start a new conversation.';
+
+  @override
+  String get storeCustomFormTitle => 'Before you pay';
+
+  @override
+  String get storeCustomFormSubtitle =>
+      'Complete the required details to continue.';
+
+  @override
+  String get storeCustomFormContinue => 'Continue to payment';
+
+  @override
+  String get storeCustomFormRequiredError => 'This field is required.';
+
+  @override
+  String get storeCustomFormInvalidEmail => 'Enter a valid email address.';
+
+  @override
+  String get storeCustomFormInvalidWebsite =>
+      'Enter a valid URL starting with http:// or https://.';
+
+  @override
+  String get storeCustomFormInvalidNumber => 'Enter a valid whole number.';
+
+  @override
+  String get storeCustomFormInvalidDecimal => 'Enter a valid decimal number.';
+
+  @override
+  String get storeCustomFormInvalidPattern => 'Enter a valid value.';
+
+  @override
+  String storeCustomFormFileTypeError(String extensions) {
+    return 'Unsupported file type. Allowed: $extensions.';
+  }
+
+  @override
+  String get storeCustomFormGenericError =>
+      'Please check your answers and try again.';
+
+  @override
+  String get storeCustomFormConsentRequired =>
+      'Please accept the required terms to continue.';
 }

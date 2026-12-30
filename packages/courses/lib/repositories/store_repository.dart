@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:core/core.dart' show CustomFormUpload;
 import 'package:core/data/data.dart';
 
 /// Repository for the Store / Store feature.
@@ -106,6 +107,8 @@ class StoreRepository {
     int? planDetailId,
     int? installmentPlanId,
     String? paymentMethod,
+    Map<String, Object?>? customFields,
+    Map<String, CustomFormUpload>? customFieldFiles,
   }) async {
     return _source.createOrder(
       productSlug,
@@ -113,6 +116,8 @@ class StoreRepository {
       planDetailId: planDetailId,
       installmentPlanId: installmentPlanId,
       paymentMethod: paymentMethod,
+      customFields: customFields,
+      customFieldFiles: customFieldFiles,
     );
   }
 
@@ -120,11 +125,15 @@ class StoreRepository {
     String productSlug, {
     int? planDetailId,
     int? installmentPlanId,
+    Map<String, Object?>? customFields,
+    Map<String, CustomFormUpload>? customFieldFiles,
   }) async {
     final createdOrder = await _source.createOrder(
       productSlug,
       planDetailId: planDetailId,
       installmentPlanId: installmentPlanId,
+      customFields: customFields,
+      customFieldFiles: customFieldFiles,
     );
     if (createdOrder.status == 'Completed') {
       return createdOrder;

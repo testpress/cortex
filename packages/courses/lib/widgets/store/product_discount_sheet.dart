@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
+import 'package:core/data/data.dart';
+import '../../providers/product_custom_form_provider.dart';
 import '../../providers/store_providers.dart';
 
 class ProductDiscountSheet extends ConsumerStatefulWidget {
@@ -8,6 +10,7 @@ class ProductDiscountSheet extends ConsumerStatefulWidget {
   final String productSlug;
   final ProductDto? product;
   final String? originalPrice;
+  final VoidCallback? onRequireCustomForm;
 
   const ProductDiscountSheet({
     super.key,
@@ -15,6 +18,7 @@ class ProductDiscountSheet extends ConsumerStatefulWidget {
     required this.productSlug,
     this.product,
     this.originalPrice,
+    this.onRequireCustomForm,
   });
 
   @override
@@ -71,9 +75,42 @@ class _ProductDiscountSheetState extends ConsumerState<ProductDiscountSheet> {
   void _applyCoupon() async {
     final code = _couponController.text.trim();
     if (code.isEmpty) return;
-    await ref
-        .read(productDiscountNotifierProvider(widget.productSlug).notifier)
-        .applyCoupon(code);
+    final discountNotifier =
+        ref.read(productDiscountNotifierProvider(widget.productSlug).notifier);
+    final customForm = widget.product?.customForm;
+    final isAuthenticated = ref.read(isAuthenticatedProvider);
+    Map<String, Object?>? customFields;
+    Map<String, CustomFormUpload>? customFieldFiles;
+
+    if (isAuthenticated &&
+        discountNotifier.orderId == null &&
+        customForm != null &&
+        customForm.mode != ProductCustomFormMode.none) {
+      final formNotifier = ref.read(
+        productCustomFormControllerProvider(widget.productSlug).notifier,
+      );
+      final formState = ref.read(
+        productCustomFormControllerProvider(widget.productSlug),
+      );
+      final errors = formState.validateLocally(customForm, L10n.of(context));
+      if (errors.isNotEmpty) {
+        if (widget.onRequireCustomForm != null &&
+            customForm.mode == ProductCustomFormMode.questions) {
+          widget.onRequireCustomForm!();
+        } else {
+          formNotifier.validateLocal(customForm, L10n.of(context));
+        }
+        return;
+      }
+      customFields = formState.buildPayload(customForm);
+      customFieldFiles = formState.hasFiles ? formState.files : null;
+    }
+
+    await discountNotifier.applyCoupon(
+      code,
+      customFields: customFields,
+      customFieldFiles: customFieldFiles,
+    );
   }
 
   String _getErrorMessage(Object error) {

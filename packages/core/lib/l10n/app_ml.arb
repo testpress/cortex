@@ -1542,5 +1542,17 @@
   "stepUpAuthIncorrectPassword": "തെറ്റായ പാസ്‌വേഡ്",
   "stepUpAuthTryAgainIn": "{seconds} സെക്കൻഡിൽ വീണ്ടും ശ്രമിക്കുക",
   "stepUpAuthRateLimited": "കൂടുതൽ ശ്രമങ്ങൾ. {seconds} സെക്കൻഡിന് ശേഷം വീണ്ടും ശ്രമിക്കുക.",
-  "aiChatConversationLimitMessage": "സംഭാഷണ സന്ദേശ പരിധിയിലെത്തി. ദയവായി ഒരു പുതിയ സംഭാഷണം ആരംഭിക്കുക."
+  "aiChatConversationLimitMessage": "സംഭാഷണ സന്ദേശ പരിധിയിലെത്തി. ദയവായി ഒരു പുതിയ സംഭാഷണം ആരംഭിക്കുക.",
+  "storeCustomFormTitle": "പേയ്‌മെന്റിന് മുമ്പ്",
+  "storeCustomFormSubtitle": "തുടരുന്നതിന് ആവശ്യമായ വിവരങ്ങൾ പൂരിപ്പിക്കുക.",
+  "storeCustomFormContinue": "പേയ്‌മെന്റിലേക്ക് തുടരുക",
+  "storeCustomFormRequiredError": "ഈ ഫീൽഡ് നിർബന്ധമാണ്.",
+  "storeCustomFormInvalidEmail": "സാധുവായ ഒരു ഇമെയിൽ വിലാസം നൽകുക.",
+  "storeCustomFormInvalidWebsite": "http:// അല്ലെങ്കിൽ https:// എന്നതിൽ ആരംഭിക്കുന്ന സാധുവായ URL നൽകുക.",
+  "storeCustomFormInvalidNumber": "സാധുവായ ഒരു പൂർണ്ണസംഖ്യ നൽകുക.",
+  "storeCustomFormInvalidDecimal": "സാധുവായ ഒരു ദശാംശ സംഖ്യ നൽകുക.",
+  "storeCustomFormInvalidPattern": "സാധുവായ ഒരു മൂല്യം നൽകുക.",
+  "storeCustomFormFileTypeError": "പിന്തുണയില്ലാത്ത ഫയൽ തരം. അനുവദനീയമായവ: {extensions}.",
+  "storeCustomFormGenericError": "ദയവായി നിങ്ങളുടെ ഉത്തരങ്ങൾ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.",
+  "storeCustomFormConsentRequired": "തുടരുന്നതിന് ആവശ്യമായ നിബന്ധനകൾ അംഗീകരിക്കുക."
 }

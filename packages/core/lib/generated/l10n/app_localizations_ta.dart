@@ -4408,4 +4408,50 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get aiChatConversationLimitMessage =>
       'உரையாடல் செய்தி வரம்பை அடைந்துவிட்டது. தயவுசெய்து புதிய உரையாடலைத் தொடங்கவும்.';
+
+  @override
+  String get storeCustomFormTitle => 'பணம் செலுத்துவதற்கு முன்';
+
+  @override
+  String get storeCustomFormSubtitle =>
+      'தொடர தேவையான விவரங்களைப் பூர்த்தி செய்யவும்.';
+
+  @override
+  String get storeCustomFormContinue => 'பணம் செலுத்துவதற்குத் தொடரவும்';
+
+  @override
+  String get storeCustomFormRequiredError => 'இந்தப் புலம் கட்டாயமானது.';
+
+  @override
+  String get storeCustomFormInvalidEmail =>
+      'செல்லுபடியாகும் மின்னஞ்சல் முகவரியை உள்ளிடவும்.';
+
+  @override
+  String get storeCustomFormInvalidWebsite =>
+      'http:// அல்லது https:// எனத் தொடங்கும் செல்லுபடியாகும் URL ஐ உள்ளிடவும்.';
+
+  @override
+  String get storeCustomFormInvalidNumber =>
+      'செல்லுபடியாகும் முழு எண்ணை உள்ளிடவும்.';
+
+  @override
+  String get storeCustomFormInvalidDecimal =>
+      'செல்லுபடியாகும் தசம எண்ணை உள்ளிடவும்.';
+
+  @override
+  String get storeCustomFormInvalidPattern =>
+      'செல்லுபடியாகும் மதிப்பை உள்ளிடவும்.';
+
+  @override
+  String storeCustomFormFileTypeError(String extensions) {
+    return 'ஆதரிக்கப்படாத கோப்பு வகை. அனுமதிக்கப்படுபவை: $extensions.';
+  }
+
+  @override
+  String get storeCustomFormGenericError =>
+      'உங்கள் பதில்களைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get storeCustomFormConsentRequired =>
+      'தொடர தேவையான விதிமுறைகளை ஏற்கவும்.';
 }
