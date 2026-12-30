@@ -205,11 +205,17 @@ class _DashboardDrawerState extends ConsumerState<DashboardDrawer> {
                 action: () async {
                   final router = GoRouter.of(context);
                   final stepUpAuth = ref.read(stepUpAuthProvider.notifier);
+                  final isStepUpAuthEnabled =
+                      ref
+                          .read(instituteSettingsProvider)
+                          ?.isStepUpAuthenticationEnabled ??
+                      false;
                   ref.read(isHomeDrawerOpenProvider.notifier).state = false;
                   if (!context.mounted) return;
                   final verified = await ensureForumAccess(
                     context,
                     stepUpAuth: stepUpAuth,
+                    isStepUpAuthEnabled: isStepUpAuthEnabled,
                   );
                   if (verified) {
                     router.go('/home/discussions/forum');

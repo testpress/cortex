@@ -124,5 +124,29 @@ void main() {
         );
       },
     );
+
+    test(
+      'parses is_step_up_authentication_enabled correctly and defaults to false',
+      () {
+        final defaultSettings = InstituteSettings.fromJson({
+          'name': 'Test Institute',
+        });
+        expect(defaultSettings.isStepUpAuthenticationEnabled, isFalse);
+        expect(
+          defaultSettings.toJson()['is_step_up_authentication_enabled'],
+          isFalse,
+        );
+
+        final enabledSettings = InstituteSettings.fromJson({
+          'name': 'Test Institute',
+          'is_step_up_authentication_enabled': true,
+        });
+        expect(enabledSettings.isStepUpAuthenticationEnabled, isTrue);
+        expect(
+          enabledSettings.toJson()['is_step_up_authentication_enabled'],
+          isTrue,
+        );
+      },
+    );
   });
 }

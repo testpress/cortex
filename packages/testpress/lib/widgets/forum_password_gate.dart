@@ -10,8 +10,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 Future<bool> ensureForumAccess(
   BuildContext context, {
   required StepUpAuth stepUpAuth,
+  required bool isStepUpAuthEnabled,
 }) async {
-  if (!AppConfig.requireForumPasswordReentry) {
+  if (!isStepUpAuthEnabled) {
     return true;
   }
   if (stepUpAuth.isVerified) {
@@ -43,7 +44,10 @@ class _ForumPasswordGateState extends ConsumerState<ForumPasswordGate> {
   bool _dismissed = false;
 
   bool get _hasAccess {
-    if (!AppConfig.requireForumPasswordReentry) return true;
+    final isStepUpAuthEnabled =
+        ref.read(instituteSettingsProvider)?.isStepUpAuthenticationEnabled ??
+        false;
+    if (!isStepUpAuthEnabled) return true;
     if (_granted) return true;
     return ref.read(stepUpAuthProvider.notifier).isVerified;
   }
@@ -65,12 +69,16 @@ class _ForumPasswordGateState extends ConsumerState<ForumPasswordGate> {
     if (_hasAccess || _promptScheduled || _dismissed) return;
     _promptScheduled = true;
     final stepUpAuth = ref.read(stepUpAuthProvider.notifier);
+    final isStepUpAuthEnabled =
+        ref.read(instituteSettingsProvider)?.isStepUpAuthenticationEnabled ??
+        false;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
         if (!mounted) return;
         final verified = await ensureForumAccess(
           context,
           stepUpAuth: stepUpAuth,
+          isStepUpAuthEnabled: isStepUpAuthEnabled,
         );
         if (!mounted) return;
         if (verified) {
@@ -91,6 +99,11 @@ class _ForumPasswordGateState extends ConsumerState<ForumPasswordGate> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(
+      instituteSettingsProvider.select(
+        (s) => s?.isStepUpAuthenticationEnabled ?? false,
+      ),
+    );
     final verifiedUntil = ref.watch(stepUpAuthProvider);
     if (verifiedUntil == null) {
       _granted = false;
