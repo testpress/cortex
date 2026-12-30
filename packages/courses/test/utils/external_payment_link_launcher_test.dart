@@ -53,6 +53,7 @@ void main() {
     title: 'UPSC Course',
     slug: 'upsc-course',
     price: '1000.00',
+    courses: [372],
     paymentLink: 'https://wa.me/918982068851?text=Hi',
   );
 
@@ -61,6 +62,7 @@ void main() {
     title: 'Standard Course',
     slug: 'standard-course',
     price: '1000.00',
+    courses: [372],
   );
 
   setUp(() {
