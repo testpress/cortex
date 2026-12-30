@@ -7,6 +7,7 @@ import 'package:pdfrx/pdfrx.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 import '../data/providers/user_provider.dart';
+import '../data/services/read_only_pdf_cache_service.dart';
 import '../data/services/sentry_service.dart';
 import '../design/design_provider.dart';
 import '../localization/l10n_helper.dart';
@@ -20,23 +21,36 @@ import 'watermark_overlay.dart';
 class AppPdfViewer extends ConsumerStatefulWidget {
   final String? url;
   final File? file;
+  final String? readOnlyLessonId;
   final ValueChanged<double>? onProgressChanged;
 
   const AppPdfViewer.network({
     super.key,
     required String this.url,
     this.onProgressChanged,
-  }) : file = null;
+  }) : file = null,
+       readOnlyLessonId = null;
 
   const AppPdfViewer.file({
     super.key,
     required File this.file,
     this.onProgressChanged,
-  }) : url = null;
+  }) : url = null,
+       readOnlyLessonId = null;
+
+  /// Loads a Read-Only Mode PDF via [ReadOnlyPdfCacheService] so previously
+  /// viewed lessons remain readable offline inside app-private storage.
+  const AppPdfViewer.readOnly({
+    super.key,
+    required String this.url,
+    required String this.readOnlyLessonId,
+    this.onProgressChanged,
+  }) : file = null;
 
   @visibleForTesting
   static bool isSameResource(AppPdfViewer oldW, AppPdfViewer newW) {
     if (oldW.file?.path != newW.file?.path) return false;
+    if (oldW.readOnlyLessonId != newW.readOnlyLessonId) return false;
     if (oldW.url == newW.url) return true;
     if (oldW.url == null || newW.url == null) return false;
 
@@ -63,6 +77,7 @@ class _AppPdfViewerState extends ConsumerState<AppPdfViewer>
   bool _isLoading = true;
   bool _isVisible = false;
   String _watermarkText = '';
+  Uint8List? _memoryBytes;
   Widget? _pdfViewerWidget;
 
   int _requestId = 0;
@@ -101,6 +116,7 @@ class _AppPdfViewerState extends ConsumerState<AppPdfViewer>
   @override
   void dispose() {
     _controller.removeListener(_trackProgress);
+    _memoryBytes = null;
     super.dispose();
   }
 
@@ -114,7 +130,15 @@ class _AppPdfViewerState extends ConsumerState<AppPdfViewer>
     try {
       unawaited(_fetchWatermark(id));
 
-      if (widget.url != null && widget.url!.isNotEmpty) {
+      if (widget.readOnlyLessonId != null &&
+          widget.url != null &&
+          widget.url!.isNotEmpty) {
+        final cacheService = ref.read(readOnlyPdfCacheServiceProvider);
+        _memoryBytes = await cacheService.getOrFetchPdfBytes(
+          lessonId: widget.readOnlyLessonId!,
+          url: widget.url!,
+        );
+      } else if (widget.url != null && widget.url!.isNotEmpty) {
         final isConnected = await hasInternetConnection();
         if (!isConnected) {
           throw const ApiException(
@@ -171,6 +195,7 @@ class _AppPdfViewerState extends ConsumerState<AppPdfViewer>
       _lastProgress = -1;
       _pageCount = 1;
       _passwordAttempts = 0;
+      _memoryBytes = null;
       _pdfViewerWidget = null;
     });
   }
@@ -240,7 +265,15 @@ class _AppPdfViewerState extends ConsumerState<AppPdfViewer>
     );
 
     setState(() {
-      if (widget.url != null && widget.url!.isNotEmpty) {
+      if (_memoryBytes != null) {
+        _pdfViewerWidget = PdfViewer.data(
+          _memoryBytes!,
+          sourceName: 'readonly_${widget.readOnlyLessonId ?? 'pdf'}',
+          controller: _controller,
+          params: params,
+          passwordProvider: _passwordProvider,
+        );
+      } else if (widget.url != null && widget.url!.isNotEmpty) {
         _pdfViewerWidget = PdfViewer.uri(
           Uri.parse(widget.url!),
           preferRangeAccess: true,
@@ -279,6 +312,7 @@ class _AppPdfViewerState extends ConsumerState<AppPdfViewer>
       _isPasswordError = isPassword;
       _error = error.toString();
       _isLoading = false;
+      _memoryBytes = null;
       _pdfViewerWidget = null;
     });
   }
@@ -380,6 +414,7 @@ class _AppPdfViewerState extends ConsumerState<AppPdfViewer>
 
   void _resetViewer() {
     _controller.removeListener(_trackProgress);
+    _memoryBytes = null;
     _passwordAttempts = 0;
     _initController();
   }

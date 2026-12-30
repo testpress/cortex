@@ -148,10 +148,19 @@ class _PdfLessonViewerState extends ConsumerState<PdfLessonViewer> {
       );
     }
 
-    if (widget.lesson.contentUrl != null) {
+    final contentUrl = widget.lesson.contentUrl;
+    if (contentUrl != null && contentUrl.isNotEmpty) {
+      if (!widget.lesson.allowDownload) {
+        return AppPdfViewer.readOnly(
+          key: ValueKey('pdf_readonly_${widget.lesson.id}'),
+          url: contentUrl,
+          readOnlyLessonId: widget.lesson.id,
+          onProgressChanged: widget.onProgressChanged,
+        );
+      }
       return AppPdfViewer.network(
         key: ValueKey('pdf_network_${widget.lesson.id}'),
-        url: widget.lesson.contentUrl!,
+        url: contentUrl,
         onProgressChanged: widget.onProgressChanged,
       );
     }

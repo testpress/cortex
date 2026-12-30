@@ -138,6 +138,7 @@ export 'services/phone_number_hint_service.dart';
 export 'services/apple_iap_service.dart';
 export 'services/apple_iap_recovery_controller.dart';
 export 'data/services/sentry_service.dart';
+export 'data/services/read_only_pdf_cache_service.dart';
 
 // Integrations
 export 'data/integrations/bp_elearn/bp_elearn_provider.dart';

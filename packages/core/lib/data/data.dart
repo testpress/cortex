@@ -94,6 +94,7 @@ export 'providers/qotd_provider.dart';
 //service
 export 'services/downloads_service.dart';
 export 'services/pagination_service.dart';
+export 'services/read_only_pdf_cache_service.dart';
 export 'services/sentry_service.dart';
 export 'services/webview_session_service.dart';
 
