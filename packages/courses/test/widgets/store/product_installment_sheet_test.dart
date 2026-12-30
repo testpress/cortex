@@ -88,6 +88,8 @@ class FakeStoreRepository extends StoreRepository {
     String productSlug, {
     int? planDetailId,
     int? installmentPlanId,
+    Map<String, Object?>? customFields,
+    Map<String, CustomFormUpload>? customFieldFiles,
   }) async {
     createAndConfirmOrderCalls++;
     return const OrderDto(

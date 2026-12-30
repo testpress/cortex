@@ -135,4 +135,118 @@ void main() {
     await tester.pump();
     expect(submitted, isTrue);
   });
+
+  testWidgets(
+      'ProductCustomFormSheet preserves answers across 400 retry on discount/installment submit',
+      (tester) async {
+    final form = ProductCustomFormDto.tryFromJson({
+      'id': 3,
+      'name': 'Retry Form',
+      'status': 'published',
+      'questions': [
+        {
+          'id': 1,
+          'slug': 'student-id',
+          'type': 5,
+          'label': 'Student ID',
+          'required': true,
+        },
+        {
+          'id': 2,
+          'slug': 'consent',
+          'type': 15,
+          'label': 'I agree',
+          'required': true,
+        },
+      ],
+    })!;
+
+    var attempts = 0;
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: DesignProvider(
+          config: DesignConfig.defaults(),
+          child: WidgetsApp(
+            color: const Color(0xFFFFFFFF),
+            locale: const Locale('en'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            onGenerateRoute: (_) => AppRoute(
+              page: Directionality(
+                textDirection: TextDirection.ltr,
+                child: ProductCustomFormSheet(
+                  productSlug: 'retry-course',
+                  form: form,
+                  onSubmit: () async {
+                    attempts++;
+                    final notifier = container.read(
+                      productCustomFormControllerProvider('retry-course')
+                          .notifier,
+                    );
+                    if (attempts == 1) {
+                      const apiError = ApiException(
+                        'Invalid custom fields',
+                        type: ApiErrorType.badRequest,
+                        statusCode: 400,
+                        data: {
+                          'custom_fields': {
+                            'student-id': ['Student ID already registered.'],
+                          },
+                        },
+                      );
+                      notifier.applyServerErrors(
+                        parseCustomFormValidationErrors(
+                          apiError,
+                          knownSlugs: {'student-id', 'consent'},
+                        ),
+                        fallbackMessage: 'Please check your answers.',
+                      );
+                      return;
+                    }
+                    notifier.markOrderSubmitted(999);
+                  },
+                  onClose: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byType(CustomFormToggle));
+    await tester.pump();
+    await tester.enterText(find.byType(EditableText), 'ID-100');
+    await tester.pump();
+    await tester.tap(find.text('Continue to payment'));
+    await tester.pump();
+
+    // First attempt returned 400 -> inline server error shown, value preserved.
+    expect(attempts, 1);
+    expect(find.text('Student ID already registered.'), findsOneWidget);
+    expect(
+      container
+          .read(productCustomFormControllerProvider('retry-course'))
+          .answers['student-id'],
+      'ID-100',
+    );
+
+    // Retry with corrected value -> clears error and marks order submitted.
+    await tester.enterText(find.byType(EditableText), 'ID-200');
+    await tester.pump();
+    await tester.tap(find.text('Continue to payment'));
+    await tester.pump();
+
+    expect(attempts, 2);
+    expect(
+      container
+          .read(productCustomFormControllerProvider('retry-course'))
+          .submittedOrderId,
+      999,
+    );
+  });
 }

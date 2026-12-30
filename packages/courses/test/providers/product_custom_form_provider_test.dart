@@ -3,7 +3,6 @@ import 'dart:ui';
 
 import 'package:core/core.dart';
 import 'package:courses/providers/product_custom_form_provider.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -99,21 +98,17 @@ void main() {
   });
 
   group('parseCustomFormValidationErrors', () {
-    final req = RequestOptions(path: '/api/v3/orders/');
-
     test('parses wrapped {"custom_fields": {...}} shape', () {
-      final err = DioException(
-        requestOptions: req,
-        response: Response(
-          requestOptions: req,
-          statusCode: 400,
-          data: {
-            'custom_fields': {
-              'full-name': ['This field is required.'],
-              '__all__': ['Form invalid.'],
-            },
+      const err = ApiException(
+        'Validation failed',
+        type: ApiErrorType.badRequest,
+        statusCode: 400,
+        data: {
+          'custom_fields': {
+            'full-name': ['This field is required.'],
+            '__all__': ['Form invalid.'],
           },
-        ),
+        },
       );
       final parsed = parseCustomFormValidationErrors(err);
       expect(parsed.isCustomFormError, isTrue);
@@ -122,15 +117,13 @@ void main() {
     });
 
     test('parses flat slug errors and detail error shape', () {
-      final flatErr = DioException(
-        requestOptions: req,
-        response: Response(
-          requestOptions: req,
-          statusCode: 400,
-          data: {
-            'full-name': ['Already taken.'],
-          },
-        ),
+      const flatErr = ApiException(
+        'Validation failed',
+        type: ApiErrorType.badRequest,
+        statusCode: 400,
+        data: {
+          'full-name': ['Already taken.'],
+        },
       );
       final parsedFlat = parseCustomFormValidationErrors(
         flatErr,
@@ -139,13 +132,11 @@ void main() {
       expect(parsedFlat.isCustomFormError, isTrue);
       expect(parsedFlat.fieldErrors['full-name'], 'Already taken.');
 
-      final detailErr = DioException(
-        requestOptions: req,
-        response: Response(
-          requestOptions: req,
-          statusCode: 400,
-          data: {'detail': 'Response already submitted for this order.'},
-        ),
+      const detailErr = ApiException(
+        'Already submitted',
+        type: ApiErrorType.badRequest,
+        statusCode: 400,
+        data: {'detail': 'Response already submitted for this order.'},
       );
       final parsedDetail = parseCustomFormValidationErrors(detailErr);
       expect(

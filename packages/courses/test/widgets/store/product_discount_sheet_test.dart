@@ -31,6 +31,8 @@ class FakeStoreRepository extends StoreRepository {
     int? planDetailId,
     int? installmentPlanId,
     String? paymentMethod,
+    Map<String, Object?>? customFields,
+    Map<String, CustomFormUpload>? customFieldFiles,
   }) async {
     return const OrderDto(
       id: 1,
@@ -345,6 +347,8 @@ class FakeStoreRepository500 extends StoreRepository {
     int? planDetailId,
     int? installmentPlanId,
     String? paymentMethod,
+    Map<String, Object?>? customFields,
+    Map<String, CustomFormUpload>? customFieldFiles,
   }) async {
     throw const ApiException(
       'The server is having trouble. Please try again later.',

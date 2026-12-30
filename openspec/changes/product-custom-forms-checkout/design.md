@@ -19,8 +19,12 @@
 - `StoreRepository.createOrder` and `StoreRepository.createAndConfirmOrder` forward the optional parameters.
 
 ## State & Error Parsing
-- `ProductCustomFormController` (Riverpod `@riverpod` notifier keyed by product slug) in `packages/courses/lib/providers/product_custom_form_provider.dart` stores answers, files, field errors, general error, submitting flag, and `submittedOrderId`.
-- Pure helper `parseCustomFormValidationErrors(Object error)` inspects `DioException.response?.data` (and nested/wrapped structures) to extract field errors keyed by slug plus any `__all__` / `detail` banner message.
+- `ProductCustomFormController` (`NotifierProvider.autoDispose.family`) in `packages/courses/lib/providers/product_custom_form_provider.dart` stores only transient answers, pending uploads, field errors, general error, submitting flag, and `submittedOrderId`. It does **not** duplicate or cache `ProductCustomFormDto` definitions (those flow strictly through `StoreRepository`).
+  - Manual `NotifierProvider.autoDispose.family` is used instead of `@riverpod` because `dart run build_runner build` crashes in this workspace with pinned `analyzer 7.6.0` / `riverpod_generator 2.6.5` on Dart SDK 3.13 (`Exception: Missing implementation of visitDotShorthandPropertyAccess` at `package:analyzer/src/summary2/bundle_writer.dart:955`).
+- `parseCustomFormValidationErrors(Object error)` is transport-agnostic (zero `package:dio` import in `packages/courses`) and inspects `ApiException.data` / `ApiException.message` to extract field errors keyed by slug plus any `__all__` / `detail` banner message.
+
+## Dependencies
+- `html: ^0.15.6` in `packages/core/pubspec.yaml`: `packages/core` has no lightweight inline HTML allowlist parser (only `HtmlWidget` in `app_html_v2.dart` which mounts a full block layout tree). `html` is already resolved transitively at `0.15.7` in `packages/core/pubspec.lock` (via `flutter_widget_from_html_core`) and used directly in `packages/profile`, so promoting it to a direct dependency adds zero new resolved packages while safely parsing `a` / `br` consent markup.
 
 ## UI Components
 - `ProductCustomFormConsentSection`: inline consent rows above the primary CTA in `ProductDetailPurchaseFooter`.

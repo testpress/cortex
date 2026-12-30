@@ -74,6 +74,8 @@ class FakeStoreRepository extends StoreRepository {
     String productSlug, {
     int? planDetailId,
     int? installmentPlanId,
+    Map<String, Object?>? customFields,
+    Map<String, CustomFormUpload>? customFieldFiles,
   }) async {
     createAndConfirmOrderCalls++;
     callOrder.add('createAndConfirmOrder');
@@ -98,6 +100,8 @@ class FakeStoreRepository extends StoreRepository {
     int? planDetailId,
     int? installmentPlanId,
     String? paymentMethod,
+    Map<String, Object?>? customFields,
+    Map<String, CustomFormUpload>? customFieldFiles,
   }) async {
     createOrderCalls++;
     lastPriceId = priceId;

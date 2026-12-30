@@ -25,6 +25,30 @@ class CustomFormFilePickInvalidType extends CustomFormFilePickResult {
   final List<String> allowedExtensions;
 }
 
+/// Validates a picked file's extension and size against [CustomFormFileConstraints].
+/// Returns `null` when valid, or an error result describing the rejection.
+CustomFormFilePickResult? validatePickedCustomFormFile({
+  required String name,
+  required int size,
+  required bool isPhoto,
+  String? extension,
+}) {
+  final allowedExtensions = isPhoto
+      ? CustomFormFileConstraints.allowedPhotoExtensions
+      : CustomFormFileConstraints.allowedFileExtensions;
+  final ext =
+      extension?.toLowerCase() ??
+      (name.contains('.') ? name.split('.').last.toLowerCase() : '');
+  if (ext.isNotEmpty && !allowedExtensions.contains(ext)) {
+    return CustomFormFilePickInvalidType(allowedExtensions);
+  }
+  if (size < CustomFormFileConstraints.minBytes ||
+      size > CustomFormFileConstraints.maxBytes) {
+    return const CustomFormFilePickInvalidSize();
+  }
+  return null;
+}
+
 /// Opens the platform file picker constrained to allowed extensions and size.
 Future<CustomFormFilePickResult> pickCustomFormFile({
   required bool isPhoto,
@@ -40,15 +64,14 @@ Future<CustomFormFilePickResult> pickCustomFormFile({
     return const CustomFormFilePickCancelled();
   }
   final file = result.files.single;
-  final ext =
-      file.extension?.toLowerCase() ??
-      (file.name.contains('.') ? file.name.split('.').last.toLowerCase() : '');
-  if (ext.isNotEmpty && !allowedExtensions.contains(ext)) {
-    return CustomFormFilePickInvalidType(allowedExtensions);
-  }
-  if (file.size < CustomFormFileConstraints.minBytes ||
-      file.size > CustomFormFileConstraints.maxBytes) {
-    return const CustomFormFilePickInvalidSize();
+  final rejection = validatePickedCustomFormFile(
+    name: file.name,
+    size: file.size,
+    isPhoto: isPhoto,
+    extension: file.extension,
+  );
+  if (rejection != null) {
+    return rejection;
   }
   final bytes = await file.xFile.readAsBytes();
   return CustomFormFilePickSuccess((name: file.name, bytes: bytes));

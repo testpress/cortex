@@ -1,5 +1,4 @@
 import 'package:core/core.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Parsed server-side validation errors from order/custom-form 400 responses.
@@ -67,9 +66,6 @@ ParsedCustomFormErrors parseCustomFormValidationErrors(
 }
 
 dynamic _extractErrorPayload(Object error) {
-  if (error is DioException) {
-    return error.response?.data;
-  }
   if (error is ApiException) {
     if (error.data != null) return error.data;
     return error.message;
@@ -276,9 +272,15 @@ class ProductCustomFormState {
 
 /// Provider for [ProductCustomFormController] keyed by product slug.
 ///
-/// Uses manual [NotifierProvider.autoDispose.family] because this workspace's
-/// pinned `analyzer 7.6.0` / `riverpod_generator 2.6.5` cannot parse Dart 3.13
-/// dot-shorthand syntax (`visitDotShorthandPropertyAccess`).
+/// Stores only transient answers, pending uploads, validation errors, and
+/// `submittedOrderId`. Product form definitions ([ProductCustomFormDto]) flow
+/// strictly through `StoreRepository` with no duplicate controller cache.
+///
+/// Uses manual [NotifierProvider.autoDispose.family] because
+/// `dart run build_runner build` crashes in this workspace with pinned
+/// `analyzer 7.6.0` / `riverpod_generator 2.6.5` on Dart SDK 3.13:
+/// `Exception: Missing implementation of visitDotShorthandPropertyAccess`
+/// (`package:analyzer/src/summary2/bundle_writer.dart:955`).
 final productCustomFormControllerProvider = NotifierProvider.autoDispose
     .family<ProductCustomFormController, ProductCustomFormState, String>(
   ProductCustomFormController.new,

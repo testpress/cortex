@@ -29,27 +29,33 @@ class ProductCustomFormConsentSection extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           for (final field in questions) ...[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                CustomFormToggle(
-                  label: field.label,
-                  selected: state.answers[field.slug] == true,
-                  onTap: () => onToggle(
-                    field.slug,
-                    state.answers[field.slug] != true,
-                  ),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: design.spacing.sm),
-                    child: CustomFormConsentLabel(
-                      markup: field.consentMarkup,
-                      requiredField: field.required,
+            ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: kCustomFormMinTouchTarget,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CustomFormToggle(
+                    label: field.label,
+                    selected: state.answers[field.slug] == true,
+                    onTap: () => onToggle(
+                      field.slug,
+                      state.answers[field.slug] != true,
                     ),
                   ),
-                ),
-              ],
+                  Expanded(
+                    child: Padding(
+                      padding:
+                          EdgeInsets.symmetric(vertical: design.spacing.sm),
+                      child: CustomFormConsentLabel(
+                        markup: field.consentMarkup,
+                        requiredField: field.required,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             if (state.errors[field.slug] != null)
               Padding(
