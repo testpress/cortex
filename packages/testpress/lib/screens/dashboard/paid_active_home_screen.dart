@@ -11,8 +11,6 @@ import 'package:skeletonizer/skeletonizer.dart';
 import '../../navigation/app_route_visibility.dart';
 import '../../navigation/bootstrap_provider.dart';
 import '../../widgets/christmas_decorations.dart';
-import '../../widgets/festive_ambient_overlay.dart';
-import '../../widgets/festive_occasion_meta.dart';
 import 'widgets/dashboard_header_widget.dart';
 import 'widgets/greeting_section_widget.dart';
 import 'widgets/top_carousel_section_widget.dart';
@@ -36,14 +34,12 @@ class PaidActiveHomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final design = Design.of(context);
-    final occasion = ref.watch(activeFestiveOccasionProvider);
-    final isChristmas = occasion == 'christmas';
-    final isAuthenticated =
-        ref.watch(bootstrapProvider) == BootstrapState.authenticated;
-    final appearance = occasion != null && isAuthenticated
+    final appearance = ref.watch(christmasDecorationsActiveProvider)
         ? appRouteAppearance(context, ref)
         : null;
-    final showFestiveAmbient = appearance != null && occasion != null;
+    final showSnow =
+        appearance != null &&
+        ref.watch(bootstrapProvider) == BootstrapState.authenticated;
 
     return SkeletonizerConfig(
       data: SkeletonizerConfigData(
@@ -61,16 +57,9 @@ class PaidActiveHomeScreen extends ConsumerWidget {
         color: design.colors.canvas,
         child: Stack(
           children: [
-            _HomeLayout(christmasAppearance: isChristmas ? appearance : null),
-            if (showFestiveAmbient)
-              Positioned.fill(
-                child: isChristmas
-                    ? DashboardSnow(key: ValueKey(appearance))
-                    : FestiveAmbientOverlay(
-                        key: ValueKey((occasion, appearance)),
-                        occasion: occasion,
-                      ),
-              ),
+            _HomeLayout(christmasAppearance: showSnow ? appearance : null),
+            if (showSnow)
+              Positioned.fill(child: DashboardSnow(key: ValueKey(appearance))),
           ],
         ),
       ),

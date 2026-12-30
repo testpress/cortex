@@ -1542,19 +1542,5 @@
   "stepUpAuthIncorrectPassword": "തെറ്റായ പാസ്‌വേഡ്",
   "stepUpAuthTryAgainIn": "{seconds} സെക്കൻഡിൽ വീണ്ടും ശ്രമിക്കുക",
   "stepUpAuthRateLimited": "കൂടുതൽ ശ്രമങ്ങൾ. {seconds} സെക്കൻഡിന് ശേഷം വീണ്ടും ശ്രമിക്കുക.",
-  "aiChatConversationLimitMessage": "സംഭാഷണ സന്ദേശ പരിധിയിലെത്തി. ദയവായി ഒരു പുതിയ സംഭാഷണം ആരംഭിക്കുക.",
-  "festiveChristmasGreeting": "മെറി ക്രിസ്മസ്!",
-  "festiveChristmasTagline": "സന്തോഷവും സമാധാനവും ശുഭ പഠനവും.",
-  "festiveNewYearGreeting": "പുതുവത്സരാശംസകൾ!",
-  "festiveNewYearTagline": "പുതിയ ലക്ഷ്യങ്ങൾ. ഒരു പുതിയ തുടക്കം.",
-  "festiveHalloweenGreeting": "ഹാലോവീൻ ആശംസകൾ!",
-  "festiveHalloweenTagline": "രസകരമായ ഹാലോവീൻ ആശംസിക്കുന്നു.",
-  "festiveHoliGreeting": "ഹോളി ആശംസകൾ!",
-  "festiveHoliTagline": "നിങ്ങളുടെ ദിനങ്ങൾ നിറങ്ങളാൽ നിറയട്ടെ.",
-  "festiveDiwaliGreeting": "ദീപാവലി ആശംസകൾ!",
-  "festiveDiwaliTagline": "വെളിച്ചവും സന്തോഷവും സമൃദ്ധിയും നേരുന്നു.",
-  "festiveRepublicDayGreeting": "റിപ്പബ്ലിക് ദിനാശംസകൾ!",
-  "festiveRepublicDayTagline": "നമ്മുടെ ഭരണഘടനയെ ആഘോഷിക്കുന്നു.",
-  "festiveIndependenceDayGreeting": "സ്വാതന്ത്ര്യദിനാശംസകൾ!",
-  "festiveIndependenceDayTagline": "നമ്മുടെ സ്വാതന്ത്ര്യത്തെ ആഘോഷിക്കുന്നു."
+  "aiChatConversationLimitMessage": "സംഭാഷണ സന്ദേശ പരിധിയിലെത്തി. ദയവായി ഒരു പുതിയ സംഭാഷണം ആരംഭിക്കുക."
 }

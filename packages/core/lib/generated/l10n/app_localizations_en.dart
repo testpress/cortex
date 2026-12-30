@@ -4341,46 +4341,4 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get aiChatConversationLimitMessage =>
       'Conversation message limit reached. Please start a new conversation.';
-
-  @override
-  String get festiveChristmasGreeting => 'Merry Christmas!';
-
-  @override
-  String get festiveChristmasTagline => 'Joy, peace and happy learning.';
-
-  @override
-  String get festiveNewYearGreeting => 'Happy New Year!';
-
-  @override
-  String get festiveNewYearTagline => 'New goals. A fresh start.';
-
-  @override
-  String get festiveHalloweenGreeting => 'Happy Halloween!';
-
-  @override
-  String get festiveHalloweenTagline => 'Have a spooky good time.';
-
-  @override
-  String get festiveHoliGreeting => 'Happy Holi!';
-
-  @override
-  String get festiveHoliTagline => 'May your days be full of colour.';
-
-  @override
-  String get festiveDiwaliGreeting => 'Happy Diwali!';
-
-  @override
-  String get festiveDiwaliTagline => 'Light, joy and prosperity to you.';
-
-  @override
-  String get festiveRepublicDayGreeting => 'Happy Republic Day!';
-
-  @override
-  String get festiveRepublicDayTagline => 'Celebrating our Constitution.';
-
-  @override
-  String get festiveIndependenceDayGreeting => 'Happy Independence Day!';
-
-  @override
-  String get festiveIndependenceDayTagline => 'Celebrating our freedom.';
 }

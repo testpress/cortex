@@ -1542,19 +1542,5 @@
   "stepUpAuthIncorrectPassword": "كلمة المرور غير صحيحة",
   "stepUpAuthTryAgainIn": "حاول مرة أخرى خلال {seconds} ث",
   "stepUpAuthRateLimited": "محاولات كثيرة جدًا. حاول مرة أخرى خلال {seconds} ثانية.",
-  "aiChatConversationLimitMessage": "تم الوصول إلى الحد الأقصى للرسائل في المحادثة. يُرجى بدء محادثة جديدة.",
-  "festiveChristmasGreeting": "عيد ميلاد مجيد!",
-  "festiveChristmasTagline": "فرح وسلام وتعلم سعيد.",
-  "festiveNewYearGreeting": "عام جديد سعيد!",
-  "festiveNewYearTagline": "أهداف جديدة. بداية جديدة.",
-  "festiveHalloweenGreeting": "هالوين سعيد!",
-  "festiveHalloweenTagline": "استمتع بوقت مخيف وممتع.",
-  "festiveHoliGreeting": "هولي سعيد!",
-  "festiveHoliTagline": "نتمنى لك أياماً مليئة بالألوان.",
-  "festiveDiwaliGreeting": "ديوالي سعيد!",
-  "festiveDiwaliTagline": "نور وفرح وازدهار لك.",
-  "festiveRepublicDayGreeting": "يوم جمهورية سعيد!",
-  "festiveRepublicDayTagline": "نحتفل بدستورنا.",
-  "festiveIndependenceDayGreeting": "يوم استقلال سعيد!",
-  "festiveIndependenceDayTagline": "نحتفل بحريتنا."
+  "aiChatConversationLimitMessage": "تم الوصول إلى الحد الأقصى للرسائل في المحادثة. يُرجى بدء محادثة جديدة."
 }

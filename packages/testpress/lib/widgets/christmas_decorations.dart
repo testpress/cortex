@@ -11,12 +11,31 @@ import 'package:profile/profile.dart' show OnboardingScreen;
 
 import '../navigation/app_route_visibility.dart';
 import '../navigation/bootstrap_provider.dart';
-import 'festive_occasion_meta.dart';
-
-export 'festive_occasion_meta.dart' show christmasDecorationsOverride;
 
 const _sleighAspectRatio = 3.0;
 const _sleighFlightHeight = 0.35;
+
+/// Test-only override for [christmasDecorationsEnabled] and [activeFestiveOccasionProvider].
+@visibleForTesting
+bool? christmasDecorationsOverride;
+
+/// Resolves the active festive occasion from test/build overrides or backend.
+final activeFestiveOccasionProvider = Provider<String?>((ref) {
+  final override = christmasDecorationsOverride;
+  if (override == true) return 'christmas';
+  if (override == false) return null;
+
+  const christmasDefine = String.fromEnvironment('CHRISTMAS_DECORATIONS');
+  if (christmasDefine == 'true') return 'christmas';
+  if (christmasDefine == 'false') return null;
+
+  const occasionDefine = String.fromEnvironment('FESTIVE_OCCASION');
+  if (occasionDefine.trim().isNotEmpty) {
+    return occasionDefine.trim().toLowerCase();
+  }
+
+  return ref.watch(festiveCampaignProvider)?.occasion;
+});
 
 bool get christmasDecorationsEnabled =>
     christmasDecorationsOverride ??
