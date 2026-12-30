@@ -137,11 +137,16 @@ void main() {
       () async {
         final container = createContainer();
 
-        // Keep auto-dispose stream active while loading concurrently.
+        // Keep auto-dispose providers active while loading concurrently.
+        final detailSub = container.listen(
+          doubtDetailProvider('mentor_1'),
+          (_, _) {},
+        );
         final repliesSub = container.listen(
           doubtRepliesProvider('mentor_1'),
           (_, _) {},
         );
+        addTearDown(detailSub.close);
         addTearDown(repliesSub.close);
 
         final detailFuture = container.read(
@@ -195,6 +200,11 @@ void main() {
     test('retries sync cleanly after an error when invalidated', () async {
       dataSource.shouldThrowOnSync = true;
       final container = createContainer();
+      final detailSub = container.listen(
+        doubtDetailProvider('mentor_1'),
+        (_, _) {},
+      );
+      addTearDown(detailSub.close);
 
       await expectLater(
         container.read(doubtDetailProvider('mentor_1').future),
@@ -215,6 +225,11 @@ void main() {
       'surfaces error and cleans up _inFlightReplySyncs when syncReplies throws for an unknown ID',
       () async {
         final container = createContainer();
+        final detailSub = container.listen(
+          doubtDetailProvider('unknown_id'),
+          (_, _) {},
+        );
+        addTearDown(detailSub.close);
 
         await expectLater(
           container.read(doubtDetailProvider('unknown_id').future),
