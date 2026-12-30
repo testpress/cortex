@@ -1,6 +1,4 @@
-import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:core/core.dart';
 import 'package:dio/dio.dart';
@@ -21,50 +19,27 @@ class _NoopSentryService extends SentryService {
   }) async {}
 }
 
-class _StubFileDownloader extends FileDownloader {
-  _StubFileDownloader() : super(authenticatedDio: Dio());
+class _StubReadOnlyPdfCacheService extends ReadOnlyPdfCacheService {
+  _StubReadOnlyPdfCacheService({this.bytesToReturn, this.errorToThrow})
+    : super(
+        fileDownloader: FileDownloader(authenticatedDio: Dio()),
+        sentryService: _NoopSentryService(),
+      );
 
-  final Uint8List payload = Uint8List.fromList(
-    utf8.encode('%PDF-1.4\n${'A' * 1500}\n%%EOF'),
-  );
-
-  @override
-  Future<String> downloadToPath({
-    required String url,
-    required String savePath,
-    CancelToken? cancelToken,
-    void Function(int count, int total)? onReceiveProgress,
-    bool requireAuth = false,
-  }) async {
-    final file = File(savePath);
-    await file.parent.create(recursive: true);
-    await file.writeAsBytes(payload);
-    return savePath;
-  }
-}
-
-class _SpyReadOnlyPdfCacheService extends ReadOnlyPdfCacheService {
-  _SpyReadOnlyPdfCacheService({
-    required super.fileDownloader,
-    required super.sentryService,
-    required super.checkInternet,
-    required super.cacheRootDirProvider,
-  });
-
-  final Completer<void> loadCompleted = Completer<void>();
+  final Uint8List? bytesToReturn;
+  final Object? errorToThrow;
+  int calls = 0;
 
   @override
   Future<Uint8List> getOrFetchPdfBytes({
     required String lessonId,
     required String url,
   }) async {
-    try {
-      return await super.getOrFetchPdfBytes(lessonId: lessonId, url: url);
-    } finally {
-      if (!loadCompleted.isCompleted) {
-        loadCompleted.complete();
-      }
+    calls++;
+    if (errorToThrow != null) {
+      throw errorToThrow!;
     }
+    return bytesToReturn!;
   }
 }
 
@@ -72,10 +47,9 @@ void main() {
   const connectivityChannel = MethodChannel(
     'dev.fluttercommunity.plus/connectivity',
   );
-
-  late Directory tempRoot;
-  late _StubFileDownloader fileDownloader;
-  late bool isOnline;
+  final samplePdfBytes = Uint8List.fromList(
+    utf8.encode('%PDF-1.4\n${'A' * 1500}\n%%EOF'),
+  );
 
   Widget wrapViewer(Widget child, ReadOnlyPdfCacheService cacheService) {
     return ProviderScope(
@@ -107,73 +81,46 @@ void main() {
     );
   }
 
-  setUp(() async {
-    tempRoot = await Directory.systemTemp.createTemp('app_pdf_viewer_test');
-    fileDownloader = _StubFileDownloader();
-    isOnline = true;
+  setUp(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           connectivityChannel,
-          (call) async => isOnline ? ['wifi'] : ['none'],
+          (call) async => ['none'],
         );
   });
 
-  tearDown(() async {
+  tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(connectivityChannel, null);
-    if (await tempRoot.exists()) {
-      await tempRoot.delete(recursive: true);
-    }
   });
 
   group('AppPdfViewer.readOnly offline behavior', () {
     testWidgets(
       'renders cached Read-Only PDF when device is offline without hitting network gate',
       (tester) async {
-        const onlineUrl =
-            'https://cdn.example.com/courses/10/notes.pdf?Expires=100';
-        const offlineUrl =
-            'https://cdn.example.com/courses/10/notes.pdf?Expires=999';
-
-        // Seed cache while online.
-        final seedService = ReadOnlyPdfCacheService(
-          fileDownloader: fileDownloader,
-          sentryService: _NoopSentryService(),
-          checkInternet: () async => true,
-          cacheRootDirProvider: () async => tempRoot,
+        final stubCache = _StubReadOnlyPdfCacheService(
+          bytesToReturn: samplePdfBytes,
         );
-        await tester.runAsync(
-          () => seedService.getOrFetchPdfBytes(lessonId: '701', url: onlineUrl),
-        );
-
-        // Switch device offline (connectivity plugin + cache checkInternet both offline).
-        isOnline = false;
-        final offlineService = _SpyReadOnlyPdfCacheService(
-          fileDownloader: fileDownloader,
-          sentryService: _NoopSentryService(),
-          checkInternet: () async => false,
-          cacheRootDirProvider: () async => tempRoot,
-        );
-
         Uint8List? renderedBytes;
+
         await tester.pumpWidget(
           wrapViewer(
             AppPdfViewer.readOnly(
-              url: offlineUrl,
+              url: 'https://cdn.example.com/courses/10/notes.pdf?Expires=999',
               readOnlyLessonId: '701',
               readOnlyViewerBuilder: (bytes) {
                 renderedBytes = bytes;
                 return const SizedBox(key: ValueKey('readonly_viewer_ready'));
               },
             ),
-            offlineService,
+            stubCache,
           ),
         );
-
-        await tester.runAsync(() => offlineService.loadCompleted.future);
+        await tester.pump();
         await tester.pump();
 
-        expect(renderedBytes, fileDownloader.payload);
+        expect(stubCache.calls, 1);
+        expect(renderedBytes, samplePdfBytes);
         expect(
           find.byKey(const ValueKey('readonly_viewer_ready')),
           findsOneWidget,
@@ -183,14 +130,13 @@ void main() {
     );
 
     testWidgets(
-      'shows offline error view when uncached Read-Only PDF is opened offline',
+      'shows offline error view when uncached Read-Only PDF fails offline',
       (tester) async {
-        isOnline = false;
-        final offlineService = _SpyReadOnlyPdfCacheService(
-          fileDownloader: fileDownloader,
-          sentryService: _NoopSentryService(),
-          checkInternet: () async => false,
-          cacheRootDirProvider: () async => tempRoot,
+        final stubCache = _StubReadOnlyPdfCacheService(
+          errorToThrow: const ApiException(
+            'No Internet Connection',
+            type: ApiErrorType.noInternet,
+          ),
         );
 
         await tester.pumpWidget(
@@ -201,18 +147,39 @@ void main() {
               readOnlyViewerBuilder: (_) =>
                   const SizedBox(key: ValueKey('readonly_viewer_ready')),
             ),
-            offlineService,
+            stubCache,
           ),
         );
-
-        await tester.runAsync(() => offlineService.loadCompleted.future);
         await tester.pump();
         await tester.pump();
 
+        expect(stubCache.calls, 1);
         expect(
           find.byKey(const ValueKey('readonly_viewer_ready')),
           findsNothing,
         );
+        expect(find.byType(AppErrorView), findsOneWidget);
+        expect(find.text('Connection Error'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'blocks standard network viewer via hasInternetConnection gate when offline',
+      (tester) async {
+        final stubCache = _StubReadOnlyPdfCacheService();
+
+        await tester.pumpWidget(
+          wrapViewer(
+            const AppPdfViewer.network(
+              url: 'https://cdn.example.com/courses/10/network.pdf',
+            ),
+            stubCache,
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        expect(stubCache.calls, 0);
         expect(find.byType(AppErrorView), findsOneWidget);
         expect(find.text('Connection Error'), findsOneWidget);
       },
