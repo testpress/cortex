@@ -52,6 +52,15 @@ class DeviceOrientationHelper {
     ]);
   }
 
+  /// Locks orientations to landscape for video fullscreen regardless of
+  /// system auto-rotation settings.
+  static Future<void> lockToLandscape() async {
+    await SystemChrome.setPreferredOrientations(const [
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+  }
+
   /// Restores default orientations for the current device (portrait for phones,
   /// all for tablets).
   static Future<void> lockToDeviceDefault([Size? size]) async {
