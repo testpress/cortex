@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/native.dart';
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 import 'package:courses/widgets/store/product_installment_sheet.dart';
 import 'package:courses/providers/store_providers.dart';
 import 'package:courses/providers/course_list_provider.dart';
@@ -14,6 +17,8 @@ const _dueTimestamp = '2026-12-05T14:07:38.953008Z';
 const _invalidDueDate = '2027-01-04Tinvalid';
 
 class MockSentryService extends SentryService {
+  final List<dynamic> capturedExceptions = [];
+
   @override
   Future<void> captureException(
     dynamic exception, {
@@ -22,7 +27,9 @@ class MockSentryService extends SentryService {
     dynamic stackTrace,
     Map<String, String>? tags,
     bool bypassFilter = false,
-  }) async {}
+  }) async {
+    capturedExceptions.add(exception);
+  }
 }
 
 class FakeStoreRepository extends StoreRepository {
@@ -33,6 +40,7 @@ class FakeStoreRepository extends StoreRepository {
 
   final List<UserInstallmentPlanDto> userInstallmentPlans;
   bool clearAllCalled = false;
+  int createAndConfirmOrderCalls = 0;
 
   @override
   void clearAll() {
@@ -81,6 +89,7 @@ class FakeStoreRepository extends StoreRepository {
     int? planDetailId,
     int? installmentPlanId,
   }) async {
+    createAndConfirmOrderCalls++;
     return const OrderDto(
       id: 101,
       status: 'Completed',
@@ -161,6 +170,19 @@ void main() {
       ),
     );
   }
+
+  late _MockUrlLauncherPlatform mockUrlLauncher;
+  late UrlLauncherPlatform originalUrlLauncher;
+
+  setUp(() {
+    originalUrlLauncher = UrlLauncherPlatform.instance;
+    mockUrlLauncher = _MockUrlLauncherPlatform();
+    UrlLauncherPlatform.instance = mockUrlLauncher;
+  });
+
+  tearDown(() {
+    UrlLauncherPlatform.instance = originalUrlLauncher;
+  });
 
   final testProduct = ProductDto(
     id: 524,
@@ -361,5 +383,258 @@ void main() {
         expect(find.text('2-Month Plan'), findsNothing);
       },
     );
+
+    testWidgets(
+      'launches external paymentLink on Android for installment plan without creating order',
+      (tester) async {
+        const whatsappUrl =
+            'https://wa.me/918982068851?text=Hello%20I%20want%20to%20buy';
+        const linkProduct = ProductDto(
+          id: 525,
+          title: 'Delhi IAS Installment Course',
+          slug: 'delhi-ias-installment',
+          price: '1000.00',
+          courses: [372],
+          paymentLink: whatsappUrl,
+        );
+        var closed = false;
+        final fakeRepo = FakeStoreRepository(source: const MockDataSource());
+
+        await tester.pumpWidget(
+          wrapRouter(
+            ProductInstallmentSheet(
+              product: linkProduct,
+              onClose: () => closed = true,
+            ),
+            overrides: [
+              isAuthenticatedProvider.overrideWithValue(true),
+              externalPaymentLinkSupportedProvider.overrideWithValue(true),
+              storeRepositoryProvider.overrideWithValue(fakeRepo),
+              dataSourceProvider.overrideWithValue(const MockDataSource()),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('2-Month Plan'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byType(AppButton).last);
+        await tester.pumpAndSettle();
+
+        expect(mockUrlLauncher.launchedUrls, [whatsappUrl]);
+        expect(fakeRepo.createAndConfirmOrderCalls, 0);
+        expect(closed, isTrue);
+        expect(find.text('Start Learning'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'launches external paymentLink on Android for ongoing installment without creating order',
+      (tester) async {
+        const whatsappUrl = 'https://wa.me/918982068851';
+        const linkProduct = ProductDto(
+          id: 526,
+          title: 'Delhi IAS Ongoing Installment',
+          slug: 'delhi-ias-ongoing',
+          price: '1000.00',
+          courses: [372],
+          paymentLink: whatsappUrl,
+        );
+        var closed = false;
+        final fakeRepo = FakeStoreRepository(
+          source: const MockDataSource(),
+          userInstallmentPlans: const [
+            UserInstallmentPlanDto(
+              id: 9,
+              installmentPlanId: 1,
+              paidInstallmentCount: 1,
+              nextDueAmount: '500.00',
+              status: '4',
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          wrapRouter(
+            ProductInstallmentSheet(
+              product: linkProduct,
+              onClose: () => closed = true,
+            ),
+            overrides: [
+              isAuthenticatedProvider.overrideWithValue(true),
+              externalPaymentLinkSupportedProvider.overrideWithValue(true),
+              storeRepositoryProvider.overrideWithValue(fakeRepo),
+              dataSourceProvider.overrideWithValue(const MockDataSource()),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byType(AppButton));
+        await tester.pumpAndSettle();
+
+        expect(mockUrlLauncher.launchedUrls, [whatsappUrl]);
+        expect(fakeRepo.createAndConfirmOrderCalls, 0);
+        expect(closed, isTrue);
+      },
+    );
+
+    testWidgets(
+      'skips external paymentLink on iOS and proceeds with installment checkout',
+      (tester) async {
+        const linkProduct = ProductDto(
+          id: 527,
+          title: 'Delhi IAS iOS Installment',
+          slug: 'delhi-ias-ios',
+          price: '300.00',
+          courses: [372],
+          paymentLink: 'https://wa.me/918982068851',
+        );
+        final fakeRepo = FakeStoreRepository(source: const MockDataSource());
+        final fakeCourseRepo = FakeCourseRepository();
+
+        await tester.pumpWidget(
+          wrapRouter(
+            ProductInstallmentSheet(product: linkProduct, onClose: () {}),
+            overrides: [
+              isAuthenticatedProvider.overrideWithValue(true),
+              externalPaymentLinkSupportedProvider.overrideWithValue(false),
+              storeRepositoryProvider.overrideWithValue(fakeRepo),
+              courseRepositoryProvider
+                  .overrideWith((ref) async => fakeCourseRepo),
+              dataSourceProvider.overrideWithValue(const MockDataSource()),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('2-Month Plan'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byType(AppButton).last);
+        await tester.pumpAndSettle();
+
+        expect(mockUrlLauncher.launchedUrls, isEmpty);
+        expect(fakeRepo.createAndConfirmOrderCalls, 1);
+        expect(find.text('Start Learning'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'falls back to installment checkout when external paymentLink fails to launch',
+      (tester) async {
+        mockUrlLauncher.launchUrlResult = false;
+        const linkProduct = ProductDto(
+          id: 528,
+          title: 'Delhi IAS Fallback Installment',
+          slug: 'delhi-ias-fallback',
+          price: '300.00',
+          courses: [372],
+          paymentLink: 'https://wa.me/918982068851',
+        );
+        var closed = false;
+        final fakeRepo = FakeStoreRepository(source: const MockDataSource());
+        final fakeCourseRepo = FakeCourseRepository();
+
+        await tester.pumpWidget(
+          wrapRouter(
+            ProductInstallmentSheet(
+              product: linkProduct,
+              onClose: () => closed = true,
+            ),
+            overrides: [
+              isAuthenticatedProvider.overrideWithValue(true),
+              externalPaymentLinkSupportedProvider.overrideWithValue(true),
+              storeRepositoryProvider.overrideWithValue(fakeRepo),
+              courseRepositoryProvider
+                  .overrideWith((ref) async => fakeCourseRepo),
+              dataSourceProvider.overrideWithValue(const MockDataSource()),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('2-Month Plan'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byType(AppButton).last);
+        await tester.pumpAndSettle();
+
+        expect(mockUrlLauncher.launchedUrls, ['https://wa.me/918982068851']);
+        expect(closed, isFalse);
+        expect(fakeRepo.createAndConfirmOrderCalls, 1);
+        expect(find.text('Start Learning'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'captures launch error to Sentry safely if sheet disposes mid-flight',
+      (tester) async {
+        final completer = Completer<bool>();
+        mockUrlLauncher.pendingLaunch = completer;
+        const linkProduct = ProductDto(
+          id: 529,
+          title: 'Delhi IAS Disposed During Launch',
+          slug: 'delhi-ias-disposed',
+          price: '300.00',
+          courses: [372],
+          paymentLink: 'https://wa.me/918982068851',
+        );
+        var closed = false;
+        final fakeRepo = FakeStoreRepository(source: const MockDataSource());
+        final mockSentry = MockSentryService();
+
+        await tester.pumpWidget(
+          wrapRouter(
+            ProductInstallmentSheet(
+              product: linkProduct,
+              onClose: () => closed = true,
+            ),
+            overrides: [
+              isAuthenticatedProvider.overrideWithValue(true),
+              externalPaymentLinkSupportedProvider.overrideWithValue(true),
+              sentryServiceProvider.overrideWithValue(mockSentry),
+              storeRepositoryProvider.overrideWithValue(fakeRepo),
+              dataSourceProvider.overrideWithValue(const MockDataSource()),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('2-Month Plan'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byType(AppButton).last);
+        await tester.pump();
+
+        // Dispose the sheet while launchUrl is still in flight.
+        await tester.pumpWidget(const SizedBox());
+        completer.completeError(Exception('intent failed'));
+        await tester.pumpAndSettle();
+
+        expect(mockSentry.capturedExceptions, hasLength(1));
+        expect(fakeRepo.createAndConfirmOrderCalls, 0);
+        expect(closed, isFalse);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
+}
+
+class _MockUrlLauncherPlatform extends Fake
+    with MockPlatformInterfaceMixin
+    implements UrlLauncherPlatform {
+  bool launchUrlResult = true;
+  Completer<bool>? pendingLaunch;
+  final List<String> launchedUrls = [];
+
+  @override
+  Future<bool> launchUrl(String url, LaunchOptions options) async {
+    launchedUrls.add(url);
+    if (pendingLaunch != null) {
+      return pendingLaunch!.future;
+    }
+    return launchUrlResult;
+  }
 }

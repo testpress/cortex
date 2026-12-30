@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
 import '../../providers/store_providers.dart';
+import '../../utils/external_payment_link_launcher.dart';
 import 'package:core/data/data.dart';
 
 class ProductInstallmentSheet extends ConsumerStatefulWidget {
@@ -22,6 +23,7 @@ class ProductInstallmentSheet extends ConsumerStatefulWidget {
 class _ProductInstallmentSheetState
     extends ConsumerState<ProductInstallmentSheet> {
   InstallmentPlanDto? _selectedInstallmentPlan;
+  bool _isLaunchingExternalPayment = false;
 
   @override
   Widget build(BuildContext context) {
@@ -443,7 +445,7 @@ class _ProductInstallmentSheetState
     BuildContext context,
     int installmentPlanId,
   ) async {
-    if (!context.mounted) return;
+    if (!context.mounted || _isLaunchingExternalPayment) return;
     if (!ref.read(isAuthenticatedProvider)) {
       final router = GoRouter.of(context);
       widget.onClose();
@@ -454,8 +456,29 @@ class _ProductInstallmentSheetState
       return;
     }
 
-    final dataSource = ref.read(dataSourceProvider);
+    final isExternalSupported = ref.read(externalPaymentLinkSupportedProvider);
+    final sentryService = ref.read(sentryServiceProvider);
+
+    _isLaunchingExternalPayment = true;
+    var handledExternally = false;
+    try {
+      handledExternally = await launchExternalPaymentLink(
+        isSupported: isExternalSupported,
+        product: widget.product,
+        sentryService: sentryService,
+        isMounted: () => mounted && context.mounted,
+      );
+    } finally {
+      _isLaunchingExternalPayment = false;
+    }
     if (!context.mounted) return;
+    // Also returns true if launch failed after unmount, matching ProductDetailScreen.
+    if (handledExternally) {
+      widget.onClose();
+      return;
+    }
+
+    final dataSource = ref.read(dataSourceProvider);
     final result = await PaymentProcessingScreen.start(
       context,
       () => ref.read(storeRepositoryProvider).createAndConfirmOrder(

@@ -16,6 +16,7 @@ import '../../widgets/store/product_faculty_section.dart';
 import 'faculty_profile_screen.dart';
 import '../../providers/store_providers.dart';
 import '../../providers/course_list_provider.dart';
+import '../../utils/external_payment_link_launcher.dart';
 import 'package:core/data/data.dart';
 
 class ProductDetailScreen extends ConsumerStatefulWidget {
@@ -410,32 +411,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     );
   }
 
-  /// Launches [product.externalPaymentUri] externally on Android only.
-  /// Returns `true` if handled (or unmounted) so native checkout should stop.
-  ///
-  /// iOS is intentionally excluded per Apple App Store rules prohibiting
-  /// external purchase links for digital courses; iOS remains on in-app
-  /// checkout or Apple IAP.
-  Future<bool> _tryLaunchExternalPaymentLink(ProductDto product) async {
-    if (!ref.read(externalPaymentLinkSupportedProvider)) {
-      return false;
-    }
-
-    final paymentUri = product.externalPaymentUri;
-    if (paymentUri == null) return false;
-
-    try {
-      final launched = await launchUrl(
-        paymentUri,
-        mode: LaunchMode.externalApplication,
-      );
-      return launched || !mounted;
-    } catch (e, st) {
-      ref.read(sentryServiceProvider).captureException(e, stackTrace: st);
-      return !mounted;
-    }
-  }
-
   Future<void> _initiatePurchase({
     required ProductDto product,
     required List<PlanDetailDto> allPlanDetails,
@@ -449,10 +424,18 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
       return;
     }
 
+    final isExternalSupported = ref.read(externalPaymentLinkSupportedProvider);
+    final sentryService = ref.read(sentryServiceProvider);
+
     _isLaunchingExternalPayment = true;
     var handledExternally = false;
     try {
-      handledExternally = await _tryLaunchExternalPaymentLink(product);
+      handledExternally = await launchExternalPaymentLink(
+        isSupported: isExternalSupported,
+        product: product,
+        sentryService: sentryService,
+        isMounted: () => mounted,
+      );
     } finally {
       _isLaunchingExternalPayment = false;
     }
