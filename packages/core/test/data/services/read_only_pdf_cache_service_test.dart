@@ -349,5 +349,108 @@ void main() {
         isNotNull,
       );
     });
+
+    test(
+      'evicts least-recently-read PDF first (LRU) when a cached PDF is reopened',
+      () async {
+        var fakeNow = DateTime(2026, 12, 1, 10);
+        final payloadSize = fileDownloader.payloadToWrite.length;
+        final lruService = ReadOnlyPdfCacheService(
+          fileDownloader: fileDownloader,
+          sentryService: sentryService,
+          checkInternet: () async => isOnline,
+          cacheRootDirProvider: () async => tempRoot,
+          maxCacheBytes: payloadSize * 2,
+          now: () => fakeNow,
+        );
+
+        await lruService.getOrFetchPdfBytes(
+          lessonId: '1',
+          url: 'https://cdn.example.com/1.pdf',
+        );
+        fakeNow = fakeNow.add(const Duration(seconds: 5));
+        await lruService.getOrFetchPdfBytes(
+          lessonId: '2',
+          url: 'https://cdn.example.com/2.pdf',
+        );
+
+        // Re-open lesson 1 so lesson 2 becomes least recently read.
+        fakeNow = fakeNow.add(const Duration(seconds: 5));
+        await lruService.getOrFetchPdfBytes(
+          lessonId: '1',
+          url: 'https://cdn.example.com/1.pdf',
+        );
+
+        fakeNow = fakeNow.add(const Duration(seconds: 5));
+        await lruService.getOrFetchPdfBytes(
+          lessonId: '3',
+          url: 'https://cdn.example.com/3.pdf',
+        );
+
+        expect(
+          await lruService.readCachedBytes(
+            lessonId: '1',
+            url: 'https://cdn.example.com/1.pdf',
+          ),
+          isNotNull,
+        );
+        expect(
+          await lruService.readCachedBytes(
+            lessonId: '2',
+            url: 'https://cdn.example.com/2.pdf',
+          ),
+          isNull,
+        );
+        expect(
+          await lruService.readCachedBytes(
+            lessonId: '3',
+            url: 'https://cdn.example.com/3.pdf',
+          ),
+          isNotNull,
+        );
+      },
+    );
+
+    test(
+      'clearAll invalidates in-flight download so logout is not leaked back to disk',
+      () async {
+        fileDownloader.pendingDownload = Completer<void>();
+        const url = 'https://cdn.example.com/pdfs/inflight-logout.pdf';
+
+        final pendingFetch = service.getOrFetchPdfBytes(
+          lessonId: '48',
+          url: url,
+        );
+        await pumpEventQueue();
+
+        await service.clearAll();
+        fileDownloader.pendingDownload!.complete();
+        await pendingFetch;
+
+        final cacheDir = Directory('${tempRoot.path}/readonly_pdfs');
+        expect(await cacheDir.exists(), isFalse);
+        expect(await service.readCachedBytes(lessonId: '48', url: url), isNull);
+      },
+    );
+
+    test(
+      'sweeps orphaned .dl and .tmp files during cache maintenance',
+      () async {
+        final cacheDir = Directory('${tempRoot.path}/readonly_pdfs');
+        await cacheDir.create(recursive: true);
+        final orphanDl = File('${cacheDir.path}/deadbeef.12345.dl');
+        final orphanTmp = File('${cacheDir.path}/deadbeef.bin.tmp');
+        await orphanDl.writeAsBytes(const [1, 2, 3]);
+        await orphanTmp.writeAsBytes(const [4, 5, 6]);
+
+        await service.getOrFetchPdfBytes(
+          lessonId: '49',
+          url: 'https://cdn.example.com/pdfs/fresh.pdf',
+        );
+
+        expect(await orphanDl.exists(), isFalse);
+        expect(await orphanTmp.exists(), isFalse);
+      },
+    );
   });
 }

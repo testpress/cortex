@@ -47,6 +47,8 @@ class ReadOnlyPdfCacheService {
   final DateTime Function() _now;
 
   final Map<String, Future<Uint8List>> _inFlight = {};
+  final Map<String, DateTime> _lastAccessed = {};
+  int _clearGeneration = 0;
 
   ReadOnlyPdfCacheService({
     required FileDownloader fileDownloader,
@@ -143,18 +145,22 @@ class ReadOnlyPdfCacheService {
       if (stat.type == FileSystemEntityType.notFound) return null;
 
       if (stat.size <= 0) {
+        _lastAccessed.remove(file.path);
         await _deleteQuietly(file);
         return null;
       }
 
       final bytes = await file.readAsBytes();
       if (bytes.isEmpty) {
+        _lastAccessed.remove(file.path);
         await _deleteQuietly(file);
         return null;
       }
 
+      final now = _now();
       reversePrefixInPlace(bytes);
-      final isExpired = _now().difference(stat.modified) > _maxAge;
+      _lastAccessed[file.path] = now;
+      final isExpired = now.difference(stat.modified) > _maxAge;
       return (bytes: bytes, isExpired: isExpired);
     } catch (e, st) {
       _sentryService.captureException(
@@ -192,22 +198,27 @@ class ReadOnlyPdfCacheService {
     final existing = _inFlight[key];
     if (existing != null) return existing;
 
+    final generation = _clearGeneration;
     final future = _fetchAndCache(
       key: key,
       url: url,
+      generation: generation,
       fallbackBytes: cached?.bytes,
     );
     _inFlight[key] = future;
     try {
       return await future;
     } finally {
-      _inFlight.remove(key);
+      if (identical(_inFlight[key], future)) {
+        _inFlight.remove(key);
+      }
     }
   }
 
   Future<Uint8List> _fetchAndCache({
     required String key,
     required String url,
+    required int generation,
     Uint8List? fallbackBytes,
   }) async {
     final isConnected = await _checkInternet();
@@ -256,17 +267,29 @@ class ReadOnlyPdfCacheService {
         );
       }
 
-      await _persistObfuscatedBytes(key: key, rawBytes: rawBytes);
+      if (generation == _clearGeneration) {
+        await _persistObfuscatedBytes(
+          key: key,
+          rawBytes: rawBytes,
+          generation: generation,
+        );
+      }
       return rawBytes;
     } finally {
       await _deleteQuietly(File(tempDownloadPath));
+      if (generation != _clearGeneration) {
+        await _deleteEmptyDirQuietly(dir);
+      }
     }
   }
 
   Future<void> _persistObfuscatedBytes({
     required String key,
     required Uint8List rawBytes,
+    required int generation,
   }) async {
+    if (generation != _clearGeneration) return;
+
     final targetFile = await _cacheFileForKey(key);
     final tempOutFile = File('${targetFile.path}.tmp');
     var reversed = false;
@@ -278,11 +301,23 @@ class ReadOnlyPdfCacheService {
       reversePrefixInPlace(rawBytes);
       reversed = false;
 
+      if (generation != _clearGeneration) {
+        await _deleteQuietly(tempOutFile);
+        return;
+      }
+
       if (await targetFile.exists()) {
         await targetFile.delete();
       }
       await tempOutFile.rename(targetFile.path);
-      await targetFile.setLastModified(_now());
+      if (generation != _clearGeneration) {
+        _lastAccessed.remove(targetFile.path);
+        await _deleteQuietly(targetFile);
+        return;
+      }
+      final persistedAt = _now();
+      await targetFile.setLastModified(persistedAt);
+      _lastAccessed[targetFile.path] = persistedAt;
       await _evictIfNeeded(protectedPath: targetFile.path);
     } catch (e, st) {
       if (reversed) {
@@ -308,10 +343,20 @@ class ReadOnlyPdfCacheService {
       final now = _now();
       var totalBytes = 0;
       final candidates =
-          <({File file, int size, DateTime modified, bool isExpired})>[];
+          <({File file, int size, DateTime lastUsed, bool isExpired})>[];
 
       await for (final entity in dir.list(followLinks: false)) {
-        if (entity is! File || !entity.path.endsWith('.bin')) continue;
+        if (entity is! File) continue;
+        final fileName = entity.uri.pathSegments.last;
+        if (fileName.endsWith('.dl') || fileName.endsWith('.tmp')) {
+          final fileKey = fileName.split('.').first;
+          if (!_inFlight.containsKey(fileKey)) {
+            await _deleteQuietly(entity);
+          }
+          continue;
+        }
+        if (!fileName.endsWith('.bin')) continue;
+
         final stat = await entity.stat();
         if (stat.type == FileSystemEntityType.notFound) continue;
         totalBytes += stat.size;
@@ -319,7 +364,7 @@ class ReadOnlyPdfCacheService {
         candidates.add((
           file: entity,
           size: stat.size,
-          modified: stat.modified,
+          lastUsed: _lastAccessed[entity.path] ?? stat.modified,
           isExpired: now.difference(stat.modified) > _maxAge,
         ));
       }
@@ -330,11 +375,12 @@ class ReadOnlyPdfCacheService {
         if (a.isExpired != b.isExpired) {
           return a.isExpired ? -1 : 1;
         }
-        return a.modified.compareTo(b.modified);
+        return a.lastUsed.compareTo(b.lastUsed);
       });
 
       for (final entry in candidates) {
         if (totalBytes <= _maxCacheBytes) break;
+        _lastAccessed.remove(entry.file.path);
         await _deleteQuietly(entry.file);
         totalBytes -= entry.size;
       }
@@ -350,6 +396,9 @@ class ReadOnlyPdfCacheService {
 
   /// Removes all cached Read-Only PDFs (e.g. on logout).
   Future<void> clearAll() async {
+    _clearGeneration++;
+    _inFlight.clear();
+    _lastAccessed.clear();
     try {
       final dir = await _cacheRoot();
       if (await dir.exists()) {
@@ -361,6 +410,21 @@ class ReadOnlyPdfCacheService {
         stackTrace: st,
         level: AppErrorLevel.warning,
         tags: const {'feature': 'readonly_pdf_cache', 'action': 'clearAll'},
+      );
+    }
+  }
+
+  Future<void> _deleteEmptyDirQuietly(Directory dir) async {
+    try {
+      if (await dir.exists() && await dir.list(followLinks: false).isEmpty) {
+        await dir.delete();
+      }
+    } catch (e, st) {
+      dev.log(
+        'Failed to remove empty Read-Only PDF cache directory: ${dir.path}',
+        name: 'ReadOnlyPdfCacheService',
+        error: e,
+        stackTrace: st,
       );
     }
   }
