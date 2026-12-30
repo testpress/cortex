@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../config/app_config.dart';
+
 /// Backend-controlled seasonal campaign metadata from `/api/v3/festives/app/`.
 @immutable
 class FestiveCampaignDto {
@@ -13,14 +15,40 @@ class FestiveCampaignDto {
 
   bool get isActive => occasion != null && occasion!.isNotEmpty;
 
-  /// Validated http/https URL for [videoPlayerOverlayUrl], or `null` if invalid.
-  Uri? get validVideoOverlayUri {
+  /// Validated overlay URI checked against configured app hosts when present.
+  Uri? get validVideoOverlayUri => validVideoOverlayUriFor(
+    apiBaseUrl: AppConfig.apiBaseUrl,
+    whiteLabeledHost: AppConfig.whiteLabeledHost,
+    deepLinkHost: AppConfig.deepLinkHost,
+  );
+
+  /// Validated http/https URI restricted to [allowedHosts] when any host is configured.
+  Uri? validVideoOverlayUriFor({
+    String apiBaseUrl = '',
+    String whiteLabeledHost = '',
+    String deepLinkHost = '',
+  }) {
     final raw = videoPlayerOverlayUrl;
     if (raw == null || raw.isEmpty) return null;
     final uri = Uri.tryParse(raw);
     if (uri == null ||
         (uri.scheme != 'http' && uri.scheme != 'https') ||
         !uri.hasAuthority) {
+      return null;
+    }
+
+    final allowedHosts = <String>{
+      if (apiBaseUrl.isNotEmpty)
+        if (Uri.tryParse(apiBaseUrl)?.host.toLowerCase() case final host?
+            when host.isNotEmpty)
+          host,
+      if (whiteLabeledHost.trim().isNotEmpty)
+        whiteLabeledHost.trim().toLowerCase(),
+      if (deepLinkHost.trim().isNotEmpty) deepLinkHost.trim().toLowerCase(),
+    };
+
+    if (allowedHosts.isNotEmpty &&
+        !allowedHosts.contains(uri.host.toLowerCase())) {
       return null;
     }
     return uri;

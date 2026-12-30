@@ -2522,5 +2522,19 @@
   "aiChatConversationLimitMessage": "Conversation message limit reached. Please start a new conversation.",
   "@aiChatConversationLimitMessage": {
     "description": "Notice displayed when the active AI chat conversation reaches its maximum message limit"
-  }
+  },
+  "festiveChristmasGreeting": "Merry Christmas!",
+  "festiveChristmasTagline": "Joy, peace and happy learning.",
+  "festiveNewYearGreeting": "Happy New Year!",
+  "festiveNewYearTagline": "New goals. A fresh start.",
+  "festiveHalloweenGreeting": "Happy Halloween!",
+  "festiveHalloweenTagline": "Have a spooky good time.",
+  "festiveHoliGreeting": "Happy Holi!",
+  "festiveHoliTagline": "May your days be full of colour.",
+  "festiveDiwaliGreeting": "Happy Diwali!",
+  "festiveDiwaliTagline": "Light, joy and prosperity to you.",
+  "festiveRepublicDayGreeting": "Happy Republic Day!",
+  "festiveRepublicDayTagline": "Celebrating our Constitution.",
+  "festiveIndependenceDayGreeting": "Happy Independence Day!",
+  "festiveIndependenceDayTagline": "Celebrating our freedom."
 }

@@ -2,7 +2,7 @@
 
 import 'dart:async';
 
-import 'package:core/data/data.dart';
+import 'package:core/core.dart';
 import 'package:courses/widgets/lesson_detail/festive_video_overlay.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -123,6 +123,15 @@ class _FakeWebViewPlatform extends WebViewPlatform {
       _FakeWidget(params);
 }
 
+class _StaticFestiveCampaign extends FestiveCampaign {
+  _StaticFestiveCampaign(this._initial);
+
+  final FestiveCampaignDto? _initial;
+
+  @override
+  FestiveCampaignDto? build() => _initial;
+}
+
 void main() {
   late _FakeWebViewPlatform fakePlatform;
   late WebViewPlatform? previousPlatform;
@@ -163,9 +172,11 @@ void main() {
         ProviderScope(
           overrides: [
             festiveCampaignProvider.overrideWith(
-              (ref) => const FestiveCampaignDto(
-                occasion: 'new_year',
-                videoPlayerOverlayUrl: overlayUrl,
+              () => _StaticFestiveCampaign(
+                const FestiveCampaignDto(
+                  occasion: 'new_year',
+                  videoPlayerOverlayUrl: overlayUrl,
+                ),
               ),
             ),
           ],

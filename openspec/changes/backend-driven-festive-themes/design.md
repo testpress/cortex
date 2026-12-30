@@ -2,11 +2,11 @@
 
 ## Architecture & Data Flow
 1. **Backend Endpoint Reuse (`/api/v3/festives/app/`)**:
-   - Cortex consumes the existing authenticated `GET /api/v3/festives/app/` endpoint returning:
+   - Cortex consumes the existing authenticated `GET /api/v3/festives/app/` endpoint through `DataSource.getFestiveCampaign()` (`HttpDataSource` + `MockDataSource`) → `FestiveCampaignRepository` → `@Riverpod(keepAlive: true) FestiveCampaign`:
      `{"occasion": "<key>|null", "video_player_overlay_url": "<url>|null"}`.
-   - `FestiveCampaignDto` parses and serializes `occasion` (trimmed lowercase/nullable) and `video_player_overlay_url` (validated `http`/`https` or nullable).
-   - `FestiveCampaignLocalDataSource` stores the JSON string in `SharedPreferences` (`festive_campaign_cache`) so offline sessions keep the last active theme, while any fresh online response with `occasion: null` overwrites/clears the cached state immediately.
-   - `FestiveCampaignNotifier` (`festiveCampaignProvider`) exposes synchronous state to widgets, reads cache on startup/auth, refreshes asynchronously without blocking startup, refreshes on app resume (`AppLifecycleListener.onResume`), and clears both memory and local cache when logged out.
+   - `FestiveCampaignDto` parses and serializes `occasion` (trimmed lowercase/nullable) and validates `video_player_overlay_url` against `http`/`https` schemes and the configured app hosts (`AppConfig.apiBaseUrl`, `AppConfig.whiteLabeledHost`, `AppConfig.deepLinkHost`).
+   - **Deliberate `SharedPreferences` cache choice (instead of Drift SQLite):** `FestiveCampaignLocalDataSource` stores a single compact JSON blob in `SharedPreferences` (`festive_campaign_cache`) because the payload is a transient two-field UI banner configuration that must be read synchronously via `loadCached()` at app bootstrap without opening a SQLite table migration. Any fresh online response with `occasion: null` clears the cached state immediately.
+   - `FestiveCampaign` (`festiveCampaignProvider`) exposes synchronous state to widgets, reads cache on startup/auth, refreshes asynchronously without blocking startup, refreshes on app resume (`AppLifecycleListener.onResume`), and clears both memory and local cache when logged out.
 
 2. **Existing Christmas Decorations Preservation**:
    - Existing `christmas_decorations.dart` widgets (`ChristmasSplash`, `ChristmasTabIcon`, `ChristmasTabBarOverlay`, `ChristmasRailItemOverlay`, `DashboardSnow`, `DashboardSnowman`, `DashboardDrawerSanta`, `SearchBarChristmasOverlay`, `ChristmasCardSnow`, `ChristmasSnowTrimCard`) remain intact and active whenever `activeFestiveOccasionProvider == 'christmas'` (or `christmasDecorationsOverride == true` / `CHRISTMAS_DECORATIONS=true`).

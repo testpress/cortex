@@ -1,4 +1,6 @@
-import 'package:core/data/data.dart';
+import 'dart:developer' as dev;
+
+import 'package:core/core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -6,8 +8,8 @@ import 'package:webview_flutter/webview_flutter.dart';
 /// Non-interactive transparent WebView overlay for backend festive video art.
 ///
 /// Renders [FestiveCampaignDto.validVideoOverlayUri] over video playback and
-/// stays invisible if no campaign is active, the DOM lacks `[data-festive-video]`,
-/// or loading fails offline.
+/// stays invisible if no campaign is active, the host is outside the app's
+/// configured allowlist, the DOM lacks `[data-festive-video]`, or loading fails.
 class FestiveVideoOverlay extends ConsumerStatefulWidget {
   const FestiveVideoOverlay({super.key});
 
@@ -20,6 +22,19 @@ class _FestiveVideoOverlayState extends ConsumerState<FestiveVideoOverlay> {
   WebViewController? _controller;
   Uri? _loadedUri;
   bool _visible = false;
+  bool _initialized = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_initialized) {
+      _initialized = true;
+      _syncController(
+        ref.read(festiveCampaignProvider)?.validVideoOverlayUri,
+        notify: false,
+      );
+    }
+  }
 
   @override
   void dispose() {
@@ -27,11 +42,14 @@ class _FestiveVideoOverlayState extends ConsumerState<FestiveVideoOverlay> {
     super.dispose();
   }
 
-  void _syncController(Uri? uri) {
+  void _syncController(Uri? uri, {bool notify = true}) {
     if (uri == null || WebViewPlatform.instance == null) {
-      _loadedUri = null;
-      _controller = null;
-      _visible = false;
+      if (_controller != null || _loadedUri != null || _visible) {
+        _loadedUri = null;
+        _controller = null;
+        _visible = false;
+        if (notify && mounted) setState(() {});
+      }
       return;
     }
     if (_loadedUri == uri && _controller != null) return;
@@ -47,11 +65,18 @@ class _FestiveVideoOverlayState extends ConsumerState<FestiveVideoOverlay> {
           onPageFinished: (_) => _verifyOverlayContent(uri),
           onWebResourceError: (error) {
             if (error.isForMainFrame == true && mounted && _loadedUri == uri) {
+              dev.log(
+                'Festive video overlay failed to load',
+                error: error.description,
+              );
               setState(() => _visible = false);
             }
           },
           onHttpError: (error) {
             if (mounted && _loadedUri == uri) {
+              dev.log(
+                'Festive video overlay HTTP error: ${error.response?.statusCode}',
+              );
               setState(() => _visible = false);
             }
           },
@@ -69,6 +94,7 @@ class _FestiveVideoOverlayState extends ConsumerState<FestiveVideoOverlay> {
       );
     _controller = controller;
     controller.loadRequest(uri);
+    if (notify && mounted) setState(() {});
   }
 
   Future<void> _verifyOverlayContent(Uri expectedUri) async {
@@ -83,7 +109,12 @@ class _FestiveVideoOverlayState extends ConsumerState<FestiveVideoOverlay> {
       if (_visible != hasArt) {
         setState(() => _visible = hasArt);
       }
-    } catch (_) {
+    } catch (error, stackTrace) {
+      dev.log(
+        'Festive video overlay DOM verification failed',
+        error: error,
+        stackTrace: stackTrace,
+      );
       if (mounted && _loadedUri == expectedUri && _visible) {
         setState(() => _visible = false);
       }
@@ -92,11 +123,11 @@ class _FestiveVideoOverlayState extends ConsumerState<FestiveVideoOverlay> {
 
   @override
   Widget build(BuildContext context) {
-    final campaign = ref.watch(festiveCampaignProvider);
-    final uri = campaign?.validVideoOverlayUri;
-    _syncController(uri);
+    ref.listen<FestiveCampaignDto?>(festiveCampaignProvider, (_, next) {
+      _syncController(next?.validVideoOverlayUri);
+    });
 
-    if (uri == null || _controller == null) {
+    if (_loadedUri == null || _controller == null) {
       return const SizedBox.shrink();
     }
 

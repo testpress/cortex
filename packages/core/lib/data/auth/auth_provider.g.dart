@@ -23,7 +23,7 @@ final userIdProvider = StreamProvider<String?>.internal(
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef UserIdRef = StreamProviderRef<String?>;
-String _$authHash() => r'7faac5b949e8bdfda20b840dcfb9adf5516b5643';
+String _$authHash() => r'95035cbea911d35c07a23e63b81818b81f1a9572';
 
 /// See also [Auth].
 @ProviderFor(Auth)

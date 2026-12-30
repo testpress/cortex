@@ -3,6 +3,7 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+
 import 'dart:async' as _i3;
 import 'dart:io' as _i4;
 
@@ -172,6 +173,12 @@ class _FakeQotdSubmitResponseDto_25 extends _i1.SmartFake
 class _FakeQotdSummaryDto_26 extends _i1.SmartFake
     implements _i2.QotdSummaryDto {
   _FakeQotdSummaryDto_26(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
+class _FakeFestiveCampaignDto_27 extends _i1.SmartFake
+    implements _i2.FestiveCampaignDto {
+  _FakeFestiveCampaignDto_27(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
@@ -2296,6 +2303,25 @@ class MockMockitoDataSource extends _i1.Mock implements _i2.DataSource {
             ),
           )
           as _i3.Future<_i2.QotdSummaryDto>);
+
+  @override
+  _i3.Future<_i2.FestiveCampaignDto> getFestiveCampaign() =>
+      (super.noSuchMethod(
+            Invocation.method(#getFestiveCampaign, []),
+            returnValue: _i3.Future<_i2.FestiveCampaignDto>.value(
+              _FakeFestiveCampaignDto_27(
+                this,
+                Invocation.method(#getFestiveCampaign, []),
+              ),
+            ),
+            returnValueForMissingStub: _i3.Future<_i2.FestiveCampaignDto>.value(
+              _FakeFestiveCampaignDto_27(
+                this,
+                Invocation.method(#getFestiveCampaign, []),
+              ),
+            ),
+          )
+          as _i3.Future<_i2.FestiveCampaignDto>);
 }
 
 /// A class which mocks [SentryService].

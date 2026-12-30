@@ -1,10 +1,20 @@
 import 'package:core/core.dart';
-import 'package:core/data/data.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:testpress/widgets/christmas_decorations.dart';
-import 'package:testpress/widgets/festive_themes.dart';
+import 'package:testpress/widgets/festive_ambient_overlay.dart';
+import 'package:testpress/widgets/festive_occasion_meta.dart';
+import 'package:testpress/widgets/festive_sidebar_card.dart';
+
+class _TestFestiveCampaign extends FestiveCampaign {
+  @override
+  FestiveCampaignDto? build() => null;
+
+  void setCampaign(FestiveCampaignDto? value) {
+    state = value;
+  }
+}
 
 void main() {
   Widget wrap(Widget child, {bool disableAnimations = false}) {
@@ -36,23 +46,24 @@ void main() {
     test(
       'tracks backend occasion and gates Christmas decorations strictly on christmas',
       () {
-        final container = ProviderContainer();
+        final notifier = _TestFestiveCampaign();
+        final container = ProviderContainer(
+          overrides: [festiveCampaignProvider.overrideWith(() => notifier)],
+        );
         addTearDown(container.dispose);
 
         expect(container.read(activeFestiveOccasionProvider), isNull);
         expect(container.read(christmasDecorationsActiveProvider), isFalse);
 
-        container.read(festiveCampaignProvider.notifier).state =
-            const FestiveCampaignDto(occasion: 'new_year');
+        notifier.setCampaign(const FestiveCampaignDto(occasion: 'new_year'));
         expect(container.read(activeFestiveOccasionProvider), 'new_year');
         expect(container.read(christmasDecorationsActiveProvider), isFalse);
 
-        container.read(festiveCampaignProvider.notifier).state =
-            const FestiveCampaignDto(occasion: 'christmas');
+        notifier.setCampaign(const FestiveCampaignDto(occasion: 'christmas'));
         expect(container.read(activeFestiveOccasionProvider), 'christmas');
         expect(container.read(christmasDecorationsActiveProvider), isTrue);
 
-        container.read(festiveCampaignProvider.notifier).state = null;
+        notifier.setCampaign(null);
         expect(container.read(activeFestiveOccasionProvider), isNull);
         expect(container.read(christmasDecorationsActiveProvider), isFalse);
       },
@@ -84,7 +95,7 @@ void main() {
     );
 
     testWidgets(
-      'FestiveSidebarCard renders New Year greeting and tagline cleanly',
+      'FestiveSidebarCard uses AppText, localized copy, and container semantics',
       (tester) async {
         await tester.pumpWidget(
           wrap(
@@ -93,8 +104,13 @@ void main() {
           ),
         );
 
+        expect(find.byType(AppText), findsNWidgets(2));
         expect(find.text('Happy New Year!'), findsOneWidget);
         expect(find.text('New goals. A fresh start.'), findsOneWidget);
+        expect(
+          find.bySemanticsLabel('Happy New Year! New goals. A fresh start.'),
+          findsOneWidget,
+        );
       },
     );
 

@@ -1,60 +1,49 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:developer' as dev;
 
-import '../../network/dio_provider.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
 import '../models/festive_campaign_dto.dart';
 import '../repositories/festive_campaign_repository.dart';
+import '../sources/data_source_provider.dart';
 import '../sources/festive_campaign_local_data_source.dart';
-import '../sources/festive_campaign_remote_data_source.dart';
 import 'shared_preferences_provider.dart';
 
-final festiveCampaignRemoteDataSourceProvider =
-    Provider<FestiveCampaignRemoteDataSource>((ref) {
-      return FestiveCampaignRemoteDataSource(dio: ref.watch(dioProvider));
-    });
+part 'festive_campaign_provider.g.dart';
 
 final festiveCampaignLocalDataSourceProvider =
     Provider<FestiveCampaignLocalDataSource>((ref) {
-      SharedPreferences? prefs;
-      try {
-        prefs = ref.watch(sharedPreferencesProvider);
-      } catch (_) {
-        // Tests that do not override sharedPreferencesProvider safely degrade to uncached mode.
-        prefs = null;
-      }
-      return FestiveCampaignLocalDataSource(sharedPreferences: prefs);
+      return FestiveCampaignLocalDataSource(
+        sharedPreferences: ref.watch(sharedPreferencesProvider),
+      );
     });
 
 final festiveCampaignRepositoryProvider = Provider<FestiveCampaignRepository>((
   ref,
 ) {
   return FestiveCampaignRepository(
-    remoteDataSource: ref.watch(festiveCampaignRemoteDataSourceProvider),
+    remoteDataSource: ref.watch(dataSourceProvider),
     localDataSource: ref.watch(festiveCampaignLocalDataSourceProvider),
   );
 });
 
-/// Currently active festive campaign from `/api/v3/festives/app/` (or cache).
-final festiveCampaignProvider = StateProvider<FestiveCampaignDto?>(
-  (ref) => null,
-);
-
-/// Coordinates cached startup reads, throttled foreground refreshes, and logout cleanup.
-class FestiveCampaignSync {
-  FestiveCampaignSync(this._ref);
-
+/// Manages the active festive campaign fetched from `/api/v3/festives/app/`
+/// with offline cache hydration, throttled resume refreshes, and logout cleanup.
+@Riverpod(keepAlive: true)
+class FestiveCampaign extends _$FestiveCampaign {
   static const Duration _resumeRefreshCooldown = Duration(seconds: 30);
 
-  final Ref _ref;
   Future<void>? _inFlight;
   DateTime? _lastSyncedAt;
 
+  @override
+  FestiveCampaignDto? build() => null;
+
   void loadCached() {
-    final cached = _ref
+    final cached = ref
         .read(festiveCampaignRepositoryProvider)
         .loadCachedCampaign();
-    if (cached != null && _ref.read(festiveCampaignProvider) == null) {
-      _ref.read(festiveCampaignProvider.notifier).state = cached;
+    if (cached != null && state == null) {
+      state = cached;
     }
   }
 
@@ -70,15 +59,18 @@ class FestiveCampaignSync {
 
     final task = () async {
       try {
-        final campaign = await _ref
+        final campaign = await ref
             .read(festiveCampaignRepositoryProvider)
             .refreshCampaign();
         _lastSyncedAt = DateTime.now();
-        _ref.read(festiveCampaignProvider.notifier).state = campaign.isActive
-            ? campaign
-            : null;
-      } catch (_) {
-        // Retain cached campaign when offline or backend is temporarily unreachable.
+        state = campaign.isActive ? campaign : null;
+      } catch (error, stackTrace) {
+        // Retain cached campaign when offline or backend is unreachable.
+        dev.log(
+          'Failed to refresh festive campaign',
+          error: error,
+          stackTrace: stackTrace,
+        );
       } finally {
         _inFlight = null;
       }
@@ -89,11 +81,7 @@ class FestiveCampaignSync {
 
   Future<void> clear() async {
     _lastSyncedAt = null;
-    _ref.read(festiveCampaignProvider.notifier).state = null;
-    await _ref.read(festiveCampaignRepositoryProvider).clearCache();
+    state = null;
+    await ref.read(festiveCampaignRepositoryProvider).clearCache();
   }
 }
-
-final festiveCampaignSyncProvider = Provider<FestiveCampaignSync>(
-  FestiveCampaignSync.new,
-);

@@ -1,16 +1,16 @@
 import '../models/festive_campaign_dto.dart';
+import '../sources/data_source.dart';
 import '../sources/festive_campaign_local_data_source.dart';
-import '../sources/festive_campaign_remote_data_source.dart';
 
 /// Coordinates backend festive campaign fetches and offline cache storage.
 class FestiveCampaignRepository {
   FestiveCampaignRepository({
-    required FestiveCampaignRemoteDataSource remoteDataSource,
+    required DataSource remoteDataSource,
     required FestiveCampaignLocalDataSource localDataSource,
   }) : _remoteDataSource = remoteDataSource,
        _localDataSource = localDataSource;
 
-  final FestiveCampaignRemoteDataSource _remoteDataSource;
+  final DataSource _remoteDataSource;
   final FestiveCampaignLocalDataSource _localDataSource;
 
   FestiveCampaignDto? loadCachedCampaign() {
@@ -18,7 +18,7 @@ class FestiveCampaignRepository {
   }
 
   Future<FestiveCampaignDto> refreshCampaign() async {
-    final campaign = await _remoteDataSource.fetchCampaign();
+    final campaign = await _remoteDataSource.getFestiveCampaign();
     await _localDataSource.saveCampaign(campaign);
     return campaign;
   }

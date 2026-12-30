@@ -2700,4 +2700,10 @@ class MockDataSource implements DataSource {
       unansweredCount: 5,
     );
   }
+
+  @override
+  Future<FestiveCampaignDto> getFestiveCampaign() async {
+    await Future.delayed(const Duration(milliseconds: 100));
+    return const FestiveCampaignDto();
+  }
 }

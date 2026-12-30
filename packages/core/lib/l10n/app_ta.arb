@@ -1783,5 +1783,19 @@
   "stepUpAuthIncorrectPassword": "தவறான கடவுச்சொல்",
   "stepUpAuthTryAgainIn": "{seconds} வி-இல் மீண்டும் முயலவும்",
   "stepUpAuthRateLimited": "அதிக முயற்சிகள். {seconds} வினாடிகளில் மீண்டும் முயலவும்.",
-  "aiChatConversationLimitMessage": "உரையாடல் செய்தி வரம்பை அடைந்துவிட்டது. தயவுசெய்து புதிய உரையாடலைத் தொடங்கவும்."
+  "aiChatConversationLimitMessage": "உரையாடல் செய்தி வரம்பை அடைந்துவிட்டது. தயவுசெய்து புதிய உரையாடலைத் தொடங்கவும்.",
+  "festiveChristmasGreeting": "இனிய கிறிஸ்துமஸ்!",
+  "festiveChristmasTagline": "மகிழ்ச்சி, அமைதி மற்றும் இனிய கற்றல்.",
+  "festiveNewYearGreeting": "இனிய புத்தாண்டு!",
+  "festiveNewYearTagline": "புதிய இலக்குகள். புதிய தொடக்கம்.",
+  "festiveHalloweenGreeting": "இனிய ஹாலோவீன்!",
+  "festiveHalloweenTagline": "மகிழ்ச்சியான ஹாலோவீன் நல்வாழ்த்துக்கள்.",
+  "festiveHoliGreeting": "இனிய ஹோலி!",
+  "festiveHoliTagline": "உங்கள் நாட்கள் வண்ணமயமாக அமையட்டும்.",
+  "festiveDiwaliGreeting": "இனிய தீபாவளி!",
+  "festiveDiwaliTagline": "ஒளி, மகிழ்ச்சி மற்றும் வளம் உங்களுக்கு அமையட்டும்.",
+  "festiveRepublicDayGreeting": "இனிய குடியரசு தினம்!",
+  "festiveRepublicDayTagline": "நமது அரசியலமைப்பைக் கொண்டாடுவோம்.",
+  "festiveIndependenceDayGreeting": "இனிய சுதந்திர தினம்!",
+  "festiveIndependenceDayTagline": "நமது சுதந்திரத்தைக் கொண்டாடுவோம்."
 }

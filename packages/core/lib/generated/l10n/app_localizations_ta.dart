@@ -4408,4 +4408,49 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get aiChatConversationLimitMessage =>
       'உரையாடல் செய்தி வரம்பை அடைந்துவிட்டது. தயவுசெய்து புதிய உரையாடலைத் தொடங்கவும்.';
+
+  @override
+  String get festiveChristmasGreeting => 'இனிய கிறிஸ்துமஸ்!';
+
+  @override
+  String get festiveChristmasTagline => 'மகிழ்ச்சி, அமைதி மற்றும் இனிய கற்றல்.';
+
+  @override
+  String get festiveNewYearGreeting => 'இனிய புத்தாண்டு!';
+
+  @override
+  String get festiveNewYearTagline => 'புதிய இலக்குகள். புதிய தொடக்கம்.';
+
+  @override
+  String get festiveHalloweenGreeting => 'இனிய ஹாலோவீன்!';
+
+  @override
+  String get festiveHalloweenTagline =>
+      'மகிழ்ச்சியான ஹாலோவீன் நல்வாழ்த்துக்கள்.';
+
+  @override
+  String get festiveHoliGreeting => 'இனிய ஹோலி!';
+
+  @override
+  String get festiveHoliTagline => 'உங்கள் நாட்கள் வண்ணமயமாக அமையட்டும்.';
+
+  @override
+  String get festiveDiwaliGreeting => 'இனிய தீபாவளி!';
+
+  @override
+  String get festiveDiwaliTagline =>
+      'ஒளி, மகிழ்ச்சி மற்றும் வளம் உங்களுக்கு அமையட்டும்.';
+
+  @override
+  String get festiveRepublicDayGreeting => 'இனிய குடியரசு தினம்!';
+
+  @override
+  String get festiveRepublicDayTagline => 'நமது அரசியலமைப்பைக் கொண்டாடுவோம்.';
+
+  @override
+  String get festiveIndependenceDayGreeting => 'இனிய சுதந்திர தினம்!';
+
+  @override
+  String get festiveIndependenceDayTagline =>
+      'நமது சுதந்திரத்தைக் கொண்டாடுவோம்.';
 }

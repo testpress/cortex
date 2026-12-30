@@ -1,18 +1,21 @@
-import 'package:core/data/data.dart';
+import 'package:core/core.dart';
+import 'package:core/data/providers/shared_preferences_provider.dart';
+import 'package:core/data/sources/data_source.dart';
+import 'package:core/data/sources/data_source_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class _FakeRemoteDataSource implements FestiveCampaignRemoteDataSource {
-  FestiveCampaignDto? nextResult;
+class _FakeDataSource extends Fake implements DataSource {
+  FestiveCampaignDto? nextCampaign;
   Object? error;
   int fetchCount = 0;
 
   @override
-  Future<FestiveCampaignDto> fetchCampaign() async {
+  Future<FestiveCampaignDto> getFestiveCampaign() async {
     fetchCount++;
     if (error != null) throw error!;
-    return nextResult ?? const FestiveCampaignDto();
+    return nextCampaign ?? const FestiveCampaignDto();
   }
 }
 
@@ -28,35 +31,58 @@ void main() {
       expect(dto.occasion, 'new_year');
       expect(dto.isActive, isTrue);
       expect(
-        dto.validVideoOverlayUri.toString(),
+        dto
+            .validVideoOverlayUriFor(apiBaseUrl: 'https://rays.testpress.in')
+            .toString(),
         'https://rays.testpress.in/festives/app/video-player/?v=1.3',
       );
     });
 
-    test('treats empty/null fields as inactive and rejects unsafe URIs', () {
-      final inactive = FestiveCampaignDto.fromJson({
-        'occasion': null,
-        'video_player_overlay_url': null,
-      });
-      expect(inactive.isActive, isFalse);
-      expect(inactive.validVideoOverlayUri, isNull);
+    test(
+      'treats empty/null fields as inactive and rejects unsafe or foreign hosts',
+      () {
+        final inactive = FestiveCampaignDto.fromJson({
+          'occasion': null,
+          'video_player_overlay_url': null,
+        });
+        expect(inactive.isActive, isFalse);
+        expect(inactive.validVideoOverlayUri, isNull);
 
-      const unsafe = FestiveCampaignDto(
-        occasion: 'new_year',
-        videoPlayerOverlayUrl: 'javascript:alert(1)',
-      );
-      expect(unsafe.validVideoOverlayUri, isNull);
-    });
+        const unsafe = FestiveCampaignDto(
+          occasion: 'new_year',
+          videoPlayerOverlayUrl: 'javascript:alert(1)',
+        );
+        expect(unsafe.validVideoOverlayUri, isNull);
+
+        const foreignHost = FestiveCampaignDto(
+          occasion: 'new_year',
+          videoPlayerOverlayUrl: 'https://evil.example/overlay',
+        );
+        expect(
+          foreignHost.validVideoOverlayUriFor(
+            apiBaseUrl: 'https://rays.testpress.in',
+          ),
+          isNull,
+        );
+        expect(
+          foreignHost.validVideoOverlayUriFor(
+            apiBaseUrl: 'https://rays.testpress.in',
+            whiteLabeledHost: 'evil.example',
+          ),
+          isNotNull,
+        );
+      },
+    );
   });
 
-  group('FestiveCampaignSync', () {
+  group('FestiveCampaign provider', () {
     test(
       'caches fetched campaign, serves offline cache, and clears on disable/logout',
       () async {
         SharedPreferences.setMockInitialValues({});
         final prefs = await SharedPreferences.getInstance();
-        final remote = _FakeRemoteDataSource()
-          ..nextResult = const FestiveCampaignDto(
+        final fakeSource = _FakeDataSource()
+          ..nextCampaign = const FestiveCampaignDto(
             occasion: 'new_year',
             videoPlayerOverlayUrl:
                 'https://rays.testpress.in/festives/app/video-player/?v=1.3',
@@ -65,13 +91,14 @@ void main() {
         final container = ProviderContainer(
           overrides: [
             sharedPreferencesProvider.overrideWithValue(prefs),
-            festiveCampaignRemoteDataSourceProvider.overrideWithValue(remote),
+            dataSourceProvider.overrideWithValue(fakeSource),
           ],
         );
         addTearDown(container.dispose);
 
-        // Refresh saves to memory and SharedPreferences.
-        await container.read(festiveCampaignSyncProvider).refresh(force: true);
+        await container
+            .read(festiveCampaignProvider.notifier)
+            .refresh(force: true);
         expect(container.read(festiveCampaignProvider)?.occasion, 'new_year');
         expect(
           prefs.getString(FestiveCampaignLocalDataSource.cacheKey),
@@ -79,25 +106,22 @@ void main() {
         );
 
         // Offline startup retains cached campaign even when refresh fails.
-        final offlineRemote = _FakeRemoteDataSource()
-          ..error = Exception('offline');
+        final offlineSource = _FakeDataSource()..error = Exception('offline');
         final offlineContainer = ProviderContainer(
           overrides: [
             sharedPreferencesProvider.overrideWithValue(prefs),
-            festiveCampaignRemoteDataSourceProvider.overrideWithValue(
-              offlineRemote,
-            ),
+            dataSourceProvider.overrideWithValue(offlineSource),
           ],
         );
         addTearDown(offlineContainer.dispose);
 
-        offlineContainer.read(festiveCampaignSyncProvider).loadCached();
+        offlineContainer.read(festiveCampaignProvider.notifier).loadCached();
         expect(
           offlineContainer.read(festiveCampaignProvider)?.occasion,
           'new_year',
         );
         await offlineContainer
-            .read(festiveCampaignSyncProvider)
+            .read(festiveCampaignProvider.notifier)
             .refresh(force: true);
         expect(
           offlineContainer.read(festiveCampaignProvider)?.occasion,
@@ -105,10 +129,12 @@ void main() {
         );
 
         // Disabling on backend immediately clears state and cache.
-        remote
+        fakeSource
           ..error = null
-          ..nextResult = const FestiveCampaignDto();
-        await container.read(festiveCampaignSyncProvider).refresh(force: true);
+          ..nextCampaign = const FestiveCampaignDto();
+        await container
+            .read(festiveCampaignProvider.notifier)
+            .refresh(force: true);
         expect(container.read(festiveCampaignProvider), isNull);
         expect(
           prefs.getString(FestiveCampaignLocalDataSource.cacheKey),
@@ -116,11 +142,15 @@ void main() {
         );
 
         // Re-enable then verify logout clear().
-        remote.nextResult = const FestiveCampaignDto(occasion: 'christmas');
-        await container.read(festiveCampaignSyncProvider).refresh(force: true);
+        fakeSource.nextCampaign = const FestiveCampaignDto(
+          occasion: 'christmas',
+        );
+        await container
+            .read(festiveCampaignProvider.notifier)
+            .refresh(force: true);
         expect(container.read(festiveCampaignProvider)?.occasion, 'christmas');
 
-        await container.read(festiveCampaignSyncProvider).clear();
+        await container.read(festiveCampaignProvider.notifier).clear();
         expect(container.read(festiveCampaignProvider), isNull);
         expect(
           prefs.getString(FestiveCampaignLocalDataSource.cacheKey),

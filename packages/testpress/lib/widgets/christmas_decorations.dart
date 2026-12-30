@@ -3,11 +3,7 @@ import 'dart:math' as math;
 
 import 'package:core/core.dart';
 import 'package:core/data/data.dart'
-    show
-        AppConfig,
-        authProvider,
-        cachedAuthFlagProvider,
-        festiveCampaignSyncProvider;
+    show AppConfig, authProvider, cachedAuthFlagProvider;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lottie/lottie.dart';
@@ -15,9 +11,9 @@ import 'package:profile/profile.dart' show OnboardingScreen;
 
 import '../navigation/app_route_visibility.dart';
 import '../navigation/bootstrap_provider.dart';
-import 'festive_themes.dart';
+import 'festive_occasion_meta.dart';
 
-export 'festive_themes.dart' show christmasDecorationsOverride;
+export 'festive_occasion_meta.dart' show christmasDecorationsOverride;
 
 const _sleighAspectRatio = 3.0;
 const _sleighFlightHeight = 0.35;
@@ -53,7 +49,7 @@ class _ChristmasSplashState extends ConsumerState<ChristmasSplash> {
     if (!mounted) return;
     final isLoggedIn = ref.read(authProvider).asData?.value ?? false;
     if (isLoggedIn) {
-      unawaited(ref.read(festiveCampaignSyncProvider).refresh());
+      unawaited(ref.read(festiveCampaignProvider.notifier).refresh());
     }
   }
 

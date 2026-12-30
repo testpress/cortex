@@ -1756,4 +1756,19 @@ class HttpDataSource implements DataSource {
           CustomExamAttemptDto.fromJson(json as Map<String, dynamic>),
     );
   }
+
+  // ── Festives ─────────────────────────────────────────────────────────────
+
+  @override
+  Future<FestiveCampaignDto> getFestiveCampaign() async {
+    return performNetworkRequest(
+      _dio.get(ApiEndpoints.festivesApp),
+      fromJson: (data) {
+        if (data == null || data is! Map<String, dynamic>) {
+          return const FestiveCampaignDto();
+        }
+        return FestiveCampaignDto.fromJson(data);
+      },
+    );
+  }
 }

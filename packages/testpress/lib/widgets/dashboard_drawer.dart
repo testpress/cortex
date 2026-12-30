@@ -6,7 +6,8 @@ import 'package:courses/courses.dart';
 import 'package:core/data/data.dart';
 
 import 'christmas_decorations.dart';
-import 'festive_themes.dart';
+import 'festive_occasion_meta.dart';
+import 'festive_sidebar_card.dart';
 import 'forum_password_gate.dart';
 
 class DashboardDrawer extends ConsumerStatefulWidget {

@@ -4342,4 +4342,46 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get aiChatConversationLimitMessage =>
       'تم الوصول إلى الحد الأقصى للرسائل في المحادثة. يُرجى بدء محادثة جديدة.';
+
+  @override
+  String get festiveChristmasGreeting => 'عيد ميلاد مجيد!';
+
+  @override
+  String get festiveChristmasTagline => 'فرح وسلام وتعلم سعيد.';
+
+  @override
+  String get festiveNewYearGreeting => 'عام جديد سعيد!';
+
+  @override
+  String get festiveNewYearTagline => 'أهداف جديدة. بداية جديدة.';
+
+  @override
+  String get festiveHalloweenGreeting => 'هالوين سعيد!';
+
+  @override
+  String get festiveHalloweenTagline => 'استمتع بوقت مخيف وممتع.';
+
+  @override
+  String get festiveHoliGreeting => 'هولي سعيد!';
+
+  @override
+  String get festiveHoliTagline => 'نتمنى لك أياماً مليئة بالألوان.';
+
+  @override
+  String get festiveDiwaliGreeting => 'ديوالي سعيد!';
+
+  @override
+  String get festiveDiwaliTagline => 'نور وفرح وازدهار لك.';
+
+  @override
+  String get festiveRepublicDayGreeting => 'يوم جمهورية سعيد!';
+
+  @override
+  String get festiveRepublicDayTagline => 'نحتفل بدستورنا.';
+
+  @override
+  String get festiveIndependenceDayGreeting => 'يوم استقلال سعيد!';
+
+  @override
+  String get festiveIndependenceDayTagline => 'نحتفل بحريتنا.';
 }

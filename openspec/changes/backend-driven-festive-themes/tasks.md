@@ -1,7 +1,7 @@
 ## 1. Core Festive Campaign API & Caching (`packages/core`)
 
-- [x] 1.1 Add `ApiEndpoints.festivesApp` (`/api/v3/festives/app/`) and `FestiveCampaignDto` in `packages/core/lib/data/models/festive_campaign_dto.dart`.
-- [x] 1.2 Add `FestiveCampaignRemoteDataSource`, `FestiveCampaignLocalDataSource`, `FestiveCampaignRepository`, and `festiveCampaignProvider` (`FestiveCampaignNotifier`) in `packages/core/lib/data/` and export via `packages/core/lib/data/data.dart`.
+- [x] 1.1 Add `ApiEndpoints.festivesApp` (`/api/v3/festives/app/`) and `FestiveCampaignDto` in `packages/core/lib/data/models/festive_campaign_dto.dart` with host allowlist validation.
+- [x] 1.2 Add `DataSource.getFestiveCampaign()` (`HttpDataSource` + `MockDataSource`), `FestiveCampaignLocalDataSource`, `FestiveCampaignRepository`, and `@riverpod FestiveCampaign` (`festiveCampaignProvider`) in `packages/core/lib/data/`, exported via `packages/core/lib/core.dart`.
 - [x] 1.3 Add optional `Widget? footer` support to `AppDrawer` in `packages/core/lib/widgets/app_drawer.dart`.
 
 ## 2. Video Player Festive Overlay (`packages/courses`)

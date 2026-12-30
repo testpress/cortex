@@ -267,7 +267,7 @@ class Auth extends _$Auth {
 
       await _repository.logout();
       ref.read(stepUpAuthProvider.notifier).reset();
-      await ref.read(festiveCampaignSyncProvider).clear();
+      await ref.read(festiveCampaignProvider.notifier).clear();
       _resetEnforceStudentDataState();
 
       // Clear the session-expired overlay before the state flip so the Login

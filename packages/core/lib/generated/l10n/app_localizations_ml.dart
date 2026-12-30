@@ -4405,4 +4405,48 @@ class AppLocalizationsMl extends AppLocalizations {
   @override
   String get aiChatConversationLimitMessage =>
       'സംഭാഷണ സന്ദേശ പരിധിയിലെത്തി. ദയവായി ഒരു പുതിയ സംഭാഷണം ആരംഭിക്കുക.';
+
+  @override
+  String get festiveChristmasGreeting => 'മെറി ക്രിസ്മസ്!';
+
+  @override
+  String get festiveChristmasTagline => 'സന്തോഷവും സമാധാനവും ശുഭ പഠനവും.';
+
+  @override
+  String get festiveNewYearGreeting => 'പുതുവത്സരാശംസകൾ!';
+
+  @override
+  String get festiveNewYearTagline => 'പുതിയ ലക്ഷ്യങ്ങൾ. ഒരു പുതിയ തുടക്കം.';
+
+  @override
+  String get festiveHalloweenGreeting => 'ഹാലോവീൻ ആശംസകൾ!';
+
+  @override
+  String get festiveHalloweenTagline => 'രസകരമായ ഹാലോവീൻ ആശംസിക്കുന്നു.';
+
+  @override
+  String get festiveHoliGreeting => 'ഹോളി ആശംസകൾ!';
+
+  @override
+  String get festiveHoliTagline => 'നിങ്ങളുടെ ദിനങ്ങൾ നിറങ്ങളാൽ നിറയട്ടെ.';
+
+  @override
+  String get festiveDiwaliGreeting => 'ദീപാവലി ആശംസകൾ!';
+
+  @override
+  String get festiveDiwaliTagline =>
+      'വെളിച്ചവും സന്തോഷവും സമൃദ്ധിയും നേരുന്നു.';
+
+  @override
+  String get festiveRepublicDayGreeting => 'റിപ്പബ്ലിക് ദിനാശംസകൾ!';
+
+  @override
+  String get festiveRepublicDayTagline => 'നമ്മുടെ ഭരണഘടനയെ ആഘോഷിക്കുന്നു.';
+
+  @override
+  String get festiveIndependenceDayGreeting => 'സ്വാതന്ത്ര്യദിനാശംസകൾ!';
+
+  @override
+  String get festiveIndependenceDayTagline =>
+      'നമ്മുടെ സ്വാതന്ത്ര്യത്തെ ആഘോഷിക്കുന്നു.';
 }

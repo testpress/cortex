@@ -446,6 +446,11 @@ abstract class DataSource {
 
   /// Fetch overall QOTD statistics/summary.
   Future<QotdSummaryDto> getQotdSummary();
+
+  // ── Festives ─────────────────────────────────────────────────────────────
+
+  /// Fetch active festive campaign configuration for the app.
+  Future<FestiveCampaignDto> getFestiveCampaign();
 }
 
 extension ExamLanguageDiscovery on DataSource {
