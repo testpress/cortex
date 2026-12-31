@@ -173,6 +173,12 @@ class AuthRepository {
     return _apiService.verifyPassword(password);
   }
 
+  Future<void> deleteAccount() {
+    return _apiService.deleteAccount();
+  }
+
+  Future<void> clearLocalSession() => _clearToken();
+
   /// Checks whether student profile data has been collected when enforced by institute settings.
   ///
   /// Delegates to [AuthApiService.checkStudentDataCollected]. Fails open on

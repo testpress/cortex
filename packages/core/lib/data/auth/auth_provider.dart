@@ -242,7 +242,22 @@ class Auth extends _$Auth {
     }
   }
 
-  Future<void> _runCleanup() async {
+  /// Deletes the authenticated user's account and clears local session state.
+  Future<void> deleteAccount() async {
+    ref.read(isLoggingOutProvider.notifier).state = true;
+    try {
+      await _repository.deleteAccount();
+      _cleanupFuture = _runCleanup(callLogoutApi: false);
+      await _cleanupFuture;
+      state = const AsyncData(false);
+    } finally {
+      ref.read(isLoggingOutProvider.notifier).state = false;
+      ref.read(sessionExpiredProvider.notifier).state = null;
+      _resetEnforceStudentDataState();
+    }
+  }
+
+  Future<void> _runCleanup({bool callLogoutApi = true}) async {
     try {
       try {
         await ref.read(webViewSessionServiceProvider).clearSession();
@@ -264,7 +279,11 @@ class Auth extends _$Auth {
       final resetUseCase = await ref.read(appResetUseCaseProvider.future);
       await resetUseCase.execute();
 
-      await _repository.logout();
+      if (callLogoutApi) {
+        await _repository.logout();
+      } else {
+        await _repository.clearLocalSession();
+      }
       ref.read(stepUpAuthProvider.notifier).reset();
       _resetEnforceStudentDataState();
 

@@ -262,4 +262,37 @@ void main() {
       );
     });
   });
+
+  group('deleteAccount', () {
+    test('sends DELETE with JWT header and empty body', () async {
+      statusCode = 204;
+
+      await service.deleteAccount();
+
+      expect(request.method, 'DELETE');
+      expect(request.path, '/api/v2.5/me/account/');
+      expect(request.headers['Authorization'], 'JWT stored-token');
+      expect(requestPayload, isNull);
+    });
+
+    test('maps 403 detail to ApiException', () async {
+      statusCode = 403;
+      responsePayload = {
+        'detail': 'Self-service deletion is blocked for institute owners.',
+      };
+
+      await expectLater(
+        service.deleteAccount(),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.statusCode, 'statusCode', 403)
+              .having(
+                (e) => e.message,
+                'message',
+                'Self-service deletion is blocked for institute owners.',
+              ),
+        ),
+      );
+    });
+  });
 }

@@ -234,6 +234,16 @@ class AuthApiService {
     }
   }
 
+  /// Soft-deletes and deactivates the authenticated user's account.
+  Future<void> deleteAccount() async {
+    try {
+      await _dio.delete<void>(ApiEndpoints.deleteAccount);
+    } on DioException catch (error, stackTrace) {
+      _captureIfServerOrNetworkError(error, stackTrace);
+      throw ApiException.fromDioException(error);
+    }
+  }
+
   Future<Map<String, dynamic>> _post(
     String path,
     Map<String, dynamic> payload, {

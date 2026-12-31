@@ -10,12 +10,14 @@ class AccountPreferencesSection extends ConsumerWidget {
     this.onNotificationsTap,
     this.onCertificatesTap,
     this.onLogoutTap,
+    this.onDeleteAccountTap,
   });
 
   final VoidCallback? onEditProfileTap;
   final VoidCallback? onNotificationsTap;
   final VoidCallback? onCertificatesTap;
   final VoidCallback? onLogoutTap;
+  final VoidCallback? onDeleteAccountTap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -23,6 +25,7 @@ class AccountPreferencesSection extends ConsumerWidget {
     final l10n = L10n.of(context);
     final settings = ref.watch(instituteSettingsProvider);
     final allowProfileEdit = settings?.allowProfileEdit ?? false;
+    final allowSignup = settings?.allowSignup ?? false;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -78,6 +81,23 @@ class AccountPreferencesSection extends ConsumerWidget {
             ),
           ),
         ),
+        if (allowSignup) ...[
+          SizedBox(height: design.spacing.md),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: design.spacing.md),
+            child: AppCard(
+              showShadow: true,
+              padding: EdgeInsets.zero,
+              child: _PreferenceItem(
+                icon: LucideIcons.trash2,
+                label: l10n.deleteAccount,
+                iconColor: design.colors.error,
+                labelColor: design.colors.error,
+                onTap: onDeleteAccountTap ?? () {},
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -102,38 +122,42 @@ class _PreferenceItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final design = Design.of(context);
 
-    return GestureDetector(
+    return AppSemantics.button(
+      label: label,
       onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: design.spacing.md,
-          vertical: design.spacing.md,
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: iconColor.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(design.radius.md),
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: design.spacing.md,
+            vertical: design.spacing.md,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: iconColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(design.radius.md),
+                ),
+                child: Icon(icon, color: iconColor, size: design.iconSize.md),
               ),
-              child: Icon(icon, color: iconColor, size: design.iconSize.md),
-            ),
-            SizedBox(width: design.spacing.md),
-            Expanded(
-              child: AppText.labelBold(
-                label,
-                color: labelColor ?? design.colors.textPrimary,
+              SizedBox(width: design.spacing.md),
+              Expanded(
+                child: AppText.labelBold(
+                  label,
+                  color: labelColor ?? design.colors.textPrimary,
+                ),
               ),
-            ),
-            Icon(
-              LucideIcons.chevronRight,
-              size: design.iconSize.md,
-              color: design.colors.textTertiary,
-            ),
-          ],
+              Icon(
+                LucideIcons.chevronRight,
+                size: design.iconSize.md,
+                color: design.colors.textTertiary,
+              ),
+            ],
+          ),
         ),
       ),
     );

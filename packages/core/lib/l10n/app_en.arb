@@ -2501,7 +2501,6 @@
   "stepUpAuthSubtitle": "Please re-enter your password to continue with this action.",
   "stepUpAuthPasswordHint": "Enter your password",
   "stepUpAuthConfirm": "Confirm",
-  "stepUpAuthConfirming": "Confirming...",
   "stepUpAuthIncorrectPassword": "Incorrect password",
   "stepUpAuthTryAgainIn": "Try again in {seconds}s",
   "@stepUpAuthTryAgainIn": {
@@ -2522,5 +2521,8 @@
   "aiChatConversationLimitMessage": "Conversation message limit reached. Please start a new conversation.",
   "@aiChatConversationLimitMessage": {
     "description": "Notice displayed when the active AI chat conversation reaches its maximum message limit"
-  }
+  },
+  "deleteAccount": "Delete Account",
+  "deleteAccountConfirmationMessage": "Account deletion is irreversible and will result in the loss of all course data, progress, and associated information.",
+  "deleteAccountPasswordRequired": "Enter your password to delete"
 }

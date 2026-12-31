@@ -4324,9 +4324,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get stepUpAuthConfirm => 'تأكيد';
 
   @override
-  String get stepUpAuthConfirming => 'جارٍ التأكيد...';
-
-  @override
   String get stepUpAuthIncorrectPassword => 'كلمة المرور غير صحيحة';
 
   @override
@@ -4342,4 +4339,14 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get aiChatConversationLimitMessage =>
       'تم الوصول إلى الحد الأقصى للرسائل في المحادثة. يُرجى بدء محادثة جديدة.';
+
+  @override
+  String get deleteAccount => 'حذف الحساب';
+
+  @override
+  String get deleteAccountConfirmationMessage =>
+      'حذف الحساب إجراء لا يمكن التراجع عنه وسيؤدي إلى فقدان جميع بيانات الدورات والتقدم والمعلومات المرتبطة بها.';
+
+  @override
+  String get deleteAccountPasswordRequired => 'أدخل كلمة المرور للحذف';
 }

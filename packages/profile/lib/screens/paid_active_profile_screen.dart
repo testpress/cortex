@@ -56,6 +56,29 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     }
   }
 
+  Future<void> _handleDeleteAccount() async {
+    final l10n = L10n.of(context);
+    final authNotifier = ref.read(authProvider.notifier);
+    final authRepo = ref.read(authRepositoryProvider);
+
+    await showVerifyPasswordDialog(
+      context,
+      title: l10n.deleteAccount,
+      subtitle: l10n.deleteAccountConfirmationMessage,
+      passwordLabel: l10n.stepUpAuthPasswordHint,
+      confirmLabel: l10n.deleteAccount,
+      emptyPasswordError: l10n.deleteAccountPasswordRequired,
+      allowEmptySubmit: true,
+      isDestructive: true,
+      showPasswordToggle: true,
+      showFocusBorder: false,
+      onVerify: (password) async {
+        await authRepo.verifyPassword(password);
+        await authNotifier.deleteAccount();
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final design = Design.of(context);
@@ -118,6 +141,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                         ref.read(isLogoutSheetOpenProvider.notifier).state =
                             true;
                       },
+                      onDeleteAccountTap: _handleDeleteAccount,
                     ),
 
                     SizedBox(height: design.spacing.xxl),

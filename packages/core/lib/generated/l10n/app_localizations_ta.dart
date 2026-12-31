@@ -4390,9 +4390,6 @@ class AppLocalizationsTa extends AppLocalizations {
   String get stepUpAuthConfirm => 'உறுதி செய்';
 
   @override
-  String get stepUpAuthConfirming => 'உறுதி செய்கிறது...';
-
-  @override
   String get stepUpAuthIncorrectPassword => 'தவறான கடவுச்சொல்';
 
   @override
@@ -4408,4 +4405,15 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get aiChatConversationLimitMessage =>
       'உரையாடல் செய்தி வரம்பை அடைந்துவிட்டது. தயவுசெய்து புதிய உரையாடலைத் தொடங்கவும்.';
+
+  @override
+  String get deleteAccount => 'கணக்கை நீக்கு';
+
+  @override
+  String get deleteAccountConfirmationMessage =>
+      'கணக்கை நீக்குவது மாற்ற முடியாதது, மேலும் அனைத்து பாடத் தரவு, முன்னேற்றம் மற்றும் தொடர்புடைய தகவல்கள் அனைத்தும் இழக்கப்படும்.';
+
+  @override
+  String get deleteAccountPasswordRequired =>
+      'நீக்க உங்கள் கடவுச்சொல்லை உள்ளிடவும்';
 }

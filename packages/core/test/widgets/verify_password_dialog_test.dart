@@ -325,4 +325,84 @@ void main() {
     expect(find.text('Bad request'), findsOneWidget);
     expect(find.text('Incorrect password'), findsNothing);
   });
+
+  testWidgets('toggles password visibility when showPasswordToggle is true', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrapWithHost(
+        Builder(
+          builder: (context) => AppButton.primary(
+            label: 'Open',
+            onPressed: () => showVerifyPasswordDialog(
+              context,
+              showPasswordToggle: true,
+              onVerify: (_) async {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<AppTextField>(find.byType(AppTextField)).obscureText,
+      isTrue,
+    );
+    expect(find.byIcon(LucideIcons.eye), findsOneWidget);
+
+    await tester.tap(find.byIcon(LucideIcons.eye));
+    await tester.pump();
+
+    expect(
+      tester.widget<AppTextField>(find.byType(AppTextField)).obscureText,
+      isFalse,
+    );
+    expect(find.byIcon(LucideIcons.eyeOff), findsOneWidget);
+  });
+
+  testWidgets(
+    'shows emptyPasswordError and keeps destructive button enabled when empty',
+    (tester) async {
+      var called = false;
+      await tester.pumpWidget(
+        wrapWithHost(
+          Builder(
+            builder: (context) => AppButton.primary(
+              label: 'Open',
+              onPressed: () => showVerifyPasswordDialog(
+                context,
+                confirmLabel: 'Delete Account',
+                emptyPasswordError: 'Enter your password to delete',
+                allowEmptySubmit: true,
+                isDestructive: true,
+                onVerify: (_) async {
+                  called = true;
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      final deleteButton = tester.widget<AppButton>(
+        find.widgetWithText(AppButton, 'Delete Account'),
+      );
+      expect(deleteButton.onPressed, isNotNull);
+      expect(deleteButton.backgroundColor, DesignConfig.light().colors.error);
+
+      await tester.tap(find.text('Delete Account'));
+      await tester.pump();
+
+      expect(called, isFalse);
+      expect(find.text('Enter your password to delete'), findsOneWidget);
+    },
+  );
 }

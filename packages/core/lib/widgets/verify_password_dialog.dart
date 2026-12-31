@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../accessibility/app_semantics.dart';
 import '../data/auth/types/auth_exception.dart';
@@ -21,6 +22,16 @@ import 'app_text_field.dart';
 Future<bool> showVerifyPasswordDialog(
   BuildContext context, {
   required Future<void> Function(String password) onVerify,
+  String? title,
+  String? subtitle,
+  String? passwordLabel,
+  String? passwordHint,
+  String? confirmLabel,
+  String? emptyPasswordError,
+  bool allowEmptySubmit = false,
+  bool isDestructive = false,
+  bool showPasswordToggle = false,
+  bool showFocusBorder = true,
 }) async {
   final l10n = L10n.of(context);
   final design = Design.of(context);
@@ -28,7 +39,7 @@ Future<bool> showVerifyPasswordDialog(
   final result = await showGeneralDialog<bool>(
     context: context,
     barrierDismissible: false,
-    barrierLabel: l10n.stepUpAuthTitle,
+    barrierLabel: title ?? l10n.stepUpAuthTitle,
     barrierColor: design.colors.shadow.withValues(alpha: 0.6),
     pageBuilder: (dialogContext, anim1, anim2) {
       final viewInsets = MediaQuery.viewInsetsOf(dialogContext);
@@ -46,7 +57,19 @@ Future<bool> showVerifyPasswordDialog(
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              child: VerifyPasswordDialog(onVerify: onVerify),
+              child: VerifyPasswordDialog(
+                onVerify: onVerify,
+                title: title,
+                subtitle: subtitle,
+                passwordLabel: passwordLabel,
+                passwordHint: passwordHint,
+                confirmLabel: confirmLabel,
+                emptyPasswordError: emptyPasswordError,
+                allowEmptySubmit: allowEmptySubmit,
+                isDestructive: isDestructive,
+                showPasswordToggle: showPasswordToggle,
+                showFocusBorder: showFocusBorder,
+              ),
             ),
           ),
         ),
@@ -58,8 +81,31 @@ Future<bool> showVerifyPasswordDialog(
 
 class VerifyPasswordDialog extends StatefulWidget {
   final Future<void> Function(String password) onVerify;
+  final String? title;
+  final String? subtitle;
+  final String? passwordLabel;
+  final String? passwordHint;
+  final String? confirmLabel;
+  final String? emptyPasswordError;
+  final bool allowEmptySubmit;
+  final bool isDestructive;
+  final bool showPasswordToggle;
+  final bool showFocusBorder;
 
-  const VerifyPasswordDialog({super.key, required this.onVerify});
+  const VerifyPasswordDialog({
+    super.key,
+    required this.onVerify,
+    this.title,
+    this.subtitle,
+    this.passwordLabel,
+    this.passwordHint,
+    this.confirmLabel,
+    this.emptyPasswordError,
+    this.allowEmptySubmit = false,
+    this.isDestructive = false,
+    this.showPasswordToggle = false,
+    this.showFocusBorder = true,
+  });
 
   @override
   State<VerifyPasswordDialog> createState() => _VerifyPasswordDialogState();
@@ -71,12 +117,15 @@ class _VerifyPasswordDialogState extends State<VerifyPasswordDialog> {
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focusNode = FocusNode();
   bool _isVerifying = false;
+  bool _obscurePassword = true;
   int _cooldownSeconds = 0;
   String? _errorMessage;
   Timer? _cooldownTimer;
 
   bool get _canSubmit =>
-      _controller.text.isNotEmpty && !_isVerifying && _cooldownSeconds == 0;
+      (_controller.text.isNotEmpty || widget.allowEmptySubmit) &&
+      !_isVerifying &&
+      _cooldownSeconds == 0;
 
   @override
   void initState() {
@@ -101,6 +150,14 @@ class _VerifyPasswordDialogState extends State<VerifyPasswordDialog> {
 
   Future<void> _submit() async {
     if (!_canSubmit) return;
+    if (_controller.text.isEmpty) {
+      if (widget.emptyPasswordError != null) {
+        setState(() {
+          _errorMessage = widget.emptyPasswordError;
+        });
+      }
+      return;
+    }
 
     setState(() {
       _isVerifying = true;
@@ -181,12 +238,14 @@ class _VerifyPasswordDialogState extends State<VerifyPasswordDialog> {
     final l10n = L10n.of(context);
     final design = Design.of(context);
 
+    final title = widget.title ?? l10n.stepUpAuthTitle;
+    final subtitle = widget.subtitle ?? l10n.stepUpAuthSubtitle;
     final confirmLabel = _cooldownSeconds > 0
         ? l10n.stepUpAuthTryAgainIn(_cooldownSeconds)
-        : (_isVerifying ? l10n.stepUpAuthConfirming : l10n.stepUpAuthConfirm);
+        : (widget.confirmLabel ?? l10n.stepUpAuthConfirm);
 
     return AppSemantics.routeName(
-      label: l10n.stepUpAuthTitle,
+      label: title,
       child: Container(
         width: double.infinity,
         constraints: const BoxConstraints(maxWidth: _dialogMaxWidth),
@@ -210,68 +269,119 @@ class _VerifyPasswordDialogState extends State<VerifyPasswordDialog> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: design.spacing.lg,
-                    vertical: design.spacing.md,
+                  padding: EdgeInsets.fromLTRB(
+                    design.spacing.lg,
+                    design.spacing.md,
+                    design.spacing.lg,
+                    design.spacing.sm,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       AppSemantics.header(
-                        label: l10n.stepUpAuthTitle,
-                        child: AppText.title(l10n.stepUpAuthTitle),
+                        label: title,
+                        child: AppText.title(title),
                       ),
                       SizedBox(height: design.spacing.xs),
-                      AppText.body(
-                        l10n.stepUpAuthSubtitle,
+                      AppText.bodySmall(
+                        subtitle,
                         color: design.colors.textSecondary,
+                      ),
+                      SizedBox(height: design.spacing.sm),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    design.spacing.lg,
+                    design.spacing.xs,
+                    design.spacing.lg,
+                    design.spacing.md,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (widget.passwordLabel != null &&
+                          widget.passwordLabel!.isNotEmpty) ...[
+                        AppText.cardTitle(
+                          widget.passwordLabel!,
+                          color: design.colors.textSecondary,
+                        ),
+                        SizedBox(height: design.spacing.sm),
+                      ],
+                      AppTextField(
+                        label: '',
+                        hintText:
+                            widget.passwordHint ??
+                            (widget.passwordLabel != null
+                                ? null
+                                : l10n.stepUpAuthPasswordHint),
+                        controller: _controller,
+                        focusNode: _focusNode,
+                        obscureText: widget.showPasswordToggle
+                            ? _obscurePassword
+                            : true,
+                        autofocus: true,
+                        textStyle: widget.passwordLabel != null
+                            ? design.typography.labelBold
+                            : null,
+                        suffixIcon: widget.showPasswordToggle
+                            ? AppSemantics.button(
+                                label: _obscurePassword
+                                    ? l10n.loginShowPassword
+                                    : l10n.loginHidePassword,
+                                onTap: () => setState(
+                                  () => _obscurePassword = !_obscurePassword,
+                                ),
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () => setState(
+                                    () => _obscurePassword = !_obscurePassword,
+                                  ),
+                                  child: Icon(
+                                    _obscurePassword
+                                        ? LucideIcons.eye
+                                        : LucideIcons.eyeOff,
+                                    color: design.colors.textSecondary,
+                                    size: design.iconSize.md,
+                                  ),
+                                ),
+                              )
+                            : null,
+                        borderColor:
+                            (widget.showFocusBorder && _focusNode.hasFocus)
+                            ? design.colors.primary
+                            : null,
+                        errorText: _errorMessage,
+                        keyboardType: TextInputType.visiblePassword,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _submit(),
+                        onChanged: (_) {
+                          setState(() {
+                            if (_cooldownSeconds == 0) {
+                              _errorMessage = null;
+                            }
+                          });
+                        },
                       ),
                     ],
                   ),
                 ),
-                Container(height: 1, color: design.colors.divider),
                 Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: design.spacing.lg,
-                    vertical: design.spacing.md,
-                  ),
-                  child: AppTextField(
-                    label: '',
-                    hintText: l10n.stepUpAuthPasswordHint,
-                    controller: _controller,
-                    focusNode: _focusNode,
-                    obscureText: true,
-                    autofocus: true,
-                    borderColor: _focusNode.hasFocus
-                        ? design.colors.primary
-                        : null,
-                    errorText: _errorMessage,
-                    keyboardType: TextInputType.visiblePassword,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _submit(),
-                    onChanged: (_) {
-                      setState(() {
-                        if (_cooldownSeconds == 0) {
-                          _errorMessage = null;
-                        }
-                      });
-                    },
-                  ),
-                ),
-                Container(
-                  color: design.colors.surface.withValues(
-                    alpha: design.isDark ? 0.6 : 0.45,
-                  ),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: design.spacing.lg,
-                    vertical: design.spacing.md,
+                  padding: EdgeInsets.fromLTRB(
+                    design.spacing.lg,
+                    design.spacing.xs,
+                    design.spacing.lg,
+                    design.spacing.md,
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       AppButton.secondary(
                         label: l10n.labelCancel,
-                        backgroundColor: design.colors.transparent,
+                        backgroundColor: design.colors.surfaceVariant
+                            .withValues(alpha: 0.5),
+                        foregroundColor: design.colors.textPrimary,
                         borderColor: design.colors.transparent,
                         padding: EdgeInsets.symmetric(
                           horizontal: design.spacing.md,
@@ -282,6 +392,10 @@ class _VerifyPasswordDialogState extends State<VerifyPasswordDialog> {
                       SizedBox(width: design.spacing.sm),
                       AppButton.primary(
                         label: confirmLabel,
+                        loading: _isVerifying,
+                        backgroundColor: widget.isDestructive
+                            ? design.colors.error
+                            : null,
                         padding: EdgeInsets.symmetric(
                           horizontal: design.spacing.md,
                           vertical: design.spacing.sm,

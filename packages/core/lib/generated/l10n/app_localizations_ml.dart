@@ -4387,9 +4387,6 @@ class AppLocalizationsMl extends AppLocalizations {
   String get stepUpAuthConfirm => 'ഉറപ്പാക്കുക';
 
   @override
-  String get stepUpAuthConfirming => 'ഉറപ്പാക്കുന്നു...';
-
-  @override
   String get stepUpAuthIncorrectPassword => 'തെറ്റായ പാസ്‌വേഡ്';
 
   @override
@@ -4405,4 +4402,15 @@ class AppLocalizationsMl extends AppLocalizations {
   @override
   String get aiChatConversationLimitMessage =>
       'സംഭാഷണ സന്ദേശ പരിധിയിലെത്തി. ദയവായി ഒരു പുതിയ സംഭാഷണം ആരംഭിക്കുക.';
+
+  @override
+  String get deleteAccount => 'അക്കൗണ്ട് ഇല്ലാതാക്കുക';
+
+  @override
+  String get deleteAccountConfirmationMessage =>
+      'അക്കൗണ്ട് ഇല്ലാതാക്കൽ മാറ്റാൻ കഴിയില്ല, കൂടാതെ എല്ലാ കോഴ്സ് ഡാറ്റയും പുരോഗതിയും ബന്ധപ്പെട്ട വിവരങ്ങളും നഷ്ടപ്പെടും.';
+
+  @override
+  String get deleteAccountPasswordRequired =>
+      'ഇല്ലാതാക്കാൻ നിങ്ങളുടെ പാസ്‌വേഡ് നൽകുക';
 }
