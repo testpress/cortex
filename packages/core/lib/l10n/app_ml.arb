@@ -1538,7 +1538,6 @@
   "stepUpAuthSubtitle": "ഈ പ്രവർത്തനം തുടരാൻ നിങ്ങളുടെ പാസ്‌വേഡ് വീണ്ടും നൽകുക.",
   "stepUpAuthPasswordHint": "നിങ്ങളുടെ പാസ്‌വേഡ് നൽകുക",
   "stepUpAuthConfirm": "ഉറപ്പാക്കുക",
-  "stepUpAuthConfirming": "ഉറപ്പാക്കുന്നു...",
   "stepUpAuthIncorrectPassword": "തെറ്റായ പാസ്‌വേഡ്",
   "stepUpAuthTryAgainIn": "{seconds} സെക്കൻഡിൽ വീണ്ടും ശ്രമിക്കുക",
   "stepUpAuthRateLimited": "കൂടുതൽ ശ്രമങ്ങൾ. {seconds} സെക്കൻഡിന് ശേഷം വീണ്ടും ശ്രമിക്കുക.",

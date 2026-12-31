@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../accessibility/app_semantics.dart';
 import '../data/auth/types/auth_exception.dart';
 import '../data/exceptions/api_exception.dart';
 import '../data/services/sentry_service.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../design/design_provider.dart';
 import '../localization/l10n_helper.dart';
 import '../motion/accessibility_motion.dart';
@@ -28,6 +28,7 @@ Future<bool> showVerifyPasswordDialog(
   String? passwordHint,
   String? confirmLabel,
   String? emptyPasswordError,
+  bool allowEmptySubmit = false,
   bool isDestructive = false,
   bool showPasswordToggle = false,
   bool showFocusBorder = true,
@@ -64,6 +65,7 @@ Future<bool> showVerifyPasswordDialog(
                 passwordHint: passwordHint,
                 confirmLabel: confirmLabel,
                 emptyPasswordError: emptyPasswordError,
+                allowEmptySubmit: allowEmptySubmit,
                 isDestructive: isDestructive,
                 showPasswordToggle: showPasswordToggle,
                 showFocusBorder: showFocusBorder,
@@ -85,6 +87,7 @@ class VerifyPasswordDialog extends StatefulWidget {
   final String? passwordHint;
   final String? confirmLabel;
   final String? emptyPasswordError;
+  final bool allowEmptySubmit;
   final bool isDestructive;
   final bool showPasswordToggle;
   final bool showFocusBorder;
@@ -98,6 +101,7 @@ class VerifyPasswordDialog extends StatefulWidget {
     this.passwordHint,
     this.confirmLabel,
     this.emptyPasswordError,
+    this.allowEmptySubmit = false,
     this.isDestructive = false,
     this.showPasswordToggle = false,
     this.showFocusBorder = true,
@@ -119,7 +123,7 @@ class _VerifyPasswordDialogState extends State<VerifyPasswordDialog> {
   Timer? _cooldownTimer;
 
   bool get _canSubmit =>
-      (_controller.text.isNotEmpty || widget.emptyPasswordError != null) &&
+      (_controller.text.isNotEmpty || widget.allowEmptySubmit) &&
       !_isVerifying &&
       _cooldownSeconds == 0;
 

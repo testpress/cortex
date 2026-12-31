@@ -7685,12 +7685,6 @@ abstract class AppLocalizations {
   /// **'Confirm'**
   String get stepUpAuthConfirm;
 
-  /// No description provided for @stepUpAuthConfirming.
-  ///
-  /// In en, this message translates to:
-  /// **'Confirming...'**
-  String get stepUpAuthConfirming;
-
   /// No description provided for @stepUpAuthIncorrectPassword.
   ///
   /// In en, this message translates to:

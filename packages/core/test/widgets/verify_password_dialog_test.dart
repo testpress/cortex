@@ -377,6 +377,7 @@ void main() {
                 context,
                 confirmLabel: 'Delete Account',
                 emptyPasswordError: 'Enter your password to delete',
+                allowEmptySubmit: true,
                 isDestructive: true,
                 onVerify: (_) async {
                   called = true;

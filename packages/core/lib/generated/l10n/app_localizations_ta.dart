@@ -4390,9 +4390,6 @@ class AppLocalizationsTa extends AppLocalizations {
   String get stepUpAuthConfirm => 'உறுதி செய்';
 
   @override
-  String get stepUpAuthConfirming => 'உறுதி செய்கிறது...';
-
-  @override
   String get stepUpAuthIncorrectPassword => 'தவறான கடவுச்சொல்';
 
   @override

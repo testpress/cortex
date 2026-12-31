@@ -68,6 +68,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       passwordLabel: l10n.stepUpAuthPasswordHint,
       confirmLabel: l10n.deleteAccount,
       emptyPasswordError: l10n.deleteAccountPasswordRequired,
+      allowEmptySubmit: true,
       isDestructive: true,
       showPasswordToggle: true,
       showFocusBorder: false,

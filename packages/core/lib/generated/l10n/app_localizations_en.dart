@@ -4323,9 +4323,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stepUpAuthConfirm => 'Confirm';
 
   @override
-  String get stepUpAuthConfirming => 'Confirming...';
-
-  @override
   String get stepUpAuthIncorrectPassword => 'Incorrect password';
 
   @override

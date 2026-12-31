@@ -4387,9 +4387,6 @@ class AppLocalizationsMl extends AppLocalizations {
   String get stepUpAuthConfirm => 'ഉറപ്പാക്കുക';
 
   @override
-  String get stepUpAuthConfirming => 'ഉറപ്പാക്കുന്നു...';
-
-  @override
   String get stepUpAuthIncorrectPassword => 'തെറ്റായ പാസ്‌വേഡ്';
 
   @override

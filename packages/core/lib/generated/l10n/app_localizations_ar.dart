@@ -4324,9 +4324,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get stepUpAuthConfirm => 'تأكيد';
 
   @override
-  String get stepUpAuthConfirming => 'جارٍ التأكيد...';
-
-  @override
   String get stepUpAuthIncorrectPassword => 'كلمة المرور غير صحيحة';
 
   @override
