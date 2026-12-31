@@ -130,6 +130,9 @@ export 'data/models/store_models.dart';
 // User State
 export 'data/providers/user_provider.dart';
 export 'data/repositories/user_repository.dart';
+export 'data/models/festive_campaign_dto.dart';
+export 'data/repositories/festive_campaign_repository.dart';
+export 'data/providers/festive_campaign_provider.dart';
 
 // Services
 export 'services/meeting_service.dart';

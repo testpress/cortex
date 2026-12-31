@@ -10,6 +10,7 @@ import '../../providers/course_list_provider.dart';
 import '../../providers/video_attempt_provider.dart';
 import '../../providers/video_watermark_config_provider.dart';
 import 'playback_rate.dart';
+import 'festive_video_overlay.dart';
 
 class CustomVideoPlayer extends ConsumerStatefulWidget {
   final String? assetId;
@@ -249,6 +250,7 @@ class CustomVideoPlayerState extends ConsumerState<CustomVideoPlayer>
       return Stack(
         children: [
           player,
+          const Positioned.fill(child: FestiveVideoOverlay()),
           if (_speedToastVisible)
             Positioned(
               top: design.spacing.md,

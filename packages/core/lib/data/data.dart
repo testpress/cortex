@@ -39,6 +39,7 @@ export 'models/custom_exam_generation_dto.dart';
 export 'models/custom_exam_attempt_dto.dart';
 export 'models/learnlens_dto.dart';
 export 'models/qotd_dto.dart';
+export 'models/festive_campaign_dto.dart';
 
 // Database
 export 'db/tables/dashboard_tables.dart';
@@ -82,12 +83,14 @@ export 'repositories/doubt_repository.dart';
 export 'repositories/live_classes_repository.dart';
 export 'repositories/repository_providers.dart';
 export 'repositories/institute_settings_repository.dart';
+export 'repositories/festive_campaign_repository.dart';
 export 'repositories/learnlens_repository.dart';
 export 'repositories/qotd_repository.dart';
 export 'utils/sso_url_builder.dart';
 export 'providers/bookmark_provider.dart';
 export 'providers/announcements_provider.dart';
 export 'providers/institute_settings_provider.dart';
+export 'providers/festive_campaign_provider.dart';
 export 'providers/doubt_providers.dart';
 export 'providers/qotd_provider.dart';
 

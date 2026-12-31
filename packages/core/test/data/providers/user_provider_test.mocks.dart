@@ -3,6 +3,7 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+
 import 'dart:async' as _i4;
 import 'dart:typed_data' as _i7;
 
@@ -34,6 +35,11 @@ class _FakeUserDto_0 extends _i1.SmartFake implements _i2.UserDto {
 class _FakePaginatedLoginActivityDto_1 extends _i1.SmartFake
     implements _i2.PaginatedLoginActivityDto {
   _FakePaginatedLoginActivityDto_1(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
+class _FakeDuration_2 extends _i1.SmartFake implements Duration {
+  _FakeDuration_2(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
@@ -331,6 +337,25 @@ class MockAuthRepository extends _i1.Mock implements _i6.AuthRepository {
             returnValueForMissingStub: _i4.Future<void>.value(),
           )
           as _i4.Future<void>);
+
+  @override
+  _i4.Future<Duration> verifyPassword(String? password) =>
+      (super.noSuchMethod(
+            Invocation.method(#verifyPassword, [password]),
+            returnValue: _i4.Future<Duration>.value(
+              _FakeDuration_2(
+                this,
+                Invocation.method(#verifyPassword, [password]),
+              ),
+            ),
+            returnValueForMissingStub: _i4.Future<Duration>.value(
+              _FakeDuration_2(
+                this,
+                Invocation.method(#verifyPassword, [password]),
+              ),
+            ),
+          )
+          as _i4.Future<Duration>);
 
   @override
   _i4.Future<bool> checkStudentDataCollected({
