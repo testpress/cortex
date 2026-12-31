@@ -77,6 +77,29 @@ void main() {
 
       expect(AppPdfViewer.isSameResource(fileViewerA, fileViewerB), isFalse);
     });
+
+    test('readOnly compares lessonId and URL path ignoring signed query params',
+        () {
+      const roA = AppPdfViewer.readOnly(
+        url: 'https://cloudfront.net/courses/1583/sample.pdf?Expires=111',
+        readOnlyLessonId: '401',
+      );
+      const roB = AppPdfViewer.readOnly(
+        url: 'https://cloudfront.net/courses/1583/sample.pdf?Expires=222',
+        readOnlyLessonId: '401',
+      );
+      const roOtherLesson = AppPdfViewer.readOnly(
+        url: 'https://cloudfront.net/courses/1583/sample.pdf?Expires=111',
+        readOnlyLessonId: '402',
+      );
+      const networkViewer = AppPdfViewer.network(
+        url: 'https://cloudfront.net/courses/1583/sample.pdf?Expires=111',
+      );
+
+      expect(AppPdfViewer.isSameResource(roA, roB), isTrue);
+      expect(AppPdfViewer.isSameResource(roA, roOtherLesson), isFalse);
+      expect(AppPdfViewer.isSameResource(roA, networkViewer), isFalse);
+    });
   });
 
   // ---------------------------------------------------------------------------

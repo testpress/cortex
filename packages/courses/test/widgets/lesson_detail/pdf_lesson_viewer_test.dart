@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:core/core.dart';
 import 'package:core/data/data.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -38,6 +42,8 @@ void main() {
 
   LessonDto buildPdfLesson({
     String id = '401',
+    String? contentUrl,
+    bool allowDownload = false,
     bool isAiEnabled = false,
     bool canEnableLearnlensAi = false,
     String? learnlensAssetStatus,
@@ -52,6 +58,8 @@ void main() {
       isLocked: false,
       duration: '',
       orderIndex: 1,
+      contentUrl: contentUrl,
+      allowDownload: allowDownload,
       isDetailFetched: true,
       isAiEnabled: isAiEnabled,
       canEnableLearnlensAi: canEnableLearnlensAi,
@@ -345,4 +353,160 @@ void main() {
       expect(find.byType(AskDoubtFab), findsOneWidget);
     });
   });
+
+  group('PdfLessonViewer Read-Only offline caching mode', () {
+    testWidgets(
+      'uses AppPdfViewer.readOnly when allowDownload is false and not downloaded',
+      (tester) async {
+        const pdfUrl = 'https://cdn.example.com/courses/10/readonly.pdf';
+        final lesson = buildPdfLesson(
+          id: '501',
+          contentUrl: pdfUrl,
+          allowDownload: false,
+        );
+        final pendingCache = Completer<Uint8List>();
+
+        await tester.pumpWidget(
+          wrap(
+            PdfLessonViewer(lesson: lesson),
+            overrides: [
+              userProvider.overrideWith((ref) => Stream.value(null)),
+              watchDownloadItemProvider(lesson.id)
+                  .overrideWith((ref) => Stream.value(null)),
+              readOnlyPdfCacheServiceProvider.overrideWithValue(
+                _PendingReadOnlyPdfCacheService(pendingCache),
+              ),
+            ],
+          ),
+        );
+        await tester.pump();
+
+        final viewer = tester.widget<AppPdfViewer>(find.byType(AppPdfViewer));
+        expect(viewer.readOnlyLessonId, lesson.id);
+        expect(viewer.url, pdfUrl);
+        expect(viewer.file, isNull);
+      },
+    );
+
+    testWidgets(
+      'uses AppPdfViewer.network when allowDownload is true and not downloaded',
+      (tester) async {
+        const channel = MethodChannel('dev.fluttercommunity.plus/connectivity');
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, (call) async => ['none']);
+        addTearDown(
+          () => TestDefaultBinaryMessengerBinding
+              .instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(channel, null),
+        );
+
+        const pdfUrl = 'https://cdn.example.com/courses/10/downloadable.pdf';
+        final lesson = buildPdfLesson(
+          id: '502',
+          contentUrl: pdfUrl,
+          allowDownload: true,
+        );
+
+        await tester.pumpWidget(
+          wrap(
+            PdfLessonViewer(lesson: lesson),
+            overrides: [
+              userProvider.overrideWith((ref) => Stream.value(null)),
+              sentryServiceProvider.overrideWithValue(_NoopSentryService()),
+              watchDownloadItemProvider(lesson.id)
+                  .overrideWith((ref) => Stream.value(null)),
+            ],
+          ),
+        );
+        await tester.pump();
+
+        final viewer = tester.widget<AppPdfViewer>(find.byType(AppPdfViewer));
+        expect(viewer.readOnlyLessonId, isNull);
+        expect(viewer.url, pdfUrl);
+        expect(viewer.file, isNull);
+      },
+    );
+
+    testWidgets(
+      'prefers AppPdfViewer.file when explicit download is completed',
+      (tester) async {
+        const channel = MethodChannel('dev.fluttercommunity.plus/connectivity');
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, (call) async => ['none']);
+        addTearDown(
+          () => TestDefaultBinaryMessengerBinding
+              .instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(channel, null),
+        );
+
+        final lesson = buildPdfLesson(
+          id: '503',
+          contentUrl: 'https://cdn.example.com/courses/10/downloaded.pdf',
+          allowDownload: true,
+        );
+        final completedItem = DownloadItem(
+          id: lesson.id,
+          title: lesson.title,
+          course: 'Physics',
+          chapter: 'Chapter 1',
+          sizeInBytes: 1024,
+          downloadedDate: '2026-12-30T00:00:00Z',
+          type: DownloadType.attachment,
+          status: DownloadStatus.completed,
+          progress: 100,
+          contentUrl: lesson.contentUrl,
+          filePath: '/tmp/downloaded.pdf',
+        );
+
+        await tester.pumpWidget(
+          wrap(
+            PdfLessonViewer(lesson: lesson),
+            overrides: [
+              userProvider.overrideWith((ref) => Stream.value(null)),
+              sentryServiceProvider.overrideWithValue(_NoopSentryService()),
+              watchDownloadItemProvider(lesson.id)
+                  .overrideWith((ref) => Stream.value(completedItem)),
+            ],
+          ),
+        );
+        await tester.pump();
+
+        final viewer = tester.widget<AppPdfViewer>(find.byType(AppPdfViewer));
+        expect(viewer.readOnlyLessonId, isNull);
+        expect(viewer.url, isNull);
+        expect(viewer.file?.path, '/tmp/downloaded.pdf');
+      },
+    );
+  });
+}
+
+class _NoopSentryService extends SentryService {
+  @override
+  Future<void> captureException(
+    dynamic exception, {
+    Map<String, dynamic>? contexts,
+    AppErrorLevel? level,
+    dynamic stackTrace,
+    Map<String, String>? tags,
+    bool bypassFilter = false,
+  }) async {}
+}
+
+class _PendingReadOnlyPdfCacheService extends ReadOnlyPdfCacheService {
+  _PendingReadOnlyPdfCacheService(this._completer)
+      : super(
+          fileDownloader: FileDownloader(
+            authenticatedDio: Dio(),
+          ),
+          sentryService: SentryService(),
+        );
+
+  final Completer<Uint8List> _completer;
+
+  @override
+  Future<Uint8List> getOrFetchPdfBytes({
+    required String lessonId,
+    required String url,
+  }) =>
+      _completer.future;
 }
