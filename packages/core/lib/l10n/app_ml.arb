@@ -1542,5 +1542,8 @@
   "stepUpAuthIncorrectPassword": "തെറ്റായ പാസ്‌വേഡ്",
   "stepUpAuthTryAgainIn": "{seconds} സെക്കൻഡിൽ വീണ്ടും ശ്രമിക്കുക",
   "stepUpAuthRateLimited": "കൂടുതൽ ശ്രമങ്ങൾ. {seconds} സെക്കൻഡിന് ശേഷം വീണ്ടും ശ്രമിക്കുക.",
-  "aiChatConversationLimitMessage": "സംഭാഷണ സന്ദേശ പരിധിയിലെത്തി. ദയവായി ഒരു പുതിയ സംഭാഷണം ആരംഭിക്കുക."
+  "aiChatConversationLimitMessage": "സംഭാഷണ സന്ദേശ പരിധിയിലെത്തി. ദയവായി ഒരു പുതിയ സംഭാഷണം ആരംഭിക്കുക.",
+  "deleteAccount": "അക്കൗണ്ട് ഇല്ലാതാക്കുക",
+  "deleteAccountConfirmationMessage": "അക്കൗണ്ട് ഇല്ലാതാക്കൽ മാറ്റാൻ കഴിയില്ല, കൂടാതെ എല്ലാ കോഴ്സ് ഡാറ്റയും പുരോഗതിയും ബന്ധപ്പെട്ട വിവരങ്ങളും നഷ്ടപ്പെടും.",
+  "deleteAccountPasswordRequired": "ഇല്ലാതാക്കാൻ നിങ്ങളുടെ പാസ്‌വേഡ് നൽകുക"
 }

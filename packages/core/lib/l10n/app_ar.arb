@@ -1542,5 +1542,8 @@
   "stepUpAuthIncorrectPassword": "كلمة المرور غير صحيحة",
   "stepUpAuthTryAgainIn": "حاول مرة أخرى خلال {seconds} ث",
   "stepUpAuthRateLimited": "محاولات كثيرة جدًا. حاول مرة أخرى خلال {seconds} ثانية.",
-  "aiChatConversationLimitMessage": "تم الوصول إلى الحد الأقصى للرسائل في المحادثة. يُرجى بدء محادثة جديدة."
+  "aiChatConversationLimitMessage": "تم الوصول إلى الحد الأقصى للرسائل في المحادثة. يُرجى بدء محادثة جديدة.",
+  "deleteAccount": "حذف الحساب",
+  "deleteAccountConfirmationMessage": "حذف الحساب إجراء لا يمكن التراجع عنه وسيؤدي إلى فقدان جميع بيانات الدورات والتقدم والمعلومات المرتبطة بها.",
+  "deleteAccountPasswordRequired": "أدخل كلمة المرور للحذف"
 }

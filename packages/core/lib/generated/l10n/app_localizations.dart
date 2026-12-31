@@ -7714,6 +7714,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Conversation message limit reached. Please start a new conversation.'**
   String get aiChatConversationLimitMessage;
+
+  /// No description provided for @deleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Account'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountConfirmationMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Account deletion is irreversible and will result in the loss of all course data, progress, and associated information.'**
+  String get deleteAccountConfirmationMessage;
+
+  /// No description provided for @deleteAccountPasswordRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password to delete'**
+  String get deleteAccountPasswordRequired;
 }
 
 class _AppLocalizationsDelegate
