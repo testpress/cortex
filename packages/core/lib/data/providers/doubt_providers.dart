@@ -98,13 +98,26 @@ Future<void> doubtTopicsSync(DoubtTopicsSyncRef ref) async {
   return repo.syncTopics();
 }
 
+/// Watches a single doubt record in the local database regardless of list filters.
+@riverpod
+Stream<DoubtDto?> watchDoubt(WatchDoubtRef ref, String id) async* {
+  final repo = await ref.watch(doubtRepositoryProvider.future);
+  yield* repo.watchDoubt(id);
+}
+
+/// Resolves a single doubt by [id], syncing from the API when absent locally.
 @riverpod
 Future<DoubtDto> doubtDetail(DoubtDetailRef ref, String id) async {
-  final doubts = await ref.watch(doubtsListProvider.future);
-  return doubts.firstWhere(
-    (d) => d.id == id,
-    orElse: () => throw Exception('Doubt with ID $id not found.'),
-  );
+  var doubt = await ref.watch(watchDoubtProvider(id).future);
+  if (doubt == null) {
+    final repo = await ref.watch(doubtRepositoryProvider.future);
+    await repo.syncReplies(id);
+    doubt = await repo.watchDoubt(id).first;
+  }
+  if (doubt == null) {
+    throw Exception('Doubt with ID $id not found.');
+  }
+  return doubt;
 }
 
 @riverpod

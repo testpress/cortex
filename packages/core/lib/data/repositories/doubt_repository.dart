@@ -8,10 +8,18 @@ import 'package:drift/drift.dart';
 class DoubtRepository {
   final DataSource _dataSource;
   final AppDatabase _db;
+  final Map<String, Future<void>> _inFlightReplySyncs = {};
 
   DoubtRepository({required DataSource dataSource, required AppDatabase db})
     : _dataSource = dataSource,
       _db = db;
+
+  /// Watch a single doubt thread record regardless of list filters.
+  Stream<DoubtDto?> watchDoubt(String doubtId) {
+    return (_db.select(_db.doubtsTable)..where((t) => t.id.equals(doubtId)))
+        .watchSingleOrNull()
+        .map((row) => row != null ? _mapToDto(row) : null);
+  }
 
   /// Watch personal doubts for the current user.
   Stream<List<DoubtDto>> watchDoubts({DoubtQueryType? queryType}) {
@@ -96,6 +104,23 @@ class DoubtRepository {
   /// fields like [status], [title], and [content] are updated, but [replyCount]
   /// (which is only available from the list endpoint) is preserved.
   Future<void> syncReplies(String doubtId) async {
+    final existing = _inFlightReplySyncs[doubtId];
+    if (existing != null) {
+      return existing;
+    }
+
+    final future = _performSyncReplies(doubtId);
+    _inFlightReplySyncs[doubtId] = future;
+    try {
+      await future;
+    } finally {
+      if (identical(_inFlightReplySyncs[doubtId], future)) {
+        _inFlightReplySyncs.remove(doubtId);
+      }
+    }
+  }
+
+  Future<void> _performSyncReplies(String doubtId) async {
     final result = await _dataSource.getDoubtReplies(doubtId);
 
     // Smart merge: update mutable fields but preserve replyCount from the list endpoint.

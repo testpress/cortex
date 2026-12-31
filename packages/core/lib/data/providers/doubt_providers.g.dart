@@ -319,18 +319,157 @@ final doubtTopicsSyncProvider = AutoDisposeFutureProvider<void>.internal(
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef DoubtTopicsSyncRef = AutoDisposeFutureProviderRef<void>;
-String _$doubtDetailHash() => r'a300245f15c35b44b5d9d1bcc64b573261e6dd38';
+String _$watchDoubtHash() => r'a7308be9d4a5a0202c91bed1cad9754ddcb49baa';
 
-/// See also [doubtDetail].
+/// Watches a single doubt record in the local database regardless of list filters.
+///
+/// Copied from [watchDoubt].
+@ProviderFor(watchDoubt)
+const watchDoubtProvider = WatchDoubtFamily();
+
+/// Watches a single doubt record in the local database regardless of list filters.
+///
+/// Copied from [watchDoubt].
+class WatchDoubtFamily extends Family<AsyncValue<DoubtDto?>> {
+  /// Watches a single doubt record in the local database regardless of list filters.
+  ///
+  /// Copied from [watchDoubt].
+  const WatchDoubtFamily();
+
+  /// Watches a single doubt record in the local database regardless of list filters.
+  ///
+  /// Copied from [watchDoubt].
+  WatchDoubtProvider call(String id) {
+    return WatchDoubtProvider(id);
+  }
+
+  @override
+  WatchDoubtProvider getProviderOverride(
+    covariant WatchDoubtProvider provider,
+  ) {
+    return call(provider.id);
+  }
+
+  static const Iterable<ProviderOrFamily>? _dependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
+
+  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
+      _allTransitiveDependencies;
+
+  @override
+  String? get name => r'watchDoubtProvider';
+}
+
+/// Watches a single doubt record in the local database regardless of list filters.
+///
+/// Copied from [watchDoubt].
+class WatchDoubtProvider extends AutoDisposeStreamProvider<DoubtDto?> {
+  /// Watches a single doubt record in the local database regardless of list filters.
+  ///
+  /// Copied from [watchDoubt].
+  WatchDoubtProvider(String id)
+    : this._internal(
+        (ref) => watchDoubt(ref as WatchDoubtRef, id),
+        from: watchDoubtProvider,
+        name: r'watchDoubtProvider',
+        debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+            ? null
+            : _$watchDoubtHash,
+        dependencies: WatchDoubtFamily._dependencies,
+        allTransitiveDependencies: WatchDoubtFamily._allTransitiveDependencies,
+        id: id,
+      );
+
+  WatchDoubtProvider._internal(
+    super._createNotifier, {
+    required super.name,
+    required super.dependencies,
+    required super.allTransitiveDependencies,
+    required super.debugGetCreateSourceHash,
+    required super.from,
+    required this.id,
+  }) : super.internal();
+
+  final String id;
+
+  @override
+  Override overrideWith(
+    Stream<DoubtDto?> Function(WatchDoubtRef provider) create,
+  ) {
+    return ProviderOverride(
+      origin: this,
+      override: WatchDoubtProvider._internal(
+        (ref) => create(ref as WatchDoubtRef),
+        from: from,
+        name: null,
+        dependencies: null,
+        allTransitiveDependencies: null,
+        debugGetCreateSourceHash: null,
+        id: id,
+      ),
+    );
+  }
+
+  @override
+  AutoDisposeStreamProviderElement<DoubtDto?> createElement() {
+    return _WatchDoubtProviderElement(this);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is WatchDoubtProvider && other.id == id;
+  }
+
+  @override
+  int get hashCode {
+    var hash = _SystemHash.combine(0, runtimeType.hashCode);
+    hash = _SystemHash.combine(hash, id.hashCode);
+
+    return _SystemHash.finish(hash);
+  }
+}
+
+@Deprecated('Will be removed in 3.0. Use Ref instead')
+// ignore: unused_element
+mixin WatchDoubtRef on AutoDisposeStreamProviderRef<DoubtDto?> {
+  /// The parameter `id` of this provider.
+  String get id;
+}
+
+class _WatchDoubtProviderElement
+    extends AutoDisposeStreamProviderElement<DoubtDto?>
+    with WatchDoubtRef {
+  _WatchDoubtProviderElement(super.provider);
+
+  @override
+  String get id => (origin as WatchDoubtProvider).id;
+}
+
+String _$doubtDetailHash() => r'a848703edcc07b61dbbf921e26b444684939d86a';
+
+/// Resolves a single doubt by [id], syncing from the API when absent locally.
+///
+/// Copied from [doubtDetail].
 @ProviderFor(doubtDetail)
 const doubtDetailProvider = DoubtDetailFamily();
 
-/// See also [doubtDetail].
+/// Resolves a single doubt by [id], syncing from the API when absent locally.
+///
+/// Copied from [doubtDetail].
 class DoubtDetailFamily extends Family<AsyncValue<DoubtDto>> {
-  /// See also [doubtDetail].
+  /// Resolves a single doubt by [id], syncing from the API when absent locally.
+  ///
+  /// Copied from [doubtDetail].
   const DoubtDetailFamily();
 
-  /// See also [doubtDetail].
+  /// Resolves a single doubt by [id], syncing from the API when absent locally.
+  ///
+  /// Copied from [doubtDetail].
   DoubtDetailProvider call(String id) {
     return DoubtDetailProvider(id);
   }
@@ -357,9 +496,13 @@ class DoubtDetailFamily extends Family<AsyncValue<DoubtDto>> {
   String? get name => r'doubtDetailProvider';
 }
 
-/// See also [doubtDetail].
+/// Resolves a single doubt by [id], syncing from the API when absent locally.
+///
+/// Copied from [doubtDetail].
 class DoubtDetailProvider extends AutoDisposeFutureProvider<DoubtDto> {
-  /// See also [doubtDetail].
+  /// Resolves a single doubt by [id], syncing from the API when absent locally.
+  ///
+  /// Copied from [doubtDetail].
   DoubtDetailProvider(String id)
     : this._internal(
         (ref) => doubtDetail(ref as DoubtDetailRef, id),
