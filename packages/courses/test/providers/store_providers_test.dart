@@ -17,6 +17,8 @@ class _TrackingDataSource extends MockDataSource {
     int? planDetailId,
     int? installmentPlanId,
     String? paymentMethod,
+    Map<String, Object?>? customFields,
+    Map<String, CustomFormUpload>? customFieldFiles,
   }) async {
     createOrderCalls++;
     return super.createOrder(
@@ -25,6 +27,8 @@ class _TrackingDataSource extends MockDataSource {
       planDetailId: planDetailId,
       installmentPlanId: installmentPlanId,
       paymentMethod: paymentMethod,
+      customFields: customFields,
+      customFieldFiles: customFieldFiles,
     );
   }
 

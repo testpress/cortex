@@ -1,4 +1,5 @@
 import 'paginated_response_dto.dart';
+import 'product_custom_form_dto.dart';
 
 String? _extractAppleProductId(Map<String, dynamic> json) {
   final appleIap = json['apple_iap'];
@@ -471,6 +472,7 @@ class ProductDto {
   final String? appleProductId;
   final String? appleFormattedPrice;
   final bool appleIapEnabled;
+  final ProductCustomFormDto? customForm;
 
   const ProductDto({
     required this.id,
@@ -495,6 +497,7 @@ class ProductDto {
     this.appleProductId,
     this.appleFormattedPrice,
     this.appleIapEnabled = false,
+    this.customForm,
   });
 
   bool get isFree => double.tryParse(price.replaceAll(',', '')) == 0;
@@ -567,6 +570,7 @@ class ProductDto {
       appleProductId: appleProductId,
       appleFormattedPrice: appleFormattedPrice,
       appleIapEnabled: appleIapEnabled,
+      customForm: customForm,
     );
   }
 
@@ -775,6 +779,7 @@ class ProductDto {
               ) ||
               _hasAppleProductIdInList(json['prices']) ||
               _hasAppleProductIdInList(json['plan_details'])),
+      customForm: ProductCustomFormDto.tryFromJson(json['custom_form']),
     );
   }
 
@@ -806,6 +811,7 @@ class ProductDto {
       'has_product_subscription_plans': hasProductSubscriptionPlans,
       'apple_iap_enabled': appleIapEnabled,
       'apple_iap': ?appleIap,
+      if (customForm != null) 'custom_form': customForm!.toJson(),
     };
   }
 }

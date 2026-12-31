@@ -2522,5 +2522,58 @@
   "aiChatConversationLimitMessage": "Conversation message limit reached. Please start a new conversation.",
   "@aiChatConversationLimitMessage": {
     "description": "Notice displayed when the active AI chat conversation reaches its maximum message limit"
+  },
+  "storeCustomFormTitle": "Before you pay",
+  "@storeCustomFormTitle": {
+    "description": "Header title for the pre-payment product custom form sheet"
+  },
+  "storeCustomFormSubtitle": "Complete the required details to continue.",
+  "@storeCustomFormSubtitle": {
+    "description": "Subtitle explaining why the pre-payment custom form is shown"
+  },
+  "storeCustomFormContinue": "Continue to payment",
+  "@storeCustomFormContinue": {
+    "description": "Primary submit CTA button label inside the product custom form sheet"
+  },
+  "storeCustomFormRequiredError": "This field is required.",
+  "@storeCustomFormRequiredError": {
+    "description": "Validation message when a required custom form field is empty"
+  },
+  "storeCustomFormInvalidEmail": "Enter a valid email address.",
+  "@storeCustomFormInvalidEmail": {
+    "description": "Validation message for invalid email custom form field"
+  },
+  "storeCustomFormInvalidWebsite": "Enter a valid URL starting with http:// or https://.",
+  "@storeCustomFormInvalidWebsite": {
+    "description": "Validation message for invalid website URL custom form field"
+  },
+  "storeCustomFormInvalidNumber": "Enter a valid whole number.",
+  "@storeCustomFormInvalidNumber": {
+    "description": "Validation message for invalid integer custom form field"
+  },
+  "storeCustomFormInvalidDecimal": "Enter a valid decimal number.",
+  "@storeCustomFormInvalidDecimal": {
+    "description": "Validation message for invalid decimal custom form field"
+  },
+  "storeCustomFormInvalidPattern": "Enter a valid value.",
+  "@storeCustomFormInvalidPattern": {
+    "description": "Fallback validation message when a custom form regex pattern fails"
+  },
+  "storeCustomFormFileTypeError": "Unsupported file type. Allowed: {extensions}.",
+  "@storeCustomFormFileTypeError": {
+    "description": "Validation message when an uploaded file has a disallowed extension",
+    "placeholders": {
+      "extensions": {
+        "type": "String"
+      }
+    }
+  },
+  "storeCustomFormGenericError": "Please check your answers and try again.",
+  "@storeCustomFormGenericError": {
+    "description": "Generic fallback error message for product custom form submission failures"
+  },
+  "storeCustomFormConsentRequired": "Please accept the required terms to continue.",
+  "@storeCustomFormConsentRequired": {
+    "description": "Validation message when required consent checkboxes are unchecked"
   }
 }

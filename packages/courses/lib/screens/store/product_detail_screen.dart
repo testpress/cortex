@@ -9,6 +9,8 @@ import '../../widgets/store/product_installment_sheet.dart';
 import '../../widgets/store/product_subscription_sheet.dart';
 import '../../widgets/store/product_plan_section.dart';
 import '../../widgets/store/product_plan_comparison_section.dart';
+import '../../providers/product_custom_form_provider.dart';
+import '../../widgets/store/product_custom_form_sheet.dart';
 import '../../widgets/store/product_detail_purchase_footer.dart';
 import '../../widgets/store/product_expandable_course_card.dart';
 import '../../widgets/store/product_faculty_summary.dart';
@@ -38,8 +40,10 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   bool _isDiscountSheetOpen = false;
   bool _isInstallmentsSheetOpen = false;
   bool _isSubscriptionSheetOpen = false;
+  bool _isCustomFormSheetOpen = false;
   bool _hasChosenPlan = false;
   bool _isLaunchingExternalPayment = false;
+  Future<void> Function()? _pendingCustomFormAction;
   int _selectedSubTabIndex = 0;
   int? _selectedPlanId;
   int? _selectedDurationInDays;
@@ -449,12 +453,49 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     }
 
     final dataSource = ref.read(dataSourceProvider);
+    final customForm = product.customForm;
+    final customFormMode = customForm?.mode ?? ProductCustomFormMode.none;
 
     final discountNotifier =
         ref.read(productDiscountNotifierProvider(product.slug).notifier);
     final existingOrderId = discountNotifier.orderId;
     final appliedCouponCode = discountNotifier.appliedCouponCode;
     final hasRealOrder = discountOrder != null && !discountOrder.isQuote;
+
+    if (customFormMode == ProductCustomFormMode.questions &&
+        !hasRealOrder &&
+        existingOrderId == null) {
+      final formNotifier =
+          ref.read(productCustomFormControllerProvider(product.slug).notifier);
+      formNotifier.clearErrors();
+      setState(() {
+        _pendingCustomFormAction = () => _createAndPayWithCustomForm(
+              product: product,
+              customForm: customForm!,
+              appliedCouponCode: appliedCouponCode,
+              dataSource: dataSource,
+            );
+        _isCustomFormSheetOpen = true;
+      });
+      return;
+    }
+
+    if (customFormMode == ProductCustomFormMode.consent &&
+        !hasRealOrder &&
+        existingOrderId == null) {
+      final formNotifier =
+          ref.read(productCustomFormControllerProvider(product.slug).notifier);
+      if (!formNotifier.validateLocal(customForm!, L10n.of(context))) {
+        return;
+      }
+      await _createAndPayWithCustomForm(
+        product: product,
+        customForm: customForm,
+        appliedCouponCode: appliedCouponCode,
+        dataSource: dataSource,
+      );
+      return;
+    }
 
     if (!mounted) return;
     final result = await PaymentProcessingScreen.start(
@@ -501,6 +542,100 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     if (result?.status == PaymentResultStatus.success) {
       refreshStoreAfterPurchase(ref, productSlug: product.slug);
 
+      final redirect = result?.redirectRoute;
+      if (redirect != null && mounted) {
+        context.go(redirect);
+      }
+    }
+  }
+
+  Future<void> _createAndPayWithCustomForm({
+    required ProductDto product,
+    required ProductCustomFormDto customForm,
+    required String? appliedCouponCode,
+    required DataSource dataSource,
+    int? installmentPlanId,
+  }) async {
+    final formNotifier =
+        ref.read(productCustomFormControllerProvider(product.slug).notifier);
+    final formState =
+        ref.read(productCustomFormControllerProvider(product.slug));
+    if (formState.isSubmitting) return;
+
+    final l10n = L10n.of(context);
+    final sentryService = ref.read(sentryServiceProvider);
+    final repo = ref.read(storeRepositoryProvider);
+
+    formNotifier.setSubmitting(true);
+    OrderDto createdOrder;
+    try {
+      final payload = formState.buildPayload(customForm);
+      final files = formState.hasFiles ? formState.files : null;
+      createdOrder = await repo.createOrder(
+        product.slug,
+        planDetailId: installmentPlanId == null ? _selectedPlanDetailId : null,
+        installmentPlanId: installmentPlanId,
+        customFields: payload,
+        customFieldFiles: files,
+      );
+      if (appliedCouponCode != null &&
+          appliedCouponCode.isNotEmpty &&
+          installmentPlanId == null) {
+        try {
+          createdOrder =
+              await repo.applyCoupon(createdOrder.id, appliedCouponCode);
+        } catch (e, st) {
+          sentryService.captureException(e, stackTrace: st);
+          if (mounted) {
+            ref.invalidate(productDiscountNotifierProvider(product.slug));
+          }
+          final parsed = parseCustomFormValidationErrors(
+            e,
+            knownSlugs: customForm.visibleQuestions.map((q) => q.slug).toSet(),
+          );
+          formNotifier.applyServerErrors(
+            parsed,
+            fallbackMessage: l10n.storeCustomFormGenericError,
+          );
+          return;
+        }
+      }
+      formNotifier.markOrderSubmitted(createdOrder.id);
+    } catch (e, st) {
+      sentryService.captureException(e, stackTrace: st);
+      if (!mounted) return;
+      final parsed = parseCustomFormValidationErrors(
+        e,
+        knownSlugs: customForm.visibleQuestions.map((q) => q.slug).toSet(),
+      );
+      formNotifier.applyServerErrors(
+        parsed,
+        fallbackMessage: l10n.storeCustomFormGenericError,
+      );
+      return;
+    } finally {
+      formNotifier.setSubmitting(false);
+    }
+
+    if (!mounted) return;
+    if (_isCustomFormSheetOpen) {
+      setState(() {
+        _isCustomFormSheetOpen = false;
+        _pendingCustomFormAction = null;
+      });
+    }
+
+    final result = await PaymentProcessingScreen.start(
+      context,
+      () async => createdOrder.status == 'Completed'
+          ? createdOrder
+          : await repo.confirmOrder(createdOrder.id, {}),
+      dataSource,
+    );
+
+    if (!mounted) return;
+    if (result?.status == PaymentResultStatus.success) {
+      refreshStoreAfterPurchase(ref, productSlug: product.slug);
       final redirect = result?.redirectRoute;
       if (redirect != null && mounted) {
         context.go(redirect);
@@ -1051,6 +1186,24 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
             productSlug: product.slug,
             product: product,
             originalPrice: basePriceStr,
+            onRequireCustomForm: () {
+              final customForm = product.customForm;
+              if (customForm == null ||
+                  customForm.mode != ProductCustomFormMode.questions) {
+                return;
+              }
+              setState(() {
+                _isDiscountSheetOpen = false;
+                _pendingCustomFormAction = () async {
+                  setState(() {
+                    _isCustomFormSheetOpen = false;
+                    _pendingCustomFormAction = null;
+                    _isDiscountSheetOpen = true;
+                  });
+                };
+                _isCustomFormSheetOpen = true;
+              });
+            },
             onClose: () {
               ref
                   .read(productDiscountNotifierProvider(product.slug).notifier)
@@ -1065,8 +1218,63 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           child: ProductInstallmentSheet(
             product: product,
             onClose: () => setState(() => _isInstallmentsSheetOpen = false),
+            onRequireCustomForm: (installmentPlanId) {
+              final customForm = product.customForm;
+              if (customForm == null ||
+                  customForm.mode == ProductCustomFormMode.none) {
+                return;
+              }
+              final dataSource = ref.read(dataSourceProvider);
+              setState(() {
+                _isInstallmentsSheetOpen = false;
+                if (customForm.mode == ProductCustomFormMode.questions) {
+                  _pendingCustomFormAction = () => _createAndPayWithCustomForm(
+                        product: product,
+                        customForm: customForm,
+                        appliedCouponCode: null,
+                        dataSource: dataSource,
+                        installmentPlanId: installmentPlanId,
+                      );
+                  _isCustomFormSheetOpen = true;
+                }
+              });
+              if (customForm.mode == ProductCustomFormMode.consent) {
+                unawaited(
+                  _createAndPayWithCustomForm(
+                    product: product,
+                    customForm: customForm,
+                    appliedCouponCode: null,
+                    dataSource: dataSource,
+                    installmentPlanId: installmentPlanId,
+                  ),
+                );
+              }
+            },
           ),
         ),
+        if (product.customForm != null &&
+            product.customForm!.mode == ProductCustomFormMode.questions)
+          AppBottomSheet(
+            isOpen: _isCustomFormSheetOpen,
+            onClose: () => setState(() {
+              _isCustomFormSheetOpen = false;
+              _pendingCustomFormAction = null;
+            }),
+            child: ProductCustomFormSheet(
+              productSlug: product.slug,
+              form: product.customForm!,
+              onSubmit: () async {
+                final action = _pendingCustomFormAction;
+                if (action != null) {
+                  await action();
+                }
+              },
+              onClose: () => setState(() {
+                _isCustomFormSheetOpen = false;
+                _pendingCustomFormAction = null;
+              }),
+            ),
+          ),
         AppBottomSheet(
           isOpen: _isSubscriptionSheetOpen,
           onClose: () => setState(() => _isSubscriptionSheetOpen = false),

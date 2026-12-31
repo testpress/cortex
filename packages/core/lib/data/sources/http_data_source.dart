@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -662,17 +663,39 @@ class HttpDataSource implements DataSource {
     int? planDetailId,
     int? installmentPlanId,
     String? paymentMethod,
+    Map<String, Object?>? customFields,
+    Map<String, CustomFormUpload>? customFieldFiles,
   }) async {
-    final body = <String, dynamic>{
-      'order_items': [
-        {'product': productSlug, 'quantity': 1, 'price': ?priceId},
-      ],
-      'plan_detail_id': ?planDetailId,
-      'installment_plan_id': ?installmentPlanId,
-      'payment_method': ?paymentMethod,
-    };
+    final orderItems = [
+      {'product': productSlug, 'quantity': 1, 'price': ?priceId},
+    ];
+    final hasFiles = customFieldFiles != null && customFieldFiles.isNotEmpty;
+    final Object requestData;
+    if (hasFiles) {
+      final formMap = <String, dynamic>{
+        'order_items': jsonEncode(orderItems),
+        'plan_detail_id': ?planDetailId,
+        'installment_plan_id': ?installmentPlanId,
+        'payment_method': ?paymentMethod,
+        'custom_fields': jsonEncode(customFields ?? const <String, Object?>{}),
+        for (final entry in customFieldFiles.entries)
+          entry.key: MultipartFile.fromBytes(
+            entry.value.bytes,
+            filename: entry.value.name,
+          ),
+      };
+      requestData = FormData.fromMap(formMap);
+    } else {
+      requestData = <String, dynamic>{
+        'order_items': orderItems,
+        'plan_detail_id': ?planDetailId,
+        'installment_plan_id': ?installmentPlanId,
+        'payment_method': ?paymentMethod,
+        'custom_fields': ?customFields,
+      };
+    }
     return performNetworkRequest(
-      _dio.post(ApiEndpoints.createOrder, data: body),
+      _dio.post(ApiEndpoints.createOrder, data: requestData),
       fromJson: (data) => OrderDto.fromJson(data),
     );
   }

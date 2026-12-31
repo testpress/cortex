@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core/core.dart';
+import '../../providers/product_custom_form_provider.dart';
 import '../../providers/store_providers.dart';
 import '../../utils/external_payment_link_launcher.dart';
 import 'package:core/data/data.dart';
@@ -8,11 +9,13 @@ import 'package:core/data/data.dart';
 class ProductInstallmentSheet extends ConsumerStatefulWidget {
   final ProductDto product;
   final VoidCallback onClose;
+  final ValueChanged<int>? onRequireCustomForm;
 
   const ProductInstallmentSheet({
     super.key,
     required this.product,
     required this.onClose,
+    this.onRequireCustomForm,
   });
 
   @override
@@ -475,6 +478,22 @@ class _ProductInstallmentSheetState
     // Also returns true if launch failed after unmount, matching ProductDetailScreen.
     if (handledExternally) {
       widget.onClose();
+      return;
+    }
+
+    final customForm = widget.product.customForm;
+    if (customForm != null &&
+        customForm.mode != ProductCustomFormMode.none &&
+        widget.onRequireCustomForm != null) {
+      if (customForm.mode == ProductCustomFormMode.consent) {
+        final formNotifier = ref.read(
+          productCustomFormControllerProvider(widget.product.slug).notifier,
+        );
+        if (!formNotifier.validateLocal(customForm, L10n.of(context))) {
+          return;
+        }
+      }
+      widget.onRequireCustomForm!(installmentPlanId);
       return;
     }
 

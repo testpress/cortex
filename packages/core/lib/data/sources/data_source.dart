@@ -145,6 +145,8 @@ abstract class DataSource {
     int? planDetailId,
     int? installmentPlanId,
     String? paymentMethod,
+    Map<String, Object?>? customFields,
+    Map<String, CustomFormUpload>? customFieldFiles,
   });
 
   /// Confirm an order to get payment gateway keys

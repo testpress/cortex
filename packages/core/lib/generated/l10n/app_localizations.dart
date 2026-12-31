@@ -7714,6 +7714,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Conversation message limit reached. Please start a new conversation.'**
   String get aiChatConversationLimitMessage;
+
+  /// Header title for the pre-payment product custom form sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Before you pay'**
+  String get storeCustomFormTitle;
+
+  /// Subtitle explaining why the pre-payment custom form is shown
+  ///
+  /// In en, this message translates to:
+  /// **'Complete the required details to continue.'**
+  String get storeCustomFormSubtitle;
+
+  /// Primary submit CTA button label inside the product custom form sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to payment'**
+  String get storeCustomFormContinue;
+
+  /// Validation message when a required custom form field is empty
+  ///
+  /// In en, this message translates to:
+  /// **'This field is required.'**
+  String get storeCustomFormRequiredError;
+
+  /// Validation message for invalid email custom form field
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address.'**
+  String get storeCustomFormInvalidEmail;
+
+  /// Validation message for invalid website URL custom form field
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid URL starting with http:// or https://.'**
+  String get storeCustomFormInvalidWebsite;
+
+  /// Validation message for invalid integer custom form field
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid whole number.'**
+  String get storeCustomFormInvalidNumber;
+
+  /// Validation message for invalid decimal custom form field
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid decimal number.'**
+  String get storeCustomFormInvalidDecimal;
+
+  /// Fallback validation message when a custom form regex pattern fails
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid value.'**
+  String get storeCustomFormInvalidPattern;
+
+  /// Validation message when an uploaded file has a disallowed extension
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported file type. Allowed: {extensions}.'**
+  String storeCustomFormFileTypeError(String extensions);
+
+  /// Generic fallback error message for product custom form submission failures
+  ///
+  /// In en, this message translates to:
+  /// **'Please check your answers and try again.'**
+  String get storeCustomFormGenericError;
+
+  /// Validation message when required consent checkboxes are unchecked
+  ///
+  /// In en, this message translates to:
+  /// **'Please accept the required terms to continue.'**
+  String get storeCustomFormConsentRequired;
 }
 
 class _AppLocalizationsDelegate
