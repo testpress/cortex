@@ -48,6 +48,7 @@ class _FakeDelegate extends PlatformNavigationDelegate {
 
   FutureOr<void> Function(String url)? onPageFinished;
   void Function(WebResourceError error)? onWebResourceError;
+  void Function(HttpResponseError error)? onHttpError;
 
   @override
   Future<void> setOnPageFinished(
@@ -66,7 +67,9 @@ class _FakeDelegate extends PlatformNavigationDelegate {
   @override
   Future<void> setOnHttpError(
     void Function(HttpResponseError error) onHttpError,
-  ) async {}
+  ) async {
+    this.onHttpError = onHttpError;
+  }
 
   @override
   Future<void> setOnNavigationRequest(
@@ -178,30 +181,34 @@ void main() {
     expect(fakePlatform.latestController, isNull);
   });
 
+  Future<void> pumpActiveOverlay(WidgetTester tester, String overlayUrl) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          festiveCampaignProvider.overrideWith(
+            (ref) async => FestiveCampaignDto(
+              occasion: 'new_year',
+              videoPlayerOverlayUrl: overlayUrl,
+            ),
+          ),
+        ],
+        child: const Directionality(
+          textDirection: TextDirection.ltr,
+          child: FestiveVideoOverlay(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+  }
+
   testWidgets(
     'loads transparent WebView when HTTPS URL is active and reveals only when festive DOM exists',
     (tester) async {
       const overlayUrl =
           'https://cdn.example.com/festives/app/video-player/?v=1.3';
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            festiveCampaignProvider.overrideWith(
-              (ref) async => const FestiveCampaignDto(
-                occasion: 'new_year',
-                videoPlayerOverlayUrl: overlayUrl,
-              ),
-            ),
-          ],
-          child: const Directionality(
-            textDirection: TextDirection.ltr,
-            child: FestiveVideoOverlay(),
-          ),
-        ),
-      );
-      await tester.pump();
-      await tester.pump();
+      await pumpActiveOverlay(tester, overlayUrl);
 
       expect(fakePlatform.latestController?.loadedUri.toString(), overlayUrl);
       expect(
@@ -229,6 +236,64 @@ void main() {
 
       visibility = tester.widget<Visibility>(find.byType(Visibility));
       expect(visibility.visible, isFalse);
+    },
+  );
+
+  testWidgets(
+    'keeps overlay visible on subresource HTTP 403 and hides only when overlay page fails',
+    (tester) async {
+      const overlayUrl =
+          'https://staging.testpress.in/festives/app/video-player/?v=1.3';
+
+      await pumpActiveOverlay(tester, overlayUrl);
+      await fakePlatform.delegate?.onPageFinished?.call(overlayUrl);
+      await tester.pump();
+
+      var visibility = tester.widget<Visibility>(find.byType(Visibility));
+      expect(visibility.visible, isTrue);
+
+      // Secondary resource failure (e.g. /favicon.ico 403) must leave overlay visible.
+      fakePlatform.delegate?.onHttpError?.call(
+        HttpResponseError(
+          request: WebResourceRequest(
+            uri: Uri.parse('https://staging.testpress.in/favicon.ico'),
+          ),
+          response: const WebResourceResponse(uri: null, statusCode: 403),
+        ),
+      );
+      await tester.pump();
+
+      visibility = tester.widget<Visibility>(find.byType(Visibility));
+      expect(visibility.visible, isTrue);
+
+      // Failure on the overlay page itself hides the overlay.
+      fakePlatform.delegate?.onHttpError?.call(
+        HttpResponseError(
+          request: WebResourceRequest(uri: Uri.parse(overlayUrl)),
+          response: const WebResourceResponse(uri: null, statusCode: 403),
+        ),
+      );
+      await tester.pump();
+
+      visibility = tester.widget<Visibility>(find.byType(Visibility));
+      expect(visibility.visible, isFalse);
+
+      // Re-reveal, then verify missing request/response URI (e.g. iOS navigation error) also hides.
+      await fakePlatform.delegate?.onPageFinished?.call(overlayUrl);
+      await tester.pump();
+      expect(
+          tester.widget<Visibility>(find.byType(Visibility)).visible, isTrue);
+
+      fakePlatform.delegate?.onHttpError?.call(
+        const HttpResponseError(
+          response: WebResourceResponse(uri: null, statusCode: 500),
+        ),
+      );
+      await tester.pump();
+      expect(
+        tester.widget<Visibility>(find.byType(Visibility)).visible,
+        isFalse,
+      );
     },
   );
 }
