@@ -40,6 +40,19 @@ class _FestiveVideoOverlayState extends ConsumerState<FestiveVideoOverlay> {
     super.dispose();
   }
 
+  static bool _matchesOverlayPage(Uri candidate, Uri overlayUri) =>
+      candidate.scheme == overlayUri.scheme &&
+      candidate.authority == overlayUri.authority &&
+      candidate.path == overlayUri.path;
+
+  static bool _isOverlayPageHttpError(
+    HttpResponseError error,
+    Uri overlayUri,
+  ) {
+    final failedUri = error.request?.uri ?? error.response?.uri;
+    return failedUri == null || _matchesOverlayPage(failedUri, overlayUri);
+  }
+
   void _syncController(Uri? uri, {bool notify = true}) {
     if (uri == null || WebViewPlatform.instance == null) {
       if (_controller != null || _loadedUri != null || _visible) {
@@ -71,7 +84,9 @@ class _FestiveVideoOverlayState extends ConsumerState<FestiveVideoOverlay> {
             }
           },
           onHttpError: (error) {
-            if (mounted && _loadedUri == uri) {
+            if (mounted &&
+                _loadedUri == uri &&
+                _isOverlayPageHttpError(error, uri)) {
               dev.log(
                 'Festive video overlay HTTP error: ${error.response?.statusCode}',
               );
@@ -80,10 +95,7 @@ class _FestiveVideoOverlayState extends ConsumerState<FestiveVideoOverlay> {
           },
           onNavigationRequest: (request) {
             final requested = Uri.tryParse(request.url);
-            if (requested != null &&
-                requested.scheme == uri.scheme &&
-                requested.authority == uri.authority &&
-                requested.path == uri.path) {
+            if (requested != null && _matchesOverlayPage(requested, uri)) {
               return NavigationDecision.navigate;
             }
             return NavigationDecision.prevent;
