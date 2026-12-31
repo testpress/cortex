@@ -161,12 +161,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get loginContinue => 'متابعة';
 
   @override
-  String get loginSendViaSms => 'إرسال عبر SMS';
-
-  @override
-  String get loginSendViaWhatsApp => 'إرسال عبر WhatsApp';
-
-  @override
   String get loginVerifyOtpTitle => 'التحقق من OTP';
 
   @override
@@ -184,23 +178,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get loginResend => 'إعادة الإرسال';
 
   @override
-  String get loginResendViaSms => 'إعادة الإرسال عبر SMS';
-
-  @override
-  String get loginResendViaWhatsApp => 'إعادة الإرسال عبر WhatsApp';
-
-  @override
   String get loginOtpError => 'يرجى إدخال رمز OTP المكون من 4 أرقام';
 
   @override
   String get loginResendSuccess => 'تمت إعادة إرسال الرمز بنجاح!';
-
-  @override
-  String get loginResendSmsSuccess => 'تم إرسال الرمز مجددًا عبر SMS.';
-
-  @override
-  String get loginResendWhatsAppSuccess =>
-      'تم إرسال الرمز مجددًا عبر WhatsApp.';
 
   @override
   String get loginResendFailed =>
@@ -302,11 +283,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String loginOtpVerifySubtitle(String phone) {
     return 'أدخل الرمز المكون من 4 أرقام المُرسَل إلى $phone';
-  }
-
-  @override
-  String loginOtpVerifyWhatsAppSubtitle(String phone) {
-    return 'أدخل الرمز المكون من 4 أرقام المُرسَل إلى $phone عبر WhatsApp';
   }
 
   @override

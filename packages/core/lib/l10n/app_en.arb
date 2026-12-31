@@ -54,8 +54,6 @@
   "loginMobileLoginSubtitle": "Enter your phone number to proceed",
   "loginCountryCodeShortLabel": "Code",
   "loginContinue": "Continue",
-  "loginSendViaSms": "Send via SMS",
-  "loginSendViaWhatsApp": "Send via WhatsApp",
   "loginVerifyOtpTitle": "Verify OTP",
   "loginVerify": "Verify",
   "loginResendCodeIn": "Resend code in {time}",
@@ -68,12 +66,8 @@
   },
   "loginDidntReceiveCode": "Didn't receive the code? ",
   "loginResend": "Resend",
-  "loginResendViaSms": "Resend via SMS",
-  "loginResendViaWhatsApp": "Resend via WhatsApp",
   "loginOtpError": "Please enter a valid 4-digit OTP",
   "loginResendSuccess": "Code Resent Successfully!",
-  "loginResendSmsSuccess": "Code sent again by SMS.",
-  "loginResendWhatsAppSuccess": "Code sent again by WhatsApp.",
   "loginResendFailed": "Failed to resend code. Please try again.",
   "loginForgotPasswordTitle": "Forgot password",
   "loginForgotPasswordSubtitle": "Enter the email linked to your account. We'll send a verification code to reset your password.",
@@ -113,14 +107,6 @@
   },
   "loginOtpVerifySubtitle": "Enter the 4 digit code sent to your {phone}",
   "@loginOtpVerifySubtitle": {
-    "placeholders": {
-      "phone": {
-        "type": "String"
-      }
-    }
-  },
-  "loginOtpVerifyWhatsAppSubtitle": "Enter the 4 digit code sent to your {phone} on WhatsApp",
-  "@loginOtpVerifyWhatsAppSubtitle": {
     "placeholders": {
       "phone": {
         "type": "String"
