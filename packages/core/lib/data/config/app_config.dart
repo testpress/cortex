@@ -176,19 +176,6 @@ class AppConfig {
   static bool get allowGuestBrowsing =>
       allowGuestBrowsingOverride ?? _allowGuestBrowsingFromEnv;
 
-  static const bool _requireForumPasswordReentryFromEnv = bool.fromEnvironment(
-    'REQUIRE_FORUM_PASSWORD_REENTRY',
-    defaultValue: false,
-  );
-
-  @visibleForTesting
-  static bool? requireForumPasswordReentryOverride;
-
-  /// Whether opening the Discussion Forum requires password re-entry.
-  static bool get requireForumPasswordReentry =>
-      requireForumPasswordReentryOverride ??
-      _requireForumPasswordReentryFromEnv;
-
   static const bool _enableLiveClassesFromEnv = bool.fromEnvironment(
     'ENABLE_LIVE_CLASSES',
     defaultValue: true,

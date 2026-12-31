@@ -38,6 +38,7 @@ class InstituteSettings {
   final bool googleLoginEnabled;
   final bool isWhatsappOtpEnabled;
   final bool isInitialWhatsappOtpEnabled;
+  final bool isStepUpAuthenticationEnabled;
 
   // User Settings
   final bool enableUserPhoto;
@@ -140,6 +141,7 @@ class InstituteSettings {
     this.isWhatsappOtpEnabled = false,
     this.isInitialWhatsappOtpEnabled = false,
     this.appleIapEnabled = false,
+    this.isStepUpAuthenticationEnabled = false,
   });
 
   factory InstituteSettings.fromJson(Map<String, dynamic> json) {
@@ -189,6 +191,8 @@ class InstituteSettings {
       isWhatsappOtpEnabled: json['is_whatsapp_otp_enabled'] as bool? ?? false,
       isInitialWhatsappOtpEnabled:
           json['is_initial_whatsapp_otp_enabled'] as bool? ?? false,
+      isStepUpAuthenticationEnabled:
+          json['is_step_up_authentication_enabled'] as bool? ?? false,
 
       coursesEnabled: json['courses_enabled'] as bool? ?? false,
       coursesLabel: json['courses_label'] as String? ?? 'Courses',
@@ -268,6 +272,7 @@ class InstituteSettings {
       'google_login_enabled': googleLoginEnabled,
       'is_whatsapp_otp_enabled': isWhatsappOtpEnabled,
       'is_initial_whatsapp_otp_enabled': isInitialWhatsappOtpEnabled,
+      'is_step_up_authentication_enabled': isStepUpAuthenticationEnabled,
       'courses_enabled': coursesEnabled,
       'courses_label': coursesLabel,
       'contents_button_label': contentsLabel,

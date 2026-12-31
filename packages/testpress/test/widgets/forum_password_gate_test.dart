@@ -32,11 +32,14 @@ class _FakeAuthRepository extends AuthRepository {
   }
 }
 
-void main() {
-  tearDown(() {
-    AppConfig.requireForumPasswordReentryOverride = null;
-  });
+InstituteSettings _forumSettings({bool isStepUpAuthEnabled = false}) =>
+    InstituteSettings.fromJson({
+      'domain_url': 'https://example.test',
+      'forum_enabled': true,
+      'is_step_up_authentication_enabled': isStepUpAuthEnabled,
+    });
 
+void main() {
   Widget buildRouterApp(ProviderContainer container, GoRouter router) {
     return UncontrolledProviderScope(
       container: container,
@@ -58,11 +61,17 @@ void main() {
     );
   }
 
-  testWidgets('skips prompt when feature flag is false', (tester) async {
-    AppConfig.requireForumPasswordReentryOverride = false;
+  testWidgets('skips prompt when backend step-up auth setting is false', (
+    tester,
+  ) async {
     final repo = _FakeAuthRepository();
     final container = ProviderContainer(
-      overrides: [authRepositoryProvider.overrideWithValue(repo)],
+      overrides: [
+        authRepositoryProvider.overrideWithValue(repo),
+        instituteSettingsProvider.overrideWith(
+          (ref) => _forumSettings(isStepUpAuthEnabled: false),
+        ),
+      ],
     );
     addTearDown(container.dispose);
 
@@ -92,10 +101,14 @@ void main() {
   testWidgets('direct route blocks forum until verified and cancels back', (
     tester,
   ) async {
-    AppConfig.requireForumPasswordReentryOverride = true;
     final repo = _FakeAuthRepository();
     final container = ProviderContainer(
-      overrides: [authRepositoryProvider.overrideWithValue(repo)],
+      overrides: [
+        authRepositoryProvider.overrideWithValue(repo),
+        instituteSettingsProvider.overrideWith(
+          (ref) => _forumSettings(isStepUpAuthEnabled: true),
+        ),
+      ],
     );
     addTearDown(container.dispose);
 
@@ -136,17 +149,13 @@ void main() {
   testWidgets('drawer forum tap verifies once and remembers 2-minute window', (
     tester,
   ) async {
-    AppConfig.requireForumPasswordReentryOverride = true;
     final repo = _FakeAuthRepository();
     final container = ProviderContainer(
       overrides: [
         authRepositoryProvider.overrideWithValue(repo),
         isHomeDrawerOpenProvider.overrideWith((ref) => true),
         instituteSettingsProvider.overrideWith(
-          (ref) => InstituteSettings.fromJson({
-            'domain_url': 'https://example.test',
-            'forum_enabled': true,
-          }),
+          (ref) => _forumSettings(isStepUpAuthEnabled: true),
         ),
       ],
     );
@@ -195,17 +204,13 @@ void main() {
   testWidgets('drawer forum tap stays on home when prompt is cancelled', (
     tester,
   ) async {
-    AppConfig.requireForumPasswordReentryOverride = true;
     final repo = _FakeAuthRepository();
     final container = ProviderContainer(
       overrides: [
         authRepositoryProvider.overrideWithValue(repo),
         isHomeDrawerOpenProvider.overrideWith((ref) => true),
         instituteSettingsProvider.overrideWith(
-          (ref) => InstituteSettings.fromJson({
-            'domain_url': 'https://example.test',
-            'forum_enabled': true,
-          }),
+          (ref) => _forumSettings(isStepUpAuthEnabled: true),
         ),
       ],
     );
@@ -242,7 +247,6 @@ void main() {
   testWidgets(
     'open screen stays accessible when window expires and widget rebuilds',
     (tester) async {
-      AppConfig.requireForumPasswordReentryOverride = true;
       DateTime now = DateTime(2026, 1, 1, 10, 0);
       final rebuildTick = ValueNotifier<int>(0);
       addTearDown(rebuildTick.dispose);
@@ -251,6 +255,9 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(repo),
           stepUpAuthClockProvider.overrideWithValue(() => now),
+          instituteSettingsProvider.overrideWith(
+            (ref) => _forumSettings(isStepUpAuthEnabled: true),
+          ),
         ],
       );
       addTearDown(container.dispose);
@@ -299,10 +306,14 @@ void main() {
   testWidgets(
     'step-up reset while mounted re-prompts instead of showing stuck spinner',
     (tester) async {
-      AppConfig.requireForumPasswordReentryOverride = true;
       final repo = _FakeAuthRepository();
       final container = ProviderContainer(
-        overrides: [authRepositoryProvider.overrideWithValue(repo)],
+        overrides: [
+          authRepositoryProvider.overrideWithValue(repo),
+          instituteSettingsProvider.overrideWith(
+            (ref) => _forumSettings(isStepUpAuthEnabled: true),
+          ),
+        ],
       );
       addTearDown(container.dispose);
 
@@ -351,12 +362,16 @@ void main() {
   testWidgets(
     'cancelling prompt does not schedule a duplicate prompt on rebuild',
     (tester) async {
-      AppConfig.requireForumPasswordReentryOverride = true;
       final rebuildTick = ValueNotifier<int>(0);
       addTearDown(rebuildTick.dispose);
       final repo = _FakeAuthRepository();
       final container = ProviderContainer(
-        overrides: [authRepositoryProvider.overrideWithValue(repo)],
+        overrides: [
+          authRepositoryProvider.overrideWithValue(repo),
+          instituteSettingsProvider.overrideWith(
+            (ref) => _forumSettings(isStepUpAuthEnabled: true),
+          ),
+        ],
       );
       addTearDown(container.dispose);
 

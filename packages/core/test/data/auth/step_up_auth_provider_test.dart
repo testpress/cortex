@@ -3,7 +3,6 @@ import 'package:core/data/auth/auth_local_data_source.dart';
 import 'package:core/data/auth/auth_provider.dart';
 import 'package:core/data/auth/auth_repository.dart';
 import 'package:core/data/auth/step_up_auth_provider.dart';
-import 'package:core/data/config/app_config.dart';
 import 'package:core/data/services/sentry_service.dart';
 import 'package:core/data/sources/mock_data_source.dart';
 import 'package:dio/dio.dart';
@@ -29,19 +28,6 @@ class _FakeAuthRepository extends AuthRepository {
 }
 
 void main() {
-  tearDown(() {
-    AppConfig.requireForumPasswordReentryOverride = null;
-  });
-
-  group('AppConfig.requireForumPasswordReentry', () {
-    test('defaults to false and respects test override', () {
-      expect(AppConfig.requireForumPasswordReentry, isFalse);
-
-      AppConfig.requireForumPasswordReentryOverride = true;
-      expect(AppConfig.requireForumPasswordReentry, isTrue);
-    });
-  });
-
   group('StepUpAuth', () {
     test('tracks verification window and expires after 2 minutes', () async {
       var now = DateTime(2026, 12, 28, 12, 0, 0);
